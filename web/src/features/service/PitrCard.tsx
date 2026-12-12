@@ -5,7 +5,6 @@ import { Button } from '@/components/ui/Button'
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
 import { ErrorState } from '@/components/ui/EmptyState'
 import { InfoTip } from '@/components/ui/InfoTip'
-import { Input } from '@/components/ui/Input'
 import { Skeleton } from '@/components/ui/Skeleton'
 import { Tooltip } from '@/components/ui/Tooltip'
 import { api, errorMessage } from '@/lib/api'
@@ -13,16 +12,11 @@ import { absoluteTime, bytes, relativeTime } from '@/lib/format'
 import { keys, usePutConfig } from '@/lib/queries'
 import type { Backup, BackupConfig, RecoveryInfo } from '@/lib/types'
 import { normalize } from './normalize'
+import { PointInTimePicker } from './PointInTimePicker'
 import type { ServicePanelContext } from './ServicePanel'
 
 /** How far back point-in-time recovery can reach (ADR 0047). */
 const WINDOWS = [1, 3, 7, 14, 30]
-
-/** Formats a Date for <input type="datetime-local"> in the browser's local time zone, to the second. */
-function toLocalInput(d: Date): string {
-  const pad = (n: number) => String(n).padStart(2, '0')
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`
-}
 
 /**
  * Restore to a point in time: the latest restore point (a Postgres base backup, a MySQL or MariaDB
@@ -48,7 +42,7 @@ export function PitrCard({
   const { service } = ctx.node
   const envId = ctx.environment.id
   const mysql = service.template === 'mysql' || service.template === 'mariadb'
-  const [target, setTarget] = useState('')
+  const [targetDate, setTargetDate] = useState<Date | null>(null)
   const [confirm, setConfirm] = useState(false)
   // "Now" as of the last interaction with the picker (render must stay pure).
   const [now, setNow] = useState(() => Date.now())
@@ -74,13 +68,6 @@ export function PitrCard({
 
   const earliest = recovery.earliest ? new Date(recovery.earliest) : null
   const off = !mysql && recovery.pitrSetting === false
-  const targetDate = target ? new Date(target) : null
-  const targetError =
-    targetDate && earliest && targetDate < earliest
-      ? 'Before the earliest point'
-      : targetDate && targetDate.getTime() > now + 60_000
-        ? 'In the future'
-        : null
 
   // What the line under the title says, and the action beside it.
   let summary: ReactNode
@@ -140,33 +127,20 @@ export function PitrCard({
           className="flex items-start gap-2"
           onSubmit={(e) => {
             e.preventDefault()
-            if (targetDate && !targetError) setConfirm(true)
+            if (targetDate) setConfirm(true)
           }}
         >
           <div className="flex-1">
-            <Input
-              id="pitr-time"
-              type="datetime-local"
-              step={1}
-              aria-label={`Time to restore to, in ${Intl.DateTimeFormat().resolvedOptions().timeZone}`}
-              min={earliest ? toLocalInput(earliest) : undefined}
-              max={toLocalInput(new Date(now))}
-              value={target}
+            <PointInTimePicker
+              value={targetDate}
+              onChange={setTargetDate}
+              min={earliest!}
+              max={new Date(now)}
+              onOpen={() => setNow(Date.now())}
               disabled={restore.isPending}
-              aria-invalid={!!targetError || undefined}
-              onFocus={() => setNow(Date.now())}
-              onChange={(e) => {
-                setNow(Date.now())
-                setTarget(e.target.value)
-              }}
             />
-            {targetError && (
-              <p className="mt-1 text-xs text-danger" role="alert">
-                {targetError}
-              </p>
-            )}
           </div>
-          <Button type="submit" variant="primary" disabled={!targetDate || !!targetError} loading={restore.isPending}>
+          <Button type="submit" variant="primary" disabled={!targetDate} loading={restore.isPending}>
             Restore to New Database
           </Button>
         </form>
