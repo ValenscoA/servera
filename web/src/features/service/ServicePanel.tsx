@@ -218,7 +218,7 @@ export function ServicePanel({
             {isBucket ? (
               <BucketTab ctx={ctx} />
             ) : (
-              <OverviewTab ctx={ctx} onShowLogs={() => onTabChange('logs')} onOpenDeployment={onDeploymentChange} />
+              <OverviewTab ctx={ctx} onShowLogs={() => onTabChange('logs')} onShowDeployments={() => onTabChange('deployments')} onOpenDeployment={onDeploymentChange} />
             )}
           </TabsContent>
           {!isBucket && (

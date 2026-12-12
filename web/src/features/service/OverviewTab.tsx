@@ -1,6 +1,6 @@
 import { AttentionList } from './Attention'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { ArrowRight, ArrowUpRight, CircleCheck, CircleDashed, EthernetPort, Globe, Play, RotateCcw, ScrollText, Server, Settings2 } from 'lucide-react'
+import { ArrowRight, ArrowUpRight, ChevronRight, Play, RotateCcw, ScrollText, Server, Settings2 } from 'lucide-react'
 import { useNavigate } from '@tanstack/react-router'
 import { useState, type ReactNode } from 'react'
 import { toast } from 'sonner'
@@ -11,11 +11,11 @@ import { cn } from '@/lib/cn'
 import { deploymentNodeNames, replicasWithNodes } from '@/lib/replicas'
 import { describeSchedule } from '@/lib/cron'
 import { domainState } from '@/lib/domainState'
-import { bytes, megabytes, percent, relativeTime } from '@/lib/format'
+import { absoluteTime, bytes, megabytes, percent, relativeTime } from '@/lib/format'
 import { keys, useDeploy, useDeployments, useNodes, useRedeploy, useTCPProxies } from '@/lib/queries'
-import { isInProgress, serviceStatusInfo } from '@/lib/status'
-import { TimeChart } from '../observability/TimeChart'
-import { DeploymentSummary } from './DeploymentsTab'
+import { deploymentReason, deploymentStatusInfo, isInProgress, serviceStatusInfo } from '@/lib/status'
+import { triggerName } from '@/lib/triggers'
+import { sourceOf } from '@/lib/deploymentSource'
 import type { ServicePanelContext } from './ServicePanel'
 
 const RANGES = [
@@ -35,67 +35,47 @@ const dotTone: Record<string, string> = {
   info: 'bg-fg-subtle',
 }
 
-/** A Go duration such as "5m0s" in words: "5 min". */
-function stepName(step: string | undefined): string {
-  const m = /^(?:(\d+)h)?(?:(\d+)m)?(?:(\d+)s)?$/.exec(step ?? '')
-  if (!m) return 'minute'
-  const [h, min, sec] = [Number(m[1] ?? 0), Number(m[2] ?? 0), Number(m[3] ?? 0)]
-  if (h) return `${h} h`
-  if (min) return min === 1 ? 'minute' : `${min} min`
-  return `${sec} s`
-}
-
 function ms(v: number) {
   return v >= 1000 ? `${(v / 1000).toFixed(2)} s` : `${Math.round(v)} ms`
 }
 
 /**
- * The first thing a service shows: is it OK, how to reach it, how it is doing, and what changed
- * lately (experience.md, "Inspector"). A failure leads with what happened and what to do.
+ * The first thing a service shows: is it OK, how to reach it and where it runs, how it is doing,
+ * and what changed lately. Facts sit in rows of their own, so a new one is a new row and nothing
+ * grows into a sentence; a failure leads with what happened and what to do.
  */
 export function OverviewTab({
   ctx,
   onShowLogs,
+  onShowDeployments,
   onOpenDeployment,
 }: {
   ctx: ServicePanelContext
   onShowLogs: () => void
+  onShowDeployments: () => void
   onOpenDeployment: (id: string) => void
 }) {
-  const [range, setRange] = useState<Range>(RANGES[2])
   const running = ctx.node.deployment?.status === 'active'
   return (
-    <div className="flex flex-col gap-8 px-7 pt-6 pb-16">
+    <div className="flex flex-col gap-9 px-7 pt-6 pb-16">
       <StatusHero ctx={ctx} onShowLogs={onShowLogs} />
       {(ctx.node.attention?.length ?? 0) > 0 && (
         <AttentionList projectId={ctx.projectId} serviceId={ctx.node.service.id} items={ctx.node.attention} />
       )}
-      <Connect ctx={ctx} />
-      <section>
-        <div className="mb-3 flex items-center justify-between px-1">
-          <h3 className="text-[13px] font-semibold text-fg-muted">Activity</h3>
-          <div className="inline-flex h-7 items-center rounded-[9px] bg-surface-2 p-0.5" role="radiogroup" aria-label="Time range">
-            {RANGES.map((r) => (
-              <button
-                key={r.id}
-                type="button"
-                role="radio"
-                aria-checked={range.id === r.id}
-                onClick={() => setRange(r)}
-                className={cn(
-                  'h-6 rounded-[7px] px-2.5 text-[11.5px] font-semibold tabular-nums transition-colors',
-                  range.id === r.id ? 'bg-surface-3 text-fg' : 'text-fg-muted hover:text-fg',
-                )}
-              >
-                {r.label}
-              </button>
-            ))}
-          </div>
-        </div>
-        <Activity ctx={ctx} range={range} running={running} />
-      </section>
+      <Facts ctx={ctx} />
+      <Activity ctx={ctx} running={running} />
       <Replicas ctx={ctx} />
-      <RecentDeploys ctx={ctx} onOpen={onOpenDeployment} />
+      <RecentDeploys ctx={ctx} onOpen={onOpenDeployment} onShowAll={onShowDeployments} />
+    </div>
+  )
+}
+
+/** A section's heading, with what belongs beside it. */
+function Heading({ children, aside }: { children: ReactNode; aside?: ReactNode }) {
+  return (
+    <div className="mb-2 flex items-center justify-between gap-3">
+      <h3 className="text-[13px] font-semibold text-fg-muted">{children}</h3>
+      {aside}
     </div>
   )
 }
@@ -103,40 +83,30 @@ export function OverviewTab({
 // ---- status -----------------------------------------------------------------------------------
 
 function StatusHero({ ctx, onShowLogs }: { ctx: ServicePanelContext; onShowLogs: () => void }) {
-  const { service, deployment: d, domains, config, replicas, volumes } = ctx.node
+  const { service, deployment: d, domains, config, replicas } = ctx.node
   const info = serviceStatusInfo(d, !!config.deploy.cronSchedule)
   const redeploy = useRedeploy(ctx.projectId, ctx.environment.id)
   const deploy = useDeploy(ctx.projectId, ctx.environment.id)
-  const nodes = useNodes(30_000)
-  const node = nodes.data?.find((n) => n.id === d?.nodeId)
   const failed = d && (d.status === 'failed' || d.status === 'crashed')
-  const restarts = replicas?.reduce((n, r) => n + r.restarts, 0) ?? 0
   const oom = replicas?.some((r) => r.oomKilled)
   const domain = domains.find((x) => x.dns?.state === 'live') ?? domains.find((x) => x.dns?.state === 'local') ?? domains[0]
-  const volume = volumes[0]
 
   const schedule = config.deploy.cronSchedule
   const runNow = useMutation({
     mutationFn: () => api.runCron(service.id, ctx.environment.id),
     onSuccess: () => toast.success(`A run of ${service.name} started: its output is in the logs`),
   })
-  const facts: string[] = []
-  if (d?.status === 'active' && schedule) {
-    // A cron job: nothing runs between runs, so "live for" would mislead.
-    facts.push(`Runs ${describeSchedule(schedule)} (UTC)`)
-  } else if (d?.status === 'active') {
-    facts.push(`Live for ${relativeTime(d.liveAt ?? d.startedAt ?? d.updatedAt).replace(/ ago$/, '')}`)
-    if (replicas?.length) {
-      const where = deploymentNodeNames(d, nodes.data)
-      const on = where.length > 1 ? ` on ${where.slice(0, -1).join(', ')} and ${where[where.length - 1]}` : node ? ` on ${node.name}` : ''
-      facts.push(`${replicas.length} ${replicas.length === 1 ? 'replica' : 'replicas'}${on}`)
-    }
-    if (restarts > 0) facts.push(`restarted ${restarts === 1 ? 'once' : `${restarts} times`}`)
-    if (volume?.usedBytes) facts.push(`${bytes(volume.usedBytes)} on disk`)
+  // One line: what runs and since when. Where it runs, its disk and restarts are rows below.
+  let summary = ''
+  if (d?.status === 'active') {
+    const what = sourceOf(d).title
+    summary = schedule ? `${what} · runs ${describeSchedule(schedule)} (UTC)` : `${what} · ${relativeTime(d.liveAt ?? d.startedAt ?? d.updatedAt)}`
   } else if (d && isInProgress(d.status)) {
-    facts.push(`Started ${relativeTime(d.createdAt)}`)
+    summary = `Started ${relativeTime(d.createdAt)}`
   } else if (d?.status === 'removed') {
-    facts.push(`Stopped ${relativeTime(d.finishedAt ?? d.updatedAt)}`)
+    summary = `Stopped ${relativeTime(d.finishedAt ?? d.updatedAt)}`
+  } else if (!d) {
+    summary = config.source.type ? 'Not deployed yet' : 'Connect a repository or an image in Settings'
   }
 
   const doRedeploy = () =>
@@ -185,21 +155,13 @@ function StatusHero({ ctx, onShowLogs }: { ctx: ServicePanelContext; onShowLogs:
   }
 
   return (
-    <section className="flex items-center gap-4 px-1">
+    <section className="flex items-center gap-4">
       <div className="min-w-0 flex-1">
         <div className="flex items-center gap-2.5">
           <span className={cn('size-2.5 shrink-0 rounded-full', dotTone[info.tone], info.busy && 'animate-pulse-dot')} aria-hidden />
-          <h3 className="text-[26px] leading-tight font-bold tracking-tight">{d?.status === 'active' ? (schedule ? 'Scheduled' : 'Online') : info.label}</h3>
+          <h3 className="text-[22px] leading-tight font-semibold tracking-tight">{d?.status === 'active' ? (schedule ? 'Scheduled' : 'Online') : info.label}</h3>
         </div>
-        <p className="mt-1 text-[13.5px] text-fg-muted">
-          {facts.length
-            ? facts.join(' · ')
-            : !d
-              ? config.source.type
-                ? 'Not deployed yet.'
-                : 'Connect a repository or an image in Settings.'
-              : ''}
-        </p>
+        {summary && <p className="mt-0.5 truncate text-[13px] text-fg-muted">{summary}</p>}
       </div>
       <div className="flex shrink-0 gap-2">
         {!d && config.source.type && (
@@ -233,21 +195,32 @@ function StatusHero({ ctx, onShowLogs }: { ctx: ServicePanelContext; onShowLogs:
   )
 }
 
-// ---- connect ----------------------------------------------------------------------------------
+// ---- facts --------------------------------------------------------------------------------------
 
-function Connect({ ctx }: { ctx: ServicePanelContext }) {
-  const { service, domains, config, deployment } = ctx.node
-  const isDatabase = service.kind === 'database'
+/** A fact: a quiet label on the left, its value on the right, on a hairline. */
+function Row({ label, children, copy }: { label: string; children: ReactNode; copy?: string }) {
+  return (
+    <div className="flex min-h-11 items-center gap-4 py-1.5">
+      <dt className="w-20 shrink-0 text-[13px] text-fg-muted">{label}</dt>
+      <dd className="min-w-0 flex-1 text-[13px]">{children}</dd>
+      {copy && <CopyButton value={copy} label={`Copy ${copy}`} />}
+    </div>
+  )
+}
+
+/** How to reach the service and where it runs, one fact a row. */
+function Facts({ ctx }: { ctx: ServicePanelContext }) {
+  const { service, domains, config, deployment: d, replicas, volumes } = ctx.node
   const proxies = useTCPProxies(service.id, ctx.environment.id)
+  const nodes = useNodes(30_000)
   const qc = useQueryClient()
-  // An app with no public address yet: one click gives it a generated domain, where people look
-  // first after a deploy. A cron job needs none.
-  const failed = deployment?.status === 'failed' || deployment?.status === 'crashed'
+  const failed = d?.status === 'failed' || d?.status === 'crashed'
+  // An app with no public address yet: one click gives it a generated domain. A cron job needs none.
   const unexposed = service.kind === 'app' && !failed && domains.length === 0 && (proxies.data?.length ?? 0) === 0 && !config.deploy.cronSchedule
   const generate = useMutation({
     mutationFn: () => api.createDomain(service.id, ctx.environment.id, {}),
-    onSuccess: (d) => {
-      toast.success(`${d.hostname} added`)
+    onSuccess: (dm) => {
+      toast.success(`${dm.hostname} added`)
       void qc.invalidateQueries({ queryKey: keys.domains(service.id, ctx.environment.id) })
       void qc.invalidateQueries({ queryKey: keys.canvas(ctx.projectId, ctx.environment.id) })
     },
@@ -256,104 +229,76 @@ function Connect({ ctx }: { ctx: ServicePanelContext }) {
   const shown = all ? domains : domains.slice(0, 3)
   const port = config.networking.port
   const privateHost = `${service.slug}.servera.internal${port ? `:${port}` : ''}`
-  const ready = deployment?.status === 'active'
   const aliases = [service.slug, ...(config.networking.aliases ?? []).filter((a) => a && a !== service.slug)]
+  const where = d?.status === 'active' ? deploymentNodeNames(d, nodes.data) : []
+  const restarts = replicas?.reduce((n, r) => n + r.restarts, 0) ?? 0
+  const volume = volumes[0]
+  const schedule = config.deploy.cronSchedule
+
   return (
-    <section>
-      <h3 className="mb-2.5 px-1 text-[13px] font-semibold text-fg-muted">{isDatabase ? 'Connect' : 'Addresses'}</h3>
-      <ul className="divide-y divide-border overflow-hidden rounded-[18px] bg-surface-2/50">
-        {unexposed && (
-          <li className="flex items-center gap-3.5 py-3 pr-3 pl-5">
-            <Globe className="size-[18px] shrink-0 text-fg-subtle" />
-            <div className="min-w-0 flex-1">
-              <p className="truncate text-[14.5px]">No public address</p>
-              <p className="mt-0.5 truncate text-[12.5px] text-fg-muted">Only the project's other services reach it.</p>
-            </div>
+    <dl className="divide-y divide-border border-y border-border">
+      {unexposed && (
+        <Row label="Public">
+          <span className="flex items-center gap-3">
+            <span className="flex-1 text-fg-muted">None</span>
             <Button size="sm" loading={generate.isPending} onClick={() => generate.mutate()}>
               Generate Domain
             </Button>
-          </li>
-        )}
-        {shown.map((d) => {
-          const live = d.dns?.state === 'live' || d.dns?.state === 'local'
-          const warn = !live && d.dns?.state !== 'unchecked'
-          const href = `${d.hostname.endsWith('.localhost') ? 'http' : 'https'}://${d.hostname}`
-          return (
-            <AddressRow
-              key={d.id}
-              icon={<Globe className={cn('size-[18px]', live ? 'text-success' : warn ? 'text-warning' : 'text-fg-subtle')} />}
-              title={
-                <a href={href} target="_blank" rel="noreferrer noopener" className="hover:underline">
-                  {d.hostname}
-                </a>
-              }
-              about={<span className={warn ? 'text-warning' : undefined}>{live ? 'Public · HTTPS' : domainState(d).label}</span>}
-              copy={d.hostname}
-            />
-          )
-        })}
-        {(proxies.data ?? []).map((p) => (
-          <AddressRow
-            key={p.id}
-            icon={<EthernetPort className="size-[18px] text-fg-muted" />}
-            title={
-              <span className="flex items-center gap-2 font-mono text-[14px]">
-                <span className="truncate">
-                  {p.domain}:{p.publicPort}
-                </span>
-                <ArrowRight className="size-3.5 shrink-0 text-fg-subtle" aria-label="to" />
-                <span className="shrink-0 text-fg-muted">:{p.applicationPort}</span>
-              </span>
-            }
-            about="Public · TCP proxy, from anywhere"
-            copy={`${p.domain}:${p.publicPort}`}
-          />
-        ))}
-        <AddressRow
-          icon={ready ? <CircleCheck className="size-[18px] text-success" /> : <CircleDashed className="size-[18px] text-fg-subtle" />}
-          title={<span className="font-mono text-[14px]">{privateHost}</span>}
-          about={
-            <>
-              {ready ? 'Private' : 'Private · reachable once it runs'} · also{' '}
-              {aliases.map((a, i) => (
-                <span key={a}>
-                  {i > 0 && ', '}
-                  <code className="rounded-[5px] bg-surface-3 px-1 py-px font-mono text-[12px] text-fg">{a}</code>
-                </span>
-              ))}
-            </>
-          }
-          copy={privateHost}
-        />
-        {domains.length > 3 && !all && (
-          <li>
-            <button type="button" onClick={() => setAll(true)} className="w-full px-5 py-3 text-left text-[13px] text-fg-muted hover:text-fg">
-              {domains.length - 3} more {domains.length - 3 === 1 ? 'domain' : 'domains'}
-            </button>
-          </li>
-        )}
-      </ul>
-    </section>
-  )
-}
-
-/** One way to reach the service: how, the address, a line about it, and a copy button. */
-function AddressRow({ icon, title, about, copy }: { icon: ReactNode; title: ReactNode; about: ReactNode; copy: string }) {
-  return (
-    <li className="flex items-center gap-3.5 py-3 pr-2 pl-5">
-      <span className="shrink-0">{icon}</span>
-      <div className="min-w-0 flex-1">
-        <p className="truncate text-[14.5px]">{title}</p>
-        <p className="mt-0.5 truncate text-[12.5px] text-fg-muted">{about}</p>
-      </div>
-      <CopyButton value={copy} label={`Copy ${copy}`} />
-    </li>
+          </span>
+        </Row>
+      )}
+      {shown.map((dm, i) => {
+        const live = dm.dns?.state === 'live' || dm.dns?.state === 'local'
+        const href = `${dm.hostname.endsWith('.localhost') ? 'http' : 'https'}://${dm.hostname}`
+        return (
+          <Row key={dm.id} label={i === 0 ? 'Public' : ''} copy={dm.hostname}>
+            <a href={href} target="_blank" rel="noreferrer noopener" className="truncate hover:underline">
+              {dm.hostname}
+            </a>
+            {!live && dm.dns?.state !== 'unchecked' && <span className="ml-2 text-warning">{domainState(dm).label}</span>}
+          </Row>
+        )
+      })}
+      {domains.length > 3 && !all && (
+        <Row label="">
+          <button type="button" onClick={() => setAll(true)} className="text-fg-muted hover:text-fg">
+            {domains.length - 3} more
+          </button>
+        </Row>
+      )}
+      {(proxies.data ?? []).map((p) => (
+        <Row key={p.id} label="TCP" copy={`${p.domain}:${p.publicPort}`}>
+          <span className="inline-flex items-center gap-1.5 font-mono text-[12.5px]">
+            <span className="truncate">
+              {p.domain}:{p.publicPort}
+            </span>
+            <ArrowRight className="size-3 shrink-0 text-fg-subtle" aria-label="to" />
+            <span className="text-fg-muted">:{p.applicationPort}</span>
+          </span>
+        </Row>
+      ))}
+      <Row label="Private" copy={privateHost}>
+        <span className="font-mono text-[12.5px]">{privateHost}</span>
+        <span className="ml-2 text-fg-subtle">also {aliases.join(', ')}</span>
+      </Row>
+      {schedule && <Row label="Schedule">{`${describeSchedule(schedule)} (UTC)`}</Row>}
+      {where.length > 0 && (
+        <Row label="Runs on">
+          {where.join(', ')}
+          {replicas && replicas.length > 1 && <span className="text-fg-muted"> · {replicas.length} replicas</span>}
+          {restarts > 0 && <span className="text-warning"> · restarted {restarts === 1 ? 'once' : `${restarts} times`}</span>}
+        </Row>
+      )}
+      {volume?.usedBytes ? <Row label="Disk">{bytes(volume.usedBytes)}</Row> : null}
+    </dl>
   )
 }
 
 // ---- activity ---------------------------------------------------------------------------------
 
-function Activity({ ctx, range, running }: { ctx: ServicePanelContext; range: Range; running: boolean }) {
+/** How it is doing, as numbers with a trend beside them; the Metrics view has the charts. */
+function Activity({ ctx, running }: { ctx: ServicePanelContext; running: boolean }) {
+  const [range, setRange] = useState<Range>(RANGES[2])
   const { service, config, domains } = ctx.node
   const envId = ctx.environment.id
   const hasHTTP = service.kind !== 'database' && domains.length > 0
@@ -369,110 +314,100 @@ function Activity({ ctx, range, running }: { ctx: ServicePanelContext; range: Ra
     enabled: hasHTTP,
   })
   const pts = metrics.data?.points ?? []
-  const times = pts.map((p) => p.ts)
   const limitMB = config.deploy.resources.memoryMB
   const cpus = config.deploy.resources.cpus
   const h = http.data
   const hp = h?.points ?? []
-  const httpNote = range.id === '7d' ? 'last 24 h' : undefined
-
-  if (!running && metrics.isSuccess && pts.length === 0 && !h?.summary.requests) {
-    return (
-      <p className="rounded-[18px] bg-surface-2/50 px-4 py-6 text-center text-[13px] text-fg-muted">
-        No activity in this range.
-      </p>
-    )
-  }
+  const quiet = !running && metrics.isSuccess && pts.length === 0 && !h?.summary.requests
 
   return (
-    <div className="@container">
-      <div className="grid grid-cols-1 gap-3 @xl:grid-cols-2">
-        <MetricTile
-          label="CPU"
-          value={running ? percent(ctx.node.cpuPercent) : '—'}
-          hint={cpus ? `limit ${cpus} vCPU` : 'no limit'}
-          times={times}
-          values={pts.map((p) => p.cpuPercent)}
-          // An idle service's axis steps by hundredths of a percent: two significant digits, not one decimal.
-          format={(v) => (v === 0 ? '0%' : v < 1 ? `${+v.toPrecision(2)}%` : v < 10 ? `${+v.toFixed(1)}%` : `${Math.round(v)}%`)}
-          slot={0}
-        />
-        <MetricTile
-          label="Memory"
-          value={running ? megabytes(ctx.node.memoryMB) : '—'}
-          hint={limitMB ? `limit ${megabytes(limitMB)}` : 'no limit'}
-          times={times}
-          values={pts.map((p) => p.memoryBytes / 2 ** 20)}
-          format={(v) => megabytes(v)}
-          slot={1}
-        />
-        {hasHTTP && (
-          <>
-            <MetricTile
-              label="Requests"
-              value={(h?.summary.requests ?? 0).toLocaleString()}
-              hint={
-                h?.summary.requests
-                  ? `${(h.summary.errorRate * 100).toFixed(1)}% errors${httpNote ? ` · ${httpNote}` : ''}`
-                  : (httpNote ?? `per ${stepName(h?.step)}`)
-              }
-              times={hp.map((p) => p.ts)}
-              values={hp.map((p) => p.requests)}
-              format={(v) => String(Math.round(v))}
-              integer
-              slot={2}
+    <section>
+      <Heading
+        aside={
+          <div className="inline-flex h-7 items-center rounded-[9px] bg-surface-2 p-0.5" role="radiogroup" aria-label="Time range">
+            {RANGES.map((r) => (
+              <button
+                key={r.id}
+                type="button"
+                role="radio"
+                aria-checked={range.id === r.id}
+                onClick={() => setRange(r)}
+                className={cn(
+                  'h-6 rounded-[7px] px-2.5 text-[11.5px] font-semibold tabular-nums transition-colors',
+                  range.id === r.id ? 'bg-surface-3 text-fg' : 'text-fg-muted hover:text-fg',
+                )}
+              >
+                {r.label}
+              </button>
+            ))}
+          </div>
+        }
+      >
+        Activity
+      </Heading>
+      {quiet ? (
+        <p className="border-y border-border py-5 text-center text-[13px] text-fg-muted">No activity in this range</p>
+      ) : (
+        <div className="@container">
+          <div className="grid grid-cols-1 gap-x-8 border-y border-border @lg:grid-cols-2">
+            <Trend
+              label="CPU"
+              value={running ? percent(ctx.node.cpuPercent) : '—'}
+              note={cpus ? `of ${cpus} vCPU` : undefined}
+              values={pts.map((p) => p.cpuPercent)}
+              tone="text-[var(--series-1)]"
             />
-            <MetricTile
-              label="Response time"
-              value={h?.summary.requests ? ms(h.summary.p95Ms) : '—'}
-              hint={h?.summary.requests ? `p95 · p50 ${ms(h.summary.p50Ms)}` : 'p95'}
-              times={hp.map((p) => p.ts)}
-              values={hp.map((p) => (p.requests ? p.p95Ms : null))}
-              format={ms}
-              slot={3}
+            <Trend
+              label="Memory"
+              value={running ? megabytes(ctx.node.memoryMB) : '—'}
+              note={limitMB ? `of ${megabytes(limitMB)}` : undefined}
+              values={pts.map((p) => p.memoryBytes)}
+              tone="text-[var(--series-2)]"
             />
-          </>
-        )}
-      </div>
-    </div>
+            {hasHTTP && (
+              <>
+                <Trend
+                  label="Requests"
+                  value={(h?.summary.requests ?? 0).toLocaleString()}
+                  note={h?.summary.requests ? `${(h.summary.errorRate * 100).toFixed(1)}% errors` : undefined}
+                  values={hp.map((p) => p.requests)}
+                  tone="text-[var(--series-3)]"
+                />
+                <Trend
+                  label="p95"
+                  value={h?.summary.requests ? ms(h.summary.p95Ms) : '—'}
+                  values={hp.map((p) => (p.requests ? p.p95Ms : 0))}
+                  tone="text-[var(--series-7)]"
+                />
+              </>
+            )}
+          </div>
+        </div>
+      )}
+    </section>
   )
 }
 
-function MetricTile({
-  label,
-  value,
-  hint,
-  times,
-  values,
-  format,
-  slot,
-  integer,
-}: {
-  label: string
-  value: string
-  hint: string
-  times: string[]
-  values: Array<number | null>
-  format: (v: number) => string
-  slot: number
-  integer?: boolean
-}) {
+/** A metric's value and its trend over the range, drawn small: no axes, the shape is the point. */
+function Trend({ label, value, note, values, tone }: { label: string; value: string; note?: string; values: number[]; tone: string }) {
+  const W = 120
+  const H = 28
+  const peak = Math.max(...values, 0) || 1
+  const step = values.length > 1 ? W / (values.length - 1) : W
+  const line = values.map((v, i) => `${i ? 'L' : 'M'}${(i * step).toFixed(1)},${(H - 2 - (v / peak) * (H - 4)).toFixed(1)}`).join(' ')
   return (
-    <figure className="min-w-0 rounded-[18px] bg-surface-2/50 px-4 pt-3.5 pb-1">
-      <figcaption className="flex items-baseline justify-between gap-2">
-        <span className="text-[13px] font-medium text-fg-muted">{label}</span>
-        <span className="truncate text-[12px] text-fg-subtle">{hint}</span>
-      </figcaption>
-      <p className="mt-0.5 text-[24px] leading-tight font-semibold tracking-tight tabular-nums">{value}</p>
-      <TimeChart
-        className="mt-1"
-        height={120}
-        times={times}
-        integer={integer}
-        format={format}
-        series={[{ id: label, name: label, slot, values }]}
-      />
-    </figure>
+    <div className="flex min-h-14 items-center gap-3 border-b border-border py-2 last:border-b-0 @lg:[&:nth-last-child(2):nth-child(odd)]:border-b-0">
+      <div className="w-20 shrink-0">
+        <p className="text-[13px] text-fg-muted">{label}</p>
+        {note && <p className="truncate text-[11.5px] text-fg-subtle">{note}</p>}
+      </div>
+      <p className="min-w-0 flex-1 text-[17px] font-semibold tracking-tight tabular-nums">{value}</p>
+      {values.length > 1 && (
+        <svg viewBox={`0 0 ${W} ${H}`} className={cn('h-7 w-28 shrink-0', tone)} aria-hidden preserveAspectRatio="none">
+          <path d={line} fill="none" stroke="currentColor" strokeWidth={1.5} vectorEffect="non-scaling-stroke" strokeLinejoin="round" />
+        </svg>
+      )}
+    </div>
   )
 }
 
@@ -488,10 +423,10 @@ function Replicas({ ctx }: { ctx: ServicePanelContext }) {
   if (replicas.length < 2 && replicas.every((r) => r.state === 'healthy' && !r.oomKilled)) return null
   return (
     <section>
-      <h3 className="mb-2.5 px-1 text-[13px] font-semibold text-fg-muted">Replicas</h3>
-      <ul className="divide-y divide-border overflow-hidden rounded-[18px] bg-surface-2/50 text-[13px]">
+      <Heading>Replicas</Heading>
+      <ul className="divide-y divide-border border-y border-border text-[13px]">
         {replicas.map((r, i) => (
-          <li key={r.name} className="flex items-center gap-3 px-4 py-2.5">
+          <li key={r.name} className="flex items-center gap-3 py-2.5">
             <span
               className={cn('size-2 shrink-0 rounded-full', replicaTone[r.state] ?? 'bg-fg-subtle')}
               role="img"
@@ -524,20 +459,56 @@ function Replicas({ ctx }: { ctx: ServicePanelContext }) {
 
 // ---- recent deploys -----------------------------------------------------------------------------
 
-function RecentDeploys({ ctx, onOpen }: { ctx: ServicePanelContext; onOpen: (id: string) => void }) {
+/** The last three deployments as rows: a dot for how it went, what was deployed, and when. */
+function RecentDeploys({ ctx, onOpen, onShowAll }: { ctx: ServicePanelContext; onOpen: (id: string) => void; onShowAll: () => void }) {
   const { service } = ctx.node
   const list = useDeployments(service.id, ctx.environment.id)
   const recent = (list.data ?? []).slice(0, 3)
   if (service.kind === 'bucket' || recent.length === 0) return null
   return (
     <section>
-      <h3 className="mb-2.5 px-1 text-[13px] font-semibold text-fg-muted">Recent deploys</h3>
-      <ul className="flex flex-col gap-2.5">
-        {recent.map((d) => (
-          <li key={d.id}>
-            <DeploymentSummary d={d} service={service} onOpen={() => onOpen(d.id)} />
-          </li>
-        ))}
+      <Heading
+        aside={
+          (list.data?.length ?? 0) > 3 && (
+            <button type="button" onClick={onShowAll} className="text-[12.5px] text-fg-muted hover:text-fg">
+              All deploys
+            </button>
+          )
+        }
+      >
+        Deploys
+      </Heading>
+      <ul className="divide-y divide-border border-y border-border">
+        {recent.map((d) => {
+          const info = deploymentStatusInfo(d.status)
+          const reason = deploymentReason(d)
+          return (
+            <li key={d.id}>
+              <button type="button" onClick={() => onOpen(d.id)} className="group flex w-full items-center gap-3 py-2.5 text-left">
+                <span
+                  className={cn('size-2 shrink-0 rounded-full', d.status === 'active' ? 'bg-success' : dotTone[info.tone], info.busy && 'animate-pulse-dot')}
+                  role="img"
+                  aria-label={d.status === 'active' ? 'Live' : info.label}
+                  title={d.status === 'active' ? 'Live' : info.label}
+                />
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-[13px] group-hover:underline">{sourceOf(d).title}</span>
+                  <span className={cn('block truncate text-[12px]', reason?.danger ? 'text-danger' : 'text-fg-subtle')}>
+                    {reason?.text ?? (
+                      <>
+                        <time dateTime={d.createdAt} title={absoluteTime(d.createdAt)}>
+                          {relativeTime(d.createdAt)}
+                        </time>{' '}
+                        {triggerName(d.trigger)}
+                      </>
+                    )}
+                  </span>
+                </span>
+                <ChevronRight className="size-4 shrink-0 text-fg-subtle transition-transform group-hover:translate-x-0.5" />
+              </button>
+            </li>
+          )
+        })}
       </ul>
     </section>
   )
