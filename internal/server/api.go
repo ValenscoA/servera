@@ -1180,6 +1180,7 @@ func (s *Server) createService(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	s.audit(r, &p.ID, "service.create", "service", &sv.ID, map[string]string{"name": sv.Name, "template": ns.Template})
+	s.announceService(r.Context())
 
 	if in.Deploy || ns.Template != "" {
 		envs, _ := s.store.ListEnvironments(r.Context(), p.ID)
@@ -1190,6 +1191,17 @@ func (s *Server) createService(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	writeJSON(w, http.StatusCreated, sv)
+}
+
+// announceService pushes every node its desired state right after a service is created, before
+// anything deploys it: each node where the environment has a network then holds the service's
+// address, and its name resolves from the moment it exists (ADR 0028). A deployment pushes only to
+// the node that runs it, so without this the other nodes learned of the service from that node's
+// next status report (every 5 s, once its container runs) or the periodic push (every 15 s), and an
+// app there that looked the name up first was told "no such host", which caching resolvers keep.
+// It comes before the deployment is queued, so this push never races the deployer's own.
+func (s *Server) announceService(ctx context.Context) {
+	s.hub.PushAll(ctx)
 }
 
 func defaultServiceName(src model.SourceConfig) string {
