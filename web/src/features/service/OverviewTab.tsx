@@ -6,6 +6,7 @@ import { useState, type ReactNode } from 'react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/Button'
 import { CopyButton } from '@/components/ui/CopyButton'
+import { InfoTip } from '@/components/ui/InfoTip'
 import { api } from '@/lib/api'
 import { cn } from '@/lib/cn'
 import { deploymentNodeNames, replicasWithNodes } from '@/lib/replicas'
@@ -373,6 +374,7 @@ function Activity({ ctx, running }: { ctx: ServicePanelContext; running: boolean
               <>
                 <Trend
                   label="Requests"
+                  about="Requests answered over the range, and the share that failed with a server error (5xx)."
                   value={(h?.summary.requests ?? 0).toLocaleString()}
                   note={h?.summary.requests ? `${(h.summary.errorRate * 100).toFixed(1)}% errors` : undefined}
                   times={hp.map((p) => p.ts)}
@@ -381,7 +383,8 @@ function Activity({ ctx, running }: { ctx: ServicePanelContext; running: boolean
                   tone="text-[var(--series-3)]"
                 />
                 <Trend
-                  label="p95"
+                  label="Response time"
+                  about="95 of every 100 requests were answered in this time or less (the 95th percentile): a slow few do not hide behind a fast average."
                   value={h?.summary.requests ? ms(h.summary.p95Ms) : '—'}
                   times={hp.map((p) => p.ts)}
                   values={hp.map((p) => (p.requests ? p.p95Ms : 0))}
@@ -403,6 +406,7 @@ function Activity({ ctx, running }: { ctx: ServicePanelContext; running: boolean
  */
 function Trend({
   label,
+  about,
   value,
   note,
   times,
@@ -411,6 +415,8 @@ function Trend({
   tone,
 }: {
   label: string
+  /** What the number means, in plain words, behind an info tip. */
+  about?: ReactNode
   value: string
   note?: string
   times: string[]
@@ -433,10 +439,14 @@ function Trend({
     new Date(iso).toLocaleString('en-GB', long ? { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' } : { hour: '2-digit', minute: '2-digit' })
   return (
     <div className="flex min-h-14 items-center gap-3 border-b border-border py-2 last:border-b-0 @lg:[&:nth-last-child(2):nth-child(odd)]:border-b-0">
-      <div className="w-24 shrink-0">
-        <p className="text-[13px] text-fg-muted">{label}</p>
+      <div className="w-32 shrink-0">
+        <p className="flex items-center gap-1 text-[13px] text-fg-muted">
+          {label}
+          {about && <InfoTip>{about}</InfoTip>}
+        </p>
         <p className="truncate text-[17px] leading-tight font-semibold tracking-tight tabular-nums">{hover ? format(values[at]) : value}</p>
-        <p className="truncate text-[11.5px] text-fg-subtle tabular-nums">
+        {/* Always one line high, so the rows do not move when it fills in. */}
+        <p className="h-4 truncate text-[11.5px] leading-4 text-fg-subtle tabular-nums">
           {hover ? clock(times[at]) : peak > 0 && values.length > 1 ? `peak ${format(peak)}` : (note ?? '')}
         </p>
       </div>
