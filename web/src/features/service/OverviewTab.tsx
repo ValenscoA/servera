@@ -314,6 +314,7 @@ function Activity({ ctx, running }: { ctx: ServicePanelContext; running: boolean
     enabled: hasHTTP,
   })
   const pts = metrics.data?.points ?? []
+  const times = pts.map((p) => p.ts)
   const limitMB = config.deploy.resources.memoryMB
   const cpus = config.deploy.resources.cpus
   const h = http.data
@@ -354,14 +355,18 @@ function Activity({ ctx, running }: { ctx: ServicePanelContext; running: boolean
               label="CPU"
               value={running ? percent(ctx.node.cpuPercent) : '—'}
               note={cpus ? `of ${cpus} vCPU` : undefined}
+              times={times}
               values={pts.map((p) => p.cpuPercent)}
+              format={(v) => (v === 0 ? '0%' : v < 1 ? `${+v.toPrecision(2)}%` : v < 10 ? `${+v.toFixed(1)}%` : `${Math.round(v)}%`)}
               tone="text-[var(--series-1)]"
             />
             <Trend
               label="Memory"
               value={running ? megabytes(ctx.node.memoryMB) : '—'}
               note={limitMB ? `of ${megabytes(limitMB)}` : undefined}
-              values={pts.map((p) => p.memoryBytes)}
+              times={times}
+              values={pts.map((p) => p.memoryBytes / 2 ** 20)}
+              format={(v) => megabytes(v)}
               tone="text-[var(--series-2)]"
             />
             {hasHTTP && (
@@ -370,13 +375,17 @@ function Activity({ ctx, running }: { ctx: ServicePanelContext; running: boolean
                   label="Requests"
                   value={(h?.summary.requests ?? 0).toLocaleString()}
                   note={h?.summary.requests ? `${(h.summary.errorRate * 100).toFixed(1)}% errors` : undefined}
+                  times={hp.map((p) => p.ts)}
                   values={hp.map((p) => p.requests)}
+                  format={(v) => Math.round(v).toLocaleString()}
                   tone="text-[var(--series-3)]"
                 />
                 <Trend
                   label="p95"
                   value={h?.summary.requests ? ms(h.summary.p95Ms) : '—'}
+                  times={hp.map((p) => p.ts)}
                   values={hp.map((p) => (p.requests ? p.p95Ms : 0))}
+                  format={ms}
                   tone="text-[var(--series-7)]"
                 />
               </>
@@ -388,23 +397,69 @@ function Activity({ ctx, running }: { ctx: ServicePanelContext; running: boolean
   )
 }
 
-/** A metric's value and its trend over the range, drawn small: no axes, the shape is the point. */
-function Trend({ label, value, note, values, tone }: { label: string; value: string; note?: string; values: number[]; tone: string }) {
-  const W = 120
-  const H = 28
-  const peak = Math.max(...values, 0) || 1
+/**
+ * A metric's value and its trend over the range, drawn small: no axes, the shape is the point.
+ * Hovering shows the value and time under the pointer; the peak is named under the label.
+ */
+function Trend({
+  label,
+  value,
+  note,
+  times,
+  values,
+  format,
+  tone,
+}: {
+  label: string
+  value: string
+  note?: string
+  times: string[]
+  values: number[]
+  format: (v: number) => string
+  tone: string
+}) {
+  const [at, setAt] = useState<number | null>(null)
+  const W = 300
+  const H = 32
+  const peak = Math.max(...values, 0)
+  const top = peak || 1
   const step = values.length > 1 ? W / (values.length - 1) : W
-  const line = values.map((v, i) => `${i ? 'L' : 'M'}${(i * step).toFixed(1)},${(H - 2 - (v / peak) * (H - 4)).toFixed(1)}`).join(' ')
+  const y = (v: number) => H - 3 - (v / top) * (H - 6)
+  const line = values.map((v, i) => `${i ? 'L' : 'M'}${(i * step).toFixed(1)},${y(v).toFixed(1)}`).join(' ')
+  const hover = at !== null && values[at] !== undefined
+  // The day too when the range spans more than one.
+  const long = times.length > 1 && new Date(times[times.length - 1]).getTime() - new Date(times[0]).getTime() > 86_400_000
+  const clock = (iso: string) =>
+    new Date(iso).toLocaleString('en-GB', long ? { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' } : { hour: '2-digit', minute: '2-digit' })
   return (
     <div className="flex min-h-14 items-center gap-3 border-b border-border py-2 last:border-b-0 @lg:[&:nth-last-child(2):nth-child(odd)]:border-b-0">
-      <div className="w-20 shrink-0">
+      <div className="w-24 shrink-0">
         <p className="text-[13px] text-fg-muted">{label}</p>
-        {note && <p className="truncate text-[11.5px] text-fg-subtle">{note}</p>}
+        <p className="truncate text-[17px] leading-tight font-semibold tracking-tight tabular-nums">{hover ? format(values[at]) : value}</p>
+        <p className="truncate text-[11.5px] text-fg-subtle tabular-nums">
+          {hover ? clock(times[at]) : peak > 0 && values.length > 1 ? `peak ${format(peak)}` : (note ?? '')}
+        </p>
       </div>
-      <p className="min-w-0 flex-1 text-[17px] font-semibold tracking-tight tabular-nums">{value}</p>
       {values.length > 1 && (
-        <svg viewBox={`0 0 ${W} ${H}`} className={cn('h-7 w-28 shrink-0', tone)} aria-hidden preserveAspectRatio="none">
+        <svg
+          viewBox={`0 0 ${W} ${H}`}
+          preserveAspectRatio="none"
+          className={cn('h-9 min-w-0 flex-1 cursor-crosshair', tone)}
+          role="img"
+          aria-label={`${label} over the range, peak ${format(peak)}`}
+          onMouseMove={(e) => {
+            const r = e.currentTarget.getBoundingClientRect()
+            setAt(Math.round(((e.clientX - r.left) / r.width) * (values.length - 1)))
+          }}
+          onMouseLeave={() => setAt(null)}
+        >
           <path d={line} fill="none" stroke="currentColor" strokeWidth={1.5} vectorEffect="non-scaling-stroke" strokeLinejoin="round" />
+          {hover && (
+            <>
+              <line x1={at * step} x2={at * step} y1={0} y2={H} stroke="var(--border-strong)" vectorEffect="non-scaling-stroke" />
+              <circle cx={at * step} cy={y(values[at])} r={2.5} fill="currentColor" vectorEffect="non-scaling-stroke" />
+            </>
+          )}
         </svg>
       )}
     </div>
