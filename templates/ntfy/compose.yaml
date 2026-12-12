@@ -1,0 +1,29 @@
+# ntfy. A Servera template (templates/README.md); `docker compose up` runs it too.
+x-servera:
+  name: ntfy
+  description: Push notifications to your phone and desktop over HTTP.
+  category: Monitoring
+  website: https://ntfy.sh
+  license: Apache-2.0
+  icon: { full: true }
+
+services:
+  ntfy:
+    image: binwiederhier/ntfy:v2
+    x-servera: { name: ntfy }
+    command: serve
+    ports: ["80:80"]
+    environment:
+      NTFY_BASE_URL: https://${SERVERA_PUBLIC_DOMAIN:-localhost}
+      NTFY_BEHIND_PROXY: "true"
+      NTFY_CACHE_FILE: /var/cache/ntfy/cache.db
+      NTFY_AUTH_FILE: /var/lib/ntfy/user.db
+      NTFY_AUTH_DEFAULT_ACCESS: deny-all
+      NTFY_ENABLE_LOGIN: "true"
+    volumes:
+      - cache:/var/cache/ntfy
+      - data:/var/lib/ntfy
+
+volumes:
+  cache:
+  data:

@@ -55,6 +55,7 @@ and the palette offers a prompt for your AI agent that builds and deploys it her
 | Excalidraw | Excalidraw | MIT |
 | Gotify | Gotify (with a volume) | MIT |
 | FreshRSS | FreshRSS (with volumes), Postgres | AGPL-3.0 |
+| ntfy | ntfy (with cache and auth volumes) | Apache-2.0 |
 
 Each app gets a generated domain, its database's connection through references
 (`${{postgres.POSTGRES_PASSWORD}}`…) and new secrets of its own. Directus's first admin is
@@ -107,6 +108,7 @@ becomes the admin instead, sign up right after deploying.
 | Excalidraw | No sign-in: drawings stay in your browser, and nothing is stored on the server. Live collaboration uses Excalidraw's own room server. |
 | Gotify | `admin` with `GOTIFY_DEFAULTUSER_PASS`. |
 | FreshRSS | `admin` with `ADMIN_PASSWORD` (also set as the initial API password). |
+| ntfy | Starts with `NTFY_AUTH_DEFAULT_ACCESS=deny-all`. Open a shell with `servera ssh -s ntfy` and run `ntfy user add --role=admin admin` to create the first admin account. |
 
 The **Template** palette groups them by category (Analytics, Security…); the menu beside its search
 shows one category, and the search covers names, categories and descriptions. The same templates are
