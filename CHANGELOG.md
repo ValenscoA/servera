@@ -13,6 +13,8 @@ How to write an entry:
 
 ## Unreleased
 
+## v0.1.0-rc.13 (2026-12-12)
+
 ### Added
 
 - **Point-in-time recovery is a setting** of a Postgres database (Backups → Point-in-time recovery):
@@ -25,6 +27,16 @@ How to write an entry:
 
 ### Changed
 
+- **A service's Backups tab leads with restoring to a point in time**: a picker that offers only
+  the days and times inside the recovery window, with presets, then the backups that restore in
+  place. Base backups are no longer listed; they are the restore points recovery mentions.
+- **A service's Overview is facts in rows** instead of a sentence that grew with each one: the
+  status with what runs, then its addresses, where it runs and its disk, one row each. Activity is
+  four numbers with a small trend; hovering one shows the value and time, with its peak and limit
+  marked.
+- **Deployments read as a timeline grouped by day**, with the live deployment leading and a
+  deployment on its way above it. Only states that need attention get a word; actions appear on
+  hover.
 - **Dates read day before month, with a 24-hour clock**, as the logs already did: a date's full
   time reads "4 Mar 2026, 17:05:09" instead of "Mar 4, 2026, 5:05:09 PM", and recent times
   "3 min ago" instead of "3 min. ago".
