@@ -51,16 +51,17 @@ export function ServiceIcon({
 }: {
   service: Pick<Service, 'template' | 'icon' | 'kind'>
   source?: SourceConfig
-  size?: 'sm' | 'md' | 'lg'
+  /** xs: inline with text, as in a reference chip (16 px). */
+  size?: 'xs' | 'sm' | 'md' | 'lg'
   className?: string
 }) {
   const engine = engineInfo(service)
   const marks = useStackMarks()
   // No tile behind the mark (experience.md, "Visual language"): the logo or glyph is the icon, and
   // fills its box.
-  const box = size === 'sm' ? 'size-6' : size === 'lg' ? 'size-11' : 'size-8'
-  const glyph = size === 'sm' ? 'size-[18px]' : size === 'lg' ? 'size-9' : 'size-6'
-  const logoSize = size === 'sm' ? 'size-6' : size === 'lg' ? 'size-11' : 'size-8'
+  const box = size === 'xs' ? 'size-4' : size === 'sm' ? 'size-6' : size === 'lg' ? 'size-11' : 'size-8'
+  const glyph = size === 'xs' ? 'size-3.5' : size === 'sm' ? 'size-[18px]' : size === 'lg' ? 'size-9' : 'size-6'
+  const logoSize = size === 'xs' ? 'size-4' : size === 'sm' ? 'size-6' : size === 'lg' ? 'size-11' : 'size-8'
   let content
   // A database's logo first, then the mark of the template an app came from (stacks.go sets its
   // icon), then the logo of a known image.

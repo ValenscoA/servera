@@ -203,7 +203,7 @@ function ReferenceChip({ value, resolved, references }: { value: string; resolve
     >
       <span className="flex size-4 shrink-0 items-center justify-center text-fg-muted">
         {svc ? (
-          <ServiceIcon service={{ kind: svc.kind as never, template: svc.template, icon: svc.icon }} source={{ type: svc.sourceType } as SourceConfig} size="sm" className="size-4 rounded-[4px] bg-transparent" />
+          <ServiceIcon service={{ kind: svc.kind as never, template: svc.template, icon: svc.icon }} source={{ type: svc.sourceType } as SourceConfig} size="xs" />
         ) : scope === 'shared' ? (
           <Globe2 className="size-3.5" />
         ) : (
