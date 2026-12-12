@@ -1,20 +1,21 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { Archive, ArchiveRestore, Cloud, CloudOff, DatabaseBackup, DatabaseZap } from 'lucide-react'
+import { Archive, Cloud, CloudAlert, CloudOff, CloudUpload } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
-import { Badge, StatusBadge } from '@/components/ui/Badge'
+import { StatusDot } from '@/components/ui/Badge'
 import { Button } from '@/components/ui/Button'
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
-import { EmptyState, ErrorState } from '@/components/ui/EmptyState'
+import { ErrorState } from '@/components/ui/EmptyState'
 import { Field, Input } from '@/components/ui/Input'
 import { SkeletonRows } from '@/components/ui/Skeleton'
+import { InfoTip } from '@/components/ui/InfoTip'
 import { Tooltip } from '@/components/ui/Tooltip'
 import { api, errorMessage } from '@/lib/api'
 import { describeSchedule, lossIfServerLost } from '@/lib/backupSchedule'
 import { absoluteTime, bytes, relativeTime } from '@/lib/format'
 import { finishedBackup, keys, useBackups, useRecovery, type BackupWatch } from '@/lib/queries'
 import { engineInfo } from '@/lib/serviceKind'
-import { backupStatusInfo, type Tone } from '@/lib/status'
+import { backupStatusInfo } from '@/lib/status'
 import type { Backup } from '@/lib/types'
 import { DrillsCard } from './DrillsCard'
 import { PitrCard } from './PitrCard'
@@ -42,8 +43,6 @@ export function BackupsTab({ ctx }: { ctx: ServicePanelContext }) {
   const importSource = IMPORT_SOURCES[service.template]
   // When a backup was requested; polling continues until it shows up as finished.
   const [requested, setRequested] = useState<BackupWatch | null>(null)
-  // A base backup's Restore… fills point-in-time recovery with the time the backup finished.
-  const [pitrAt, setPitrAt] = useState<{ at: string; n: number } | null>(null)
   const backups = useBackups(service.id, envId, requested)
   const done = finishedBackup(backups.data, requested)
   const recovery = useRecovery(service.id, envId)
@@ -55,7 +54,7 @@ export function BackupsTab({ ctx }: { ctx: ServicePanelContext }) {
   useEffect(() => {
     if (!done || announced.current.has(done.id)) return
     announced.current.add(done.id)
-    const what = done.kind === 'base' ? 'Base backup' : 'Backup'
+    const what = done.kind === 'base' ? 'Restore point' : 'Backup'
     if (done.status === 'succeeded') toast.success(`${what} completed`)
     else toast.error(`${what} failed: ${done.statusDetail || 'unknown error'}`)
     void qc.invalidateQueries({ queryKey: keys.recovery(service.id, envId) })
@@ -66,9 +65,7 @@ export function BackupsTab({ ctx }: { ctx: ServicePanelContext }) {
       kind === 'base' ? api.createBaseBackup(service.id, envId) : api.createBackup(service.id, envId),
     onSuccess: (_res, kind) => {
       setRequested({ since: Date.now(), kind })
-      toast.message(kind === 'base' ? 'Base backup started' : 'Backup started', {
-        description: 'It runs in the background; this list updates when it finishes.',
-      })
+      toast.message(kind === 'base' ? 'Taking a restore point' : 'Backup started')
       refresh()
     },
   })
@@ -84,116 +81,100 @@ export function BackupsTab({ ctx }: { ctx: ServicePanelContext }) {
   const busy = (kind: 'logical' | 'base') =>
     (create.isPending && create.variables === kind) || (requested?.kind === kind && !done)
 
+  // Base backups serve point-in-time recovery only (ADR 0047): they are its restore points, not
+  // backups to restore here.
+  const list = backups.data?.filter((b) => b.kind !== 'base') ?? []
+  const latestBase = backups.data?.find((b) => b.kind === 'base')
+  const hasPitr = isPostgres || service.template === 'mysql' || service.template === 'mariadb'
+  const offsite = recovery.data?.offsite
+
   return (
-    <div className="flex flex-col gap-8 px-7 pt-6 pb-10">
-      <div className="flex items-start justify-between gap-4">
-        <div>
-          <h3 className="text-[14px] font-semibold tracking-tight">Backups</h3>
-          <p className="mt-0.5 text-[13px] text-fg-muted">
-            {config.backup.schedule ? (
-              <>
-                Backed up {describeSchedule(config.backup.schedule)}, kept for {config.backup.retentionDays ?? 14} days. Change it in
-                Settings.
-              </>
-            ) : (
-              'No schedule configured. Set one in Settings to back up automatically.'
-            )}{' '}
-            {recovery.data?.offsite && 'Copies are encrypted and uploaded off-site.'}
-          </p>
-          {recovery.data && (
-            <p className="mt-1.5 text-[13px] text-fg-muted">
-              <span className="font-medium text-fg">If this server is lost,</span> you can lose{' '}
-              {lossIfServerLost(config.backup.schedule, recovery.data.pitr, recovery.data.offsite)}
+    <div className="flex flex-col gap-10 px-7 pt-6 pb-10">
+      {hasPitr && (
+        <PitrCard
+          ctx={ctx}
+          recovery={recovery.data}
+          recoveryError={recovery.error}
+          latestBase={latestBase}
+          takingRestorePoint={busy('base')}
+          onTakeRestorePoint={() => create.mutate('base')}
+        />
+      )}
+
+      <section className="flex flex-col gap-3" aria-labelledby="backups-title">
+        <div className="flex items-center gap-3">
+          <div className="min-w-0 flex-1">
+            <h3 id="backups-title" className="text-[14px] font-semibold tracking-tight">
+              Backups
+            </h3>
+            <p className="mt-0.5 flex items-center gap-1.5 text-[13px] text-fg-muted">
+              {config.backup.schedule
+                ? `${capitalize(describeSchedule(config.backup.schedule))} · kept ${config.backup.retentionDays ?? 14} days`
+                : 'No schedule'}
+              {recovery.data && (
+                <Tooltip
+                  content={
+                    <span className="block max-w-72 leading-relaxed">
+                      If this server is lost, you can lose{' '}
+                      {lossIfServerLost(config.backup.schedule, recovery.data.pitr, !!offsite)}
+                    </span>
+                  }
+                >
+                  <span tabIndex={0} className={`inline-flex items-center gap-1 ${offsite ? '' : 'text-warning'}`}>
+                    · {offsite ? <Cloud className="size-3.5" /> : <CloudOff className="size-3.5" />}
+                    {offsite ? 'Off-site' : 'This server only'}
+                  </span>
+                </Tooltip>
+              )}
             </p>
-          )}
-        </div>
-        <div className="flex shrink-0 gap-2">
-          {isPostgres && (
-            <Button
-              icon={<DatabaseBackup className="size-3.5" />}
-              loading={busy('base')}
-              onClick={() => create.mutate('base')}
-              title="Physical copy of the whole cluster; the starting point for point-in-time recovery"
-            >
-              Base backup
-            </Button>
-          )}
+          </div>
           <Button variant="primary" icon={<Archive className="size-3.5" />} loading={busy('logical')} onClick={() => create.mutate('logical')}>
             Back Up Now
           </Button>
         </div>
-      </div>
 
-      {backups.isPending ? (
-        <SkeletonRows rows={3} />
-      ) : backups.isError ? (
-        <ErrorState message={errorMessage(backups.error)} onRetry={() => void backups.refetch()} />
-      ) : backups.data.length === 0 ? (
-        <EmptyState
-          icon={<Archive className="size-5" />}
-          title="No backups yet"
-          description="Take a manual backup now, or wait for the schedule to run."
-        />
-      ) : (
-        <ul className="divide-y divide-border rounded-[12px] bg-surface-2/60">
-          {backups.data.map((b) => (
-            <li key={b.id} className="flex items-center gap-3 px-3 py-2.5">
-              <StatusBadge info={backupStatusInfo(b.status)} className="w-[92px] justify-start" />
-              <div className="min-w-0 flex-1">
-                <p className="text-[13px]">
-                  <time dateTime={b.createdAt} title={absoluteTime(b.createdAt)}>
-                    {relativeTime(b.createdAt)}
-                  </time>
-                  {b.sizeBytes > 0 && <span className="text-fg-muted"> · {bytes(b.sizeBytes)}</span>}
-                </p>
-                {b.statusDetail && (
-                  <p className="truncate text-xs text-danger" title={b.statusDetail}>
-                    {b.statusDetail}
+        {backups.isPending ? (
+          <SkeletonRows rows={3} />
+        ) : backups.isError ? (
+          <ErrorState message={errorMessage(backups.error)} onRetry={() => void backups.refetch()} />
+        ) : list.length === 0 ? (
+          <p className="border-y border-border py-6 text-center text-[13px] text-fg-muted">No backups yet</p>
+        ) : (
+          <ul className="divide-y divide-border border-y border-border">
+            {list.map((b) => (
+              <li key={b.id} className="flex min-h-12 items-center gap-3 py-2">
+                {/* The dot says how it went; words only when it did not simply work. */}
+                <StatusDot info={backupStatusInfo(b.status)} />
+                <span className="sr-only">{backupStatusInfo(b.status).label}</span>
+                <div className="min-w-0 flex-1">
+                  <p className="text-[13px]">
+                    <time dateTime={b.createdAt} title={absoluteTime(b.createdAt)}>
+                      {relativeTime(b.createdAt)}
+                    </time>
+                    <span className="text-fg-subtle">
+                      {b.status === 'running' || b.status === 'pending' ? ' · Backing up…' : b.sizeBytes > 0 ? ` · ${bytes(b.sizeBytes)}` : ''}
+                      {b.trigger !== 'schedule' && ` · ${triggerWords[b.trigger] ?? b.trigger}`}
+                    </span>
                   </p>
-                )}
-              </div>
-              <OffsiteBadge backup={b} />
-              <Badge tone={b.kind === 'base' ? 'info' : 'neutral'}>{b.kind === 'base' ? 'base' : 'logical'}</Badge>
-              <Badge>{b.trigger}</Badge>
-              {b.kind === 'base' && recovery.data?.pitr ? (
-                <Tooltip content="A copy of the whole cluster, restored by point-in-time recovery into a new database. This one is not changed.">
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    icon={<ArchiveRestore className="size-3.5" />}
-                    disabled={b.status !== 'succeeded'}
-                    onClick={() => setPitrAt({ at: b.finishedAt ?? b.createdAt, n: Date.now() })}
-                  >
-                    Restore…
+                  {b.status === 'failed' && (
+                    <p className="truncate text-xs text-danger" title={b.statusDetail}>
+                      {b.statusDetail || 'Failed'}
+                    </p>
+                  )}
+                </div>
+                <OffsiteIcon backup={b} />
+                {b.status === 'succeeded' && (
+                  <Button size="sm" variant="ghost" onClick={() => setRestoreTarget(b)}>
+                    Restore
                   </Button>
-                </Tooltip>
-              ) : b.kind === 'base' ? (
-                <Tooltip content="A starting point for point-in-time recovery, which is off for this database.">
-                  <span tabIndex={0} className="w-[86px] text-center text-xs text-fg-subtle">
-                    For recovery
-                  </span>
-                </Tooltip>
-              ) : (
-                <Button
-                  size="sm"
-                  variant="outline"
-                  icon={<ArchiveRestore className="size-3.5" />}
-                  disabled={b.status !== 'succeeded'}
-                  onClick={() => setRestoreTarget(b)}
-                >
-                  Restore
-                </Button>
-              )}
-            </li>
-          ))}
-        </ul>
-      )}
+                )}
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
 
       <DrillsCard ctx={ctx} intervalDays={config.backup.drillIntervalDays} />
-
-      {(isPostgres || service.template === 'mysql' || service.template === 'mariadb') && (
-        <PitrCard ctx={ctx} recovery={recovery.data} recoveryError={recovery.error} preset={pitrAt} />
-      )}
 
       {importSource && <ImportDataSection ctx={ctx} source={importSource} onDone={refresh} />}
 
@@ -203,7 +184,7 @@ export function BackupsTab({ ctx }: { ctx: ServicePanelContext }) {
         title="Restore this backup?"
         description={
           restoreTarget
-            ? `The database is replaced with the backup from ${absoluteTime(restoreTarget.createdAt)}. A safety backup of the current data is taken first, so you can undo this by restoring it.`
+            ? `${service.name}'s data is replaced with the backup from ${absoluteTime(restoreTarget.createdAt)}. A safety backup is taken first.`
             : undefined
         }
         confirmLabel="Restore backup"
@@ -215,36 +196,29 @@ export function BackupsTab({ ctx }: { ctx: ServicePanelContext }) {
   )
 }
 
-const offsiteInfo: Record<string, { label: string; tone: Tone }> = {
-  uploaded: { label: 'Off-site', tone: 'success' },
-  pending: { label: 'Uploading', tone: 'info' },
-  failed: { label: 'Off-site failed', tone: 'danger' },
+const triggerWords: Record<string, string> = {
+  manual: 'manual',
+  'pre-restore': 'before a restore',
+  'pre-delete': 'before a delete',
+  'pre-import': 'before an import',
 }
 
-function OffsiteBadge({ backup: b }: { backup: Backup }) {
-  const info = offsiteInfo[b.offsiteStatus ?? 'none']
-  if (!info) {
-    return (
-      <Tooltip content="Stored on this server only">
-        <span tabIndex={0} aria-label="Local only" className="inline-flex text-fg-subtle">
-          <CloudOff className="size-3.5" />
-        </span>
-      </Tooltip>
-    )
-  }
-  const tip =
+const capitalize = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)
+
+/** Where a backup's copy is: off-site, on its way there, failed to get there, or here only. */
+function OffsiteIcon({ backup: b }: { backup: Backup }) {
+  const [Icon, cls, tip] =
     b.offsiteStatus === 'uploaded'
-      ? `Encrypted copy stored off-site${b.offsiteAt ? ` ${relativeTime(b.offsiteAt)}` : ''}`
-      : b.offsiteStatus === 'failed'
-        ? b.offsiteDetail || 'The upload failed; it is retried automatically.'
-        : 'Waiting to upload the encrypted copy'
+      ? [Cloud, 'text-fg-subtle', `Encrypted copy off-site${b.offsiteAt ? `, ${relativeTime(b.offsiteAt)}` : ''}`]
+      : b.offsiteStatus === 'pending'
+        ? [CloudUpload, 'text-fg-subtle animate-pulse', 'Uploading the encrypted copy off-site']
+        : b.offsiteStatus === 'failed'
+          ? [CloudAlert, 'text-danger', b.offsiteDetail || 'The off-site upload failed; it is retried.']
+          : [CloudOff, 'text-fg-subtle', 'On this server only']
   return (
     <Tooltip content={tip}>
-      <span tabIndex={0} className="inline-flex rounded-md">
-        <Badge tone={info.tone}>
-          <Cloud className="size-3" />
-          {info.label}
-        </Badge>
+      <span tabIndex={0} aria-label={tip} className={`inline-flex ${cls}`}>
+        <Icon className="size-4" />
       </span>
     </Tooltip>
   )
@@ -272,25 +246,21 @@ function ImportDataSection({ ctx, source, onDone }: { ctx: ServicePanelContext; 
   })
 
   return (
-    <section className="flex flex-col gap-3 rounded-[12px] bg-surface-2/60 p-4" aria-labelledby="import-data-title">
-      <div className="flex items-start gap-3">
-        <DatabaseZap className="mt-0.5 size-4 text-fg-muted" aria-hidden />
-        <div>
-          <h3 id="import-data-title" className="text-[14px] font-semibold tracking-tight">
-            Import data from URL
-          </h3>
-          <p className="mt-0.5 text-[13px] text-fg-muted">
-            Copy a whole {engine} database from a connection URL into this service. The URL is used once and never
-            stored.
+    <section className="flex flex-col gap-3" aria-labelledby="import-data-title">
+      <div>
+        <h3 id="import-data-title" className="flex items-center gap-1.5 text-[14px] font-semibold tracking-tight">
+          Import data from URL
+          <InfoTip>
+            Copies a whole {engine} database into this one. The URL is used once and never stored.
             {source.railwayVariable && (
               <>
                 {' '}
-                On Railway, use the <code className="font-mono text-[12px]">{source.railwayVariable}</code> variable of the
-                source database.
+                On Railway it is the source database’s <code className="font-mono">{source.railwayVariable}</code>.
               </>
             )}
-          </p>
-        </div>
+          </InfoTip>
+        </h3>
+        <p className="mt-0.5 text-[13px] text-fg-muted">Replaces this database’s data.</p>
       </div>
       <form
         className="flex items-end gap-2"
@@ -299,7 +269,7 @@ function ImportDataSection({ ctx, source, onDone }: { ctx: ServicePanelContext; 
           setConfirm(true)
         }}
       >
-        <Field label="Source connection URL" htmlFor="import-url" className="flex-1">
+        <Field label="Connection URL" htmlFor="import-url" className="flex-1">
           <Input
             id="import-url"
             type="password"
@@ -317,7 +287,7 @@ function ImportDataSection({ ctx, source, onDone }: { ctx: ServicePanelContext; 
       </form>
       {importData.isPending && (
         <p className="text-xs text-fg-muted" role="status">
-          Importing… This can take several minutes for large databases. Keep this panel open to see the result.
+          Importing… keep this panel open.
         </p>
       )}
       <ConfirmDialog

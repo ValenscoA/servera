@@ -1,17 +1,17 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { History, TriangleAlert } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { toast } from 'sonner'
-import { Badge } from '@/components/ui/Badge'
 import { Button } from '@/components/ui/Button'
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
 import { ErrorState } from '@/components/ui/EmptyState'
-import { Field, Input, Select } from '@/components/ui/Input'
+import { InfoTip } from '@/components/ui/InfoTip'
+import { Input } from '@/components/ui/Input'
 import { Skeleton } from '@/components/ui/Skeleton'
+import { Tooltip } from '@/components/ui/Tooltip'
 import { api, errorMessage } from '@/lib/api'
 import { absoluteTime, bytes, relativeTime } from '@/lib/format'
 import { keys, usePutConfig } from '@/lib/queries'
-import type { BackupConfig, RecoveryInfo } from '@/lib/types'
+import type { Backup, BackupConfig, RecoveryInfo } from '@/lib/types'
 import { normalize } from './normalize'
 import type { ServicePanelContext } from './ServicePanel'
 
@@ -25,49 +25,30 @@ function toLocalInput(d: Date): string {
 }
 
 /**
- * Point-in-time recovery: restores the latest base backup (Postgres) or dump (MySQL, MariaDB)
- * before the chosen time, then replays the archived WAL or binary log up to it, into a NEW service.
- * The source database is never touched.
+ * Restore to a point in time: the latest restore point (a Postgres base backup, a MySQL or MariaDB
+ * dump with its log position) before the chosen second, with the WAL or binary log replayed up to
+ * it, into a NEW service. The database itself is never touched.
  */
 export function PitrCard({
   ctx,
   recovery,
   recoveryError,
-  preset,
+  latestBase,
+  takingRestorePoint,
+  onTakeRestorePoint,
 }: {
   ctx: ServicePanelContext
   recovery: RecoveryInfo | undefined
   recoveryError: unknown
-  /** A time to restore to, from a base backup's Restore…; n tells two clicks apart. */
-  preset?: { at: string; n: number } | null
+  /** Postgres: the newest base backup, the restore point recovery starts from. */
+  latestBase?: Backup
+  takingRestorePoint?: boolean
+  onTakeRestorePoint?: () => void
 }) {
   const { service } = ctx.node
   const envId = ctx.environment.id
   const mysql = service.template === 'mysql' || service.template === 'mariadb'
-  // Turned on, waiting for the deploy that restarts MariaDB with it.
-  const binlogStaged = service.template === 'mariadb' && /--log-bin/.test(ctx.node.config.deploy.startCommand ?? '')
-  const enable = useMutation({
-    mutationFn: () => api.dbAction(service.id, envId, 'enable-binlog'),
-    meta: { silent: true },
-    onSuccess: (r) => {
-      ctx.markPending()
-      toast.info(r.message)
-    },
-    onError: (e) => toast.error(errorMessage(e)),
-  })
   const [target, setTarget] = useState('')
-  const section = useRef<HTMLElement>(null)
-  const [presetSeen, setPresetSeen] = useState(0)
-  if (preset && preset.n !== presetSeen) {
-    setPresetSeen(preset.n)
-    // A second past the backup's end: the backup is consistent from there on.
-    setTarget(toLocalInput(new Date(new Date(preset.at).getTime() + 1000)))
-  }
-  useEffect(() => {
-    if (!preset) return
-    section.current?.scrollIntoView({ behavior: 'smooth', block: 'center' })
-    section.current?.querySelector<HTMLInputElement>('#pitr-time')?.focus({ preventScroll: true })
-  }, [preset])
   const [confirm, setConfirm] = useState(false)
   // "Now" as of the last interaction with the picker (render must stay pure).
   const [now, setNow] = useState(() => Date.now())
@@ -78,7 +59,7 @@ export function PitrCard({
     meta: { silent: true },
     onSuccess: async (svc) => {
       setConfirm(false)
-      toast.success(`${svc.name} created`, { description: 'The original database was not changed.' })
+      toast.success(`${svc.name} created`, { description: `${service.name} was not changed.` })
       await qc.refetchQueries({ queryKey: keys.canvas(ctx.projectId, envId) })
       ctx.selectService(svc.id)
     },
@@ -89,191 +70,236 @@ export function PitrCard({
   })
 
   if (recoveryError) return <ErrorState message={errorMessage(recoveryError)} />
-  if (!recovery) return <Skeleton className="h-40 w-full rounded-lg" />
+  if (!recovery) return <Skeleton className="h-24 w-full rounded-lg" />
 
   const earliest = recovery.earliest ? new Date(recovery.earliest) : null
-  const wal = recovery.walShipping
+  const off = !mysql && recovery.pitrSetting === false
   const targetDate = target ? new Date(target) : null
   const targetError =
     targetDate && earliest && targetDate < earliest
-      ? mysql
-        ? 'This is before the earliest backup with a log position.'
-        : 'This is before the earliest base backup.'
+      ? 'Before the earliest point'
       : targetDate && targetDate.getTime() > now + 60_000
-        ? 'The target time is in the future.'
+        ? 'In the future'
         : null
 
+  // What the line under the title says, and the action beside it.
+  let summary: ReactNode
+  let action: ReactNode = null
+  if (off) {
+    summary = recovery.archiving ? 'Turns off with the next deploy' : 'Off · daily backups only'
+    action = <TurnOnPitr ctx={ctx} />
+  } else if (mysql && !recovery.pitr) {
+    summary = <MySQLLogState ctx={ctx} recovery={recovery} />
+  } else if (!recovery.pitr) {
+    summary = (
+      <span className="inline-flex items-center gap-1.5">
+        Not available for this database
+        <InfoTip>
+          It was created before WAL archiving existed. Create a new PostgreSQL service and import the data into it
+          (Import data from URL, below) to have it.
+        </InfoTip>
+      </span>
+    )
+  } else if (!earliest) {
+    summary = 'Starts with the first restore point'
+    if (!mysql && onTakeRestorePoint) {
+      action = (
+        <Button size="sm" loading={takingRestorePoint} onClick={onTakeRestorePoint}>
+          Take One Now
+        </Button>
+      )
+    }
+  } else {
+    summary = (
+      <>
+        Any second from <span title={absoluteTime(recovery.earliest)}>{absoluteTime(recovery.earliest)}</span> to now
+      </>
+    )
+  }
+  if (!mysql && recovery.pitr && !off) action = action ?? <TurnOffPitr ctx={ctx} recovery={recovery} />
+  const restorable = recovery.pitr && !off && !!earliest
+
   return (
-    <section ref={section} className="flex flex-col gap-4 rounded-[12px] bg-surface-2/60 p-4" aria-labelledby="pitr-title">
-      <div className="flex items-start gap-3">
-        <History className="mt-0.5 size-4 text-fg-muted" aria-hidden />
+    <section className="flex flex-col gap-3" aria-labelledby="pitr-title">
+      <div className="flex items-center gap-3">
         <div className="min-w-0 flex-1">
-          <div className="flex items-center gap-2">
-            <h3 id="pitr-title" className="text-[14px] font-semibold tracking-tight">
-              Point-in-time recovery
-            </h3>
-            <Badge tone={recovery.pitr ? 'success' : 'neutral'}>
-              {recovery.pitr ? 'Enabled' : recovery.pitrSetting === false ? 'Off' : 'Not available'}
-            </Badge>
-            <span className="flex-1" />
-            {!mysql && recovery.pitr && <TurnOffPitr ctx={ctx} recovery={recovery} />}
-          </div>
-          <p className="mt-0.5 text-[13px] text-fg-muted">
-            Restore the database as it was at any second since the earliest {mysql ? 'backup taken with its binary log on' : 'base backup'}. The result is a new
-            service; this one keeps running unchanged.
-          </p>
+          <h3 id="pitr-title" className="flex items-center gap-1.5 text-[14px] font-semibold tracking-tight">
+            Restore to a point in time
+            <InfoTip>
+              The data as it was at the second you choose, in a new database next to this one. {service.name} keeps
+              running unchanged.
+            </InfoTip>
+          </h3>
+          <p className="mt-0.5 text-[13px] text-fg-muted">{summary}</p>
         </div>
+        {action}
       </div>
 
-      {!recovery.pitr && mysql ? (
-        <div className="flex items-center gap-3 rounded-[12px] bg-surface-2 px-3 py-2.5 text-[13px] text-fg-muted">
-          <p className="min-w-0 flex-1">
-            {service.template === 'mariadb' && !recovery.binlog?.enabled && binlogStaged
-              ? 'The binary log turns on with the next deploy; it is copied every minute from then on, and the next backup starts the window.'
-              : service.template === 'mariadb' && !recovery.binlog?.enabled
-                ? 'MariaDB writes no binary log yet, and recovery to a time replays it. Turning it on restarts the database with the next deploy.'
-              : recovery.binlog?.error
-                ? `The binary log could not be copied: ${recovery.binlog.error}`
-                : 'The binary log is copied every minute; the first copy has not run yet.'}
-          </p>
-          {service.template === 'mariadb' && !recovery.binlog?.enabled && !binlogStaged && (
-            <Button size="sm" variant="primary" loading={enable.isPending} onClick={() => enable.mutate()}>
-              Turn On
-            </Button>
-          )}
-        </div>
-      ) : !mysql && recovery.pitrSetting === false ? (
-        <PitrOff ctx={ctx} recovery={recovery} />
-      ) : !recovery.pitr ? (
-        <p className="rounded-[12px] bg-surface-2 px-3 py-2.5 text-[13px] text-fg-muted">
-          This database was created before WAL archiving existed, so it cannot be restored to a point in time. To
-          enable it, create a new PostgreSQL service and move the data into it from a backup (for example with
-          “Import data from URL” below).
-        </p>
-      ) : (
-        <>
-          <dl className="grid grid-cols-2 gap-3 text-[13px]">
-            <div className="rounded-[12px] bg-surface-2/60 px-3 py-2.5">
-              <dt className="text-xs text-fg-muted">Restorable window</dt>
-              <dd className="mt-0.5">
-                {earliest ? (
-                  <>
-                    <span title={absoluteTime(recovery.earliest)}>{absoluteTime(recovery.earliest)}</span> → now
-                  </>
-                ) : (
-                  <span className="text-warning">
-                    {mysql ? 'No backup with a log position yet. Back Up Now starts the window.' : 'No base backup yet. Take one to start the window.'}
-                  </span>
-                )}
-              </dd>
-            </div>
-            <div className="rounded-[12px] bg-surface-2/60 px-3 py-2.5">
-              <dt className="text-xs text-fg-muted">{mysql ? 'Binary log' : 'WAL shipping'}</dt>
-              <dd className="mt-0.5">
-                {mysql ? (
-                  <>
-                    <span title={recovery.latest ? `Last change copied: ${absoluteTime(recovery.latest)}` : undefined}>
-                      {recovery.binlog?.shippedAt ? `Last copied ${relativeTime(recovery.binlog.shippedAt)}` : 'Nothing copied yet'}
-                    </span>
-                    <span className="block text-xs text-fg-subtle">{recovery.offsite ? 'Every minute, also off-site' : 'Every minute, on this server only'}</span>
-                    {recovery.binlog?.error && (
-                      <span className="mt-1 flex items-start gap-1 text-xs text-danger" role="alert">
-                        <TriangleAlert className="mt-0.5 size-3 shrink-0" />
-                        {recovery.binlog.error}
-                      </span>
-                    )}
-                  </>
-                ) : !recovery.offsite ? (
-                  <span className="text-fg-muted">Local archive only (no off-site target)</span>
-                ) : !wal ? (
-                  <span className="text-fg-muted">Nothing shipped yet</span>
-                ) : (
-                  <>
-                    <span title={absoluteTime(wal.lastShippedAt)}>
-                      Last shipped {wal.lastShippedAt ? relativeTime(wal.lastShippedAt) : 'never'}
-                    </span>
-                    {wal.lastShipped && (
-                      <span className="block truncate font-mono text-[11px] text-fg-subtle" title={wal.lastShipped}>
-                        {wal.lastShipped}
-                      </span>
-                    )}
-                    {wal.lastError && (
-                      <span className="mt-1 flex items-start gap-1 text-xs text-danger" role="alert">
-                        <TriangleAlert className="mt-0.5 size-3 shrink-0" />
-                        {wal.lastError}
-                      </span>
-                    )}
-                  </>
-                )}
-              </dd>
-            </div>
-          </dl>
-          {!mysql && <PitrWindow ctx={ctx} recovery={recovery} />}
-
-          <form
-            className="flex items-end gap-2"
-            onSubmit={(e) => {
-              e.preventDefault()
-              if (targetDate && !targetError) setConfirm(true)
-            }}
-          >
-            <Field
-              label={`Restore to (your local time, ${Intl.DateTimeFormat().resolvedOptions().timeZone})`}
-              htmlFor="pitr-time"
-              className="flex-1"
-              error={targetError ?? undefined}
-            >
-              <Input
-                id="pitr-time"
-                type="datetime-local"
-                step={1}
-                min={earliest ? toLocalInput(earliest) : undefined}
-                max={toLocalInput(new Date(now))}
-                value={target}
-                disabled={!earliest || restore.isPending}
-                aria-invalid={!!targetError || undefined}
-                onFocus={() => setNow(Date.now())}
-                onChange={(e) => {
-                  setNow(Date.now())
-                  setTarget(e.target.value)
-                }}
-              />
-            </Field>
-            <Button
-              type="submit"
-              variant="primary"
-              disabled={!targetDate || !!targetError || !earliest}
-              loading={restore.isPending}
-              className={targetError ? 'mb-[22px]' : undefined}
-            >
-              Restore to New Database
-            </Button>
-          </form>
-          {restore.isPending && (
-            <p className="text-xs text-fg-muted" role="status">
-              {mysql
-                ? 'Restoring… A new database starts, the backup is loaded, and the binary log is replayed up to the target second. This can take several minutes; keep this panel open.'
-                : 'Restoring… The base backup is copied and WAL is replayed up to the target time. This can take several minutes; keep this panel open.'}
-            </p>
-          )}
-        </>
+      {restorable && (
+        <form
+          className="flex items-start gap-2"
+          onSubmit={(e) => {
+            e.preventDefault()
+            if (targetDate && !targetError) setConfirm(true)
+          }}
+        >
+          <div className="flex-1">
+            <Input
+              id="pitr-time"
+              type="datetime-local"
+              step={1}
+              aria-label={`Time to restore to, in ${Intl.DateTimeFormat().resolvedOptions().timeZone}`}
+              min={earliest ? toLocalInput(earliest) : undefined}
+              max={toLocalInput(new Date(now))}
+              value={target}
+              disabled={restore.isPending}
+              aria-invalid={!!targetError || undefined}
+              onFocus={() => setNow(Date.now())}
+              onChange={(e) => {
+                setNow(Date.now())
+                setTarget(e.target.value)
+              }}
+            />
+            {targetError && (
+              <p className="mt-1 text-xs text-danger" role="alert">
+                {targetError}
+              </p>
+            )}
+          </div>
+          <Button type="submit" variant="primary" disabled={!targetDate || !!targetError} loading={restore.isPending}>
+            Restore to New Database
+          </Button>
+        </form>
       )}
+      {restore.isPending && (
+        <p className="text-xs text-fg-muted" role="status">
+          Restoring… this can take a few minutes; keep this panel open.
+        </p>
+      )}
+
+      {recovery.pitr && !off && (mysql ? <MySQLFacts recovery={recovery} /> : <PgFacts ctx={ctx} recovery={recovery} latestBase={latestBase} />)}
 
       <ConfirmDialog
         open={confirm}
         onOpenChange={(o) => !restore.isPending && setConfirm(o)}
         title="Restore to a new database?"
-        description={
-          targetDate
-            ? `A new service “${service.name} (restored …)” is created with the data as of ${targetDate.toLocaleString()}. ${service.name} is not changed.`
-            : undefined
-        }
-        confirmLabel="Restore to new database"
+        description={targetDate ? `A new database with ${service.name}'s data as of ${absoluteTime(targetDate.toISOString())}.` : undefined}
+        confirmLabel="Restore"
         loading={restore.isPending}
         onConfirm={() => targetDate && restore.mutate(targetDate.toISOString())}
       />
     </section>
   )
+}
+
+/** One quiet line of facts: the window, the archive's size, the restore points, off-site shipping. */
+function PgFacts({ ctx, recovery, latestBase }: { ctx: ServicePanelContext; recovery: RecoveryInfo; latestBase?: Backup }) {
+  const { save, pending } = useSavePitr(ctx)
+  const days = recovery.pitrDays ?? 7
+  const size = recovery.walShipping?.archiveBytes
+  const wal = recovery.walShipping
+  return (
+    <div className="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs text-fg-muted">
+      <label htmlFor="pitr-days" className="sr-only">
+        Recovery window
+      </label>
+      <select
+        id="pitr-days"
+        className="select-chevron -ml-1.5 h-7 cursor-pointer appearance-none rounded-md bg-transparent bg-no-repeat pr-7 pl-1.5 text-xs text-fg hover:bg-surface-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-soft)] disabled:opacity-60"
+        value={String(days)}
+        disabled={pending}
+        onChange={(e) => save({ pitrDays: Number(e.target.value) === 7 ? undefined : Number(e.target.value) })}
+      >
+        {WINDOWS.map((d) => (
+          <option key={d} value={d}>
+            {d === 1 ? 'Last day' : `Last ${d} days`}
+          </option>
+        ))}
+      </select>
+      {size != null && <Fact>{bytes(size)} archived</Fact>}
+      {latestBase?.status === 'failed' ? (
+        <Fact>
+          <Tooltip content={latestBase.statusDetail || 'The restore point failed'}>
+            <span tabIndex={0} className="text-danger">
+              Last restore point failed
+            </span>
+          </Tooltip>
+        </Fact>
+      ) : (
+        latestBase && <Fact>Restore point {relativeTime(latestBase.createdAt)}</Fact>
+      )}
+      {recovery.offsite &&
+        (wal?.lastError ? (
+          <Fact>
+            <Tooltip content={wal.lastError}>
+              <span tabIndex={0} className="text-danger">
+                Off-site shipping failing
+              </span>
+            </Tooltip>
+          </Fact>
+        ) : (
+          wal?.lastShippedAt && <Fact>Shipped off-site {relativeTime(wal.lastShippedAt)}</Fact>
+        ))}
+      {recovery.archiving === false && <Fact>Turns on with the next deploy</Fact>}
+    </div>
+  )
+}
+
+function MySQLFacts({ recovery }: { recovery: RecoveryInfo }) {
+  return (
+    <div className="flex flex-wrap items-center gap-x-1.5 text-xs text-fg-muted">
+      <span>{recovery.binlog?.shippedAt ? `Binary log copied ${relativeTime(recovery.binlog.shippedAt)}` : 'Binary log not copied yet'}</span>
+      {recovery.offsite && <Fact>also off-site</Fact>}
+      {recovery.binlog?.error && (
+        <Fact>
+          <Tooltip content={recovery.binlog.error}>
+            <span tabIndex={0} className="text-danger">
+              Copying failing
+            </span>
+          </Tooltip>
+        </Fact>
+      )}
+    </div>
+  )
+}
+
+function Fact({ children }: { children: ReactNode }) {
+  return (
+    <span className="inline-flex items-center gap-1.5">
+      <span aria-hidden className="text-fg-subtle">
+        ·
+      </span>
+      {children}
+    </span>
+  )
+}
+
+/** MySQL and MariaDB before recovery is ready: the binary log's state, and turning it on for MariaDB. */
+function MySQLLogState({ ctx, recovery }: { ctx: ServicePanelContext; recovery: RecoveryInfo }) {
+  const { service } = ctx.node
+  const staged = service.template === 'mariadb' && /--log-bin/.test(ctx.node.config.deploy.startCommand ?? '')
+  const enable = useMutation({
+    mutationFn: () => api.dbAction(service.id, ctx.environment.id, 'enable-binlog'),
+    meta: { silent: true },
+    onSuccess: (r) => {
+      ctx.markPending()
+      toast.info(r.message)
+    },
+    onError: (e) => toast.error(errorMessage(e)),
+  })
+  if (service.template === 'mariadb' && !recovery.binlog?.enabled) {
+    if (staged) return <>Turns on with the next deploy</>
+    return (
+      <span className="inline-flex items-center gap-2">
+        Needs the binary log, which restarts the database
+        <Button size="sm" variant="primary" loading={enable.isPending} onClick={() => enable.mutate()}>
+          Turn On
+        </Button>
+      </span>
+    )
+  }
+  if (recovery.binlog?.error) return <span className="text-danger">The binary log could not be copied: {recovery.binlog.error}</span>
+  return <>Starts with the first copy of the binary log</>
 }
 
 /** Saves a Postgres database's point-in-time recovery settings (ADR 0047). */
@@ -294,52 +320,6 @@ function useSavePitr(ctx: ServicePanelContext) {
   return { save, pending: put.isPending }
 }
 
-/** How far back recovery reaches, and the space its archive takes. */
-function PitrWindow({ ctx, recovery }: { ctx: ServicePanelContext; recovery: RecoveryInfo }) {
-  const { save, pending } = useSavePitr(ctx)
-  const days = recovery.pitrDays ?? 7
-  const size = recovery.walShipping?.archiveBytes
-  return (
-    <>
-      <dl className="grid grid-cols-2 gap-3 text-[13px]">
-        <div className="rounded-[12px] bg-surface-2/60 px-3 py-2.5">
-          <dt className="text-xs text-fg-muted">
-            <label htmlFor="pitr-days">Recovery window</label>
-          </dt>
-          <dd className="mt-1">
-            <Select
-              id="pitr-days"
-              className="h-8 text-[13px]"
-              value={String(days)}
-              disabled={pending}
-              onChange={(e) => save({ pitrDays: Number(e.target.value) === 7 ? undefined : Number(e.target.value) })}
-            >
-              {WINDOWS.map((d) => (
-                <option key={d} value={d}>
-                  {d === 1 ? 'The last day' : `The last ${d} days`}
-                </option>
-              ))}
-            </Select>
-          </dd>
-        </div>
-        <div className="rounded-[12px] bg-surface-2/60 px-3 py-2.5">
-          <dt className="text-xs text-fg-muted">Archive on this server</dt>
-          <dd className="mt-0.5">
-            {size != null ? bytes(size) : <span className="text-fg-muted">Measured on the next shipping round</span>}
-            <span className="block text-xs text-fg-subtle">Compressed; older changes are deleted</span>
-          </dd>
-        </div>
-      </dl>
-      {recovery.archiving === false && (
-        <p className="text-xs text-fg-muted" role="status">
-          Turns on with the next deploy, which restarts the database.
-        </p>
-      )}
-    </>
-  )
-}
-
-/** Turning point-in-time recovery off, with what it costs. */
 function TurnOffPitr({ ctx, recovery }: { ctx: ServicePanelContext; recovery: RecoveryInfo }) {
   const { save, pending } = useSavePitr(ctx)
   const [open, setOpen] = useState(false)
@@ -353,9 +333,7 @@ function TurnOffPitr({ ctx, recovery }: { ctx: ServicePanelContext; recovery: Re
         open={open}
         onOpenChange={(o) => !pending && setOpen(o)}
         title="Turn off point-in-time recovery?"
-        description={`${ctx.node.service.name} restarts with its next deploy and stops archiving its write-ahead log. Its archive${
-          size ? ` (${bytes(size)})` : ''
-        } is deleted, so it can no longer be restored to a point in time. Daily backups go on as before.`}
+        description={`${ctx.node.service.name} restarts with its next deploy and its archive${size ? ` (${bytes(size)})` : ''} is deleted. Daily backups go on.`}
         confirmLabel="Turn off"
         danger
         loading={pending}
@@ -365,19 +343,13 @@ function TurnOffPitr({ ctx, recovery }: { ctx: ServicePanelContext; recovery: Re
   )
 }
 
-/** Point-in-time recovery turned off: what that leaves, and turning it back on. */
-function PitrOff({ ctx, recovery }: { ctx: ServicePanelContext; recovery: RecoveryInfo }) {
+function TurnOnPitr({ ctx }: { ctx: ServicePanelContext }) {
   const { save, pending } = useSavePitr(ctx)
   return (
-    <div className="flex items-center gap-3 rounded-[12px] bg-surface-2 px-3 py-2.5 text-[13px] text-fg-muted">
-      <p className="min-w-0 flex-1">
-        {recovery.archiving
-          ? 'Turns off with the next deploy, which restarts the database; its archive is deleted after that.'
-          : 'Off: only the daily backups are kept. Turning it on restarts the database with its next deploy, and recovery reaches back from the next base backup.'}
-      </p>
+    <Tooltip content="Restarts the database with its next deploy">
       <Button size="sm" variant="primary" loading={pending} onClick={() => save({ pitr: undefined })}>
         Turn On
       </Button>
-    </div>
+    </Tooltip>
   )
 }
