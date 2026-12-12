@@ -100,6 +100,8 @@ export function PitrCard({
             <Badge tone={recovery.pitr ? 'success' : 'neutral'}>
               {recovery.pitr ? 'Enabled' : recovery.pitrSetting === false ? 'Off' : 'Not available'}
             </Badge>
+            <span className="flex-1" />
+            {!mysql && recovery.pitr && <TurnOffPitr ctx={ctx} recovery={recovery} />}
           </div>
           <p className="mt-0.5 text-[13px] text-fg-muted">
             Restore the database as it was at any second since the earliest {mysql ? 'backup taken with its binary log on' : 'base backup'}. The result is a new
@@ -126,7 +128,7 @@ export function PitrCard({
           )}
         </div>
       ) : !mysql && recovery.pitrSetting === false ? (
-        <PgRecoverySetting ctx={ctx} recovery={recovery} />
+        <PitrOff ctx={ctx} recovery={recovery} />
       ) : !recovery.pitr ? (
         <p className="rounded-[12px] bg-surface-2 px-3 py-2.5 text-[13px] text-fg-muted">
           This database was created before WAL archiving existed, so it cannot be restored to a point in time. To
@@ -191,7 +193,7 @@ export function PitrCard({
               </dd>
             </div>
           </dl>
-          {!mysql && <PgRecoverySetting ctx={ctx} recovery={recovery} />}
+          {!mysql && <PitrWindow ctx={ctx} recovery={recovery} />}
 
           <form
             className="flex items-end gap-2"
@@ -259,90 +261,108 @@ export function PitrCard({
   )
 }
 
-/**
- * Postgres point-in-time recovery as a setting (ADR 0047): how far back it reaches, how much space
- * its archive takes, and turning it off or on. On and off restart the database with its next
- * deploy; the window applies within minutes.
- */
-function PgRecoverySetting({ ctx, recovery }: { ctx: ServicePanelContext; recovery: RecoveryInfo }) {
+/** Saves a Postgres database's point-in-time recovery settings (ADR 0047). */
+function useSavePitr(ctx: ServicePanelContext) {
   const { service, config } = ctx.node
   const envId = ctx.environment.id
   const qc = useQueryClient()
   const put = usePutConfig(ctx.projectId, service.id, envId)
-  const [confirmOff, setConfirmOff] = useState(false)
-  const on = recovery.pitrSetting !== false
-  const days = recovery.pitrDays ?? 7
-  const size = recovery.walShipping?.archiveBytes
-  // The setting changed and the running database does not follow it yet.
-  const waiting = recovery.archiving !== undefined && recovery.archiving !== on
-
   const save = (backup: Partial<BackupConfig>, after?: () => void) =>
     put.mutate(normalize({ ...config, backup: { ...config.backup, ...backup } }), {
+      // On and off restart the database with its next deploy; the window applies within minutes.
       onSuccess: () => {
         if ('pitr' in backup) ctx.markPending()
         void qc.invalidateQueries({ queryKey: keys.recovery(service.id, envId) })
         after?.()
       },
     })
+  return { save, pending: put.isPending }
+}
 
-  if (!on) {
-    return (
-      <div className="flex items-center gap-3 rounded-[12px] bg-surface-2 px-3 py-2.5 text-[13px] text-fg-muted">
-        <p className="min-w-0 flex-1">
-          {waiting
-            ? 'Turns off with the next deploy, which restarts the database; its archive is deleted after that.'
-            : 'Off: only the daily backups are kept. Turning it on restarts the database with the next deploy, and recovery reaches back from the next base backup.'}
-        </p>
-        <Button size="sm" variant="primary" loading={put.isPending} onClick={() => save({ pitr: undefined })}>
-          Turn On
-        </Button>
-      </div>
-    )
-  }
+/** How far back recovery reaches, and the space its archive takes. */
+function PitrWindow({ ctx, recovery }: { ctx: ServicePanelContext; recovery: RecoveryInfo }) {
+  const { save, pending } = useSavePitr(ctx)
+  const days = recovery.pitrDays ?? 7
+  const size = recovery.walShipping?.archiveBytes
   return (
     <>
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-[13px]">
-        <label htmlFor="pitr-days" className="text-fg-muted">
-          Keep every change for
-        </label>
-        <Select
-          id="pitr-days"
-          className="w-auto"
-          value={String(days)}
-          disabled={put.isPending}
-          onChange={(e) => save({ pitrDays: Number(e.target.value) === 7 ? undefined : Number(e.target.value) })}
-        >
-          {WINDOWS.map((d) => (
-            <option key={d} value={d}>
-              {d === 1 ? '1 day' : `${d} days`}
-            </option>
-          ))}
-        </Select>
-        <span className="text-fg-muted">
-          {size != null ? `The archive takes ${bytes(size)} on this server.` : 'The archive’s size shows after the next shipping round.'}
-        </span>
-        <span className="flex-1" />
-        <Button size="sm" variant="ghost" onClick={() => setConfirmOff(true)}>
-          Turn Off
-        </Button>
-      </div>
-      {waiting && (
+      <dl className="grid grid-cols-2 gap-3 text-[13px]">
+        <div className="rounded-[12px] bg-surface-2/60 px-3 py-2.5">
+          <dt className="text-xs text-fg-muted">
+            <label htmlFor="pitr-days">Recovery window</label>
+          </dt>
+          <dd className="mt-1">
+            <Select
+              id="pitr-days"
+              className="h-8 text-[13px]"
+              value={String(days)}
+              disabled={pending}
+              onChange={(e) => save({ pitrDays: Number(e.target.value) === 7 ? undefined : Number(e.target.value) })}
+            >
+              {WINDOWS.map((d) => (
+                <option key={d} value={d}>
+                  {d === 1 ? 'The last day' : `The last ${d} days`}
+                </option>
+              ))}
+            </Select>
+          </dd>
+        </div>
+        <div className="rounded-[12px] bg-surface-2/60 px-3 py-2.5">
+          <dt className="text-xs text-fg-muted">Archive on this server</dt>
+          <dd className="mt-0.5">
+            {size != null ? bytes(size) : <span className="text-fg-muted">Measured on the next shipping round</span>}
+            <span className="block text-xs text-fg-subtle">Compressed; older changes are deleted</span>
+          </dd>
+        </div>
+      </dl>
+      {recovery.archiving === false && (
         <p className="text-xs text-fg-muted" role="status">
           Turns on with the next deploy, which restarts the database.
         </p>
       )}
+    </>
+  )
+}
+
+/** Turning point-in-time recovery off, with what it costs. */
+function TurnOffPitr({ ctx, recovery }: { ctx: ServicePanelContext; recovery: RecoveryInfo }) {
+  const { save, pending } = useSavePitr(ctx)
+  const [open, setOpen] = useState(false)
+  const size = recovery.walShipping?.archiveBytes
+  return (
+    <>
+      <Button size="sm" variant="ghost" onClick={() => setOpen(true)}>
+        Turn Off
+      </Button>
       <ConfirmDialog
-        open={confirmOff}
-        onOpenChange={(o) => !put.isPending && setConfirmOff(o)}
+        open={open}
+        onOpenChange={(o) => !pending && setOpen(o)}
         title="Turn off point-in-time recovery?"
-        description={`${service.name} restarts with its next deploy and stops archiving its write-ahead log. Its archive${
+        description={`${ctx.node.service.name} restarts with its next deploy and stops archiving its write-ahead log. Its archive${
           size ? ` (${bytes(size)})` : ''
         } is deleted, so it can no longer be restored to a point in time. Daily backups go on as before.`}
         confirmLabel="Turn off"
         danger
-        loading={put.isPending}
-        onConfirm={() => save({ pitr: false }, () => setConfirmOff(false))}
+        loading={pending}
+        onConfirm={() => save({ pitr: false }, () => setOpen(false))}
       />
     </>
+  )
+}
+
+/** Point-in-time recovery turned off: what that leaves, and turning it back on. */
+function PitrOff({ ctx, recovery }: { ctx: ServicePanelContext; recovery: RecoveryInfo }) {
+  const { save, pending } = useSavePitr(ctx)
+  return (
+    <div className="flex items-center gap-3 rounded-[12px] bg-surface-2 px-3 py-2.5 text-[13px] text-fg-muted">
+      <p className="min-w-0 flex-1">
+        {recovery.archiving
+          ? 'Turns off with the next deploy, which restarts the database; its archive is deleted after that.'
+          : 'Off: only the daily backups are kept. Turning it on restarts the database with its next deploy, and recovery reaches back from the next base backup.'}
+      </p>
+      <Button size="sm" variant="primary" loading={pending} onClick={() => save({ pitr: undefined })}>
+        Turn On
+      </Button>
+    </div>
   )
 }
