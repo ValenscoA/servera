@@ -138,11 +138,11 @@ export function BackupsTab({ ctx }: { ctx: ServicePanelContext }) {
         ) : backups.isError ? (
           <ErrorState message={errorMessage(backups.error)} onRetry={() => void backups.refetch()} />
         ) : list.length === 0 ? (
-          <p className="border-y border-border py-6 text-center text-[13px] text-fg-muted">No backups yet</p>
+          <p className="py-2 text-[13px] text-fg-muted">No backups yet</p>
         ) : (
-          <ul className="divide-y divide-border border-y border-border">
+          <ul className="-mx-2.5">
             {list.map((b) => (
-              <li key={b.id} className="flex min-h-12 items-center gap-3 py-2">
+              <li key={b.id} className="flex min-h-11 items-center gap-3 rounded-[10px] px-2.5 py-1.5 transition-colors hover:bg-surface-2">
                 {/* The dot says how it went; words only when it did not simply work. */}
                 <StatusDot info={backupStatusInfo(b.status)} />
                 <span className="sr-only">{backupStatusInfo(b.status).label}</span>

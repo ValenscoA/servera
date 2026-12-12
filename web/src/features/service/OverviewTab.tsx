@@ -58,7 +58,7 @@ export function OverviewTab({
 }) {
   const running = ctx.node.deployment?.status === 'active'
   return (
-    <div className="flex flex-col gap-9 px-7 pt-6 pb-16">
+    <div className="flex flex-col gap-10 px-7 pt-6 pb-16">
       <StatusHero ctx={ctx} onShowLogs={onShowLogs} />
       {(ctx.node.attention?.length ?? 0) > 0 && (
         <AttentionList projectId={ctx.projectId} serviceId={ctx.node.service.id} items={ctx.node.attention} />
@@ -74,7 +74,7 @@ export function OverviewTab({
 /** A section's heading, with what belongs beside it. */
 function Heading({ children, aside }: { children: ReactNode; aside?: ReactNode }) {
   return (
-    <div className="mb-2 flex items-center justify-between gap-3">
+    <div className="mb-3 flex items-center justify-between gap-3">
       <h3 className="text-[13px] font-semibold text-fg-muted">{children}</h3>
       {aside}
     </div>
@@ -201,7 +201,7 @@ function StatusHero({ ctx, onShowLogs }: { ctx: ServicePanelContext; onShowLogs:
 /** A fact: a quiet label on the left, its value on the right, on a hairline. */
 function Row({ label, children, copy }: { label: string; children: ReactNode; copy?: string }) {
   return (
-    <div className="flex min-h-11 items-center gap-4 py-1.5">
+    <div className="flex min-h-9 items-center gap-4">
       <dt className="w-20 shrink-0 text-[13px] text-fg-muted">{label}</dt>
       <dd className="min-w-0 flex-1 text-[13px]">{children}</dd>
       {copy && <CopyButton value={copy} label={`Copy ${copy}`} />}
@@ -237,7 +237,7 @@ function Facts({ ctx }: { ctx: ServicePanelContext }) {
   const schedule = config.deploy.cronSchedule
 
   return (
-    <dl className="divide-y divide-border border-y border-border">
+    <dl className="flex flex-col">
       {unexposed && (
         <Row label="Public">
           <span className="flex items-center gap-3">
@@ -348,10 +348,10 @@ function Activity({ ctx, running }: { ctx: ServicePanelContext; running: boolean
         Activity
       </Heading>
       {quiet ? (
-        <p className="border-y border-border py-5 text-center text-[13px] text-fg-muted">No activity in this range</p>
+        <p className="py-3 text-[13px] text-fg-muted">No activity in this range</p>
       ) : (
         <div className="@container">
-          <div className="grid grid-cols-1 gap-x-8 border-y border-border @lg:grid-cols-2">
+          <div className="grid grid-cols-1 gap-x-10 gap-y-4 @lg:grid-cols-2">
             <Trend
               label="CPU"
               value={running ? percent(ctx.node.cpuPercent) : '—'}
@@ -438,7 +438,7 @@ function Trend({
   const clock = (iso: string) =>
     new Date(iso).toLocaleString('en-GB', long ? { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' } : { hour: '2-digit', minute: '2-digit' })
   return (
-    <div className="flex min-h-14 items-center gap-3 border-b border-border py-2 last:border-b-0 @lg:[&:nth-last-child(2):nth-child(odd)]:border-b-0">
+    <div className="flex items-center gap-3">
       <div className="w-32 shrink-0">
         <p className="flex items-center gap-1 text-[13px] text-fg-muted">
           {label}
@@ -489,9 +489,9 @@ function Replicas({ ctx }: { ctx: ServicePanelContext }) {
   return (
     <section>
       <Heading>Replicas</Heading>
-      <ul className="divide-y divide-border border-y border-border text-[13px]">
+      <ul className="-mx-2.5 text-[13px]">
         {replicas.map((r, i) => (
-          <li key={r.name} className="flex items-center gap-3 py-2.5">
+          <li key={r.name} className="flex items-center gap-3 rounded-[10px] px-2.5 py-2">
             <span
               className={cn('size-2 shrink-0 rounded-full', replicaTone[r.state] ?? 'bg-fg-subtle')}
               role="img"
@@ -543,13 +543,17 @@ function RecentDeploys({ ctx, onOpen, onShowAll }: { ctx: ServicePanelContext; o
       >
         Deploys
       </Heading>
-      <ul className="divide-y divide-border border-y border-border">
+      <ul className="-mx-2.5">
         {recent.map((d) => {
           const info = deploymentStatusInfo(d.status)
           const reason = deploymentReason(d)
           return (
             <li key={d.id}>
-              <button type="button" onClick={() => onOpen(d.id)} className="group flex w-full items-center gap-3 py-2.5 text-left">
+              <button
+                type="button"
+                onClick={() => onOpen(d.id)}
+                className="group flex w-full items-center gap-3 rounded-[10px] px-2.5 py-2 text-left transition-colors hover:bg-surface-2"
+              >
                 <span
                   className={cn('size-2 shrink-0 rounded-full', d.status === 'active' ? 'bg-success' : dotTone[info.tone], info.busy && 'animate-pulse-dot')}
                   role="img"
@@ -557,7 +561,7 @@ function RecentDeploys({ ctx, onOpen, onShowAll }: { ctx: ServicePanelContext; o
                   title={d.status === 'active' ? 'Live' : info.label}
                 />
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate text-[13px] group-hover:underline">{sourceOf(d).title}</span>
+                  <span className="block truncate text-[13px]">{sourceOf(d).title}</span>
                   <span className={cn('block truncate text-[12px]', reason?.danger ? 'text-danger' : 'text-fg-subtle')}>
                     {reason?.text ?? (
                       <>
@@ -569,7 +573,7 @@ function RecentDeploys({ ctx, onOpen, onShowAll }: { ctx: ServicePanelContext; o
                     )}
                   </span>
                 </span>
-                <ChevronRight className="size-4 shrink-0 text-fg-subtle transition-transform group-hover:translate-x-0.5" />
+                <ChevronRight className="size-4 shrink-0 text-fg-subtle opacity-0 transition-opacity group-hover:opacity-100" />
               </button>
             </li>
           )
