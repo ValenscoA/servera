@@ -14,7 +14,7 @@ import { SkeletonRows } from '@/components/ui/Skeleton'
 import { TabsContent, TabsRoot } from '@/components/ui/Tabs'
 import { errorMessage } from '@/lib/api'
 import { cn } from '@/lib/cn'
-import { absoluteTime, duration } from '@/lib/format'
+import { absoluteTime, duration, relativeTime } from '@/lib/format'
 import { useDeploymentLogs } from '@/lib/logStreams'
 import { useCancelDeployment, useDeploy, useDeployments, useRedeploy } from '@/lib/queries'
 import { deploymentReason, deploymentStatusInfo, isInProgress } from '@/lib/status'
@@ -276,8 +276,12 @@ export function DeploymentsTab({ ctx, onOpen }: { ctx: ServicePanelContext; onOp
     )
   }
 
+  // What runs now and what is on its way lead, apart from the history.
+  const live = list.data.find((d) => d.status === 'active')
+  const coming = list.data.filter((d) => isInProgress(d.status) || d.status === 'waiting')
+  const past = list.data.filter((d) => d !== live && !coming.includes(d))
   const days: Array<{ label: string; items: Deployment[] }> = []
-  for (const d of list.data.slice(0, shown)) {
+  for (const d of past.slice(0, shown)) {
     const label = dayLabel(d.createdAt, now)
     if (days[days.length - 1]?.label !== label) days.push({ label, items: [] })
     days[days.length - 1].items.push(d)
@@ -285,6 +289,14 @@ export function DeploymentsTab({ ctx, onOpen }: { ctx: ServicePanelContext; onOp
 
   return (
     <div className="flex flex-col gap-7 px-7 pt-6 pb-10">
+      {(live || coming.length > 0) && (
+        <ul className="-mx-2.5 flex flex-col gap-1">
+          {coming.map((d) => (
+            <TimelineRow key={d.id} d={d} service={service} actions={actions} onOpen={() => onOpen(d.id)} />
+          ))}
+          {live && <TimelineRow d={live} service={service} actions={actions} onOpen={() => onOpen(live.id)} lead />}
+        </ul>
+      )}
       {days.map((g) => (
         <section key={g.label} aria-label={g.label}>
           <h3 className="mb-1 text-[12px] font-medium text-fg-subtle">{g.label}</h3>
@@ -295,7 +307,7 @@ export function DeploymentsTab({ ctx, onOpen }: { ctx: ServicePanelContext; onOp
           </ul>
         </section>
       ))}
-      {list.data.length > shown && (
+      {past.length > shown && (
         <button type="button" onClick={() => setShown((n) => n + PAGE)} className="self-start text-[13px] text-fg-muted hover:text-fg">
           Show older
         </button>
@@ -325,11 +337,14 @@ function TimelineRow({
   service,
   actions,
   onOpen,
+  lead,
 }: {
   d: Deployment
   service: Pick<Service, 'template' | 'icon' | 'kind'>
   actions: Actions
   onOpen: () => void
+  /** The live deployment at the top: a soft green ground, how long it has been live, its logs at hand. */
+  lead?: boolean
 }) {
   const src = sourceOf(d)
   const reason = deploymentReason(d)
@@ -340,6 +355,7 @@ function TimelineRow({
   const built = took(d.buildStartedAt, d.buildFinishedAt)
   const started = took(d.startedAt, d.liveAt)
   const meta = [
+    lead && `Live for ${relativeTime(d.liveAt ?? d.startedAt ?? d.updatedAt).replace(/ ago$/, '')}`,
     src.sha,
     src.branch,
     d.source.authorName,
@@ -357,24 +373,31 @@ function TimelineRow({
           ? 'bg-fg-subtle/40'
           : 'shadow-[inset_0_0_0_1.5px_var(--fg-subtle)]'
   return (
-    <li className="group flex items-start gap-3 rounded-[10px] px-2.5 py-2 transition-colors hover:bg-surface-2 has-[[data-state=open]]:bg-surface-2">
-      <span className={cn('mt-[7px] size-2 shrink-0 rounded-full', dot)} aria-hidden />
+    <li
+      className={cn(
+        'group flex items-start gap-3 rounded-[10px] px-2.5 py-2 transition-colors',
+        lead ? 'bg-success-soft/30 py-3 hover:bg-success-soft/45' : 'hover:bg-surface-2 has-[[data-state=open]]:bg-surface-2',
+      )}
+    >
+      <span className={cn('mt-[7px] size-2 shrink-0 rounded-full', dot, lead && 'shadow-[0_0_0_3px_color-mix(in_oklab,var(--success)_25%,transparent)]')} aria-hidden />
       <SourceMark d={d} service={service} small className={past ? 'opacity-60' : undefined} />
       <button type="button" onClick={onOpen} className="min-w-0 flex-1 text-left">
         <span className="flex items-baseline gap-2">
-          <span className={cn('truncate text-[13.5px]', past ? 'text-fg-muted' : 'text-fg')}>{src.title}</span>
-          {word && <span className={cn('shrink-0 text-[12px] font-medium', word.className)}>{word.text}</span>}
+          <span className={cn('truncate', lead ? 'text-[14.5px] font-medium' : 'text-[13.5px]', past ? 'text-fg-muted' : 'text-fg')}>{src.title}</span>
+          {word && !lead && <span className={cn('shrink-0 text-[12px] font-medium', word.className)}>{word.text}</span>}
         </span>
         <span className="block truncate text-[12px] text-fg-subtle">{meta.join(' · ')}</span>
         {reason && <span className={cn('block truncate text-[12px]', reason.danger ? 'text-danger' : 'text-fg-muted')}>{reason.text}</span>}
         {busy && <Steps d={d} />}
       </button>
       <span className="flex h-6 shrink-0 items-center gap-1">
-        <time dateTime={d.createdAt} title={absoluteTime(d.createdAt)} className="text-[12px] text-fg-subtle tabular-nums group-focus-within:hidden group-hover:hidden group-has-[[data-state=open]]:hidden">
-          {new Date(d.createdAt).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}
-        </time>
-        {/* Shown on hover, and while its menu is open, so the menu keeps its anchor. */}
-        <span className="hidden items-center gap-1 group-focus-within:flex group-hover:flex group-has-[[data-state=open]]:flex">
+        {!lead && (
+          <time dateTime={d.createdAt} title={absoluteTime(d.createdAt)} className="text-[12px] text-fg-subtle tabular-nums group-focus-within:hidden group-hover:hidden group-has-[[data-state=open]]:hidden">
+            {new Date(d.createdAt).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}
+          </time>
+        )}
+        {/* Shown on hover, and while its menu is open, so the menu keeps its anchor; always for the live one. */}
+        <span className={cn('items-center gap-1', lead ? 'flex' : 'hidden group-focus-within:flex group-hover:flex group-has-[[data-state=open]]:flex')}>
           <Button size="sm" variant="ghost" onClick={onOpen}>
             {busy || live ? 'View Logs' : 'Details'}
           </Button>
