@@ -1,5 +1,5 @@
 import * as RT from '@radix-ui/react-tabs'
-import { ArrowLeft, Ban, ChevronRight, Container, Ellipsis, ExternalLink, Globe, RotateCcw, Rocket, ScrollText, Server, Square, Undo2, X } from 'lucide-react'
+import { ArrowLeft, Ban, ChevronRight, Container, Ellipsis, ExternalLink, RotateCcw, Rocket, ScrollText, Square, Undo2, X } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { toast } from 'sonner'
 import { GitHubMark, ServiceIcon } from '@/components/ServiceIcon'
@@ -14,10 +14,9 @@ import { SkeletonRows } from '@/components/ui/Skeleton'
 import { TabsContent, TabsRoot } from '@/components/ui/Tabs'
 import { errorMessage } from '@/lib/api'
 import { cn } from '@/lib/cn'
-import { deploymentNodeNames } from '@/lib/replicas'
-import { absoluteTime, duration, relativeTime } from '@/lib/format'
+import { absoluteTime, duration } from '@/lib/format'
 import { useDeploymentLogs } from '@/lib/logStreams'
-import { useCancelDeployment, useDeploy, useDeployments, useNodes, useRedeploy } from '@/lib/queries'
+import { useCancelDeployment, useDeploy, useDeployments, useRedeploy } from '@/lib/queries'
 import { deploymentReason, deploymentStatusInfo, isInProgress } from '@/lib/status'
 import { triggerName } from '@/lib/triggers'
 import { sourceOf } from '@/lib/deploymentSource'
@@ -59,7 +58,18 @@ export function StatusPill({ status, className }: { status: DeploymentStatus | s
  * their avatar, GitHub's mark alone when the author is not known, or the service's own logo for
  * an image.
  */
-function SourceMark({ d, service, className }: { d: Deployment; service?: Pick<Service, 'template' | 'icon' | 'kind'>; className?: string }) {
+function SourceMark({
+  d,
+  service,
+  className,
+  small,
+}: {
+  d: Deployment
+  service?: Pick<Service, 'template' | 'icon' | 'kind'>
+  className?: string
+  /** The timeline's size: an avatar of 24 px, its badge smaller. */
+  small?: boolean
+}) {
   const src = sourceOf(d)
   const [broken, setBroken] = useState(false)
   if (src.fromRepo) {
@@ -67,24 +77,29 @@ function SourceMark({ d, service, className }: { d: Deployment; service?: Pick<S
     const login = src.provider === 'github' ? d.source.authorLogin : undefined
     if (login && !broken) {
       return (
-        <span className={cn('relative inline-flex size-9 shrink-0', className)} title={d.source.authorName || login}>
+        <span className={cn('relative inline-flex shrink-0', small ? 'size-6' : 'size-9', className)} title={d.source.authorName || login}>
           <img
             src={`https://github.com/${encodeURIComponent(login)}.png?size=72`}
             alt=""
             draggable={false}
             onError={() => setBroken(true)}
-            className="size-9 rounded-full object-cover"
+            className={cn('rounded-full object-cover', small ? 'size-6' : 'size-9')}
           />
-          <span className="absolute -right-1.5 -bottom-1.5 flex size-[22px] items-center justify-center rounded-full bg-surface text-fg ring-2 ring-surface">
-            <GitHubMark className="size-[20px]" />
+          <span
+            className={cn(
+              'absolute flex items-center justify-center rounded-full bg-surface text-fg ring-2 ring-surface',
+              small ? '-right-1 -bottom-1 size-[14px]' : '-right-1.5 -bottom-1.5 size-[22px]',
+            )}
+          >
+            <GitHubMark className={small ? 'size-[12px]' : 'size-[20px]'} />
           </span>
         </span>
       )
     }
-    return <GitProviderMark provider={src.provider} className={cn('size-9 shrink-0 text-fg', className)} />
+    return <GitProviderMark provider={src.provider} className={cn('shrink-0 text-fg', small ? 'size-6' : 'size-9', className)} />
   }
-  if (service) return <ServiceIcon service={service} source={d.config.source} className={className} />
-  return <Container className={cn('size-7 shrink-0 text-fg-muted', className)} />
+  if (service) return <ServiceIcon service={service} source={d.config.source} size={small ? 'sm' : undefined} className={className} />
+  return <Container className={cn('shrink-0 text-fg-muted', small ? 'size-5' : 'size-7', className)} />
 }
 
 function took(from: string | null | undefined, to: string | null | undefined): string {
@@ -202,14 +217,43 @@ function DeploymentMenu({ d, isLive, actions, onOpen }: { d: Deployment; isLive:
 
 // ---- list -----------------------------------------------------------------------------------
 
-/** The live deployment leads in its own card; work in flight above it; history below, quieter. */
+const DAY = 86_400_000
+
+/** "Today", "Yesterday", or the date, for a deployment's day. */
+function dayLabel(iso: string, now: number): string {
+  const day = new Date(iso)
+  day.setHours(0, 0, 0, 0)
+  const today = new Date(now)
+  today.setHours(0, 0, 0, 0)
+  const diff = Math.round((today.getTime() - day.getTime()) / DAY)
+  if (diff === 0) return 'Today'
+  if (diff === 1) return 'Yesterday'
+  return day.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', ...(day.getFullYear() === today.getFullYear() ? {} : { year: 'numeric' }) })
+}
+
+/** Only what is not simply past gets a word: removed is how every older deployment ends. */
+const statusWord: Record<string, { text: string; className: string } | undefined> = {
+  active: { text: 'Live', className: 'text-success' },
+  failed: { text: 'Failed', className: 'text-danger' },
+  crashed: { text: 'Crashed', className: 'text-danger' },
+  skipped: { text: 'Skipped', className: 'text-fg-muted' },
+  cancelled: { text: 'Cancelled', className: 'text-fg-muted' },
+  waiting: { text: 'Waiting for CI', className: 'text-fg' },
+  queued: { text: 'Queued', className: 'text-fg' },
+  building: { text: 'Building', className: 'text-fg' },
+  deploying: { text: 'Deploying', className: 'text-fg' },
+}
+
+const PAGE = 30
+
+/** The deployments as a timeline: grouped by day, newest first, the exceptions in words. */
 export function DeploymentsTab({ ctx, onOpen }: { ctx: ServicePanelContext; onOpen: (id: string) => void }) {
-  const { service, domains, replicas, deployment } = ctx.node
+  const { service } = ctx.node
   const list = useDeployments(service.id, ctx.environment.id)
-  const nodes = useNodes(30_000)
   const actions = useDeploymentActions(ctx)
-  const [hideRemoved, setHideRemoved] = useState(false)
-  const node = nodes.data?.find((n) => n.id === deployment?.nodeId)
+  const [shown, setShown] = useState(PAGE)
+  // "Today" as of when the list loaded (render must stay pure).
+  const [now] = useState(() => Date.now())
 
   if (list.isPending) return <div className="px-7 pt-6"><SkeletonRows rows={5} /></div>
   if (list.isError) return <div className="px-7 pt-6"><ErrorState message={errorMessage(list.error)} onRetry={() => void list.refetch()} /></div>
@@ -232,187 +276,51 @@ export function DeploymentsTab({ ctx, onOpen }: { ctx: ServicePanelContext; onOp
     )
   }
 
-  const live = list.data.find((d) => d.status === 'active')
-  const inFlight = list.data.filter((d) => isInProgress(d.status))
-  const history = list.data.filter((d) => d !== live && !inFlight.includes(d))
-  const shownHistory = hideRemoved ? history.filter((d) => d.status !== 'removed' && d.status !== 'cancelled') : history
-  const domain = domains[0]
+  const days: Array<{ label: string; items: Deployment[] }> = []
+  for (const d of list.data.slice(0, shown)) {
+    const label = dayLabel(d.createdAt, now)
+    if (days[days.length - 1]?.label !== label) days.push({ label, items: [] })
+    days[days.length - 1].items.push(d)
+  }
 
   return (
-    <div className="flex flex-col gap-4 px-7 pt-5 pb-10">
-      {(domain || node) && (
-        <div className="flex items-center gap-4 px-1 text-[13px] text-fg-muted">
-          {domain && (
-            <a
-              href={`${domain.hostname.endsWith('.localhost') ? 'http' : 'https'}://${domain.hostname}`}
-              target="_blank"
-              rel="noreferrer noopener"
-              className="inline-flex min-w-0 items-center gap-1.5 text-fg hover:underline"
-            >
-              <Globe className={cn('size-3.5 shrink-0', live ? 'text-success' : 'text-fg-subtle')} />
-              <span className="truncate">{domain.hostname}</span>
-            </a>
-          )}
-          <span className="ml-auto flex shrink-0 items-center gap-3">
-            {node && (
-              <span className="inline-flex items-center gap-1.5">
-                <Server className="size-3.5" />
-                {deploymentNodeNames(deployment, nodes.data).join(', ') || node.name}
-              </span>
-            )}
-            {replicas && replicas.length > 0 && (
-              <span>
-                {replicas.length} {replicas.length === 1 ? 'replica' : 'replicas'}
-              </span>
-            )}
-          </span>
-        </div>
-      )}
-
-      {inFlight.map((d) => (
-        <DeploymentCard key={d.id} d={d} service={service} isLive={false} actions={actions} onOpen={() => onOpen(d.id)} />
-      ))}
-      {live && <DeploymentCard d={live} service={service} isLive actions={actions} onOpen={() => onOpen(live.id)} />}
-
-      {history.length > 0 && (
-        <section className="mt-4">
-          <div className="mb-2.5 flex items-center justify-between px-1">
-            <h3 className="text-[13px] font-semibold text-fg-muted">History</h3>
-            {history.some((d) => d.status === 'removed' || d.status === 'cancelled') && (
-              <button
-                type="button"
-                onClick={() => setHideRemoved((h) => !h)}
-                className="text-[12.5px] font-medium text-fg-muted hover:text-fg"
-              >
-                {hideRemoved ? 'Show All' : 'Hide Removed'}
-              </button>
-            )}
-          </div>
-          <ul className="flex flex-col gap-2.5">
-            {shownHistory.map((d) => (
-              <HistoryRow key={d.id} d={d} service={service} actions={actions} onOpen={() => onOpen(d.id)} />
+    <div className="flex flex-col gap-7 px-7 pt-6 pb-10">
+      {days.map((g) => (
+        <section key={g.label} aria-label={g.label}>
+          <h3 className="mb-1 text-[12px] font-medium text-fg-subtle">{g.label}</h3>
+          <ul className="-mx-2.5">
+            {g.items.map((d) => (
+              <TimelineRow key={d.id} d={d} service={service} actions={actions} onOpen={() => onOpen(d.id)} />
             ))}
-            {shownHistory.length === 0 && (
-              <li className="rounded-[16px] bg-surface-2/50 px-5 py-6 text-center text-[13px] text-fg-muted">Only removed deployments</li>
-            )}
           </ul>
         </section>
+      ))}
+      {list.data.length > shown && (
+        <button type="button" onClick={() => setShown((n) => n + PAGE)} className="self-start text-[13px] text-fg-muted hover:text-fg">
+          Show older
+        </button>
       )}
     </div>
   )
 }
 
-function Meta({ d }: { d: Deployment }) {
-  const src = sourceOf(d)
+/** Where a deployment in flight is: the steps it goes through, the current one in full colour. */
+function Steps({ d }: { d: Deployment }) {
+  const steps = d.status === 'waiting' ? ['Waiting for CI', 'Building', 'Deploying'] : ['Queued', 'Building', 'Deploying']
+  const current = d.status === 'deploying' ? 2 : d.status === 'building' ? 1 : 0
   return (
-    <p className="mt-1 flex min-w-0 flex-wrap items-center gap-x-1.5 text-[12.5px] text-fg-muted">
-      {src.sha && <span className="font-mono text-[12px]">{src.sha}</span>}
-      {src.sha && src.branch && <span aria-hidden>·</span>}
-      {src.branch && <span>{src.branch}</span>}
-      {(src.sha || src.branch) && <span aria-hidden>·</span>}
-      {d.source.authorName && (
-        <>
-          <span className="text-fg">{d.source.authorName}</span>
-          <span aria-hidden>·</span>
-        </>
-      )}
-      <time dateTime={d.createdAt} title={absoluteTime(d.createdAt)}>
-        {relativeTime(d.createdAt)}
-      </time>
-      <span>{triggerName(d.trigger)}</span>
-    </p>
+    <span className="mt-1 flex items-center gap-1.5 text-[12px]">
+      {steps.map((s, i) => (
+        <span key={s} className="inline-flex items-center gap-1.5">
+          {i > 0 && <ChevronRight className="size-3 text-fg-subtle" aria-hidden />}
+          <span className={i < current ? 'text-fg-muted' : i === current ? 'font-medium text-fg' : 'text-fg-subtle'}>{s}</span>
+        </span>
+      ))}
+    </span>
   )
 }
 
-function DeploymentCard({
-  d,
-  service,
-  isLive,
-  actions,
-  onOpen,
-}: {
-  d: Deployment
-  service: Pick<Service, 'template' | 'icon' | 'kind'>
-  isLive: boolean
-  actions: Actions
-  onOpen: () => void
-}) {
-  const src = sourceOf(d)
-  const reason = deploymentReason(d)
-  const footer = isLive
-    ? [`Live for ${relativeTime(d.liveAt ?? d.startedAt ?? d.updatedAt).replace(/ ago$/, '')}`, took(d.buildStartedAt, d.buildFinishedAt) && `built in ${took(d.buildStartedAt, d.buildFinishedAt)}`, took(d.startedAt, d.liveAt) && `started in ${took(d.startedAt, d.liveAt)}`].filter(Boolean).join(' · ')
-    : isInProgress(d.status)
-      ? d.status === 'building'
-        ? `Building for ${took(d.buildStartedAt ?? d.createdAt, new Date().toISOString())}`
-        : d.status === 'deploying'
-          ? 'Starting and waiting for the healthcheck'
-          : 'Waiting for a builder'
-      : ''
-  return (
-    <article
-      className={cn(
-        'overflow-hidden rounded-[18px] shadow-[inset_0_0_0_1px_var(--border)]',
-        isLive ? 'bg-success-soft/25 shadow-[inset_0_0_0_1px_color-mix(in_oklab,var(--success)_30%,transparent)]' : 'bg-surface-2/50',
-      )}
-    >
-      <div className="flex items-center gap-3.5 px-5 py-4">
-        <StatusPill status={d.status} className="w-[84px] justify-center" />
-        <SourceMark d={d} service={service} />
-        <button type="button" onClick={onOpen} className="min-w-0 flex-1 text-left">
-          <p className="truncate text-[15px] font-medium">{src.title}</p>
-          <Meta d={d} />
-        </button>
-        {/* A hairline, no fill of its own: it sits on the card's colour. */}
-        <Button
-          size="sm"
-          variant="outline"
-          onClick={onOpen}
-          className={cn(
-            'bg-transparent',
-            isLive && 'shadow-[inset_0_0_0_1px_color-mix(in_oklab,var(--success)_35%,transparent)] hover:bg-success-soft/40',
-          )}
-        >
-          View Logs
-        </Button>
-        <DeploymentMenu d={d} isLive={isLive} actions={actions} />
-      </div>
-      {(footer || reason) && (
-        <div className={cn('border-t px-5 py-2.5 text-[12.5px]', isLive ? 'border-success/15 text-success' : 'border-border text-fg-muted')}>
-          {reason ? <span className={reason.danger ? 'text-danger' : 'text-fg-muted'}>{reason.text}</span> : footer}
-        </div>
-      )}
-    </article>
-  )
-}
-
-/** A deployment as one card that opens it: what the Overview lists as recent. */
-export function DeploymentSummary({ d, service, onOpen }: { d: Deployment; service: Pick<Service, 'template' | 'icon' | 'kind'>; onOpen: () => void }) {
-  const src = sourceOf(d)
-  const reason = deploymentReason(d)
-  return (
-    <button
-      type="button"
-      onClick={onOpen}
-      className={cn(
-        'group flex w-full items-center gap-3.5 rounded-[16px] px-5 py-3.5 text-left transition-colors',
-        d.status === 'active'
-          ? 'bg-success-soft/25 shadow-[inset_0_0_0_1px_color-mix(in_oklab,var(--success)_30%,transparent)] hover:bg-success-soft/40'
-          : 'bg-surface-2/70 shadow-[inset_0_0_0_1px_var(--border)] hover:bg-surface-2 hover:shadow-[inset_0_0_0_1px_var(--border-strong)]',
-      )}
-    >
-      <StatusPill status={d.status} className="w-[84px] justify-center" />
-      <SourceMark d={d} service={service} />
-      <span className="min-w-0 flex-1">
-        <span className="block truncate text-[14.5px] font-medium">{src.title}</span>
-        <Meta d={d} />
-        {reason && <span className={cn('mt-0.5 block truncate text-[12.5px]', reason.danger ? 'text-danger' : 'text-fg-muted')}>{reason.text}</span>}
-      </span>
-      <ChevronRight className="size-4 shrink-0 text-fg-subtle transition-transform group-hover:translate-x-0.5" />
-    </button>
-  )
-}
-
-function HistoryRow({
+function TimelineRow({
   d,
   service,
   actions,
@@ -425,18 +333,53 @@ function HistoryRow({
 }) {
   const src = sourceOf(d)
   const reason = deploymentReason(d)
-  // Each deployment a card of its own, on a hairline: one is told from the next at a glance.
+  const word = statusWord[d.status]
+  const live = d.status === 'active'
+  const busy = isInProgress(d.status) || d.status === 'waiting'
+  const past = d.status === 'removed'
+  const built = took(d.buildStartedAt, d.buildFinishedAt)
+  const started = took(d.startedAt, d.liveAt)
+  const meta = [
+    src.sha,
+    src.branch,
+    d.source.authorName,
+    triggerName(d.trigger),
+    live && built && `built in ${built}`,
+    live && started && `started in ${started}`,
+  ].filter(Boolean)
+  const dot = live
+    ? 'bg-success'
+    : d.status === 'failed' || d.status === 'crashed'
+      ? 'bg-danger'
+      : busy
+        ? 'bg-fg animate-pulse-dot'
+        : past
+          ? 'bg-fg-subtle/40'
+          : 'shadow-[inset_0_0_0_1.5px_var(--fg-subtle)]'
   return (
-    <li className="group flex items-center gap-3.5 rounded-[16px] bg-surface-2/70 px-5 py-3.5 shadow-[inset_0_0_0_1px_var(--border)] transition-colors hover:bg-surface-2 hover:shadow-[inset_0_0_0_1px_var(--border-strong)]">
-      <StatusPill status={d.status} className="w-[84px] justify-center" />
-      <SourceMark d={d} service={service} />
+    <li className="group flex items-start gap-3 rounded-[10px] px-2.5 py-2 transition-colors hover:bg-surface-2 has-[[data-state=open]]:bg-surface-2">
+      <span className={cn('mt-[7px] size-2 shrink-0 rounded-full', dot)} aria-hidden />
+      <SourceMark d={d} service={service} small className={past ? 'opacity-60' : undefined} />
       <button type="button" onClick={onOpen} className="min-w-0 flex-1 text-left">
-        <p className="truncate text-[14.5px] font-medium">{src.title}</p>
-        <Meta d={d} />
-        {reason && <p className={cn('mt-0.5 truncate text-[12.5px]', reason.danger ? 'text-danger' : 'text-fg-muted')}>{reason.text}</p>}
+        <span className="flex items-baseline gap-2">
+          <span className={cn('truncate text-[13.5px]', past ? 'text-fg-muted' : 'text-fg')}>{src.title}</span>
+          {word && <span className={cn('shrink-0 text-[12px] font-medium', word.className)}>{word.text}</span>}
+        </span>
+        <span className="block truncate text-[12px] text-fg-subtle">{meta.join(' · ')}</span>
+        {reason && <span className={cn('block truncate text-[12px]', reason.danger ? 'text-danger' : 'text-fg-muted')}>{reason.text}</span>}
+        {busy && <Steps d={d} />}
       </button>
-      <span className="opacity-60 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100">
-        <DeploymentMenu d={d} isLive={false} actions={actions} onOpen={onOpen} />
+      <span className="flex h-6 shrink-0 items-center gap-1">
+        <time dateTime={d.createdAt} title={absoluteTime(d.createdAt)} className="text-[12px] text-fg-subtle tabular-nums group-focus-within:hidden group-hover:hidden group-has-[[data-state=open]]:hidden">
+          {new Date(d.createdAt).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}
+        </time>
+        {/* Shown on hover, and while its menu is open, so the menu keeps its anchor. */}
+        <span className="hidden items-center gap-1 group-focus-within:flex group-hover:flex group-has-[[data-state=open]]:flex">
+          <Button size="sm" variant="ghost" onClick={onOpen}>
+            {busy || live ? 'View Logs' : 'Details'}
+          </Button>
+          <DeploymentMenu d={d} isLive={live} actions={actions} />
+        </span>
       </span>
     </li>
   )
