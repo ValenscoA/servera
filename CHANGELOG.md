@@ -13,6 +13,12 @@ How to write an entry:
 
 ## Unreleased
 
+### Added
+
+- **API errors that scripts tell apart carry a `code`**, which stays the same when the message is
+  reworded. The first is `final_backup_failed`: deleting a project or a database stopped because
+  a final backup failed, and nothing was deleted ([errors](docs/guides/api-tokens.md#errors)).
+
 ### Changed
 
 - **Dates read day before month, with a 24-hour clock**, as the logs already did: a date's full
