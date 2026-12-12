@@ -789,12 +789,18 @@ type ShipWALRequest struct {
 	// PruneThrough, for a standby's archive (ADR 0032), removes every segment whose name sorts at
 	// or before it: its database has shipped them off-site. Nothing is uploaded with it.
 	PruneThrough string `json:"pruneThrough,omitempty"`
+	// WindowDays keeps the WAL from the newest base backup taken before the recovery window's
+	// start (ADR 0047), and replaces RetainDays's age-based pruning on agents that know it.
+	WindowDays int `json:"windowDays,omitempty"`
 }
 
 type ShipWALResult struct {
 	Shipped     int    `json:"shipped"`
-	LastShipped string `json:"lastShipped"`
+	LastShipped string `json:"lastShipped"` // a segment's name, without .gz
 	Pruned      int    `json:"pruned"`
+	// Compressed and ArchiveBytes come from agents that compress the archive (ADR 0047).
+	Compressed   int   `json:"compressed,omitempty"`
+	ArchiveBytes int64 `json:"archiveBytes,omitempty"`
 }
 
 // PITRRequest prepares a new, empty Postgres volume so that the database starts by

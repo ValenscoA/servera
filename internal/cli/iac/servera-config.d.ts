@@ -73,7 +73,7 @@ declare module "servera/config" {
   }
 
   interface DatabaseOptions extends Omit<ServiceOptions, "source" | "build"> {
-    backup?: { schedule?: string; retentionDays?: number };
+    backup?: { schedule?: string; retentionDays?: number; pitr?: boolean; pitrDays?: number };
     /** Postgres: the major version a new database runs ("18" by default). An existing database keeps its own. */
     version?: "16" | "17" | "18";
     /**

@@ -77,6 +77,10 @@ func (s *Server) serviceChanges(ctx context.Context, sv Service, envID uuid.UUID
 	if !slices.Equal(pgPreloads(inst.Config), pgPreloads(base)) {
 		out.Settings = append(out.Settings, "database")
 	}
+	// Turning point-in-time recovery on or off changes the start command (ADR 0047).
+	if engineOf(sv.Template) == "postgres" && inst.Config.Backup.PITROn() != base.Backup.PITROn() {
+		out.Settings = append(out.Settings, "backup")
+	}
 	vars, err := s.store.ListVariables(ctx, envID, nil, true)
 	if err != nil {
 		return out, nil, err

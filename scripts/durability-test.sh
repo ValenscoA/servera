@@ -2,12 +2,14 @@
 # End-to-end durability test against the local dev stack:
 #   1. configures an off-site SFTP target (a throwaway SFTP container on the system network)
 #   2. creates Postgres, takes a base backup, writes row A, notes the time, writes row B
-#   3. waits until the WAL is shipped off-site
+#   3. waits until the WAL is shipped off-site, and until the archive is compressed (ADR 0047)
 #   4. point-in-time restores to between A and B into a new service: A present, B absent
 #   5. deletes the local copy of a logical backup and restores it from the off-site copy
 #   6. runs a restore drill, which must use the off-site copy
 #   7. simulates losing the database and the node's backup files, then restores to the same
 #      point in time from off-site storage only
+#   8. turns point-in-time recovery off on another database: a change to deploy, after which it no
+#      longer archives and its archive is deleted
 #
 # Usage: SERVERA_URL=http://servera.localhost scripts/durability-test.sh
 set -euo pipefail
@@ -128,6 +130,18 @@ for _ in $(seq 1 50); do
 done
 [ -n "$LAST" ] && ok "WAL shipped off-site (last segment $LAST)" || fail "WAL was not shipped"
 
+step "The archive is compressed (ADR 0047)"
+# A segment is compressed once it is a minute old, on the next shipping round.
+GZ=0
+for _ in $(seq 1 60); do
+  GZ=$(svc_exec "$DB" sh -c 'find /var/lib/postgresql/wal-archive -name "*.gz" | wc -l' 2>/dev/null || echo 0)
+  [ "${GZ:-0}" -gt 0 ] && break
+  sleep 5
+done
+[ "${GZ:-0}" -gt 0 ] && ok "$GZ archived segments compressed" || fail "no archived segment was compressed"
+SIZE=$(api GET "/services/$DB/recovery?environment=$ENV" | json '(d.get("walShipping") or {}).get("archiveBytes") or 0')
+[ "$SIZE" -gt 0 ] && ok "the archive's size is reported: $SIZE bytes" || fail "the archive's size is not reported"
+
 step "Point-in-time restore to $TARGET"
 NEW=$(api POST "/services/$DB/pitr?environment=$ENV" "{\"targetTime\":\"$TARGET\"}" | json 'd["id"]')
 wait_active "$NEW" "$ENV"
@@ -173,6 +187,27 @@ wait_active "$NEW2" "$ENV"
 for _ in $(seq 1 30); do psql_in "$NEW2" "select 1" >/dev/null 2>&1 && break; sleep 1; done
 ROWS=$(psql_in "$NEW2" "select string_agg(name, ',' order by name) from events")
 [ "$ROWS" = "A" ] && ok "recovered from off-site storage only: A and not B" || fail "recovered rows: '$ROWS' (want A)"
+
+step "Turning point-in-time recovery off deletes the archive"
+# On a database of its own: the disaster above stopped the first one.
+DB4=$(api POST "/projects/$PID/services" '{"template":"postgres","name":"Postgres off"}' | json 'd["id"]')
+wait_active "$DB4" "$ENV"
+for _ in $(seq 1 30); do psql_in "$DB4" "select 1" >/dev/null 2>&1 && break; sleep 1; done
+psql_in "$DB4" "create table t(x int); insert into t values (1); select pg_switch_wal()" >/dev/null
+archived() { svc_exec "$DB4" sh -c 'find /var/lib/postgresql/wal-archive -type f | wc -l' 2>/dev/null || echo 0; }
+for _ in $(seq 1 30); do [ "$(archived)" -gt 0 ] && break; sleep 2; done
+[ "$(archived)" -gt 0 ] && ok "it archives" || fail "the new database archives nothing"
+CFG=$(api GET "/services/$DB4/config?environment=$ENV" | python3 -c 'import sys,json; c=json.load(sys.stdin); c.setdefault("backup",{})["pitr"]=False; print(json.dumps(c))')
+api PUT "/services/$DB4/config?environment=$ENV" "$CFG" >/dev/null
+[ "$(api GET "/services/$DB4/changes?environment=$ENV" | json '"backup" in d["settings"]')" = "True" ] && ok "turning it off is a change to deploy" || fail "turning it off is not a pending change"
+api POST "/services/$DB4/deployments?environment=$ENV" >/dev/null
+sleep 3
+wait_active "$DB4" "$ENV"
+for _ in $(seq 1 30); do psql_in "$DB4" "select 1" >/dev/null 2>&1 && break; sleep 1; done
+[ "$(psql_in "$DB4" 'show archive_mode')" = "off" ] && ok "archive_mode=off after the deploy" || fail "archive_mode is still on"
+for _ in $(seq 1 40); do [ "$(archived)" = 0 ] && break; sleep 5; done
+[ "$(archived)" = 0 ] && ok "the archive was deleted" || fail "the archive still has $(archived) files"
+[ "$(api GET "/services/$DB4/recovery?environment=$ENV" | json 'd["pitr"]')" = "False" ] && ok "recovery reports it off" || fail "recovery does not report it off"
 
 api DELETE /settings/backup-target >/dev/null
 printf '\n\033[1;32mDurability test passed.\033[0m\n'

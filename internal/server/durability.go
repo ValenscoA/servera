@@ -186,7 +186,8 @@ func (s *Server) scheduledBackup(ctx context.Context, si ServiceInstance) {
 	if lastBase != nil && time.Since(*lastBase) < 20*time.Hour {
 		return
 	}
-	if sv, err := s.store.GetService(ctx, si.ServiceID); err == nil && engineOf(sv.Template) == "postgres" {
+	// Base backups serve point-in-time recovery only (ADR 0047).
+	if sv, err := s.store.GetService(ctx, si.ServiceID); err == nil && engineOf(sv.Template) == "postgres" && pitrOn(sv, si.Config) {
 		// (An app's scheduled backup above was its volume: runBackupKind sends it there.)
 		if _, err := s.runBackupKind(ctx, si.ServiceID, si.EnvironmentID, "base", "schedule"); err != nil {
 			s.log.Warn("scheduled base backup failed", "service", si.ServiceID, "err", err)
@@ -362,15 +363,32 @@ func (s *Server) shipWAL(ctx context.Context, target *offsite.Target) {
 			continue
 		}
 		if !strings.Contains(d.Config.Deploy.StartCommand, "archive_mode=on") {
+			// Point-in-time recovery turned off (ADR 0047): what it archived goes, once.
+			if strings.Contains(d.Config.Deploy.StartCommand, startEntrypoint) {
+				if ws, err := s.store.GetWALShipping(ctx, d.ServiceID, d.EnvironmentID); err == nil && (ws == nil || ws.ArchiveBytes == nil || *ws.ArchiveBytes > 0) {
+					wg.Add(1)
+					slots <- struct{}{}
+					go func(d Deployment, sv Service) {
+						defer func() { <-slots; wg.Done() }()
+						s.clearWALArchive(ctx, d, sv)
+					}(d, sv)
+				}
+			}
 			continue
 		}
 		wg.Add(1)
 		slots <- struct{}{}
 		go func(d Deployment, sv Service) {
 			defer func() { <-slots; wg.Done() }()
-			retain := d.Config.Defaults().Backup.RetentionDays + 1
+			// The recovery window decides what is kept (ADR 0047); an agent from before it prunes
+			// by age, a day past the window.
+			// The window is read from the settings: changing it needs no deploy.
+			window := d.Config.Defaults().Backup.PITRDays
+			if inst, err := s.store.GetInstance(ctx, d.ServiceID, d.EnvironmentID); err == nil {
+				window = inst.Config.Defaults().Backup.PITRDays
+			}
 			req := protocol.ShipWALRequest{Container: workloadName(sv.Slug, d.ID, 0), ArchiveDir: walArchiveDir,
-				Prefix: s.store.WALPrefix(ctx, d.ServiceID, d.EnvironmentID), RetainDays: retain, Offsite: target}
+				Prefix: s.store.WALPrefix(ctx, d.ServiceID, d.EnvironmentID), RetainDays: window + 1, WindowDays: window, Offsite: target}
 			var res protocol.ShipWALResult
 			cctx, cancel := context.WithTimeout(ctx, 10*time.Minute)
 			err := s.hub.RequestOK(cctx, *d.NodeID, protocol.RequestShipWAL, req, nil, &res)
@@ -380,12 +398,50 @@ func (s *Server) shipWAL(ctx context.Context, target *offsite.Target) {
 				msg = err.Error()
 				s.log.Warn("WAL shipping failed", "service", sv.Name, "err", err)
 			}
-			if target != nil || err != nil {
-				_ = s.store.SetWALShipping(ctx, d.ServiceID, d.EnvironmentID, res.LastShipped, msg)
+			var size *int64
+			if res.ArchiveBytes > 0 {
+				size = &res.ArchiveBytes
+			}
+			if target != nil || err != nil || size != nil {
+				_ = s.store.SetWALShipping(ctx, d.ServiceID, d.EnvironmentID, res.LastShipped, msg, size)
 			}
 		}(d, sv)
 	}
 	wg.Wait()
+}
+
+// clearWALArchive deletes the WAL archive of a database whose point-in-time recovery is off
+// (ADR 0047), and records that it is empty, so the next rounds leave it alone.
+func (s *Server) clearWALArchive(ctx context.Context, d Deployment, sv Service) {
+	req := protocol.ShipWALRequest{Container: workloadName(sv.Slug, d.ID, 0), ArchiveDir: walArchiveDir, PruneThrough: "FFFFFFFFFFFFFFFFFFFFFFFF"}
+	cctx, cancel := context.WithTimeout(ctx, 5*time.Minute)
+	defer cancel()
+	var res protocol.ShipWALResult
+	if err := s.hub.RequestOK(cctx, *d.NodeID, protocol.RequestShipWAL, req, nil, &res); err != nil {
+		s.log.Warn("WAL archive: clearing failed", "service", sv.Name, "err", err)
+		return
+	}
+	if res.Pruned > 0 {
+		s.log.Info("WAL archive cleared: point-in-time recovery is off", "service", sv.Name, "segments", res.Pruned)
+	}
+	empty := res.ArchiveBytes
+	if empty < 64<<10 { // what is left is a few labels at most
+		empty = 0
+	}
+	_ = s.store.SetWALShipping(ctx, d.ServiceID, d.EnvironmentID, "", "", &empty)
+}
+
+// pitrEarliest is the earliest time point-in-time recovery reaches (ADR 0047): the newest base
+// backup taken before the recovery window began, or the oldest one when the archive is younger
+// than the window. Nil when there is no base backup.
+func (s *Server) pitrEarliest(ctx context.Context, serviceID, envID uuid.UUID, days int) *time.Time {
+	var earliest *time.Time
+	_ = s.store.db.QueryRow(ctx, `SELECT coalesce(
+		  (SELECT max(created_at) FROM backups WHERE service_id=$1 AND environment_id=$2 AND kind='base' AND status='succeeded'
+		     AND created_at <= now() - make_interval(days => $3)),
+		  (SELECT min(created_at) FROM backups WHERE service_id=$1 AND environment_id=$2 AND kind='base' AND status='succeeded'))`,
+		serviceID, envID, days).Scan(&earliest)
+	return earliest
 }
 
 // pruneStandbyArchive keeps a standby's archive (ADR 0032) to what its database has not shipped
@@ -423,6 +479,14 @@ func (s *Server) pointInTimeRestore(ctx context.Context, src Service, envID uuid
 	}
 	if target.After(time.Now()) {
 		return Service{}, validationError{errors.New("the target time is in the future")}
+	}
+	if inst, err := s.store.GetInstance(ctx, src.ID, envID); err == nil {
+		if !pitrOn(src, inst.Config) {
+			return Service{}, validationError{errors.New("point-in-time recovery is off for this database; turn it on in its Backups tab")}
+		}
+		if earliest := s.pitrEarliest(ctx, src.ID, envID, inst.Config.Defaults().Backup.PITRDays); earliest != nil && target.Before(*earliest) {
+			return Service{}, validationError{fmt.Errorf("the target time is before the recovery window, which starts at %s UTC", earliest.UTC().Format("2006-01-02 15:04:05"))}
+		}
 	}
 	base, err := s.store.LatestBaseBackup(ctx, src.ID, envID, target)
 	if err != nil {
@@ -781,11 +845,15 @@ func (s *Server) recoveryInfo(w http.ResponseWriter, r *http.Request) {
 	out := map[string]any{"pitr": false}
 	if engineOf(sv.Template) == "postgres" {
 		inst, _ := s.store.GetInstance(r.Context(), sv.ID, env.ID)
-		out["pitr"] = strings.Contains(inst.Config.Deploy.StartCommand, "archive_mode=on")
-		var earliest *time.Time
-		_ = s.store.db.QueryRow(r.Context(), `SELECT min(created_at) FROM backups WHERE service_id=$1 AND environment_id=$2 AND kind='base' AND status='succeeded'`,
-			sv.ID, env.ID).Scan(&earliest)
-		out["earliest"] = earliest
+		days := inst.Config.Defaults().Backup.PITRDays
+		// pitr: the settings ask for it; running: the deployment archives (a change waits for a deploy).
+		out["pitr"] = pitrOn(sv, inst.Config)
+		out["pitrSetting"] = inst.Config.Backup.PITROn() // false: turned off, not a command of its own
+		out["pitrDays"] = days
+		if d, err := s.store.ActiveDeployment(r.Context(), sv.ID, env.ID); err == nil {
+			out["archiving"] = strings.Contains(d.Config.Deploy.StartCommand, "archive_mode=on")
+		}
+		out["earliest"] = s.pitrEarliest(r.Context(), sv.ID, env.ID, days)
 		wal, _ := s.store.GetWALShipping(r.Context(), sv.ID, env.ID)
 		out["walShipping"] = wal
 	}

@@ -20,7 +20,7 @@ Layered, on by default:
 | 3 | Final backup before deleting a database or project; abort the delete if it fails; soft delete | ✅ shipped |
 | 4 | Atomic backup writes (temp file, fsync, link; never overwrite) | ✅ shipped |
 | 5 | Off-site copies (S3-compatible / SFTP e.g. Hetzner Storage Box), encrypted with `age`, retried until uploaded | ✅ shipped |
-| 6 | Continuous WAL archiving + point-in-time recovery for Postgres (built-in `archive_command` + `pg_basebackup`, shipped by the agent; restores into a new service) | ✅ shipped |
+| 6 | Continuous WAL archiving + point-in-time recovery for Postgres (built-in `archive_command` + `pg_basebackup`, shipped by the agent; restores into a new service). Compressed, with its own window and an off switch since [ADR 0047](0047-wal-archive-size-and-pitr-setting.md) | ✅ shipped |
 | 7 | Automated restore drills that restore the latest backup into a scratch container and verify it | M6 |
 | 8 | Synchronous standby on a second node (RPO 0); Patroni + etcd automatic failover with 3+ nodes | M6/M13 |
 | 9 | Volume snapshots and incremental replication (ZFS send/receive) for non-database volumes | M6/M13 |

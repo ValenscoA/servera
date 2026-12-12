@@ -58,8 +58,7 @@ var templates = []Template{
 		// The libraries loaded at start (pg_stat_statements and those of the declared extensions)
 		// are added at deploy time (pgStartCommand).
 		command: `mkdir -p ` + walArchiveDir + ` && chown postgres:postgres ` + walArchiveDir + ` && exec docker-entrypoint.sh postgres` +
-			` -c wal_level=replica -c archive_mode=on -c archive_timeout=60` +
-			` -c 'archive_command=test ! -f ` + walArchiveDir + `/%f && cp %p ` + walArchiveDir + `/%f'`,
+			` -c wal_level=replica` + pgArchiveFlags,
 		variables: func(slug string) map[string]string {
 			pw := password(32)
 			return map[string]string{

@@ -334,6 +334,15 @@ func (s *Server) createPreview(ctx context.Context, p Project, base Environment,
 				}
 			}
 		}
+		if engineOf(sv.Template) == "postgres" && cfg.Backup.PITR == nil {
+			// A preview's database is thrown away with its pull request: no point-in-time
+			// recovery unless someone turns it on there (ADR 0047).
+			off := false
+			cfg.Backup.PITR = &off
+			if err := s.store.UpdateInstanceConfig(ctx, sv.ID, env.ID, cfg); err != nil {
+				return env.ID, err
+			}
+		}
 		if key := passwordVariable(engineOf(sv.Template)); key != "" {
 			if err := s.store.UpsertVariables(ctx, p.ID, env.ID, &sv.ID, map[string]string{key: password(32)}, nil); err != nil {
 				return env.ID, err

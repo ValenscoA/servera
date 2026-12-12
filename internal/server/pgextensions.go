@@ -170,8 +170,43 @@ func pgPreloads(cfg model.ServiceConfig) []string {
 	return out
 }
 
+// pgArchiveFlags are the start options of continuous WAL archiving (ADR 0007): at least one segment
+// a minute is copied to the archive, which the agent compresses and ships (ADR 0047).
+const pgArchiveFlags = ` -c archive_mode=on -c archive_timeout=60` +
+	` -c 'archive_command=test ! -f ` + walArchiveDir + `/%f && cp %p ` + walArchiveDir + `/%f'`
+
+var archiving = regexp.MustCompile(`archive_mode=(on|always)\b`)
+
+var archiveFlag = regexp.MustCompile(`\s+-c\s+(archive_mode|archive_timeout)=\S+|\s+-c\s+'archive_command=[^']*'`)
+
+// pgArchiving adds or removes the archiving options of a start command, as point-in-time recovery
+// is on or off (ADR 0047). A command that does not start PostgreSQL through the official
+// entrypoint is the person's own and is left alone, as is one that already says what is asked.
+func pgArchiving(cmd string, on bool) string {
+	// A standby archives with archive_mode=always (ADR 0032): that is on too.
+	if !strings.Contains(cmd, startEntrypoint) || archiving.MatchString(cmd) == on {
+		return cmd
+	}
+	cmd = archiveFlag.ReplaceAllString(cmd, "")
+	if !on {
+		return cmd
+	}
+	flags := pgArchiveFlags
+	if !strings.Contains(cmd, "wal_level=") {
+		flags = " -c wal_level=replica" + flags
+	}
+	return strings.Replace(cmd, startEntrypoint, startEntrypoint+flags, 1)
+}
+
+// pitrOn reports whether a Postgres configuration runs with point-in-time recovery: archiving in
+// its effective start command.
+func pitrOn(sv Service, cfg model.ServiceConfig) bool {
+	return archiving.MatchString(effectiveConfig(sv, cfg).Deploy.StartCommand)
+}
+
 // effectiveConfig is the configuration a Postgres deployment runs with: the person's settings,
-// with the start libraries the declared extensions need.
+// with the start libraries the declared extensions need and WAL archiving as point-in-time
+// recovery is on or off.
 func effectiveConfig(sv Service, cfg model.ServiceConfig) model.ServiceConfig {
 	if sv.Kind != "database" || engineOf(sv.Template) != "postgres" {
 		return cfg
@@ -180,7 +215,7 @@ func effectiveConfig(sv Service, cfg model.ServiceConfig) model.ServiceConfig {
 	if cfg.Database != nil {
 		exts = cfg.Database.Extensions
 	}
-	cfg.Deploy.StartCommand = pgStartCommand(cfg.Deploy.StartCommand, cfg.Source.Image, exts)
+	cfg.Deploy.StartCommand = pgArchiving(pgStartCommand(cfg.Deploy.StartCommand, cfg.Source.Image, exts), cfg.Backup.PITROn())
 	return cfg
 }
 

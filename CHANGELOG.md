@@ -15,6 +15,10 @@ How to write an entry:
 
 ### Added
 
+- **Point-in-time recovery is a setting** of a Postgres database (Backups → Point-in-time recovery):
+  how far back it reaches (7 days by default, up to 30) and **Turn Off**, which deletes its archive
+  and keeps the daily backups. It starts off in preview environments. The card shows how much space
+  the archive takes ([backups](docs/guides/backups.md#the-recovery-window-and-turning-it-off)).
 - **API errors that scripts tell apart carry a `code`**, which stays the same when the message is
   reworded. The first is `final_backup_failed`: deleting a project or a database stopped because
   a final backup failed, and nothing was deleted ([errors](docs/guides/api-tokens.md#errors)).
@@ -30,6 +34,18 @@ How to write an entry:
 - **Deleting a service that had crashed now stops counting it on its server**, also when its
   whole project is deleted. Its deployment was left crashed, so the server could not be removed
   ("the node still runs services") and the service's image was never cleaned up.
+- **A busy Postgres database no longer fills its server's disk with WAL.** A database written to
+  every minute, however little, archived a 16 MB file a minute, 24 GB a day, and kept them for 15
+  days. The archive is now compressed, which makes those files a few dozen kilobytes, and kept for
+  the recovery window. Existing archives are compressed and trimmed by the upgraded agent, without a
+  restart.
+
+### Upgrade notes
+
+- With more than one server, run **Upgrade Servers** after upgrading: an agent that compresses the
+  WAL archive is needed on every server before point-in-time recovery can read the compressed files.
+- Archives older than the recovery window (7 days unless you change it) are deleted within a few
+  minutes of the upgrade.
 
 ## v0.1.0-rc.12 (2026-12-12)
 

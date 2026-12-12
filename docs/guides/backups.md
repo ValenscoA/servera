@@ -70,13 +70,30 @@ this server. It is a notice, not a requirement: **I keep backups another way** h
 ## Point-in-time recovery (Postgres)
 
 Postgres services created by Servera archive their write-ahead log (WAL) continuously: every
-completed segment, and at least one per minute. When off-site storage is configured, the agent
-ships new segments every minute. Data loss on a total server failure is limited to roughly the last
-minute of writes. Zero loss needs a synchronous standby on a second server
-([high availability](high-availability.md)).
+completed segment, and at least one per minute. The agent compresses the archive (a segment closed
+early by the minute's timeout is mostly empty, and shrinks to a few dozen kilobytes) and, when
+off-site storage is configured, ships new segments every minute. Data loss on a total server
+failure is limited to roughly the last minute of writes. Zero loss needs a synchronous standby on a
+second server ([high availability](high-availability.md)).
 
-To restore: open the database → Backups → Point-in-time recovery, pick a time between the oldest
-base backup and now, and click **Restore to new database**. Servera:
+### The recovery window, and turning it off
+
+Point-in-time recovery reaches back **7 days** by default. Backups → Point-in-time recovery sets it
+to 1, 3, 7, 14 or 30 days; the archive keeps the WAL from the newest base backup taken before the
+window began, so every time inside it can be recovered, and the rest is deleted within a few
+minutes of a change. The card shows how much space the archive takes on the server.
+
+**Turn Off** stops archiving: the database restarts with its next deploy, its archive is deleted,
+and only the daily backups remain. Base backups, which serve only point-in-time recovery, stop too.
+**Turn On** starts it again from the next base backup. It is on by default, and off by default in
+[preview environments](previews.md), whose databases are thrown away with their pull request
+([ADR 0047](../adr/0047-wal-archive-size-and-pitr-setting.md)). In a config file it is
+`backup.pitr` and `backup.pitrDays`.
+
+### Restoring
+
+To restore: open the database → Backups → Point-in-time recovery, pick a time inside the recovery
+window, and click **Restore to new database**. Servera:
 
 1. creates a new Postgres service next to the original, with the same credentials;
 2. extracts the newest base backup taken before that time (from the node, or from off-site storage
@@ -156,7 +173,7 @@ at a time per installation. Base backups (for point-in-time recovery) are exerci
 
 Scheduled backups older than the service's retention (default 14 days) are deleted locally and
 off-site. Manual, pre-restore and pre-delete backups are kept until you delete them. Archived WAL is
-kept one day longer than the retention.
+kept for the [recovery window](#the-recovery-window-and-turning-it-off), apart from the retention.
 
 ## Tests
 

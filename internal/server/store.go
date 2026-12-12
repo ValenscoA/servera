@@ -2086,13 +2086,16 @@ func (s *Store) SetWALPrefix(ctx context.Context, serviceID, envID uuid.UUID, pr
 	return err
 }
 
-func (s *Store) SetWALShipping(ctx context.Context, serviceID, envID uuid.UUID, last, errMsg string) error {
-	_, err := s.db.Exec(ctx, `INSERT INTO wal_shipping (service_id,environment_id,last_shipped,last_shipped_at,last_error)
-		VALUES ($1,$2,$3,CASE WHEN $3<>'' THEN now() END,$4)
+// SetWALShipping records a shipping round. archiveBytes is the archive's size, nil when the agent
+// did not measure it (an agent from before ADR 0047).
+func (s *Store) SetWALShipping(ctx context.Context, serviceID, envID uuid.UUID, last, errMsg string, archiveBytes *int64) error {
+	_, err := s.db.Exec(ctx, `INSERT INTO wal_shipping (service_id,environment_id,last_shipped,last_shipped_at,last_error,archive_bytes)
+		VALUES ($1,$2,$3,CASE WHEN $3<>'' THEN now() END,$4,$5)
 		ON CONFLICT (service_id,environment_id) DO UPDATE SET
 		  last_shipped=CASE WHEN $3<>'' THEN $3 ELSE wal_shipping.last_shipped END,
 		  last_shipped_at=CASE WHEN $3<>'' THEN now() ELSE wal_shipping.last_shipped_at END,
-		  last_error=$4, updated_at=now()`, serviceID, envID, last, errMsg)
+		  last_error=$4, archive_bytes=coalesce($5, wal_shipping.archive_bytes), updated_at=now()`,
+		serviceID, envID, last, errMsg, archiveBytes)
 	return err
 }
 
@@ -2101,12 +2104,14 @@ type WALStatus struct {
 	LastShippedAt *time.Time `json:"lastShippedAt"`
 	LastError     string     `json:"lastError"`
 	UpdatedAt     time.Time  `json:"updatedAt"`
+	// ArchiveBytes is the local archive's size when the agent last measured it (ADR 0047).
+	ArchiveBytes *int64 `json:"archiveBytes"`
 }
 
 func (s *Store) GetWALShipping(ctx context.Context, serviceID, envID uuid.UUID) (*WALStatus, error) {
 	var w WALStatus
-	err := s.db.QueryRow(ctx, `SELECT last_shipped,last_shipped_at,last_error,updated_at FROM wal_shipping WHERE service_id=$1 AND environment_id=$2`,
-		serviceID, envID).Scan(&w.LastShipped, &w.LastShippedAt, &w.LastError, &w.UpdatedAt)
+	err := s.db.QueryRow(ctx, `SELECT last_shipped,last_shipped_at,last_error,updated_at,archive_bytes FROM wal_shipping WHERE service_id=$1 AND environment_id=$2`,
+		serviceID, envID).Scan(&w.LastShipped, &w.LastShippedAt, &w.LastError, &w.UpdatedAt, &w.ArchiveBytes)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return nil, nil

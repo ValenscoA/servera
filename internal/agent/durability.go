@@ -94,24 +94,89 @@ func localOrOffsite(ctx context.Context, backupDir, location, sha string, ref *p
 
 // ---- WAL shipping -----------------------------------------------------------------------
 
-var walNameRe = regexp.MustCompile(`^[0-9A-F]{24}(\.partial|\.backup|\.[0-9A-F]{8}\.backup)?$|^[0-9A-F]{8}\.history$`)
+var walNameRe = regexp.MustCompile(`^([0-9A-F]{24}(\.partial|\.backup|\.[0-9A-F]{8}\.backup)?|[0-9A-F]{8}\.history)(\.gz)?$`)
 
-// ShipWAL uploads archived WAL segments to off-site storage (oldest first), moves shipped
-// segments to <archive>/.shipped and prunes segments older than RetainDays.
+// allWAL as PruneThrough deletes the whole archive.
+const allWAL = "FFFFFFFFFFFFFFFFFFFFFFFF"
+
+// walBase is an archived file's name without the .gz of a compressed segment (ADR 0047).
+func walBase(name string) string { return strings.TrimSuffix(name, ".gz") }
+
+// compressWALScript compresses the complete segments of an archive (and of its .shipped
+// directory) with gzip -1 (ADR 0047). A segment is complete once its file is a minute old:
+// archive_command copies it in milliseconds. The .gz is written beside it and renamed into place,
+// so a reader never sees half of one; the segment's time is kept, as pruning by age reads it.
+// At most $2 segments a round, so a large archive is caught up over a few rounds.
+const compressWALScript = `cd "$1" 2>/dev/null || exit 0
+n=0
+for d in . .shipped; do
+  [ -d "$d" ] || continue
+  for f in $(ls "$d" | grep -xE '[0-9A-F]{24}'); do
+    p="$d/$f"
+    [ -n "$(find "$p" -maxdepth 0 -mmin +1 2>/dev/null)" ] || continue
+    gzip -1 -c "$p" > "$p.gz.tmp" && touch -r "$p" "$p.gz.tmp" && mv -f "$p.gz.tmp" "$p.gz" && rm -f "$p" || { rm -f "$p.gz.tmp"; continue; }
+    n=$((n+1)); [ "$n" -lt "$2" ] || break 2
+  done
+done
+find . -maxdepth 2 -name '*.gz.tmp' -mmin +10 -delete 2>/dev/null
+echo "$n"`
+
+// windowPruneScript deletes the WAL that no time inside the recovery window needs (ADR 0047): the
+// segments and backup labels before the start of the newest base backup taken before the window
+// began. With no such base backup, the archive is younger than the window and nothing goes. It
+// prints the start segment it kept from, then how many files it deleted.
+const windowPruneScript = `cd "$1" 2>/dev/null || exit 0
+keep=$(find . -maxdepth 2 -type f -mmin +"$2" | sed -n 's#.*/\([0-9A-F]\{24\}\)\.[0-9A-F]\{8\}\.backup\(\.gz\)\{0,1\}$#\1#p' | sort | tail -1)
+[ -n "$keep" ] || { echo; echo 0; exit 0; }
+n=0
+for d in $3; do
+  [ -d "$d" ] || continue
+  old=$(ls "$d" | grep -E '^[0-9A-F]{24}((\.[0-9A-F]{8})?\.backup)?(\.gz)?$' | awk -v k="$keep" '(substr($0, 1, 24) "") < (k "")')
+  [ -n "$old" ] || continue
+  printf '%s\n' "$old" | (cd "$d" && xargs rm -f --)
+  n=$((n + $(printf '%s\n' "$old" | wc -l)))
+done
+echo "$keep"; echo "$n"`
+
+// ShipWAL compresses the archive's complete segments, uploads archived WAL to off-site storage
+// (oldest first), moves shipped files to <archive>/.shipped and prunes what is no longer needed:
+// by the recovery window (WindowDays), by age (RetainDays, from older servers) or through a name
+// (PruneThrough, a standby's archive).
 func (r *Runtime) ShipWAL(ctx context.Context, req protocol.ShipWALRequest) (*protocol.ShipWALResult, error) {
 	dir := path.Clean(req.ArchiveDir)
 	res := &protocol.ShipWALResult{}
-	var out bytes.Buffer
-	if _, err := r.execIn(ctx, req.Container, []string{"sh", "-c", `mkdir -p "$1/.shipped" && ls -1 "$1"`, "sh", dir}, nil, &out, io.Discard); err != nil {
+	sh := func(script string, args ...string) (string, error) {
+		var out bytes.Buffer
+		var stderr strings.Builder
+		code, err := r.execIn(ctx, req.Container, append([]string{"sh", "-c", script, "sh"}, args...), nil, &out, &stderr)
+		if err == nil && code != 0 {
+			err = fmt.Errorf("%s", strings.TrimSpace(stderr.String()))
+		}
+		return out.String(), err
+	}
+	if req.PruneThrough == allWAL {
+		// Point-in-time recovery is off (ADR 0047): the whole archive goes, shipped or not.
+		out, err := sh(`cd "$1" 2>/dev/null || { echo 0; exit 0; }; n=$(find . -type f | wc -l); rm -rf .shipped; find . -maxdepth 1 -type f -delete; echo "$n"`, dir)
+		if err != nil {
+			return nil, err
+		}
+		res.Pruned, _ = strconv.Atoi(strings.TrimSpace(out))
+		return res, nil
+	}
+	if out, err := sh(compressWALScript, dir, "3000"); err == nil {
+		res.Compressed, _ = strconv.Atoi(strings.TrimSpace(out))
+	}
+	out, err := sh(`mkdir -p "$1/.shipped" && ls -1 "$1"`, dir)
+	if err != nil {
 		return nil, err
 	}
 	var files []string
-	for _, f := range strings.Split(out.String(), "\n") {
+	for _, f := range strings.Split(out, "\n") {
 		if f = strings.TrimSpace(f); walNameRe.MatchString(f) {
 			files = append(files, f)
 		}
 	}
-	sort.Strings(files)
+	sort.Slice(files, func(i, j int) bool { return walBase(files[i]) < walBase(files[j]) })
 
 	if req.Offsite != nil && len(files) > 0 {
 		st, err := offsite.Open(ctx, *req.Offsite)
@@ -137,7 +202,7 @@ func (r *Runtime) ShipWAL(ctx context.Context, req protocol.ShipWALRequest) (*pr
 				return res, err
 			}
 			res.Shipped++
-			res.LastShipped = f
+			res.LastShipped = walBase(f)
 		}
 	}
 
@@ -145,7 +210,7 @@ func (r *Runtime) ShipWAL(ctx context.Context, req protocol.ShipWALRequest) (*pr
 		// A standby's archive holds only what its database has not shipped yet (ADR 0032).
 		var old []string
 		for _, f := range files {
-			if walSegmentName.MatchString(f) && f <= req.PruneThrough {
+			if b := walBase(f); walSegmentName.MatchString(b) && b <= req.PruneThrough {
 				old = append(old, path.Join(dir, f))
 			}
 		}
@@ -159,18 +224,29 @@ func (r *Runtime) ShipWAL(ctx context.Context, req protocol.ShipWALRequest) (*pr
 		}
 	}
 
-	if req.RetainDays > 0 {
-		// With an off-site target only shipped segments are pruned; without one, the
-		// local archive is the only copy and is pruned by age.
-		pruneDir := dir
-		if req.Offsite != nil {
-			pruneDir = path.Join(dir, ".shipped")
-		}
-		var cnt bytes.Buffer
-		cmd := fmt.Sprintf(`find "$1" -maxdepth 1 -type f -mtime +%d -print -delete | wc -l`, req.RetainDays)
-		if _, err := r.execIn(ctx, req.Container, []string{"sh", "-c", cmd, "sh", pruneDir}, nil, &cnt, io.Discard); err == nil {
-			n, _ := strconv.Atoi(strings.TrimSpace(cnt.String()))
+	// With an off-site target only shipped files are pruned; without one, the local archive is
+	// the only copy.
+	pruneDirs := ". .shipped"
+	if req.Offsite != nil {
+		pruneDirs = ".shipped"
+	}
+	switch {
+	case req.WindowDays > 0:
+		if out, err := sh(windowPruneScript, dir, strconv.Itoa(req.WindowDays*24*60), pruneDirs); err == nil {
+			lines := strings.Split(strings.TrimSpace(out), "\n")
+			n, _ := strconv.Atoi(strings.TrimSpace(lines[len(lines)-1]))
 			res.Pruned += n
+		}
+	case req.RetainDays > 0:
+		cmd := fmt.Sprintf(`cd "$1" && find %s -maxdepth 1 -type f -mtime +%d -print -delete | wc -l`, pruneDirs, req.RetainDays)
+		if out, err := sh(cmd, dir); err == nil {
+			n, _ := strconv.Atoi(strings.TrimSpace(out))
+			res.Pruned += n
+		}
+	}
+	if out, err := sh(`du -sk "$1" | cut -f1`, dir); err == nil {
+		if kb, err := strconv.ParseInt(strings.TrimSpace(out), 10, 64); err == nil {
+			res.ArchiveBytes = kb * 1024
 		}
 	}
 	return res, nil
@@ -287,7 +363,7 @@ func (r *Runtime) PreparePITR(ctx context.Context, backupDir string, req protoco
 		go func() {
 			var stderr strings.Builder
 			code, err := r.execIn(ctx, req.SourceContainer, []string{"sh", "-c",
-				`cd "$1" && find . -maxdepth 2 -type f | grep -E '/[0-9A-F]{24}$|\.history$' | tar cf - -T -`, "sh", req.SourceArchiveDir}, nil, pw, &stderr)
+				`cd "$1" && find . -maxdepth 2 -type f | grep -E '/[0-9A-F]{24}(\.gz)?$|\.history$' | tar cf - -T -`, "sh", req.SourceArchiveDir}, nil, pw, &stderr)
 			if err == nil && code != 0 {
 				err = fmt.Errorf("read source WAL archive: %s", strings.TrimSpace(stderr.String()))
 			}
@@ -297,6 +373,11 @@ func (r *Runtime) PreparePITR(ctx context.Context, backupDir string, req protoco
 			return nil, fmt.Errorf("copy WAL from the running database: %w", err)
 		}
 		logf("system", "Copied WAL segments from the running database")
+	}
+	// Compressed segments (ADR 0047) are decompressed here, so that recovery's restore_command
+	// and pg_waldump read plain segments. Where both forms came, the plain one is kept.
+	if err := sh(gunzipWALScript, nil, restoreWAL); err != nil {
+		return nil, fmt.Errorf("decompress WAL: %w", err)
 	}
 
 	// The WAL must run unbroken from the base backup's start segment: replay stops at the
@@ -343,7 +424,9 @@ func (r *Runtime) PreparePITR(ctx context.Context, backupDir string, req protoco
 		for _, m := range missing {
 			var seg bytes.Buffer
 			code, err := r.execIn(ctx, req.SourceContainer, []string{"sh", "-c",
-				`f="$1/$2"; [ -f "$f" ] || f="$1/.shipped/$2"; cat "$f"`, "sh", req.SourceArchiveDir, m}, nil, &seg, io.Discard)
+				`for f in "$1/$2" "$1/.shipped/$2"; do [ -f "$f" ] && exec cat "$f"; done
+for f in "$1/$2.gz" "$1/.shipped/$2.gz"; do [ -f "$f" ] && exec gzip -dc "$f"; done
+exit 1`, "sh", req.SourceArchiveDir, m}, nil, &seg, io.Discard)
 			if err != nil || code != 0 || seg.Len() == 0 {
 				continue
 			}
@@ -401,6 +484,14 @@ func (r *Runtime) PreparePITR(ctx context.Context, backupDir string, req protoco
 	logf("system", fmt.Sprintf("Recovery prepared with %d WAL files, target %s", segments, pgTarget))
 	return &protocol.PITRResult{WALSegments: segments}, nil
 }
+
+// gunzipWALScript decompresses every <segment>.gz in a directory into <segment>, keeping a plain
+// segment that is already there.
+const gunzipWALScript = `cd "$1" || exit 1
+for f in $(ls | grep -E '^[0-9A-F]{24}\.gz$'); do
+  b=${f%.gz}
+  if [ -f "$b" ]; then rm -f "$f"; else gzip -dc "$f" > "$b.tmp" && mv -f "$b.tmp" "$b" && rm -f "$f" || exit 1; fi
+done`
 
 // copyOffsiteWAL streams all off-site WAL segments, decrypted, as a tar into the helper.
 func (r *Runtime) copyOffsiteWAL(ctx context.Context, helper, dir string, req protocol.PITRRequest) (int, error) {

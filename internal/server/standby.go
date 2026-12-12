@@ -121,7 +121,7 @@ func standbyConfigOf(db model.ServiceConfig) model.ServiceConfig {
 	cfg.Deploy.StartCommand = standbyPrepare(floors) + cmd
 	cfg.Deploy.HealthcheckTimeout = 6 * 3600 // the first copy of a large database takes a while
 	cfg.Deploy.Replicas = 1
-	cfg.Backup = model.BackupConfig{DrillIntervalDays: -1, RetentionDays: db.Backup.RetentionDays}
+	cfg.Backup = model.BackupConfig{DrillIntervalDays: -1, RetentionDays: db.Backup.RetentionDays, PITR: db.Backup.PITR, PITRDays: db.Backup.PITRDays}
 	return cfg
 }
 

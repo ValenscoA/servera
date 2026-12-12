@@ -106,7 +106,15 @@ type BackupConfig struct {
 	DrillIntervalDays int `json:"drillIntervalDays,omitempty"`
 	// Pause freezes an app while its volume is backed up, so every file is copied whole (ADR 0035).
 	Pause bool `json:"pause,omitempty"`
+	// PITR turns a Postgres database's point-in-time recovery on or off (ADR 0047); unset is on.
+	// Preview environments start with it off.
+	PITR *bool `json:"pitr,omitempty"`
+	// PITRDays is how far back point-in-time recovery reaches. 0 = 7 days.
+	PITRDays int `json:"pitrDays,omitempty"`
 }
+
+// PITROn reports whether point-in-time recovery is on (ADR 0047): it is unless turned off.
+func (b BackupConfig) PITROn() bool { return b.PITR == nil || *b.PITR }
 
 // Defaults returns the config with defaults filled in. It never mutates c.
 //
@@ -130,6 +138,9 @@ func (c ServiceConfig) Defaults() ServiceConfig {
 	}
 	if c.Backup.DrillIntervalDays == 0 {
 		c.Backup.DrillIntervalDays = 7
+	}
+	if c.Backup.PITRDays == 0 {
+		c.Backup.PITRDays = 7
 	}
 	if c.Backup.RetentionDays == 0 {
 		c.Backup.RetentionDays = 14
@@ -218,6 +229,9 @@ func (c ServiceConfig) Validate() error {
 	}
 	if c.Deploy.Resources.CPUs < 0 || c.Deploy.Resources.MemoryMB < 0 {
 		errs = append(errs, errors.New("deploy.resources must not be negative"))
+	}
+	if c.Backup.PITRDays < 0 || c.Backup.PITRDays > 30 {
+		errs = append(errs, errors.New("backup.pitrDays must be between 1 and 30"))
 	}
 	if c.Backup.DrillIntervalDays < -1 || c.Backup.DrillIntervalDays > 365 {
 		errs = append(errs, errors.New("backup.drillIntervalDays must be -1 (off), 0 (default, 7) or 1-365"))

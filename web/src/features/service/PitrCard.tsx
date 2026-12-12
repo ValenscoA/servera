@@ -6,13 +6,17 @@ import { Badge } from '@/components/ui/Badge'
 import { Button } from '@/components/ui/Button'
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
 import { ErrorState } from '@/components/ui/EmptyState'
-import { Field, Input } from '@/components/ui/Input'
+import { Field, Input, Select } from '@/components/ui/Input'
 import { Skeleton } from '@/components/ui/Skeleton'
 import { api, errorMessage } from '@/lib/api'
-import { absoluteTime, relativeTime } from '@/lib/format'
-import { keys } from '@/lib/queries'
-import type { RecoveryInfo } from '@/lib/types'
+import { absoluteTime, bytes, relativeTime } from '@/lib/format'
+import { keys, usePutConfig } from '@/lib/queries'
+import type { BackupConfig, RecoveryInfo } from '@/lib/types'
+import { normalize } from './normalize'
 import type { ServicePanelContext } from './ServicePanel'
+
+/** How far back point-in-time recovery can reach (ADR 0047). */
+const WINDOWS = [1, 3, 7, 14, 30]
 
 /** Formats a Date for <input type="datetime-local"> in the browser's local time zone, to the second. */
 function toLocalInput(d: Date): string {
@@ -93,7 +97,9 @@ export function PitrCard({
             <h3 id="pitr-title" className="text-[14px] font-semibold tracking-tight">
               Point-in-time recovery
             </h3>
-            <Badge tone={recovery.pitr ? 'success' : 'neutral'}>{recovery.pitr ? 'Enabled' : 'Not available'}</Badge>
+            <Badge tone={recovery.pitr ? 'success' : 'neutral'}>
+              {recovery.pitr ? 'Enabled' : recovery.pitrSetting === false ? 'Off' : 'Not available'}
+            </Badge>
           </div>
           <p className="mt-0.5 text-[13px] text-fg-muted">
             Restore the database as it was at any second since the earliest {mysql ? 'backup taken with its binary log on' : 'base backup'}. The result is a new
@@ -119,6 +125,8 @@ export function PitrCard({
             </Button>
           )}
         </div>
+      ) : !mysql && recovery.pitrSetting === false ? (
+        <PgRecoverySetting ctx={ctx} recovery={recovery} />
       ) : !recovery.pitr ? (
         <p className="rounded-[12px] bg-surface-2 px-3 py-2.5 text-[13px] text-fg-muted">
           This database was created before WAL archiving existed, so it cannot be restored to a point in time. To
@@ -183,6 +191,7 @@ export function PitrCard({
               </dd>
             </div>
           </dl>
+          {!mysql && <PgRecoverySetting ctx={ctx} recovery={recovery} />}
 
           <form
             className="flex items-end gap-2"
@@ -247,5 +256,93 @@ export function PitrCard({
         onConfirm={() => targetDate && restore.mutate(targetDate.toISOString())}
       />
     </section>
+  )
+}
+
+/**
+ * Postgres point-in-time recovery as a setting (ADR 0047): how far back it reaches, how much space
+ * its archive takes, and turning it off or on. On and off restart the database with its next
+ * deploy; the window applies within minutes.
+ */
+function PgRecoverySetting({ ctx, recovery }: { ctx: ServicePanelContext; recovery: RecoveryInfo }) {
+  const { service, config } = ctx.node
+  const envId = ctx.environment.id
+  const qc = useQueryClient()
+  const put = usePutConfig(ctx.projectId, service.id, envId)
+  const [confirmOff, setConfirmOff] = useState(false)
+  const on = recovery.pitrSetting !== false
+  const days = recovery.pitrDays ?? 7
+  const size = recovery.walShipping?.archiveBytes
+  // The setting changed and the running database does not follow it yet.
+  const waiting = recovery.archiving !== undefined && recovery.archiving !== on
+
+  const save = (backup: Partial<BackupConfig>, after?: () => void) =>
+    put.mutate(normalize({ ...config, backup: { ...config.backup, ...backup } }), {
+      onSuccess: () => {
+        if ('pitr' in backup) ctx.markPending()
+        void qc.invalidateQueries({ queryKey: keys.recovery(service.id, envId) })
+        after?.()
+      },
+    })
+
+  if (!on) {
+    return (
+      <div className="flex items-center gap-3 rounded-[12px] bg-surface-2 px-3 py-2.5 text-[13px] text-fg-muted">
+        <p className="min-w-0 flex-1">
+          {waiting
+            ? 'Turns off with the next deploy, which restarts the database; its archive is deleted after that.'
+            : 'Off: only the daily backups are kept. Turning it on restarts the database with the next deploy, and recovery reaches back from the next base backup.'}
+        </p>
+        <Button size="sm" variant="primary" loading={put.isPending} onClick={() => save({ pitr: undefined })}>
+          Turn On
+        </Button>
+      </div>
+    )
+  }
+  return (
+    <>
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-[13px]">
+        <label htmlFor="pitr-days" className="text-fg-muted">
+          Keep every change for
+        </label>
+        <Select
+          id="pitr-days"
+          className="w-auto"
+          value={String(days)}
+          disabled={put.isPending}
+          onChange={(e) => save({ pitrDays: Number(e.target.value) === 7 ? undefined : Number(e.target.value) })}
+        >
+          {WINDOWS.map((d) => (
+            <option key={d} value={d}>
+              {d === 1 ? '1 day' : `${d} days`}
+            </option>
+          ))}
+        </Select>
+        <span className="text-fg-muted">
+          {size != null ? `The archive takes ${bytes(size)} on this server.` : 'The archive’s size shows after the next shipping round.'}
+        </span>
+        <span className="flex-1" />
+        <Button size="sm" variant="ghost" onClick={() => setConfirmOff(true)}>
+          Turn Off
+        </Button>
+      </div>
+      {waiting && (
+        <p className="text-xs text-fg-muted" role="status">
+          Turns on with the next deploy, which restarts the database.
+        </p>
+      )}
+      <ConfirmDialog
+        open={confirmOff}
+        onOpenChange={(o) => !put.isPending && setConfirmOff(o)}
+        title="Turn off point-in-time recovery?"
+        description={`${service.name} restarts with its next deploy and stops archiving its write-ahead log. Its archive${
+          size ? ` (${bytes(size)})` : ''
+        } is deleted, so it can no longer be restored to a point in time. Daily backups go on as before.`}
+        confirmLabel="Turn off"
+        danger
+        loading={put.isPending}
+        onConfirm={() => save({ pitr: false }, () => setConfirmOff(false))}
+      />
+    </>
   )
 }

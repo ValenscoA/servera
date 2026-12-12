@@ -228,6 +228,10 @@ export interface BackupConfig {
   drillIntervalDays?: number
   /** An app's volume: pause the app while it is copied (ADR 0035). */
   pause?: boolean
+  /** Postgres point-in-time recovery (ADR 0047); unset is on. */
+  pitr?: boolean
+  /** How far back point-in-time recovery reaches, 1-30 days; unset is 7. */
+  pitrDays?: number
 }
 
 export interface DatabaseConfig {
@@ -349,7 +353,7 @@ export interface ServiceChanges {
   deploymentId: UUID | null
   variables: VariableChange[]
   shared: VariableChange[]
-  settings: Array<'source' | 'build' | 'deploy' | 'networking' | 'database'>
+  settings: Array<'source' | 'build' | 'deploy' | 'networking' | 'database' | 'backup'>
   /** The deployment kept a copy of its variables, so variable changes can be discarded. */
   variablesRestorable: boolean
 }
@@ -612,10 +616,19 @@ export interface WALShipping {
   lastShippedAt: ISODate | null
   lastError: string
   updatedAt: ISODate
+  /** The local archive's size when its agent last measured it (ADR 0047). */
+  archiveBytes?: number | null
 }
 
 export interface RecoveryInfo {
+  /** The settings ask for point-in-time recovery and the start command can archive. */
   pitr: boolean
+  /** Postgres: false when point-in-time recovery was turned off (ADR 0047). */
+  pitrSetting?: boolean
+  /** Postgres: how far back recovery reaches, in days. */
+  pitrDays?: number
+  /** Postgres: whether the running deployment archives; differs from pitr until the next deploy. */
+  archiving?: boolean
   earliest?: ISODate | null
   walShipping?: WALShipping | null
   offsite: boolean

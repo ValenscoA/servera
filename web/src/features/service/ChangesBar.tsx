@@ -14,6 +14,7 @@ const sectionNames: Record<ServiceChanges['settings'][number], string> = {
   deploy: 'Deploy',
   networking: 'Networking',
   database: 'Extensions loaded at start',
+  backup: 'Point-in-time recovery',
 }
 
 const changeWords: Record<VariableChange['change'], string> = { added: 'added', edited: 'edited', removed: 'removed' }
