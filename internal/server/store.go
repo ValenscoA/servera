@@ -129,6 +129,78 @@ type ServiceInstance struct {
 	NodeID        *uuid.UUID          `json:"nodeId"`
 }
 
+// DeploymentStatus is where a deployment stands. The deployments table's CHECK constraint
+// lists the same values.
+type DeploymentStatus string
+
+const (
+	StatusWaiting   DeploymentStatus = "waiting"   // a push waiting for its commit's CI checks
+	StatusQueued    DeploymentStatus = "queued"    // waiting for its build
+	StatusBuilding  DeploymentStatus = "building"  // its image is being built
+	StatusDeploying DeploymentStatus = "deploying" // its containers are starting
+	StatusActive    DeploymentStatus = "active"    // live
+	StatusFailed    DeploymentStatus = "failed"    // its build or start failed
+	StatusCrashed   DeploymentStatus = "crashed"   // live, but its containers stopped
+	StatusRemoved   DeploymentStatus = "removed"   // replaced, moved or deleted
+	StatusCancelled DeploymentStatus = "cancelled" // stopped before it went live
+	StatusSkipped   DeploymentStatus = "skipped"   // a waiting push whose CI failed, or that a newer push replaced
+)
+
+// The sets of statuses that queries ask for, named for what the callers mean. Each is a function
+// so that every caller gets its own slice. TestDeploymentStatusSets places every status.
+
+// inProgressStatuses: on its way to going live: queued, building or starting its containers.
+func inProgressStatuses() []DeploymentStatus {
+	return []DeploymentStatus{StatusQueued, StatusBuilding, StatusDeploying}
+}
+
+// beforeStartStatuses: queued or building, so a newer deployment can cancel it before it
+// starts any container.
+func beforeStartStatuses() []DeploymentStatus {
+	return []DeploymentStatus{StatusQueued, StatusBuilding}
+}
+
+// liveOrStartingStatuses: has taken the service's place, so an older deployment must not take
+// it back.
+func liveOrStartingStatuses() []DeploymentStatus {
+	return []DeploymentStatus{StatusDeploying, StatusActive}
+}
+
+// currentStatuses: the service's deployment now, whether its containers run or crashed.
+func currentStatuses() []DeploymentStatus {
+	return []DeploymentStatus{StatusActive, StatusCrashed}
+}
+
+// runningStatuses: its containers are in its node's desired state: starting, live or crashed.
+func runningStatuses() []DeploymentStatus {
+	return []DeploymentStatus{StatusDeploying, StatusActive, StatusCrashed}
+}
+
+// inUseStatuses: holds its node, its image and its upload: in progress or running.
+func inUseStatuses() []DeploymentStatus {
+	return []DeploymentStatus{StatusQueued, StatusBuilding, StatusDeploying, StatusActive, StatusCrashed}
+}
+
+// retiredOnDeleteStatuses: marked removed when its service, project or environment is deleted: every
+// deployment that has not ended.
+func retiredOnDeleteStatuses() []DeploymentStatus {
+	return []DeploymentStatus{StatusWaiting, StatusQueued, StatusBuilding, StatusDeploying, StatusActive, StatusCrashed}
+}
+
+// endedStatuses: given a finish time when a deployment moves to it.
+func endedStatuses() []DeploymentStatus {
+	return []DeploymentStatus{StatusFailed, StatusCrashed, StatusRemoved, StatusCancelled}
+}
+
+// shownAsDeployingStatuses and shownAsFailingStatuses: how the projects page counts a service's latest deployment.
+func shownAsDeployingStatuses() []DeploymentStatus {
+	return []DeploymentStatus{StatusWaiting, StatusQueued, StatusBuilding, StatusDeploying}
+}
+
+func shownAsFailingStatuses() []DeploymentStatus {
+	return []DeploymentStatus{StatusFailed, StatusCrashed}
+}
+
 type Deployment struct {
 	ID            uuid.UUID           `json:"id"`
 	ServiceID     uuid.UUID           `json:"serviceId"`
