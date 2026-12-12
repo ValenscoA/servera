@@ -42,6 +42,8 @@ export function BackupsTab({ ctx }: { ctx: ServicePanelContext }) {
   const importSource = IMPORT_SOURCES[service.template]
   // When a backup was requested; polling continues until it shows up as finished.
   const [requested, setRequested] = useState<BackupWatch | null>(null)
+  // A base backup's Restore… fills point-in-time recovery with the time the backup finished.
+  const [pitrAt, setPitrAt] = useState<{ at: string; n: number } | null>(null)
   const backups = useBackups(service.id, envId, requested)
   const done = finishedBackup(backups.data, requested)
   const recovery = useRecovery(service.id, envId)
@@ -153,10 +155,22 @@ export function BackupsTab({ ctx }: { ctx: ServicePanelContext }) {
               <OffsiteBadge backup={b} />
               <Badge tone={b.kind === 'base' ? 'info' : 'neutral'}>{b.kind === 'base' ? 'base' : 'logical'}</Badge>
               <Badge>{b.trigger}</Badge>
-              {b.kind === 'base' ? (
-                <Tooltip content="Base backups are restored with point-in-time recovery below.">
+              {b.kind === 'base' && recovery.data?.pitr ? (
+                <Tooltip content="A copy of the whole cluster, restored by point-in-time recovery into a new database. This one is not changed.">
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    icon={<ArchiveRestore className="size-3.5" />}
+                    disabled={b.status !== 'succeeded'}
+                    onClick={() => setPitrAt({ at: b.finishedAt ?? b.createdAt, n: Date.now() })}
+                  >
+                    Restore…
+                  </Button>
+                </Tooltip>
+              ) : b.kind === 'base' ? (
+                <Tooltip content="A starting point for point-in-time recovery, which is off for this database.">
                   <span tabIndex={0} className="w-[86px] text-center text-xs text-fg-subtle">
-                    PITR only
+                    For recovery
                   </span>
                 </Tooltip>
               ) : (
@@ -178,7 +192,7 @@ export function BackupsTab({ ctx }: { ctx: ServicePanelContext }) {
       <DrillsCard ctx={ctx} intervalDays={config.backup.drillIntervalDays} />
 
       {(isPostgres || service.template === 'mysql' || service.template === 'mariadb') && (
-        <PitrCard ctx={ctx} recovery={recovery.data} recoveryError={recovery.error} />
+        <PitrCard ctx={ctx} recovery={recovery.data} recoveryError={recovery.error} preset={pitrAt} />
       )}
 
       {importSource && <ImportDataSection ctx={ctx} source={importSource} onDone={refresh} />}

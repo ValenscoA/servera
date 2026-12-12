@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { History, TriangleAlert } from 'lucide-react'
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { Badge } from '@/components/ui/Badge'
 import { Button } from '@/components/ui/Button'
@@ -33,10 +33,13 @@ export function PitrCard({
   ctx,
   recovery,
   recoveryError,
+  preset,
 }: {
   ctx: ServicePanelContext
   recovery: RecoveryInfo | undefined
   recoveryError: unknown
+  /** A time to restore to, from a base backup's Restore…; n tells two clicks apart. */
+  preset?: { at: string; n: number } | null
 }) {
   const { service } = ctx.node
   const envId = ctx.environment.id
@@ -53,6 +56,18 @@ export function PitrCard({
     onError: (e) => toast.error(errorMessage(e)),
   })
   const [target, setTarget] = useState('')
+  const section = useRef<HTMLElement>(null)
+  const [presetSeen, setPresetSeen] = useState(0)
+  if (preset && preset.n !== presetSeen) {
+    setPresetSeen(preset.n)
+    // A second past the backup's end: the backup is consistent from there on.
+    setTarget(toLocalInput(new Date(new Date(preset.at).getTime() + 1000)))
+  }
+  useEffect(() => {
+    if (!preset) return
+    section.current?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+    section.current?.querySelector<HTMLInputElement>('#pitr-time')?.focus({ preventScroll: true })
+  }, [preset])
   const [confirm, setConfirm] = useState(false)
   // "Now" as of the last interaction with the picker (render must stay pure).
   const [now, setNow] = useState(() => Date.now())
@@ -89,7 +104,7 @@ export function PitrCard({
         : null
 
   return (
-    <section className="flex flex-col gap-4 rounded-[12px] bg-surface-2/60 p-4" aria-labelledby="pitr-title">
+    <section ref={section} className="flex flex-col gap-4 rounded-[12px] bg-surface-2/60 p-4" aria-labelledby="pitr-title">
       <div className="flex items-start gap-3">
         <History className="mt-0.5 size-4 text-fg-muted" aria-hidden />
         <div className="min-w-0 flex-1">
