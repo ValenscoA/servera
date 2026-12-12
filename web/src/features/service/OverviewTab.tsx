@@ -2,7 +2,7 @@ import { AttentionList } from './Attention'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ArrowRight, ArrowUpRight, ChevronRight, Play, RotateCcw, ScrollText, Server, Settings2 } from 'lucide-react'
 import { useNavigate } from '@tanstack/react-router'
-import { useState, type ReactNode } from 'react'
+import { useId, useState, type ReactNode } from 'react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/Button'
 import { CopyButton } from '@/components/ui/CopyButton'
@@ -356,6 +356,7 @@ function Activity({ ctx, running }: { ctx: ServicePanelContext; running: boolean
               label="CPU"
               value={running ? percent(ctx.node.cpuPercent) : '—'}
               note={cpus ? `of ${cpus} vCPU` : undefined}
+              limit={cpus ? cpus * 100 : undefined}
               times={times}
               values={pts.map((p) => p.cpuPercent)}
               format={(v) => (v === 0 ? '0%' : v < 1 ? `${+v.toPrecision(2)}%` : v < 10 ? `${+v.toFixed(1)}%` : `${Math.round(v)}%`)}
@@ -365,6 +366,7 @@ function Activity({ ctx, running }: { ctx: ServicePanelContext; running: boolean
               label="Memory"
               value={running ? megabytes(ctx.node.memoryMB) : '—'}
               note={limitMB ? `of ${megabytes(limitMB)}` : undefined}
+              limit={limitMB || undefined}
               times={times}
               values={pts.map((p) => p.memoryBytes / 2 ** 20)}
               format={(v) => megabytes(v)}
@@ -411,12 +413,15 @@ function Trend({
   note,
   times,
   values,
+  limit,
   format,
   tone,
 }: {
   label: string
   /** What the number means, in plain words, behind an info tip. */
   about?: ReactNode
+  /** The service's limit in the values' unit: drawn as a dashed line, and the scale reaches it. */
+  limit?: number
   value: string
   note?: string
   times: string[]
@@ -425,13 +430,17 @@ function Trend({
   tone: string
 }) {
   const [at, setAt] = useState<number | null>(null)
+  const fill = useId()
   const W = 300
   const H = 32
   const peak = Math.max(...values, 0)
-  const top = peak || 1
+  const peakAt = values.indexOf(peak)
+  // With a limit the question is how close the peak came to it, so the scale runs to the limit.
+  const top = Math.max(limit ?? 0, peak) || 1
   const step = values.length > 1 ? W / (values.length - 1) : W
   const y = (v: number) => H - 3 - (v / top) * (H - 6)
   const line = values.map((v, i) => `${i ? 'L' : 'M'}${(i * step).toFixed(1)},${y(v).toFixed(1)}`).join(' ')
+  const area = `${line} L${((values.length - 1) * step).toFixed(1)},${H} L0,${H} Z`
   const hover = at !== null && values[at] !== undefined
   // The day too when the range spans more than one.
   const long = times.length > 1 && new Date(times[times.length - 1]).getTime() - new Date(times[0]).getTime() > 86_400_000
@@ -463,7 +472,18 @@ function Trend({
           }}
           onMouseLeave={() => setAt(null)}
         >
+          <defs>
+            <linearGradient id={fill} x1="0" x2="0" y1="0" y2="1">
+              <stop offset="0%" stopColor="currentColor" stopOpacity={0.22} />
+              <stop offset="100%" stopColor="currentColor" stopOpacity={0} />
+            </linearGradient>
+          </defs>
+          <path d={area} fill={`url(#${fill})`} />
+          {limit !== undefined && (
+            <line x1={0} x2={W} y1={y(limit)} y2={y(limit)} stroke="var(--fg-subtle)" strokeDasharray="3 3" vectorEffect="non-scaling-stroke" />
+          )}
           <path d={line} fill="none" stroke="currentColor" strokeWidth={1.5} vectorEffect="non-scaling-stroke" strokeLinejoin="round" />
+          {!hover && peak > 0 && <circle cx={peakAt * step} cy={y(peak)} r={2.5} fill="currentColor" vectorEffect="non-scaling-stroke" />}
           {hover && (
             <>
               <line x1={at * step} x2={at * step} y1={0} y2={H} stroke="var(--border-strong)" vectorEffect="non-scaling-stroke" />
