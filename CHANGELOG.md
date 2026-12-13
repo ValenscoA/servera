@@ -41,7 +41,9 @@ How to write an entry:
   top, and pasting a `.env` adds every line at once.
 - **Confirmation dialogs are plainer.** The question, what happens, then Cancel and the action
   on the right, without the large symbol over the title; a warning sign appears only when
-  something went wrong. A database's final backup that fails before a delete is its own step,
+  something went wrong. The action is red only when something is lost for good (a delete,
+  turning off point-in-time recovery); a restore, which takes a safety backup first, a password
+  reset or a roll back use the primary colour. A database's final backup that fails before a delete is its own step,
   with the error behind "Why it failed".
 
 ### Fixed
@@ -57,8 +59,6 @@ How to write an entry:
   database could be told "no such host" for its name (`cache.railway.internal`) for several
   seconds after it was created, and some resolvers keep that answer. The name now resolves on
   every server of the environment before the service's first container starts.
-### Fixed
-
 - **Deleting a MySQL or MariaDB database while it is restored to a point in time ends the
   restore at once.** The restore waited 10 minutes for the deleted database to start before it
   gave up.
