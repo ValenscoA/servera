@@ -13,6 +13,15 @@ How to write an entry:
 
 ## Unreleased
 
+### Added
+
+- **HedgeDoc template.** Collaborative Markdown notes edited together in real time, in one step:
+  HedgeDoc on Postgres, closed to anonymous notes and sign-ups until you open them.
+- **Actual Budget template.** Personal budgeting with envelope budgets, synced across your
+  devices, in one step: Actual's sync server with its data on a volume.
+- **Stirling-PDF template.** Merge, split, convert, sign and edit PDF files in the browser, in
+  one step, with sign-in on and the first admin's password generated.
+
 ### Fixed
 
 - **A service built from GitHub shows GitHub's mark again** on the projects page, in search and
@@ -41,13 +50,6 @@ How to write an entry:
   sessions as `servera ssh` and `servera connect`, with the same rules. Any member can open a shell
   in an app; a database's shell and client need a project admin, and the tab is not shown to others
   there. Every session is written to the audit log ([CLI guide](docs/guides/cli.md#shells-and-commands)).
-- **HedgeDoc template.** Collaborative Markdown notes edited together in real time, in one step:
-  HedgeDoc on Postgres, closed to anonymous notes and sign-ups until you open them.
-- **Actual Budget template.** Personal budgeting with envelope budgets, synced across your
-  devices, in one step: Actual's sync server with its data on a volume.
-- **Stirling-PDF template.** Merge, split, convert, sign and edit PDF files in the browser, in
-  one step, with sign-in on and the first admin's password generated.
-
 ### Changed
 
 - **Variables are edited in place.** A reference shows as what it points at (the service's icon
