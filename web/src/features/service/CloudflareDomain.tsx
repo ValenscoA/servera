@@ -133,7 +133,6 @@ export function CloudflareDomain({ d, live, onDomain }: { d: Domain; live: boole
           title={`Move ${d.hostname} back?`}
           description="Servera removes the records it created and puts back the ones it replaced. The domain is served from wherever it was before."
           confirmLabel="Move Back"
-          icon={<Undo2 />}
           loading={back.isPending}
           onConfirm={() => back.mutate()}
         >

@@ -308,7 +308,7 @@ function TurnOffPitr({ ctx, recovery }: { ctx: ServicePanelContext; recovery: Re
         onOpenChange={(o) => !pending && setOpen(o)}
         title="Turn off point-in-time recovery?"
         description={`${ctx.node.service.name} restarts with its next deploy and its archive${size ? ` (${bytes(size)})` : ''} is deleted. Daily backups go on.`}
-        confirmLabel="Turn off"
+        confirmLabel="Turn Off"
         danger
         loading={pending}
         onConfirm={() => save({ pitr: false }, () => setOpen(false))}

@@ -1,5 +1,4 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { ArrowUpCircle } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/Button'
@@ -81,7 +80,6 @@ export function ImageUpdate({ ctx }: { ctx: ServicePanelContext }) {
       <ConfirmDialog
         open={confirm}
         onOpenChange={setConfirm}
-        icon={<ArrowUpCircle className="size-5" />}
         title={`Update ${service.name} to the newest ${update?.image ?? ''}?`}
         description={
           <>

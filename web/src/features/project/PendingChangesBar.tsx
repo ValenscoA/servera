@@ -127,7 +127,6 @@ export function PendingChangesBar({
         description="Each service goes back to the variables and settings of its running deployment. Shared variables are not touched. Nothing is redeployed."
         confirmLabel="Discard Changes"
         danger
-        icon={<Undo2 />}
         loading={discarding}
         onConfirm={() => void discardAll()}
       />

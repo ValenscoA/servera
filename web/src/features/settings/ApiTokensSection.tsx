@@ -158,7 +158,7 @@ export function ApiTokensSection() {
         onOpenChange={(o) => !o && setToRevoke(null)}
         title="Revoke this token?"
         description="Anything using it (CI, scripts, a CLI login, an AI agent) stops working immediately."
-        confirmLabel="Revoke token"
+        confirmLabel="Revoke Token"
         danger
         loading={revoke.isPending}
         onConfirm={() => toRevoke && revoke.mutate(toRevoke, { onSuccess: () => setToRevoke(null) })}

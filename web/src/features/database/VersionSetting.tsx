@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Check, RefreshCw, Undo2 } from 'lucide-react'
+import { Check, RefreshCw } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/Button'
@@ -195,7 +195,6 @@ export function VersionSetting({ ctx }: { ctx: ServicePanelContext }) {
         description={`The database restarts on PostgreSQL ${rb?.doc.fromMajor ?? ''} and the data as it was at the switch. What was written since then is lost.`}
         confirmLabel="Roll Back"
         danger
-        icon={<Undo2 className="size-5" />}
         loading={rollback.isPending}
         onConfirm={() => rollback.mutate()}
       />

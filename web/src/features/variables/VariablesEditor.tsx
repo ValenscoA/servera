@@ -324,7 +324,7 @@ function VariableRow({
         onOpenChange={setConfirmDelete}
         title={`Delete ${variable.key}?`}
         description="It is gone from the next deployment."
-        confirmLabel="Delete variable"
+        confirmLabel="Delete Variable"
         danger
         loading={deleting}
         onConfirm={() => {

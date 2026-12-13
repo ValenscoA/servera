@@ -113,7 +113,6 @@ export function ChangesBar({
         description="The service goes back to the variables and settings of its running deployment. Nothing is redeployed."
         confirmLabel="Discard Changes"
         danger
-        icon={<Undo2 />}
         loading={discard.isPending}
         onConfirm={() =>
           discard.mutate(serviceId, {

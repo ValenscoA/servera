@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { ArrowRightLeft, Check, ChevronDown, ExternalLink, Flag, Undo2, X } from 'lucide-react'
+import { ArrowRightLeft, Check, ChevronDown, ExternalLink, X } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import { toast } from 'sonner'
 import { StatusDot } from '@/components/ui/Badge'
@@ -465,7 +465,6 @@ function SwitchStep({
         open={confirmBack}
         onOpenChange={setConfirmBack}
         title="Move back to Railway?"
-        icon={<Undo2 />}
         description={
           <>
             Servera points the domains back at Railway
@@ -516,7 +515,6 @@ function FinishStep({ projectId, m }: { projectId: UUID; m: Migration }) {
         open={confirm}
         onOpenChange={setConfirm}
         title="Finish the move?"
-        icon={<Flag />}
         description="Servera drops the Railway token it kept and this panel goes away. Nothing on Railway changes; remove the project there yourself."
         confirmLabel="Finish"
         loading={finish.isPending}

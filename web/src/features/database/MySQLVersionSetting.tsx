@@ -1,5 +1,4 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { ArrowUpCircle } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/Button'
@@ -83,7 +82,6 @@ export function MySQLVersionSetting({ ctx }: { ctx: ServicePanelContext }) {
       <ConfirmDialog
         open={!!target}
         onOpenChange={(o) => !o && setTarget(undefined)}
-        icon={<ArrowUpCircle className="size-5" />}
         title={`Upgrade to ${name} ${target}?`}
         description={
           <>

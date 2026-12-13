@@ -34,6 +34,16 @@ How to write an entry:
   in an app; a database's shell and client need a project admin, and the tab is not shown to others
   there. Every session is written to the audit log ([CLI guide](docs/guides/cli.md#shells-and-commands)).
 
+### Changed
+
+- **Variables are edited in place.** A reference shows as what it points at (the service's icon
+  and the variable), a value is edited on its row, a new variable is added from the row at the
+  top, and pasting a `.env` adds every line at once.
+- **Confirmation dialogs are plainer.** The question, what happens, then Cancel and the action
+  on the right, without the large symbol over the title; a warning sign appears only when
+  something went wrong. A database's final backup that fails before a delete is its own step,
+  with the error behind "Why it failed".
+
 ### Fixed
 
 - **A delete asks for the name again after Cancel.** Cancel kept the name typed into the

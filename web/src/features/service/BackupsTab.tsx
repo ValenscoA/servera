@@ -187,7 +187,7 @@ export function BackupsTab({ ctx }: { ctx: ServicePanelContext }) {
             ? `${service.name}'s data is replaced with the backup from ${absoluteTime(restoreTarget.createdAt)}. A safety backup is taken first.`
             : undefined
         }
-        confirmLabel="Restore backup"
+        confirmLabel="Restore Backup"
         danger
         loading={restore.isPending}
         onConfirm={() => restoreTarget && restore.mutate(restoreTarget)}
@@ -295,7 +295,7 @@ function ImportDataSection({ ctx, source, onDone }: { ctx: ServicePanelContext; 
         onOpenChange={(o) => !importData.isPending && setConfirm(o)}
         title="Replace this database's data?"
         description={`All current data in ${service.name} is replaced with the data from the source database. A safety backup is taken first.`}
-        confirmLabel="Import and replace"
+        confirmLabel="Import and Replace"
         danger
         loading={importData.isPending}
         onConfirm={() => importData.mutate()}

@@ -1,6 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
-import { TriangleAlert } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
 import { DeleteServiceDialog } from '@/components/DeleteServiceDialog'
@@ -81,7 +80,7 @@ export function DangerSection({ project, environmentId }: { project: Project; en
         }}
         // After a failed final backup the dialog becomes another question, and the name typed
         // already is not asked again.
-        icon={backupFailed ? <TriangleAlert /> : undefined}
+        warning={backupFailed !== null}
         title={backupFailed ? 'A database couldn\'t be backed up' : `Delete ${project.name}?`}
         description={
           backupFailed ? (
@@ -101,7 +100,7 @@ export function DangerSection({ project, environmentId }: { project: Project; en
       >
         {backupFailed && <ErrorDetails text={backupFailed} />}
         {deleteProject.error && !backupFailed && (
-          <p className="text-center text-[12.5px] text-danger" role="alert">
+          <p className="text-[12.5px] text-danger" role="alert">
             {errorMessage(deleteProject.error)}
           </p>
         )}

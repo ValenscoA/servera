@@ -155,7 +155,6 @@ export function UpgradePanel({ v }: { v: VersionInfo }) {
             nodes.reset()
           }
         }}
-        icon={confirm === 'nodes' ? <Server className="size-5" /> : <ArrowUpCircle className="size-5" />}
         title={confirm === 'nodes' ? `Upgrade the servers to ${v.current}?` : `Upgrade Servera to ${v.latest?.version}?`}
         description={
           confirm === 'nodes'

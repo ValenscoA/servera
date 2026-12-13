@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { ArrowUpFromLine, ShieldCheck } from 'lucide-react'
+import { ShieldCheck } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/Button'
@@ -230,7 +230,6 @@ export function HighAvailabilitySetting({ ctx }: { ctx: ServicePanelContext }) {
         }
         confirmLabel="Make It the Database"
         confirmText={service.name}
-        icon={<ArrowUpFromLine />}
         danger
         loading={promote.isPending}
         onConfirm={() => promote.mutate()}

@@ -71,7 +71,7 @@ export function BackupTargetSection() {
         onOpenChange={setConfirmRemove}
         title="Remove the off-site target?"
         description="New backups and WAL stay on this server only. Copies already uploaded are not deleted from the storage."
-        confirmLabel="Remove target"
+        confirmLabel="Remove Target"
         danger
         loading={remove.isPending}
         onConfirm={() => remove.mutate()}
