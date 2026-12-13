@@ -34,6 +34,9 @@ How to write an entry:
   replaced with a generated password before it first serves.
 - **Joplin Server template.** Sync for the Joplin notes apps, with sharing and multiple users, in
   one step: Joplin Server on Postgres, with sign-up off and the first admin's password generated.
+- **Audiobookshelf template.** Your audiobooks and podcasts, with apps that keep your listening
+  progress in sync, in one step: Audiobookshelf with its libraries on volumes and its root user's
+  password generated.
 
 ### Changed
 
