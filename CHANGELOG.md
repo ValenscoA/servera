@@ -18,6 +18,10 @@ How to write an entry:
 - **Images that start s6-overlay from their command now start.** An image whose entrypoint
   script hands over to `/init` (serversideup's PHP images, Firefly III) ran under Docker's init and
   stopped right after starting; it now runs as its own init, as Paperless-ngx's already did.
+### Added
+
+- **Shlink template.** A URL shortener with visit stats and a REST API, in one step: Shlink on
+  Postgres, managed from its web client with a generated API key.
 
 ## v0.1.0-rc.13 (2026-12-12)
 
