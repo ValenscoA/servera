@@ -23,6 +23,8 @@ How to write an entry:
   one step, with sign-in on and the first admin's password generated.
 - **Mealie template.** A recipe manager and meal planner with shopping lists, in one step: Mealie
   on Postgres, with sign-up off and the first admin's password generated.
+- **BookStack template.** Documentation organised as shelves, books and pages, in one step:
+  BookStack on MariaDB 11.8, with its first admin's password generated.
 
 ### Changed
 
@@ -68,6 +70,7 @@ How to write an entry:
   sessions as `servera ssh` and `servera connect`, with the same rules. Any member can open a shell
   in an app; a database's shell and client need a project admin, and the tab is not shown to others
   there. Every session is written to the audit log ([CLI guide](docs/guides/cli.md#shells-and-commands)).
+
 ### Changed
 
 - **Variables are edited in place.** A reference shows as what it points at (the service's icon
