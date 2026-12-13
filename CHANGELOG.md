@@ -37,6 +37,8 @@ How to write an entry:
   there. Every session is written to the audit log ([CLI guide](docs/guides/cli.md#shells-and-commands)).
 - **HedgeDoc template.** Collaborative Markdown notes edited together in real time, in one step:
   HedgeDoc on Postgres, closed to anonymous notes and sign-ups until you open them.
+- **Actual Budget template.** Personal budgeting with envelope budgets, synced across your
+  devices, in one step: Actual's sync server with its data on a volume.
 
 ### Changed
 
