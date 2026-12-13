@@ -9,15 +9,17 @@ import (
 // ReferenceScope is one service's variables, by name only, as ${{Name.KEY}} reaches them: its own
 // and the ones Servera provides it. Values stay on the server.
 type ReferenceScope struct {
-	ID         string   `json:"id"`
-	Name       string   `json:"name"`
-	Slug       string   `json:"slug"`
-	Kind       string   `json:"kind"`
-	Template   string   `json:"template"`
-	Icon       string   `json:"icon"`
-	SourceType string   `json:"sourceType"`
-	Own        []string `json:"own"`
-	Provided   []string `json:"provided"`
+	ID         string `json:"id"`
+	Name       string `json:"name"`
+	Slug       string `json:"slug"`
+	Kind       string `json:"kind"`
+	Template   string `json:"template"`
+	Icon       string `json:"icon"`
+	SourceType string `json:"sourceType"`
+	// Repo is a repository source's address, for its provider's mark (ADR 0044).
+	Repo     string   `json:"repo,omitempty"`
+	Own      []string `json:"own"`
+	Provided []string `json:"provided"`
 }
 
 // GET /projects/{projectID}/references?environment=: every variable a value in this environment can
@@ -77,7 +79,7 @@ func (s *Server) listReferences(w http.ResponseWriter, r *http.Request) {
 		}
 		env, _ := resolve(sv.ID, nil)
 		sc := ReferenceScope{ID: sv.ID.String(), Name: sv.Name, Slug: sv.Slug, Kind: sv.Kind, Template: sv.Template, Icon: sv.Icon,
-			SourceType: string(inst.Config.Source.Type), Own: []string{}, Provided: []string{}}
+			SourceType: string(inst.Config.Source.Type), Repo: inst.Config.Source.Repo, Own: []string{}, Provided: []string{}}
 		for k := range env {
 			switch {
 			case own[sv.ID.String()][k]:

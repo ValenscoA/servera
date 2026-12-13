@@ -92,6 +92,8 @@ export interface ProjectListItem extends Project {
     template: string
     icon: string
     sourceType: string
+    /** A repository source's address, for its provider's mark. */
+    repo?: string
     status: string
     trigger?: string
     at?: string

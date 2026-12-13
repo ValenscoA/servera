@@ -13,6 +13,12 @@ How to write an entry:
 
 ## Unreleased
 
+### Fixed
+
+- **A service built from GitHub shows GitHub's mark again** on the projects page, in search and
+  in variable references. Since GitLab, Gitea and Forgejo were added, these places knew only that
+  the source was a repository, not where it lives, and drew a plain branch.
+
 ## v0.1.0-rc.14 (2026-12-13)
 
 ### Added

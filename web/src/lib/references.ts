@@ -26,6 +26,8 @@ export interface ReferenceScope {
   template: string
   icon: string
   sourceType: string
+  /** A repository source's address, for its provider's mark. */
+  repo?: string
   own: string[]
   provided: string[]
 }
