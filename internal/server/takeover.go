@@ -248,6 +248,31 @@ func (s *Server) claimTakeover(id uuid.UUID) bool {
 	return true
 }
 
+// takeoverWait is how long an operator's change to a register waits for the watcher: its routine
+// read holds the register for one round trip to the voters (at most a few seconds when one is
+// slow), and a change that arrives meanwhile is not refused for that. A takeover still running
+// after it is a real one.
+const takeoverWait = 15 * time.Second
+
+// waitTakeover claims a register for an operator's change, waiting up to takeoverWait for the
+// watcher to let go of it.
+func (s *Server) waitTakeover(ctx context.Context, id uuid.UUID) bool {
+	deadline := time.Now().Add(takeoverWait)
+	for {
+		if s.claimTakeover(id) {
+			return true
+		}
+		if time.Now().After(deadline) {
+			return false
+		}
+		select {
+		case <-ctx.Done():
+			return false
+		case <-time.After(50 * time.Millisecond):
+		}
+	}
+}
+
 func (s *Server) releaseTakeover(id uuid.UUID) {
 	s.takeovers.mu.Lock()
 	defer s.takeovers.mu.Unlock()
@@ -747,7 +772,7 @@ func (s *Server) setTakeover(w http.ResponseWriter, r *http.Request) {
 		}
 		s.audit(r, &t.sv.ProjectID, "database.takeover.on", "service", &t.sv.ID, map[string]any{"voters": reg.Voters, "generation": reg.Generation})
 	default:
-		if !s.claimTakeover(cur.ID) {
+		if !s.waitTakeover(r.Context(), cur.ID) {
 			writeError(w, http.StatusConflict, "a takeover of this database is under way")
 			return
 		}

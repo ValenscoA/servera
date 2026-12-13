@@ -31,6 +31,10 @@ How to write an entry:
 
 ### Fixed
 
+- **Turning automatic takeover off, removing a standby or promoting it is no longer refused with
+  "a takeover of this database is under way"** when no takeover runs. Servera reads each
+  database's takeover state every two seconds; a change that arrived during that read was refused.
+  It now waits for the read, and is refused only while a takeover really runs.
 - **A service built from GitHub shows GitHub's mark again** on the projects page, in search and
   in variable references. Since GitLab, Gitea and Forgejo were added, these places knew only that
   the source was a repository, not where it lives, and drew a plain branch.

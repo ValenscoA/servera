@@ -452,7 +452,7 @@ func (s *Server) dropStandby(ctx context.Context, t *dbTarget, sb Service) error
 	// Without a standby there is nothing to take over: automatic takeover goes off first, and the
 	// database's waiting goes back to ADR 0032's sync guard.
 	if r, err := s.store.ActiveTakeover(ctx, t.sv.ID, t.env.ID); err == nil {
-		if !s.claimTakeover(r.ID) {
+		if !s.waitTakeover(ctx, r.ID) {
 			return errors.New("a takeover of this database is under way")
 		}
 		err := s.disableTakeover(ctx, r)
@@ -560,7 +560,7 @@ func (s *Server) failoverToStandby(ctx context.Context, t *dbTarget) (map[string
 	}
 	t.dep = prev
 	if r, err := s.store.ActiveTakeover(ctx, t.sv.ID, t.env.ID); err == nil {
-		if !s.claimTakeover(r.ID) {
+		if !s.waitTakeover(ctx, r.ID) {
 			return nil, errors.New("a takeover of this database is under way")
 		}
 		defer s.releaseTakeover(r.ID)
