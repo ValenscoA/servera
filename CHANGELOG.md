@@ -29,6 +29,9 @@ How to write an entry:
   BookStack on MariaDB 11.8, with its first admin's password generated.
 - **Pocket ID template.** Lightweight, passkey-only OpenID Connect single sign-on, in one step:
   Pocket ID on Postgres with its data and cache on volumes.
+- **Wallabag template.** Save web pages to read later without clutter, in one step: Wallabag on
+  Postgres with its saved images on a volume, sign-up off, and its published default login
+  replaced with a generated password before it first serves.
 
 ### Changed
 
