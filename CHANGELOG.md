@@ -25,6 +25,8 @@ How to write an entry:
   on Postgres, with sign-up off and the first admin's password generated.
 - **BookStack template.** Documentation organised as shelves, books and pages, in one step:
   BookStack on MariaDB 11.8, with its first admin's password generated.
+- **Pocket ID template.** Lightweight, passkey-only OpenID Connect single sign-on, in one step:
+  Pocket ID on Postgres with its data and cache on volumes.
 
 ### Changed
 
