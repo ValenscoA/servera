@@ -129,6 +129,15 @@ export function VariablesEditor({
           </Button>
         </div>
 
+        {!filter && (
+          <AddRow
+            existingKeys={variables.map((v) => v.key)}
+            references={references}
+            saving={saving}
+            hint={variables.length === 0 ? emptyHint : undefined}
+            onAdd={(set) => onPatch({ set })}
+          />
+        )}
         <ul className="-mx-2.5">
           {visible.map((v) => (
             <VariableRow
@@ -155,15 +164,6 @@ export function VariablesEditor({
             <li className="px-2.5 py-3 text-[13px] text-fg-muted">No variables match “{filter}”</li>
           )}
         </ul>
-        {!filter && (
-          <AddRow
-            existingKeys={variables.map((v) => v.key)}
-            references={references}
-            saving={saving}
-            hint={variables.length === 0 ? emptyHint : undefined}
-            onAdd={(set) => onPatch({ set })}
-          />
-        )}
       </section>
 
       {provided && provided.length > 0 && resolved && <ProvidedVariables names={provided} values={resolved} filter={filter} slug={slug} />}

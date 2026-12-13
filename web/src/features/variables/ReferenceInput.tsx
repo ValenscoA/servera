@@ -168,7 +168,8 @@ export const ReferenceInput = forwardRef<
 
   const parts = splitReferences(value, refs ? known : undefined)
   // Field and mirror share every metric so the highlight sits exactly under the text.
-  const metrics = 'px-3 py-1.5 font-mono text-[13px] leading-[1.55] whitespace-pre-wrap break-all'
+  // py-2 with this line height makes one line 36 px, as tall as an input beside it.
+  const metrics = 'px-3 py-2 font-mono text-[13px] leading-[20px] whitespace-pre-wrap break-all'
 
   return (
     <RP.Root open={open}>
