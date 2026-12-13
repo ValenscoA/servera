@@ -39,6 +39,8 @@ How to write an entry:
   HedgeDoc on Postgres, closed to anonymous notes and sign-ups until you open them.
 - **Actual Budget template.** Personal budgeting with envelope budgets, synced across your
   devices, in one step: Actual's sync server with its data on a volume.
+- **Stirling-PDF template.** Merge, split, convert, sign and edit PDF files in the browser, in
+  one step, with sign-in on and the first admin's password generated.
 
 ### Changed
 
