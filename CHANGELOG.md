@@ -28,6 +28,11 @@ How to write an entry:
   database could be told "no such host" for its name (`cache.railway.internal`) for several
   seconds after it was created, and some resolvers keep that answer. The name now resolves on
   every server of the environment before the service's first container starts.
+### Fixed
+
+- **Deleting a MySQL or MariaDB database while it is restored to a point in time ends the
+  restore at once.** The restore waited 10 minutes for the deleted database to start before it
+  gave up.
 
 ## v0.1.0-rc.13 (2026-12-12)
 
