@@ -483,16 +483,16 @@ function InlineForm({
         }
       />
       {fixedKey ? (
-        <div className="flex shrink-0 gap-1 pt-0.5">
+        <div className="flex shrink-0 items-center gap-1">
           <IconButton label="Cancel" onClick={onCancel}>
             <X className="size-4" />
           </IconButton>
-          <Button size="sm" type="submit" variant="primary" loading={saving}>
+          <Button size="md" type="submit" variant="primary" loading={saving} className="rounded-[8px]">
             Save
           </Button>
         </div>
       ) : (
-        <Button size="sm" type="submit" loading={saving} disabled={!key.trim()} className="mt-0.5 shrink-0" icon={<Plus className="size-3.5" />}>
+        <Button size="md" type="submit" variant="primary" loading={saving} disabled={!key.trim()} className="shrink-0 rounded-[8px]" icon={<Plus className="size-3.5" />}>
           Add
         </Button>
       )}
