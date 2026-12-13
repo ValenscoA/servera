@@ -28,6 +28,11 @@ How to write an entry:
   **Single-page app** to answer unknown paths with `index.html`
   (`builder: "static"`, `staticDir`, `spaFallback` in `servera.ts`)
   ([builds](docs/guides/builds.md#static-sites)).
+- **A terminal in the dashboard.** A service's Terminal tab opens a shell in its running container,
+  and a database's also opens its client (`psql`, `mysql`, `valkey-cli`, `mongosh`): the same
+  sessions as `servera ssh` and `servera connect`, with the same rules. Any member can open a shell
+  in an app; a database's shell and client need a project admin, and the tab is not shown to others
+  there. Every session is written to the audit log ([CLI guide](docs/guides/cli.md#shells-and-commands)).
 
 ### Fixed
 
