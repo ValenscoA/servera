@@ -459,7 +459,7 @@ function InlineForm({
       <ReferenceInput
         ref={field}
         ariaLabel="Value"
-        placeholder={references ? 'Value, or $ for a reference' : 'Value'}
+        placeholder="Value"
         autoFocus={!!fixedKey}
         className="min-w-0 flex-1"
         value={value}
