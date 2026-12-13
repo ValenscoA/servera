@@ -77,11 +77,11 @@ export function PreviewsSection({ projectId, environments }: { projectId: string
           {!ready && d && (
             <Setup projectId={projectId} data={d} githubReady={githubReady} hasRepo={hasRepo} loading={github.isPending} />
           )}
-          <section className="overflow-hidden rounded-[18px] bg-surface-2/60">
+          <section className="overflow-hidden rounded-panel bg-surface-2/60">
             <div className="flex items-start gap-4 px-5 py-4">
               <div className="min-w-0 flex-1">
-                <p className="text-[14.5px] font-medium">Preview every pull request</p>
-                <p className="mt-0.5 text-[12.5px] leading-relaxed text-fg-subtle">
+                <p className="text-lead font-medium">Preview every pull request</p>
+                <p className="mt-0.5 text-caption leading-relaxed text-fg-subtle">
                   {ready || settings.enabled
                     ? "Pull requests from forks get none: their code would run with a copy of this project's variables."
                     : 'Available once the steps above are done.'}
@@ -97,7 +97,7 @@ export function PreviewsSection({ projectId, environments }: { projectId: string
             {settings.enabled && (
               <div className="grid grid-cols-2 gap-4 border-t border-border px-5 py-4">
                 <label className="flex flex-col gap-2">
-                  <span className="text-[13px] font-medium">Copy from</span>
+                  <span className="text-body font-medium">Copy from</span>
                   <Select
                     value={settings.baseEnvironmentId ?? d.base?.id ?? ''}
                     disabled={save.isPending}
@@ -112,7 +112,7 @@ export function PreviewsSection({ projectId, environments }: { projectId: string
                   <span className="text-xs text-fg-subtle">Its settings and variables; never its data.</span>
                 </label>
                 <label className="flex flex-col gap-2">
-                  <span className="text-[13px] font-medium">At most</span>
+                  <span className="text-body font-medium">At most</span>
                   <Select
                     value={String(settings.limit ?? 5)}
                     disabled={save.isPending}
@@ -131,7 +131,7 @@ export function PreviewsSection({ projectId, environments }: { projectId: string
           </section>
 
           {ready && (d.unread?.length ?? 0) > 0 && (
-            <p className="flex items-start gap-3 px-1 text-[13px] leading-relaxed text-warning">
+            <p className="flex items-start gap-3 px-1 text-body leading-relaxed text-warning">
               <TriangleAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
               <span>
                 Servera cannot read the pull or merge requests of {d.unread.map(repoLabel).join(', ')}: connect its Git server in Settings → Git
@@ -140,7 +140,7 @@ export function PreviewsSection({ projectId, environments }: { projectId: string
             </p>
           )}
           {ready && uninstalled.length > 0 && gh?.installUrl && (
-            <p className="flex items-start gap-3 px-1 text-[13px] leading-relaxed text-warning">
+            <p className="flex items-start gap-3 px-1 text-body leading-relaxed text-warning">
               <TriangleAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
               <span>
                 The GitHub App is not installed on {uninstalled.join(', ')}: Servera cannot build its private repositories, and
@@ -196,8 +196,8 @@ function Setup({
       search: { env: base?.id, service: serviceId, tab: 'settings', section: 'source' },
     })
   return (
-    <section className="rounded-[18px] bg-surface-2/60 px-5 py-4" aria-label="What previews need">
-      <p className="text-[14.5px] font-medium">Previews need two things</p>
+    <section className="rounded-panel bg-surface-2/60 px-5 py-4" aria-label="What previews need">
+      <p className="text-lead font-medium">Previews need two things</p>
       <ol className="mt-3 flex flex-col gap-4">
         <Step
           done={githubReady}
@@ -217,7 +217,7 @@ function Setup({
                 Connect a Git Server
               </Button>
             ) : (
-              <span className="text-[12.5px] text-fg-subtle">Ask the installation's owner (Settings → Git).</span>
+              <span className="text-caption text-fg-subtle">Ask the installation's owner (Settings → Git).</span>
             ))
           }
         />
@@ -235,7 +235,7 @@ function Setup({
           {!hasRepo && connectable.length > 0 && (
             <ul className="mt-2 flex flex-col gap-1.5">
               {connectable.map((a) => (
-                <li key={a.id} className="flex items-center gap-3 text-[13px]">
+                <li key={a.id} className="flex items-center gap-3 text-body">
                   <span className="min-w-0 flex-1 truncate">
                     <span className="font-medium">{a.name}</span>
                     <span className="text-fg-subtle"> · {a.source === 'image' ? 'runs an image' : 'no source yet'}</span>
@@ -287,8 +287,8 @@ function Step({
       <div className="min-w-0 flex-1">
         <div className="flex items-start gap-3">
           <div className="min-w-0 flex-1">
-            <p className={`text-[13.5px] font-medium ${done ? 'text-fg-muted' : ''}`}>{title}</p>
-            <p className="mt-0.5 text-[12.5px] leading-relaxed text-fg-subtle">{text}</p>
+            <p className={`text-body font-medium ${done ? 'text-fg-muted' : ''}`}>{title}</p>
+            <p className="mt-0.5 text-caption leading-relaxed text-fg-subtle">{text}</p>
           </div>
           {action}
         </div>
@@ -313,7 +313,7 @@ function Watching({ data, syncing, onSync }: { data: ProjectPreviews; syncing: b
   return (
     <div className="flex items-start gap-3 px-1">
       <GitBranch className="mt-0.5 size-4 shrink-0 text-fg-muted" aria-hidden />
-      <div className="min-w-0 flex-1 text-[13px] leading-relaxed">
+      <div className="min-w-0 flex-1 text-body leading-relaxed">
         {data.repos.length === 0 ? (
           <p className="text-warning">
             No service in {data.base?.name ?? 'the base environment'} builds from a repository, so there are no pull requests
@@ -350,24 +350,24 @@ function PullRequests({ projectId, previews }: { projectId: string; previews: Pu
   const navigate = useNavigate()
   if (previews.length === 0) {
     return (
-      <p className="rounded-[18px] bg-surface-2/60 px-5 py-8 text-center text-[13px] text-fg-muted">
+      <p className="rounded-panel bg-surface-2/60 px-5 py-8 text-center text-body text-fg-muted">
         No open pull requests. One opened to a branch this project builds gets its preview within a minute.
       </p>
     )
   }
   return (
-    <ul className="divide-y divide-border overflow-hidden rounded-[18px] bg-surface-2/60">
+    <ul className="divide-y divide-border overflow-hidden rounded-panel bg-surface-2/60">
       {previews.map((p) => {
         const st = STATE[p.state]
         return (
           <li key={p.id} className="flex min-h-[64px] items-center gap-3 px-5 py-3">
             <GitPullRequest className="size-4 shrink-0 text-fg-muted" aria-hidden />
             <div className="min-w-0 flex-1">
-              <p className="flex items-center gap-2 text-[14px] font-medium">
+              <p className="flex items-center gap-2 text-lead font-medium">
                 <span className="text-fg-muted">#{p.number}</span>
                 <span className="truncate">{p.title}</span>
               </p>
-              <p className="mt-0.5 flex items-center gap-1.5 truncate text-[12px] text-fg-subtle">
+              <p className="mt-0.5 flex items-center gap-1.5 truncate text-caption text-fg-subtle">
                 <span className="font-mono">{p.headRef}</span>
                 <ArrowRight className="size-3" aria-hidden />
                 <span className="font-mono">{p.baseRef}</span>
@@ -388,7 +388,7 @@ function PullRequests({ projectId, previews }: { projectId: string; previews: Pu
               target="_blank"
               rel="noreferrer"
               aria-label={`Open #${p.number} where it is reviewed`}
-              className="inline-flex size-8 items-center justify-center rounded-[8px] text-fg-muted transition-colors hover:bg-surface-3 hover:text-fg"
+              className="inline-flex size-8 items-center justify-center rounded-control text-fg-muted transition-colors hover:bg-surface-3 hover:text-fg"
             >
               <ExternalLink className="size-4" />
             </a>

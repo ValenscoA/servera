@@ -40,8 +40,8 @@ export function DataGrid({
 }) {
   const isCut = new Set(cut.map(([r, c]) => `${r}:${c}`))
   return (
-    <div className={cn('min-h-0 overflow-auto rounded-[14px] bg-surface-2/40 shadow-[inset_0_0_0_1px_var(--border)]', className)}>
-      <table className="w-max min-w-full border-separate border-spacing-0 text-[12.5px]">
+    <div className={cn('min-h-0 overflow-auto rounded-card bg-surface-2/40 shadow-[inset_0_0_0_1px_var(--border)]', className)}>
+      <table className="w-max min-w-full border-separate border-spacing-0 text-caption">
         <thead>
           <tr>
             {columns.map((c) => {
@@ -59,12 +59,12 @@ export function DataGrid({
                     className={cn('group flex flex-col items-start gap-0.5 text-left', onSort && 'hover:text-fg')}
                     aria-sort={sorted ? (sort?.desc ? 'descending' : 'ascending') : undefined}
                   >
-                    <span className="flex items-center gap-1 text-[12.5px] font-semibold whitespace-nowrap text-fg">
+                    <span className="flex items-center gap-1 text-caption font-semibold whitespace-nowrap text-fg">
                       {c.pk && <KeyRound className="size-3 text-fg-subtle" aria-label="Primary key" />}
                       {c.name}
                       {sorted && (sort?.desc ? <ArrowDown className="size-3" /> : <ArrowUp className="size-3" />)}
                     </span>
-                    {c.type && <span className="text-[11px] whitespace-nowrap text-fg-subtle">{c.type}</span>}
+                    {c.type && <span className="text-micro whitespace-nowrap text-fg-subtle">{c.type}</span>}
                   </button>
                 </th>
               )
@@ -105,8 +105,8 @@ export function DataGrid({
 }
 
 export function Cell({ value, cut }: { value: string | null; cut?: boolean }): ReactNode {
-  if (value === null) return <span className="font-sans text-[11px] font-medium text-fg-subtle italic">NULL</span>
-  if (value === '') return <span className="font-sans text-[11px] text-fg-subtle italic">empty</span>
+  if (value === null) return <span className="font-sans text-micro font-medium text-fg-subtle italic">NULL</span>
+  if (value === '') return <span className="font-sans text-micro text-fg-subtle italic">empty</span>
   return (
     <>
       {value}

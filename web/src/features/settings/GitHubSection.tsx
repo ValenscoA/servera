@@ -73,10 +73,10 @@ export function GitHubSection() {
   return (
     <section aria-labelledby="settings-github-title" className="flex flex-col gap-4">
       <div>
-        <h2 id="settings-github-title" className="text-[16px] font-semibold tracking-tight">
+        <h2 id="settings-github-title" className="text-subtitle font-semibold tracking-tight">
           GitHub
         </h2>
-        <p className="mt-1 text-[13px] text-fg-muted">
+        <p className="mt-1 text-body text-fg-muted">
           A private GitHub App owned by you gives Servera read access to the repositories you choose, deploys on push
           and shows deployment results next to each commit.
         </p>
@@ -87,17 +87,17 @@ export function GitHubSection() {
       ) : status.isError ? (
         <ErrorState message={errorMessage(status.error)} onRetry={() => void status.refetch()} />
       ) : !status.data.configured ? (
-        <div className="flex flex-col gap-5 rounded-[18px] bg-surface-2/70 p-6 shadow-[inset_0_0_0_1px_var(--border)]">
+        <div className="flex flex-col gap-5 rounded-panel bg-surface-2/70 p-6 shadow-[inset_0_0_0_1px_var(--border)]">
           <div className="flex items-start gap-4">
             <Github className="size-9 shrink-0 text-fg" />
             <div className="min-w-0 flex-1">
-              <h3 className="text-[15px] font-semibold text-fg">Create a GitHub App</h3>
-              <p className="mt-1 text-[13.5px] leading-relaxed text-fg/80">
+              <h3 className="text-subtitle font-semibold text-fg">Create a GitHub App</h3>
+              <p className="mt-1 text-body leading-relaxed text-fg/80">
                 You confirm the app on GitHub, then choose which repositories it can read. Its credentials come back to
                 Servera automatically and are stored encrypted.
               </p>
               {!status.data.webhooks && (
-                <p className="mt-3 flex items-start gap-2 text-[12.5px] leading-relaxed text-warning">
+                <p className="mt-3 flex items-start gap-2 text-caption leading-relaxed text-warning">
                   <Webhook className="mt-0.5 size-3.5 shrink-0" />
                   <span>
                     {status.data.publicUrl} is not reachable from the internet, so the app is created without webhooks. New
@@ -110,27 +110,27 @@ export function GitHubSection() {
           </div>
           {/* The field and its button share one row; the hint sits under both, so nothing moves. */}
           <div className="grid grid-cols-[1fr_auto] gap-x-3 gap-y-2">
-            <label htmlFor="gh-org" className="col-span-2 text-[13px] font-medium text-fg">
+            <label htmlFor="gh-org" className="col-span-2 text-body font-medium text-fg">
               Organization <span className="font-normal text-fg-muted">(optional)</span>
             </label>
             <Input id="gh-org" value={org} onChange={(e) => setOrg(e.target.value)} placeholder="my-company" />
             <Button variant="primary" icon={<Github className="size-4" />} loading={create.isPending} onClick={() => create.mutate()} className="h-9">
               Create GitHub App
             </Button>
-            <p className="col-span-2 text-[12.5px] text-fg-muted">Leave empty to create the app on your personal account.</p>
+            <p className="col-span-2 text-caption text-fg-muted">Leave empty to create the app on your personal account.</p>
           </div>
         </div>
       ) : (
-        <div className="flex flex-col gap-4 rounded-[18px] bg-surface-2/50 p-5 shadow-[inset_0_0_0_1px_var(--border)]">
+        <div className="flex flex-col gap-4 rounded-panel bg-surface-2/50 p-5 shadow-[inset_0_0_0_1px_var(--border)]">
           <div className="flex items-start gap-4">
             <Github className="size-9 shrink-0 text-fg" />
             <div className="min-w-0 flex-1">
               <div className="flex items-center gap-2">
-                <h3 className="truncate text-[15px] font-semibold">{status.data.app?.name}</h3>
+                <h3 className="truncate text-subtitle font-semibold">{status.data.app?.name}</h3>
                 <Badge tone="success">Connected</Badge>
                 <Badge tone={status.data.webhooks ? 'info' : 'neutral'}>{status.data.webhooks ? 'Webhooks' : 'Polling'}</Badge>
               </div>
-              <p className="mt-1 flex items-center gap-1.5 text-[13px] text-fg-muted">
+              <p className="mt-1 flex items-center gap-1.5 text-body text-fg-muted">
                 Owned by
                 {status.data.app?.owner && <GitHubAvatar login={status.data.app.owner} px={18} />}
                 <span className="font-medium text-fg">{status.data.app?.owner}</span>
@@ -146,17 +146,17 @@ export function GitHubSection() {
           <div className="flex flex-col gap-2">
             <h4 className="text-xs font-medium text-fg-muted">Installed on</h4>
             {(status.data.installations ?? []).length === 0 ? (
-              <p className="rounded-lg border border-dashed border-border px-3 py-4 text-center text-[13px] text-fg-muted">
+              <p className="rounded-lg border border-dashed border-border px-3 py-4 text-center text-body text-fg-muted">
                 Not installed on any account yet. Install it to give Servera access to repositories.
               </p>
             ) : (
-              <ul className="divide-y divide-border overflow-hidden rounded-[18px] bg-surface-2/50 shadow-[inset_0_0_0_1px_var(--border)]">
+              <ul className="divide-y divide-border overflow-hidden rounded-panel bg-surface-2/50 shadow-[inset_0_0_0_1px_var(--border)]">
                 {status.data.installations?.map((i) => (
                   <li key={i.id} className="flex items-center gap-3.5 px-4 py-3">
                     <GitHubAvatar login={i.account} organization={i.accountType === 'Organization'} />
                     <div className="min-w-0 flex-1">
-                      <p className="truncate text-[14px] font-medium">{i.account}</p>
-                      <p className="mt-0.5 text-[12.5px] text-fg-muted">
+                      <p className="truncate text-lead font-medium">{i.account}</p>
+                      <p className="mt-0.5 text-caption text-fg-muted">
                         {i.accountType === 'Organization' ? 'Organization' : 'Personal account'} ·{' '}
                         {i.repositorySelection === 'all' ? 'all repositories' : 'selected repositories'}
                       </p>
@@ -167,7 +167,7 @@ export function GitHubSection() {
                         target="_blank"
                         rel="noreferrer"
                         aria-label={`Configure ${i.account}'s installation on GitHub`}
-                        className="inline-flex size-9 items-center justify-center rounded-[9px] text-fg-muted transition-colors hover:bg-surface-3 hover:text-fg"
+                        className="inline-flex size-9 items-center justify-center rounded-control text-fg-muted transition-colors hover:bg-surface-3 hover:text-fg"
                       >
                         <Settings2 className="size-[18px]" />
                       </a>
@@ -178,7 +178,7 @@ export function GitHubSection() {
                         target="_blank"
                         rel="noreferrer"
                         aria-label={`${i.account} on GitHub`}
-                        className="inline-flex size-9 items-center justify-center rounded-[9px] text-fg-muted transition-colors hover:bg-surface-3 hover:text-fg"
+                        className="inline-flex size-9 items-center justify-center rounded-control text-fg-muted transition-colors hover:bg-surface-3 hover:text-fg"
                       >
                         <ExternalLink className="size-[18px]" />
                       </a>
@@ -235,20 +235,20 @@ function GitHubAccessCard({ status }: { status: GitHubStatus }) {
   return (
     <section className="mt-10 flex flex-col gap-4">
       <div>
-        <h3 className="text-[16px] font-semibold tracking-tight">Workspaces</h3>
-        <p className="mt-1 text-[13px] text-fg-muted">
+        <h3 className="text-subtitle font-semibold tracking-tight">Workspaces</h3>
+        <p className="mt-1 text-body text-fg-muted">
           Whose private repositories each workspace's members can list, build and deploy on every push. Public repositories work in every
           workspace.
         </p>
       </div>
-      <div className="overflow-x-auto rounded-[18px] bg-surface-2/50 shadow-[inset_0_0_0_1px_var(--border)]">
+      <div className="overflow-x-auto rounded-panel bg-surface-2/50 shadow-[inset_0_0_0_1px_var(--border)]">
         <table className="w-full border-collapse text-left">
           <thead>
             <tr className="border-b border-border">
-              <th className="px-4 py-3 text-[12px] font-medium text-fg-subtle">Workspace</th>
+              <th className="px-4 py-3 text-caption font-medium text-fg-subtle">Workspace</th>
               {accounts.map((a) => (
                 <th key={a.id} className="px-4 py-3">
-                  <span className="flex items-center gap-2 text-[13px] font-medium text-fg">
+                  <span className="flex items-center gap-2 text-body font-medium text-fg">
                     <GitHubAccountMark account={a} px={22} />
                     <span className="truncate">{a.label}</span>
                   </span>
@@ -266,7 +266,7 @@ function GitHubAccessCard({ status }: { status: GitHubStatus }) {
               }
               return (
                 <tr key={w.id}>
-                  <td className="px-4 py-3 text-[14px] font-medium">{w.name}</td>
+                  <td className="px-4 py-3 text-lead font-medium">{w.name}</td>
                   {accounts.map((a) => {
                     const on = has(a.id)
                     return (
@@ -278,7 +278,7 @@ function GitHubAccessCard({ status }: { status: GitHubStatus }) {
                           aria-label={`${w.name} may use ${a.label}`}
                           disabled={save.isPending}
                           onClick={() => toggle(a.id)}
-                          className="flex size-9 items-center justify-center rounded-[9px] transition-colors hover:bg-surface-3"
+                          className="flex size-9 items-center justify-center rounded-control transition-colors hover:bg-surface-3"
                         >
                           <CheckboxMark checked={on} />
                         </button>

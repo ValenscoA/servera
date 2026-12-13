@@ -32,13 +32,13 @@ export function WorkspaceSwitcher() {
   const manages = current?.role === 'owner' || current?.role === 'admin'
   const isAdmin = useIsAdmin()
 
-  if (!current) return <span className="truncate text-[15px] font-semibold">Servera</span>
+  if (!current) return <span className="truncate text-subtitle font-semibold">Servera</span>
   return (
     <>
       <DM.Root>
         <DM.Trigger
           className={cn(
-            '-ml-1.5 flex h-9 max-w-[300px] items-center gap-2.5 rounded-[10px] pr-2 pl-1.5 text-[15px] font-semibold outline-none transition-colors',
+            '-ml-1.5 flex h-9 max-w-[300px] items-center gap-2.5 rounded-control pr-2 pl-1.5 text-subtitle font-semibold outline-none transition-colors',
             'hover:bg-surface-2 focus-visible:ring-2 focus-visible:ring-accent/30 data-[state=open]:bg-surface-2',
           )}
           aria-label={`Workspace: ${current.name}`}
@@ -51,9 +51,9 @@ export function WorkspaceSwitcher() {
           <DM.Content
             align="start"
             sideOffset={8}
-            className="z-50 w-[320px] rounded-[18px] bg-material p-2 shadow-pop backdrop-blur-2xl backdrop-saturate-150 animate-fade-in"
+            className="z-50 w-[320px] rounded-panel bg-material p-2 shadow-pop backdrop-blur-2xl backdrop-saturate-150 animate-fade-in"
           >
-            <DM.Label className="px-3 pt-2 pb-2 text-[12px] font-medium text-fg-subtle">Workspaces</DM.Label>
+            <DM.Label className="px-3 pt-2 pb-2 text-caption font-medium text-fg-subtle">Workspaces</DM.Label>
             <div className="flex max-h-[min(50vh,360px)] flex-col gap-0.5 overflow-y-auto">
               {workspaces.map((w) => {
                 const on = w.id === current.id
@@ -62,12 +62,12 @@ export function WorkspaceSwitcher() {
                   <DM.Item
                     key={w.id}
                     onSelect={() => setCurrentWorkspace(w.id)}
-                    className="flex cursor-default items-center gap-3 rounded-[12px] px-2.5 py-2 outline-none select-none data-[highlighted]:bg-surface-3/80"
+                    className="flex cursor-default items-center gap-3 rounded-card px-2.5 py-2 outline-none select-none data-[highlighted]:bg-surface-3/80"
                   >
                     {anyLogo && <WorkspaceLogo workspace={w} keepSpace />}
                     <span className="min-w-0 flex-1">
-                      <span className="block truncate text-[14px] font-medium text-fg">{w.name}</span>
-                      <span className="block text-[12px] text-fg-muted">
+                      <span className="block truncate text-lead font-medium text-fg">{w.name}</span>
+                      <span className="block text-caption text-fg-muted">
                         {projects.isSuccess ? `${n} ${n === 1 ? 'project' : 'projects'}` : '\u00a0'}
                       </span>
                     </span>
@@ -81,7 +81,7 @@ export function WorkspaceSwitcher() {
             {isAdmin && (
               <DM.Item
                 onSelect={() => setCreating(true)}
-                className="flex cursor-default items-center gap-3 rounded-[12px] px-2.5 py-2 text-[14px] font-medium outline-none select-none data-[highlighted]:bg-surface-3/80"
+                className="flex cursor-default items-center gap-3 rounded-card px-2.5 py-2 text-lead font-medium outline-none select-none data-[highlighted]:bg-surface-3/80"
               >
                 <span className={cn('flex shrink-0 items-center justify-center text-fg-muted', anyLogo && 'size-9')}>
                   <Plus className="size-4" />
@@ -92,7 +92,7 @@ export function WorkspaceSwitcher() {
             <DM.Item
               // Owners and admins land on its settings; everyone else on its members.
               onSelect={() => void navigate({ to: '/settings', hash: manages ? 'workspace' : 'members' })}
-              className="flex cursor-default items-center gap-3 rounded-[12px] px-2.5 py-2 text-[14px] font-medium outline-none select-none data-[highlighted]:bg-surface-3/80"
+              className="flex cursor-default items-center gap-3 rounded-card px-2.5 py-2 text-lead font-medium outline-none select-none data-[highlighted]:bg-surface-3/80"
             >
               <span className={cn('flex shrink-0 items-center justify-center text-fg-muted', anyLogo && 'size-9')}>
                 <Settings2 className="size-4" />
@@ -153,8 +153,8 @@ function NewWorkspaceForm({ onCancel, onCreated }: { onCancel: () => void; onCre
       {accounts.length > 0 && (
         <div className="flex flex-col gap-2.5">
           <div>
-            <p className="text-[13px] font-medium">Git accounts</p>
-            <p className="mt-0.5 text-[12.5px] text-fg-muted">
+            <p className="text-body font-medium">Git accounts</p>
+            <p className="mt-0.5 text-caption text-fg-muted">
               Members of this workspace can deploy the private repositories of the ticked accounts. Change it later in Settings → Git.
             </p>
           </div>
@@ -178,7 +178,7 @@ function NewWorkspaceForm({ onCancel, onCreated }: { onCancel: () => void; onCre
 }
 
 export function WorkspaceLogo({ workspace, size = 'md', keepSpace }: { workspace: Workspace; size?: 'sm' | 'md'; keepSpace?: boolean }) {
-  const box = size === 'sm' ? 'size-6 rounded-[7px]' : 'size-9 rounded-[10px]'
+  const box = size === 'sm' ? 'size-6 rounded-xs' : 'size-9 rounded-control'
   if (!workspace.logo) return keepSpace ? <span aria-hidden className={cn('shrink-0', box)} /> : null
   return <img src={workspace.logo} alt="" className={cn('shrink-0 object-cover shadow-[0_0_0_1px_var(--border)]', box)} />
 }

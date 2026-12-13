@@ -184,7 +184,7 @@ function SettingsLayout({ sections, footer }: { sections: SectionDef[]; footer?:
                   setQuery('')
                 }
               }}
-              className="h-9 w-full rounded-[10px] bg-[var(--field)] pr-10 pl-8.5 text-[13px] shadow-[inset_0_0_0_1px_var(--border-strong)] outline-none placeholder:text-fg-subtle focus:shadow-[inset_0_0_0_1px_var(--fg-subtle),0_0_0_4px_var(--accent-soft)]"
+              className="h-9 w-full rounded-control bg-[var(--field)] pr-10 pl-8.5 text-body shadow-[inset_0_0_0_1px_var(--border-strong)] outline-none placeholder:text-fg-subtle focus:shadow-[inset_0_0_0_1px_var(--fg-subtle),0_0_0_4px_var(--accent-soft)]"
             />
             {!query && <Kbd className="pointer-events-none absolute top-1/2 right-2.5 -translate-y-1/2">/</Kbd>}
           </div>
@@ -196,7 +196,7 @@ function SettingsLayout({ sections, footer }: { sections: SectionDef[]; footer?:
                   type="button"
                   onClick={() => jump(s.id)}
                   className={cn(
-                    'h-7 shrink-0 rounded-full px-3 text-[12.5px] font-medium transition-colors',
+                    'h-7 shrink-0 rounded-full px-3 text-caption font-medium transition-colors',
                     active === s.id ? 'bg-surface-3 text-fg' : 'text-fg-muted hover:text-fg',
                     s.danger && active !== s.id && 'text-danger/80 hover:text-danger',
                   )}
@@ -215,7 +215,7 @@ function SettingsLayout({ sections, footer }: { sections: SectionDef[]; footer?:
               </SettingsSection>
             ))}
             {query && (
-              <p className="py-10 text-center text-[13px] text-fg-muted [div:has([data-setting])>&]:hidden">No settings match “{query}”.</p>
+              <p className="py-10 text-center text-body text-fg-muted [div:has([data-setting])>&]:hidden">No settings match “{query}”.</p>
             )}
           </div>
           {/* A wide sheet lists the sections beside them, as a table of contents that follows the scroll. */}
@@ -229,7 +229,7 @@ function SettingsLayout({ sections, footer }: { sections: SectionDef[]; footer?:
                       onClick={() => jump(s.id)}
                       aria-current={active === s.id ? 'location' : undefined}
                       className={cn(
-                        'w-full rounded-[8px] px-2.5 py-1.5 text-left text-[13.5px] transition-colors',
+                        'w-full rounded-control px-2.5 py-1.5 text-left text-body transition-colors',
                         active === s.id ? 'bg-surface-2 font-medium text-fg' : 'text-fg-muted hover:text-fg',
                         s.danger && active !== s.id && 'text-danger/80 hover:text-danger',
                       )}
@@ -338,8 +338,8 @@ function ConfigEditor({ ctx, initial, onDeleted }: { ctx: ServicePanelContext; i
       sections={sections}
       footer={
         (dirty || put.isPending) && (
-          <div className="sticky bottom-4 z-10 mx-7 mb-4 flex items-center justify-between gap-3 rounded-[16px] bg-material py-2 pr-2 pl-4 backdrop-blur-xl [box-shadow:0_0_0_0.5px_var(--border-strong),0_16px_40px_-12px_rgb(0_0_0/0.5)] animate-rise">
-            <span className="flex items-center gap-2 text-[13px]">
+          <div className="sticky bottom-4 z-10 mx-7 mb-4 flex items-center justify-between gap-3 rounded-card bg-material py-2 pr-2 pl-4 backdrop-blur-xl [box-shadow:0_0_0_0.5px_var(--border-strong),0_16px_40px_-12px_rgb(0_0_0/0.5)] animate-rise">
+            <span className="flex items-center gap-2 text-body">
               <span className="size-2 rounded-full bg-change" aria-hidden />
               Unsaved changes
               <span className="text-fg-muted">· apply on the next deploy</span>
@@ -414,8 +414,8 @@ function SourceSettings({ draft, ctx }: { draft: Draft; ctx: ServicePanelContext
     <>
       <Setting title={isRepo ? 'Repository' : c.source.type === 'image' ? 'Image' : 'Source'} description={c.source.type ? undefined : 'Where the code or image comes from.'} keywords="source repo github image docker">
         {editing ? (
-          <div className="flex flex-col gap-3 rounded-[14px] bg-surface-2/60 p-4">
-            <div className="inline-flex w-fit rounded-[10px] bg-surface p-0.5" role="radiogroup" aria-label="Source type">
+          <div className="flex flex-col gap-3 rounded-card bg-surface-2/60 p-4">
+            <div className="inline-flex w-fit rounded-control bg-surface p-0.5" role="radiogroup" aria-label="Source type">
               {(
                 [
                   ['repo', 'Git Repository'],
@@ -428,7 +428,7 @@ function SourceSettings({ draft, ctx }: { draft: Draft; ctx: ServicePanelContext
                   role="radio"
                   aria-checked={c.source.type === t}
                   onClick={() => set('source', { type: t })}
-                  className={cn('h-7 rounded-[8px] px-3 text-[12.5px] font-medium', c.source.type === t ? 'bg-surface-3 text-fg' : 'text-fg-muted hover:text-fg')}
+                  className={cn('h-7 rounded-control px-3 text-caption font-medium', c.source.type === t ? 'bg-surface-3 text-fg' : 'text-fg-muted hover:text-fg')}
                 >
                   {l}
                 </button>
@@ -461,19 +461,19 @@ function SourceSettings({ draft, ctx }: { draft: Draft; ctx: ServicePanelContext
             </div>
           </div>
         ) : (
-          <div className="flex items-center gap-3.5 rounded-[14px] bg-surface-2/60 py-3 pr-3 pl-4">
+          <div className="flex items-center gap-3.5 rounded-card bg-surface-2/60 py-3 pr-3 pl-4">
             {isRepo ? <GitProviderMark provider={repoProvider(repo)} className="size-7 shrink-0" /> : <ServiceIcon service={ctx.node.service} source={c.source} />}
             {isRepo && repo ? (
               <a
                 href={repoProvider(repo) === 'github' ? `https://github.com/${repo}` : repo.replace(/\.git$/, '')}
                 target="_blank"
                 rel="noreferrer noopener"
-                className="min-w-0 flex-1 truncate text-[15px] font-medium hover:underline"
+                className="min-w-0 flex-1 truncate text-subtitle font-medium hover:underline"
               >
                 {repoLabel(repo)}
               </a>
             ) : (
-              <span className="min-w-0 flex-1 truncate font-mono text-[14px]">{isRepo ? 'No repository' : c.source.image || 'No image'}</span>
+              <span className="min-w-0 flex-1 truncate font-mono text-lead">{isRepo ? 'No repository' : c.source.image || 'No image'}</span>
             )}
             <IconButton label={isRepo ? 'Change repository' : 'Change image'} onClick={startEditing}>
               <Pencil className="size-4" />
@@ -502,14 +502,14 @@ function SourceSettings({ draft, ctx }: { draft: Draft; ctx: ServicePanelContext
       {isRepo && (
         <>
           <Setting title="Branch" description="Deployments build this branch." keywords="git branch auto deploy automatic github push wait for ci checks actions">
-            <div className="overflow-hidden rounded-[14px] bg-surface-2/60">
+            <div className="overflow-hidden rounded-card bg-surface-2/60">
               <div className="flex items-center gap-3 py-1 pr-3 pl-4">
                 <GitBranch className="size-[18px] shrink-0 text-fg-muted" aria-hidden />
                 <BranchPicker repo={repo} value={c.source.branch ?? ''} onChange={(b) => set('source', { branch: b })} />
               </div>
               <div className="flex items-center gap-3 border-t border-border bg-[color-mix(in_srgb,var(--fg)_2%,transparent)] py-2.5 pr-3 pl-4">
                 <Zap className={cn('size-[18px] shrink-0', c.source.autoDeploy ? 'text-fg' : 'text-fg-subtle')} aria-hidden />
-                <p className={cn('min-w-0 flex-1 text-[14px]', !c.source.autoDeploy && 'text-fg-muted')}>
+                <p className={cn('min-w-0 flex-1 text-lead', !c.source.autoDeploy && 'text-fg-muted')}>
                   {c.source.autoDeploy ? `Deploys when ${c.source.branch || 'the branch'} is pushed` : 'Deploys only when you deploy it'}
                 </p>
                 <Button size="sm" variant="outline" className="bg-transparent" onClick={() => set('source', { autoDeploy: !c.source.autoDeploy })}>
@@ -521,10 +521,10 @@ function SourceSettings({ draft, ctx }: { draft: Draft; ctx: ServicePanelContext
                 <div className="flex items-center gap-3 border-t border-border bg-[color-mix(in_srgb,var(--fg)_2%,transparent)] py-2.5 pr-3 pl-4">
                   <ShieldCheck className={cn('size-[18px] shrink-0', c.source.waitForCI ? 'text-fg' : 'text-fg-subtle')} aria-hidden />
                   <div className="min-w-0 flex-1">
-                    <p className={cn('text-[14px]', !c.source.waitForCI && 'text-fg-muted')}>
+                    <p className={cn('text-lead', !c.source.waitForCI && 'text-fg-muted')}>
                       {c.source.waitForCI ? 'Waits for CI to pass' : 'Deploys without waiting for CI'}
                     </p>
-                    {c.source.waitForCI && <p className="mt-0.5 text-[12.5px] text-fg-muted">A push whose checks fail is skipped.</p>}
+                    {c.source.waitForCI && <p className="mt-0.5 text-caption text-fg-muted">A push whose checks fail is skipped.</p>}
                   </div>
                   <Button size="sm" variant="outline" className="bg-transparent" onClick={() => set('source', { waitForCI: !c.source.waitForCI })}>
                     {c.source.waitForCI ? 'Stop Waiting' : 'Wait for CI'}
@@ -583,20 +583,20 @@ function PrivateName({ slug, aliases, ready }: { slug: string; aliases: string[]
   const host = `${slug}.servera.internal`
   const others = [slug, ...aliases.filter((a) => a && a !== slug)]
   return (
-    <div className="flex items-center gap-3.5 rounded-[14px] bg-surface-2/60 py-3 pr-2 pl-4">
+    <div className="flex items-center gap-3.5 rounded-card bg-surface-2/60 py-3 pr-2 pl-4">
       {ready ? (
         <CircleCheck className="size-[18px] shrink-0 text-success" aria-label="Reachable" />
       ) : (
         <CircleDashed className="size-[18px] shrink-0 text-fg-subtle" aria-label="Reachable once it runs" />
       )}
       <div className="min-w-0 flex-1">
-        <p className="truncate font-mono text-[14px]">{host}</p>
-        <p className="mt-0.5 text-[12.5px] text-fg-muted">
+        <p className="truncate font-mono text-lead">{host}</p>
+        <p className="mt-0.5 text-caption text-fg-muted">
           {ready ? 'Ready' : 'Reachable once it runs'} · also{' '}
           {others.map((o, i) => (
             <span key={o}>
               {i > 0 && ', '}
-              <code className="rounded-[5px] bg-surface-3 px-1 py-px font-mono text-[12px] text-fg">{o}</code>
+              <code className="rounded-xs bg-surface-3 px-1 py-px font-mono text-caption text-fg">{o}</code>
             </span>
           ))}
         </p>
@@ -611,7 +611,7 @@ function EndpointRow({ address, port, onRemove }: { address: string; port: numbe
   return (
     <div className="group flex items-center gap-3.5 py-3 pr-2 pl-4">
       <EthernetPort className="size-[18px] shrink-0 text-fg-muted" aria-hidden />
-      <p className="flex min-w-0 flex-1 items-center gap-2 font-mono text-[14px]">
+      <p className="flex min-w-0 flex-1 items-center gap-2 font-mono text-lead">
         <span className="truncate">{address}</span>
         <ArrowRight className="size-3.5 shrink-0 text-fg-subtle" aria-label="to" />
         <span className="shrink-0 text-fg-muted">:{port}</span>
@@ -688,7 +688,7 @@ function PublicNetworking({ ctx }: { ctx: ServicePanelContext }) {
         <ErrorState message={errorMessage(domains.error)} />
       ) : (
         (rows.length > 0 || (domains.data ?? []).length > 0) && (
-          <ul className="divide-y divide-border overflow-hidden rounded-[14px] bg-surface-2/60">
+          <ul className="divide-y divide-border overflow-hidden rounded-card bg-surface-2/60">
             {(domains.data ?? []).map((d) => (
               <DomainRow
                 key={d.id}
@@ -708,7 +708,7 @@ function PublicNetworking({ ctx }: { ctx: ServicePanelContext }) {
       )}
       {form === 'domain' ? (
         <form
-          className="flex items-center gap-2 rounded-[14px] bg-surface-2/60 p-2"
+          className="flex items-center gap-2 rounded-card bg-surface-2/60 p-2"
           onSubmit={(e) => {
             e.preventDefault()
             createDomain.mutate({ hostname: hostname.trim(), targetPort: num(port) })
@@ -725,7 +725,7 @@ function PublicNetworking({ ctx }: { ctx: ServicePanelContext }) {
         </form>
       ) : form === 'tcp' ? (
         <form
-          className="flex items-center gap-2 rounded-[14px] bg-surface-2/60 p-2"
+          className="flex items-center gap-2 rounded-card bg-surface-2/60 p-2"
           onSubmit={(e) => {
             e.preventDefault()
             createTCP.mutate(num(port))
@@ -808,7 +808,7 @@ function TCPProxies({ ctx }: { ctx: ServicePanelContext }) {
         {proxies.isPending ? (
           <Skeleton className="h-12 w-full" />
         ) : proxy ? (
-          <div className="overflow-hidden rounded-[14px] bg-surface-2/60">
+          <div className="overflow-hidden rounded-card bg-surface-2/60">
             <EndpointRow address={`${proxy.domain}:${proxy.publicPort}`} port={proxy.applicationPort} onRemove={() => setConfirmOff(true)} />
             {proxy.protocol && (
               <div className="flex items-center gap-3.5 border-t border-border py-3 pr-4 pl-4">
@@ -818,7 +818,7 @@ function TCPProxies({ ctx }: { ctx: ServicePanelContext }) {
                   <LockKeyholeOpen className="size-[18px] shrink-0 text-warning" aria-hidden />
                 )}
                 <div className="min-w-0 flex-1">
-                  <p id="require-tls-label" className="text-[14px]">
+                  <p id="require-tls-label" className="text-lead">
                     Require TLS
                   </p>
                   <p className="text-xs text-fg-muted">
@@ -945,11 +945,11 @@ function DeploySettings({ draft, isDatabase }: { draft: Draft; isDatabase: boole
           onChange={(on) => set('deploy', { healthcheckPath: on ? '/health' : '', healthcheckTimeout: on ? c.deploy.healthcheckTimeout : undefined })}
         >
           <div className="grid grid-cols-[1fr_9rem] gap-3">
-            <label className="flex flex-col gap-1.5 text-[12.5px] text-fg-muted">
+            <label className="flex flex-col gap-1.5 text-caption text-fg-muted">
               Path
               <Input spellCheck={false} className="font-mono" value={c.deploy.healthcheckPath ?? ''} onChange={(e) => set('deploy', { healthcheckPath: e.target.value || '/' })} />
             </label>
-            <label className="flex flex-col gap-1.5 text-[12.5px] text-fg-muted">
+            <label className="flex flex-col gap-1.5 text-caption text-fg-muted">
               Timeout (seconds)
               <Input type="number" min={1} placeholder="300" value={c.deploy.healthcheckTimeout ?? ''} onChange={(e) => set('deploy', { healthcheckTimeout: num(e.target.value) })} />
             </label>
@@ -974,7 +974,7 @@ function DeploySettings({ draft, isDatabase }: { draft: Draft; isDatabase: boole
                   type="button"
                   onClick={() => set('deploy', { cronSchedule: expr })}
                   className={cn(
-                    'h-7 rounded-full px-3 text-[12px] font-medium transition-colors',
+                    'h-7 rounded-full px-3 text-caption font-medium transition-colors',
                     c.deploy.cronSchedule === expr ? 'bg-accent text-accent-fg' : 'bg-surface-2 text-fg-muted hover:text-fg',
                   )}
                 >
@@ -988,7 +988,7 @@ function DeploySettings({ draft, isDatabase }: { draft: Draft; isDatabase: boole
       <Setting title="Restart policy" description="What happens when the process exits." keywords="crash restart">
         <ChoiceList label="Restart policy" value={policy} onChange={(v) => set('deploy', { restartPolicy: v })} options={RESTART} />
         {policy === 'on-failure' && (
-          <label className="flex items-center justify-between gap-3 px-1 text-[13px] text-fg-muted">
+          <label className="flex items-center justify-between gap-3 px-1 text-body text-fg-muted">
             Give up after
             <span className="flex items-center gap-2">
               <Input type="number" min={0} placeholder="10" className="w-20" value={c.deploy.maxRestarts ?? ''} onChange={(e) => set('deploy', { maxRestarts: num(e.target.value) })} />
@@ -1087,11 +1087,11 @@ function NodeSetting({ ctx }: { ctx: ServicePanelContext }) {
   if (nodes.isPending) return <Skeleton className="h-14 w-full" />
   return (
     <Setting title="Server" description={candidates.length ? 'Move it to another server; traffic switches once it is healthy.' : undefined} keywords="node move host machine">
-      <div className="flex items-center gap-3 rounded-[14px] bg-surface-2/60 py-2 pr-2 pl-4">
+      <div className="flex items-center gap-3 rounded-card bg-surface-2/60 py-2 pr-2 pl-4">
         <span className={cn('size-2 shrink-0 rounded-full', current?.online ? 'bg-success' : 'bg-fg-subtle')} />
-        <span className="min-w-0 flex-1 truncate text-[14px]">
+        <span className="min-w-0 flex-1 truncate text-lead">
           {current ? current.name : 'Not running'}
-          {current?.meshIndex != null && <span className="ml-2 font-mono text-[12px] text-fg-muted">10.127.0.{current.meshIndex}</span>}
+          {current?.meshIndex != null && <span className="ml-2 font-mono text-caption text-fg-muted">10.127.0.{current.meshIndex}</span>}
         </span>
         {candidates.length > 0 && (
           <div className="flex items-center gap-1.5">
@@ -1154,22 +1154,22 @@ function VolumeSettings({ ctx }: { ctx: ServicePanelContext }) {
         <button
           type="button"
           onClick={() => void navigate({ to: '.', search: (prev: Record<string, unknown>) => ({ ...prev, volume: volume.id, service: undefined, tab: undefined }) })}
-          className="group flex w-full items-center gap-3.5 rounded-[14px] bg-surface-2/60 px-4 py-3 text-left transition-colors hover:bg-surface-2"
+          className="group flex w-full items-center gap-3.5 rounded-card bg-surface-2/60 px-4 py-3 text-left transition-colors hover:bg-surface-2"
         >
           <HardDrive className="size-[18px] shrink-0 text-fg-muted" />
           <div className="min-w-0 flex-1">
-            <p className="font-mono text-[14px]">{volume.mountPath}</p>
-            <p className="mt-0.5 text-[12.5px] text-fg-muted">
+            <p className="font-mono text-lead">{volume.mountPath}</p>
+            <p className="mt-0.5 text-caption text-fg-muted">
               {volume.name} · {volume.usedBytes ? `${bytes(volume.usedBytes)} used` : 'size not measured yet'} · created {relativeTime(volume.createdAt)}
             </p>
           </div>
-          <span className="flex items-center gap-1 text-[12.5px] text-fg-muted group-hover:text-fg">
+          <span className="flex items-center gap-1 text-caption text-fg-muted group-hover:text-fg">
             Open <ArrowRight className="size-3.5" />
           </span>
         </button>
       ) : adding ? (
         <form
-          className="flex items-center gap-2 rounded-[14px] bg-surface-2/60 p-2"
+          className="flex items-center gap-2 rounded-card bg-surface-2/60 p-2"
           onSubmit={(e) => {
             e.preventDefault()
             create.mutate()
@@ -1233,7 +1233,7 @@ function DatabaseSettings({ draft }: { draft: Draft }) {
           </div>
           <label className="relative self-start">
             <Input aria-label="Retention in days" type="number" min={1} placeholder="14" className="pr-12" value={c.backup.retentionDays ?? ''} onChange={(e) => set('backup', { retentionDays: num(e.target.value) })} />
-            <span className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-[12px] text-fg-subtle">days</span>
+            <span className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-caption text-fg-subtle">days</span>
           </label>
         </div>
       </Setting>
@@ -1272,13 +1272,13 @@ function PasswordSetting({ ctx }: { ctx: ServicePanelContext }) {
       }
     >
       {r && (
-        <div className="rounded-[14px] bg-surface-2/60 px-4 py-3 text-[13px]">
+        <div className="rounded-card bg-surface-2/60 px-4 py-3 text-body">
           <p className="flex items-center gap-2">
             <span className={cn('size-2 rounded-full', r.status === 'failed' ? 'bg-danger' : r.status === 'running' ? 'bg-warning animate-pulse-dot' : 'bg-success')} />
             Last rotation {r.status === 'running' ? 'running' : r.status} · {relativeTime(r.startedAt)}
           </p>
-          {r.steps.length > 0 && <p className="mt-1 text-[12px] text-fg-muted">{r.steps.join(' · ')}</p>}
-          {r.error && <p className="mt-1 text-[12px] text-danger">{r.error}</p>}
+          {r.steps.length > 0 && <p className="mt-1 text-caption text-fg-muted">{r.steps.join(' · ')}</p>}
+          {r.error && <p className="mt-1 text-caption text-danger">{r.error}</p>}
         </div>
       )}
       {reset.error && <ErrorState message={errorMessage(reset.error)} />}

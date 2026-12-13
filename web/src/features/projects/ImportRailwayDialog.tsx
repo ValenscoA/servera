@@ -134,7 +134,7 @@ export function ImportRailwayDialog({ open, onOpenChange }: { open: boolean; onO
                 {i > 0 && <span className="h-px w-6 bg-border" aria-hidden />}
                 <span
                   className={cn(
-                    'inline-flex size-5 items-center justify-center rounded-full border text-[11px] font-medium',
+                    'inline-flex size-5 items-center justify-center rounded-full border text-micro font-medium',
                     current && 'border-accent bg-accent text-accent-fg',
                     done && 'border-success/40 bg-success-soft text-success',
                     !current && !done && 'border-border text-fg-subtle',
@@ -214,7 +214,7 @@ export function ImportRailwayDialog({ open, onOpenChange }: { open: boolean; onO
             }}
           >
             {projects.length === 0 ? (
-              <p className="rounded-lg border border-dashed border-border px-4 py-6 text-center text-[13px] text-fg-muted">
+              <p className="rounded-lg border border-dashed border-border px-4 py-6 text-center text-body text-fg-muted">
                 This token has no access to any Railway project.
               </p>
             ) : (
@@ -236,7 +236,7 @@ export function ImportRailwayDialog({ open, onOpenChange }: { open: boolean; onO
                         checked={p.id === projectId}
                         onChange={() => selectProject(p)}
                       />
-                      <span className="min-w-0 flex-1 truncate text-[13px] font-medium">{p.name}</span>
+                      <span className="min-w-0 flex-1 truncate text-body font-medium">{p.name}</span>
                       <span className="text-xs text-fg-muted">
                         {pluralize(p.services, 'service')} · {pluralize(p.environments.length, 'environment')}
                       </span>
@@ -247,8 +247,8 @@ export function ImportRailwayDialog({ open, onOpenChange }: { open: boolean; onO
             )}
             {project && project.environments.length > 0 && (
               <fieldset className="flex flex-col gap-2">
-                <legend className="mb-1 text-[13px] font-medium">Environments</legend>
-                <div className="divide-y divide-border overflow-hidden rounded-[14px] bg-surface-2/60">
+                <legend className="mb-1 text-body font-medium">Environments</legend>
+                <div className="divide-y divide-border overflow-hidden rounded-card bg-surface-2/60">
                   {[...project.environments]
                     .sort((a, b) => Number(b.name === 'production') - Number(a.name === 'production'))
                     .map((e) => {
@@ -256,7 +256,7 @@ export function ImportRailwayDialog({ open, onOpenChange }: { open: boolean; onO
                       return (
                         <label
                           key={e.id}
-                          className="flex min-h-[44px] cursor-pointer items-center gap-3 px-4 text-[13.5px]"
+                          className="flex min-h-[44px] cursor-pointer items-center gap-3 px-4 text-body"
                         >
                           <input
                             type="checkbox"
@@ -268,13 +268,13 @@ export function ImportRailwayDialog({ open, onOpenChange }: { open: boolean; onO
                           />
                           <span className="flex-1 font-medium">{e.name}</span>
                           {e.name === 'production' && (
-                            <span className="text-[12px] text-fg-muted">Main environment</span>
+                            <span className="text-caption text-fg-muted">Main environment</span>
                           )}
                         </label>
                       )
                     })}
                 </div>
-                <p className="text-[12px] leading-relaxed text-fg-muted">
+                <p className="text-caption leading-relaxed text-fg-muted">
                   Each environment comes over with its own services, branches, variables and domains, as on Railway.
                 </p>
               </fieldset>
@@ -299,14 +299,14 @@ export function ImportRailwayDialog({ open, onOpenChange }: { open: boolean; onO
         {step === 'review' && plan && (
           <div className="flex flex-col gap-4">
             <ImportPlanView plan={plan} />
-            <label className="flex items-center gap-2 text-[13px]">
+            <label className="flex items-center gap-2 text-body">
               <input type="checkbox" checked={deploy} onChange={(e) => setDeploy(e.target.checked)} />
               Deploy every service after the import, in every environment (databases first)
             </label>
             {plan.environments.some((e) =>
               e.services.some((s) => s.template === 'postgres' || s.template === 'mongo' || s.template === 'valkey'),
             ) && (
-              <label className="flex items-start gap-2 text-[13px]">
+              <label className="flex items-start gap-2 text-body">
                 <input
                   type="checkbox"
                   className="mt-0.5"
@@ -351,8 +351,8 @@ export function ImportPlanView({ plan }: { plan: ImportPlan }) {
   ]
   return (
     <div className="flex max-h-[38vh] flex-col gap-6 overflow-y-auto pr-1">
-      <div className="flex flex-wrap items-center gap-2 text-[13px]">
-        <span className="text-[15px] font-semibold">{plan.projectName}</span>
+      <div className="flex flex-wrap items-center gap-2 text-body">
+        <span className="text-subtitle font-semibold">{plan.projectName}</span>
         <span className="text-fg-muted">
           {pluralize(plan.environments.length, 'environment')} ·{' '}
           {pluralize(new Set(plan.environments.flatMap((e) => e.services.map((s) => s.railwayId))).size, 'service')}
@@ -367,14 +367,14 @@ export function ImportPlanView({ plan }: { plan: ImportPlan }) {
       {plan.environments.map((e, i) => (
         <section key={e.railwayId}>
           <h3 className="mb-2.5 flex items-baseline gap-2 px-1">
-            <span className="text-[15px] font-semibold">{e.name}</span>
-            <span className="text-[12px] text-fg-muted">
+            <span className="text-subtitle font-semibold">{e.name}</span>
+            <span className="text-caption text-fg-muted">
               {pluralize(e.services.length, 'service')}
               {e.sharedVariables.length > 0 && ` · ${pluralize(e.sharedVariables.length, 'shared variable')}`}
               {i === 0 && plan.environments.length > 1 && ' · main environment'}
             </span>
           </h3>
-          <ul className="divide-y divide-border overflow-hidden rounded-[16px] bg-surface-2/60">
+          <ul className="divide-y divide-border overflow-hidden rounded-card bg-surface-2/60">
             {e.services.map((s) => (
               <ImportServiceRow key={s.railwayId} svc={s} />
             ))}
@@ -385,11 +385,11 @@ export function ImportPlanView({ plan }: { plan: ImportPlan }) {
       {plan.domains && plan.domains.length > 0 && <ImportDomains domains={plan.domains} multi={plan.environments.length > 1} />}
 
       {checklist.length > 0 && (
-        <section className="rounded-[16px] bg-surface-2/60 p-4">
-          <h3 className="mb-2 flex items-center gap-1.5 text-[12px] font-semibold text-fg-muted">
+        <section className="rounded-card bg-surface-2/60 p-4">
+          <h3 className="mb-2 flex items-center gap-1.5 text-caption font-semibold text-fg-muted">
             <ListChecks className="size-3.5" /> After the import
           </h3>
-          <ul className="flex list-disc flex-col gap-1 pl-5 text-[13px] text-fg-muted">
+          <ul className="flex list-disc flex-col gap-1 pl-5 text-body text-fg-muted">
             {checklist.map((c) => (
               <li key={c}>{c}</li>
             ))}
@@ -423,7 +423,7 @@ function ImportServiceRow({ svc }: { svc: ImportServicePlan }) {
         />
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="text-[13px] font-medium">{svc.name}</span>
+            <span className="text-body font-medium">{svc.name}</span>
             <Badge>{svc.kind === 'database' ? (svc.template ?? 'database') : 'app'}</Badge>
             {builder && <Badge tone="info">{builder}</Badge>}
           </div>
@@ -472,24 +472,24 @@ function ImportServiceRow({ svc }: { svc: ImportServicePlan }) {
 function ImportDomains({ domains, multi }: { domains: ImportDomain[]; multi: boolean }) {
   return (
     <section>
-      <h3 className="mb-1 px-1 text-[15px] font-semibold">Domains</h3>
-      <p className="mb-2.5 px-1 text-[12.5px] leading-relaxed text-fg-muted">
+      <h3 className="mb-1 px-1 text-subtitle font-semibold">Domains</h3>
+      <p className="mb-2.5 px-1 text-caption leading-relaxed text-fg-muted">
         Each is added to Servera, and DNS stays as it is: Railway keeps serving them until you switch, from the
         project&apos;s Moving from Railway panel.
       </p>
-      <ul className="divide-y divide-border overflow-hidden rounded-[16px] bg-surface-2/60">
+      <ul className="divide-y divide-border overflow-hidden rounded-card bg-surface-2/60">
         {domains.map((d) => {
           const now = dnsState(d.state, d.provider)
           return (
             <li key={d.environment + d.hostname} className="flex items-center gap-3 px-4 py-3">
               <span className="min-w-0 flex-1">
-                <span className="block truncate font-mono text-[13px]">{d.hostname}</span>
-                <span className="text-[12px] text-fg-muted">
+                <span className="block truncate font-mono text-body">{d.hostname}</span>
+                <span className="text-caption text-fg-muted">
                   {d.service}
                   {multi ? ` · ${d.environment}` : ''} · <span className={toneText[now.tone]}>{now.label}</span>
                 </span>
               </span>
-              <span className="shrink-0 text-right text-[12px] text-fg-muted">
+              <span className="shrink-0 text-right text-caption text-fg-muted">
                 {d.cloudflare
                   ? 'Switched through Cloudflare'
                   : d.dnsHost === 'Cloudflare'

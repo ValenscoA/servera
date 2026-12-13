@@ -14,7 +14,7 @@ import { keys } from '@/lib/queries'
 const cloudflareKey = keys.cloudflare
 // Every service's domain list (keys.domains): zones decide which show Set Up with Cloudflare.
 const isDomainsQuery = (q: { queryKey: readonly unknown[] }) => q.queryKey[0] === 'service' && q.queryKey[3] === 'domains'
-const card = 'rounded-[18px] bg-surface-2/50 p-5 shadow-[inset_0_0_0_1px_var(--border)]'
+const card = 'rounded-panel bg-surface-2/50 p-5 shadow-[inset_0_0_0_1px_var(--border)]'
 
 /**
  * The Cloudflare API token that lets Servera set up custom domains (ADR 0023): its zones when
@@ -57,12 +57,12 @@ export function CloudflareSection() {
       <div className="sr-only">Cloudflare</div>
       <div className={card}>
         <div className="flex items-start gap-3">
-          <span className="flex size-9 shrink-0 items-center justify-center rounded-[12px] bg-surface-2 text-fg-muted">
+          <span className="flex size-9 shrink-0 items-center justify-center rounded-card bg-surface-2 text-fg-muted">
             <Cloud className="size-4" />
           </span>
           <div className="min-w-0 flex-1">
-            <h3 className="text-[14px] font-semibold">{st.connected ? 'Connected' : 'Set up domains in one step'}</h3>
-            <p className="mt-0.5 text-[13px] text-fg-muted">
+            <h3 className="text-lead font-semibold">{st.connected ? 'Connected' : 'Set up domains in one step'}</h3>
+            <p className="mt-0.5 text-body text-fg-muted">
               {st.connected
                 ? 'Custom domains in these zones show Set Up with Cloudflare: Servera shows the change, you confirm, and it can be moved back.'
                 : 'With a Cloudflare API token, Servera creates the DNS records for custom domains on Cloudflare after you confirm the change, and can put the old records back.'}
@@ -83,17 +83,17 @@ export function CloudflareSection() {
         {st.connected && (
           <div className="mt-4 border-t border-border pt-4">
             {st.error ? (
-              <p className="text-[13px] text-warning">Cloudflare did not answer: {st.error}</p>
+              <p className="text-body text-warning">Cloudflare did not answer: {st.error}</p>
             ) : (
               <>
-                <p className="mb-2 text-[12px] font-medium text-fg-subtle">
+                <p className="mb-2 text-caption font-medium text-fg-subtle">
                   {st.zones.length === 1 ? 'Can edit DNS of 1 domain' : `Can edit DNS of ${st.zones.length} domains`}
                 </p>
                 <ul className="flex flex-wrap gap-1.5">
                   {st.zones.map((z) => (
                     <li
                       key={z}
-                      className="inline-flex h-7 items-center gap-1.5 rounded-[8px] bg-surface-3/70 px-2.5 font-mono text-[12.5px]"
+                      className="inline-flex h-7 items-center gap-1.5 rounded-control bg-surface-3/70 px-2.5 font-mono text-caption"
                     >
                       <Globe className="size-3 text-fg-subtle" />
                       {z}
@@ -108,8 +108,8 @@ export function CloudflareSection() {
 
       {showForm && (
         <div className={card}>
-          <h3 className="text-[14px] font-semibold">{replacing ? 'Replace the token' : 'Connect Cloudflare'}</h3>
-          <ol className="mt-2 flex list-decimal flex-col gap-1 pl-5 text-[13px] text-fg-muted marker:text-fg-subtle">
+          <h3 className="text-lead font-semibold">{replacing ? 'Replace the token' : 'Connect Cloudflare'}</h3>
+          <ol className="mt-2 flex list-decimal flex-col gap-1 pl-5 text-body text-fg-muted marker:text-fg-subtle">
             <li>
               In Cloudflare, open{' '}
               <a
@@ -173,7 +173,7 @@ export function CloudflareSection() {
             </DoneButton>
           </form>
           {save.error && (
-            <p className="mt-2 text-[12.5px] text-danger" role="alert">
+            <p className="mt-2 text-caption text-danger" role="alert">
               {errorMessage(save.error)}
             </p>
           )}

@@ -27,12 +27,12 @@ export function SetupChecklist() {
   return (
     <section
       aria-label="Finish setting up"
-      className="mb-8 rounded-[18px] bg-surface-2/50 p-5 shadow-[inset_0_0_0_1px_var(--border)] animate-rise"
+      className="mb-8 rounded-panel bg-surface-2/50 p-5 shadow-[inset_0_0_0_1px_var(--border)] animate-rise"
     >
       <div className="flex items-center gap-3">
         <div className="min-w-0 flex-1">
-          <h2 className="text-[15px] font-semibold">Finish setting up Servera</h2>
-          <p className="mt-0.5 text-[13px] text-fg-muted">
+          <h2 className="text-subtitle font-semibold">Finish setting up Servera</h2>
+          <p className="mt-0.5 text-body text-fg-muted">
             {done} of {c.items.length} done. Each takes a minute, and you can do them in any order.
           </p>
         </div>
@@ -52,7 +52,7 @@ export function SetupChecklist() {
                 to="/welcome"
                 search={{ step: item.step }}
                 className={cn(
-                  'group flex h-full items-start gap-3 rounded-[12px] px-3 py-2.5 transition-colors',
+                  'group flex h-full items-start gap-3 rounded-card px-3 py-2.5 transition-colors',
                   isDone ? 'text-fg-subtle' : 'hover:bg-surface-2',
                 )}
               >
@@ -65,10 +65,10 @@ export function SetupChecklist() {
                   {isDone && <Check className="size-3" strokeWidth={3} />}
                 </span>
                 <span className="min-w-0 flex-1">
-                  <span className={cn('block text-[13.5px] font-medium', isDone ? 'line-through decoration-fg-subtle/50' : 'text-fg')}>
+                  <span className={cn('block text-body font-medium', isDone ? 'line-through decoration-fg-subtle/50' : 'text-fg')}>
                     {item.title}
                   </span>
-                  {!isDone && <span className="mt-0.5 block text-[12px] leading-snug text-fg-muted">{item.why}</span>}
+                  {!isDone && <span className="mt-0.5 block text-caption leading-snug text-fg-muted">{item.why}</span>}
                 </span>
                 {!isDone && <ChevronRight className="mt-0.5 size-4 shrink-0 text-fg-subtle transition-transform group-hover:translate-x-0.5" />}
               </Link>

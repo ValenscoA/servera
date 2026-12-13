@@ -78,7 +78,7 @@ export function LoginPage() {
           />
         </Field>
         {login.error && <ErrorState message={errorMessage(login.error)} />}
-        <Button type="submit" variant="primary" className="mt-2 h-10 w-full text-[14px]" loading={login.isPending}>
+        <Button type="submit" variant="primary" className="mt-2 h-10 w-full text-lead" loading={login.isPending}>
           Sign In
         </Button>
       </form>
@@ -132,7 +132,7 @@ function SecondStep({ challenge, onBack, onSignedIn }: { challenge: string; onBa
               autoComplete="one-time-code"
               placeholder="123 456"
               maxLength={7}
-              className="h-11 text-center font-mono text-[20px] tracking-[0.3em]"
+              className="h-11 text-center font-mono text-title tracking-[0.3em]"
               value={code}
               onChange={(e) => {
                 const v = e.target.value.replace(/[^\d ]/g, '')
@@ -147,13 +147,13 @@ function SecondStep({ challenge, onBack, onSignedIn }: { challenge: string; onBa
         <Button
           type="submit"
           variant="primary"
-          className="h-10 w-full text-[14px]"
+          className="h-10 w-full text-lead"
           loading={verify.isPending}
           disabled={recovery ? code.trim().length < 10 : digits.length !== 6}
         >
           Sign In
         </Button>
-        <div className="flex items-center justify-between text-[13px]">
+        <div className="flex items-center justify-between text-body">
           <button type="button" onClick={onBack} className="inline-flex items-center gap-1 text-fg-muted hover:text-fg">
             <ArrowLeft className="size-3.5" /> Back
           </button>

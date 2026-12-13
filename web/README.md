@@ -109,6 +109,38 @@ brand colors of database engines and Docker in `ServiceIcon`).
 The theme defaults to dark. The theme menu in the top bar switches between dark, light and
 system (follows `prefers-color-scheme`); the choice is stored in `localStorage`.
 
+### Type and corners
+
+Text sizes and corner radii are steps of a scale in `src/index.css`'s `@theme`, not values of
+their own (#85). Pick the step by what the text or the shape is:
+
+| Text | Size | For |
+|---|---|---|
+| `text-micro` | 11 px | badges, keyboard hints, the smallest labels |
+| `text-caption` | 12 px | secondary lines, descriptions, errors under a field |
+| `text-body` | 13 px | most text: rows, fields, buttons |
+| `text-lead` | 14 px | a panel's main text, a section's first line |
+| `text-subtitle` | 15 px | headings inside a panel |
+| `text-title` | 18 px | a dialog's or a section's title |
+| `text-heading` | 22 px | a page's title |
+| `text-display` | 28 px | large numbers, a sign-in page's title |
+| `text-hero` | 40 px | an introduction page's headline |
+
+| Corners | Radius | For |
+|---|---|---|
+| `rounded` | 4 px | a highlight inside text |
+| `rounded-xs` | 6 px | tags, chips, small icons' tiles |
+| `rounded-control` | 10 px | buttons, fields, menu items |
+| `rounded-card` | 14 px | cards, canvas nodes, grouped rows |
+| `rounded-panel` | 18 px | panels and sheets |
+| `rounded-dialog` | 24 px | dialogs |
+
+A text step has no line height of its own: a block keeps its parent's, as `leading-*` sets it.
+The lint rule `servera/no-arbitrary-size` (`eslint/noArbitrarySize.js`) reports `text-[13px]` and
+`rounded-[10px]`; widths, heights and icon sizes (`size-[18px]`, `max-w-[640px]`) are one-off
+dimensions and stay as they are. Tailwind's own `text-xs` (12 px with a 16 px line height) and
+`rounded-md`/`rounded-lg` are still in a few places and move onto the scale as those screens change.
+
 ## Keyboard shortcuts
 
 - `⌘K` / `Ctrl+K`: command palette (create a service, jump to a service)

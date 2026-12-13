@@ -59,7 +59,7 @@ export function ChangesBar({
   ]
 
   return (
-    <div role="status" className="mx-6 mb-3 flex items-center gap-3 rounded-[14px] bg-change-soft py-1.5 pr-1.5 pl-4 text-[13px]">
+    <div role="status" className="mx-6 mb-3 flex items-center gap-3 rounded-card bg-change-soft py-1.5 pr-1.5 pl-4 text-body">
       <span className="size-2 shrink-0 rounded-full bg-change" aria-hidden />
       <div className="flex min-w-0 flex-1 items-center gap-2 overflow-hidden">
         <span className="shrink-0 font-semibold text-change">{pending.label || 'Changes saved'}</span>
@@ -68,13 +68,13 @@ export function ChangesBar({
             {items.slice(0, 3).map((i) => (
               <li
                 key={i.key}
-                className="inline-flex shrink-0 items-center gap-1 rounded-full bg-surface/70 px-2 py-0.5 text-[11.5px] text-fg-muted"
+                className="inline-flex shrink-0 items-center gap-1 rounded-full bg-surface/70 px-2 py-0.5 text-micro text-fg-muted"
               >
                 {i.mono && <span className="font-mono font-medium text-fg">{i.mono}</span>}
                 {i.text}
               </li>
             ))}
-            {items.length > 3 && <li className="shrink-0 px-1 py-0.5 text-[11.5px] text-fg-muted">+{items.length - 3}</li>}
+            {items.length > 3 && <li className="shrink-0 px-1 py-0.5 text-micro text-fg-muted">+{items.length - 3}</li>}
           </ul>
         )}
         {own.length > 0 && c && !c.variablesRestorable && (
@@ -89,7 +89,7 @@ export function ChangesBar({
           <button
             type="button"
             onClick={() => setConfirm(true)}
-            className="inline-flex h-8 items-center gap-1.5 rounded-[10px] px-3 text-[13px] font-medium text-change transition-colors hover:bg-change-soft"
+            className="inline-flex h-8 items-center gap-1.5 rounded-control px-3 text-body font-medium text-change transition-colors hover:bg-change-soft"
           >
             <Undo2 className="size-3.5" />
             Discard
@@ -99,7 +99,7 @@ export function ChangesBar({
           type="button"
           onClick={onDeploy}
           disabled={deploying}
-          className="inline-flex h-8 items-center gap-1.5 rounded-[10px] bg-change px-3.5 text-[13px] font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-60"
+          className="inline-flex h-8 items-center gap-1.5 rounded-control bg-change px-3.5 text-body font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-60"
         >
           <Rocket className="size-3.5" />
           Deploy
@@ -125,11 +125,11 @@ export function ChangesBar({
           })
         }
       >
-        <ul className="flex flex-col divide-y divide-border rounded-[12px] bg-surface-2/60 px-3.5 text-left text-[13px] [&>li]:py-2">
+        <ul className="flex flex-col divide-y divide-border rounded-card bg-surface-2/60 px-3.5 text-left text-body [&>li]:py-2">
           {restorableVars &&
             own.map((v) => (
               <li key={v.key} className="flex justify-between gap-3">
-                <span className="truncate font-mono text-[12.5px]">{v.key}</span>
+                <span className="truncate font-mono text-caption">{v.key}</span>
                 <span className="text-fg-muted">{v.change === 'added' ? 'removed' : 'restored'}</span>
               </li>
             ))}
@@ -141,7 +141,7 @@ export function ChangesBar({
           ))}
         </ul>
         {(shared.length > 0 || (own.length > 0 && !restorableVars)) && (
-          <p className="mt-3 text-left text-[12.5px] leading-relaxed text-fg-muted">
+          <p className="mt-3 text-left text-caption leading-relaxed text-fg-muted">
             {own.length > 0 && !restorableVars &&
               'Variable edits made before this deployment kept a copy of its variables cannot be discarded; change them back by hand. '}
             {shared.length > 0 && 'Shared variables are not touched here: they belong to every service. Change them in Shared Variables.'}

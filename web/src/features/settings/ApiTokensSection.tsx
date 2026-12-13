@@ -54,10 +54,10 @@ export function ApiTokensSection() {
   return (
     <section aria-labelledby="settings-tokens-title" className="flex flex-col gap-4">
       <div>
-        <h2 id="settings-tokens-title" className="text-[16px] font-semibold tracking-tight">
+        <h2 id="settings-tokens-title" className="text-subtitle font-semibold tracking-tight">
           API tokens
         </h2>
-        <p className="mt-1 text-[13px] text-fg-muted">
+        <p className="mt-1 text-body text-fg-muted">
           For CI, scripts and AI agents (<code>SERVERA_TOKEN</code>). A token acts as you; limit it to some projects and a
           lower role where you can. Tokens created by <code>servera login</code> appear here too.
         </p>
@@ -72,9 +72,9 @@ export function ApiTokensSection() {
             {made.length > 0 && <TokenList tokens={made} projectName={projectName} onRevoke={setToRevoke} />}
             {logins.length > 0 && (
               <details className="group">
-                <summary className="flex h-9 cursor-pointer list-none items-center gap-2 rounded-[10px] px-2 text-[13px] text-fg-muted hover:text-fg [&::-webkit-details-marker]:hidden">
+                <summary className="flex h-9 cursor-pointer list-none items-center gap-2 rounded-control px-2 text-body text-fg-muted hover:text-fg [&::-webkit-details-marker]:hidden">
                   <ChevronRight className="size-4 transition-transform group-open:rotate-90" />
-                  {logins.length} {logins.length === 1 ? 'sign-in' : 'sign-ins'} from <code className="font-mono text-[12px]">servera login</code>
+                  {logins.length} {logins.length === 1 ? 'sign-in' : 'sign-ins'} from <code className="font-mono text-caption">servera login</code>
                 </summary>
                 <div className="mt-2">
                   <TokenList tokens={logins} projectName={projectName} onRevoke={setToRevoke} />
@@ -85,14 +85,14 @@ export function ApiTokensSection() {
         )
       )}
       {created && (
-        <div className="flex flex-col gap-3 rounded-[18px] bg-surface-2/50 p-5 shadow-[inset_0_0_0_1px_var(--border)] animate-expand" role="status">
+        <div className="flex flex-col gap-3 rounded-panel bg-surface-2/50 p-5 shadow-[inset_0_0_0_1px_var(--border)] animate-expand" role="status">
           <div className="flex items-center gap-3">
             <span className="flex size-8 items-center justify-center rounded-full bg-success text-white animate-pop">
               <DrawnCheck className="size-4" />
             </span>
             <div>
-              <p className="text-[14px] font-semibold">Token created</p>
-              <p className="text-[12.5px] text-fg-muted">Shown only now. Copy it into your CI secrets or agent config.</p>
+              <p className="text-lead font-semibold">Token created</p>
+              <p className="text-caption text-fg-muted">Shown only now. Copy it into your CI secrets or agent config.</p>
             </div>
           </div>
           <CopyField value={created} label="Copy token" />
@@ -100,13 +100,13 @@ export function ApiTokensSection() {
       )}
       {adding ? (
         <form
-          className="flex flex-col gap-5 rounded-[18px] bg-surface-2/50 p-5 shadow-[inset_0_0_0_1px_var(--border)] animate-expand"
+          className="flex flex-col gap-5 rounded-panel bg-surface-2/50 p-5 shadow-[inset_0_0_0_1px_var(--border)] animate-expand"
           onSubmit={(e) => {
             e.preventDefault()
             submit()
           }}
         >
-          <h3 className="text-[14px] font-semibold">New token</h3>
+          <h3 className="text-lead font-semibold">New token</h3>
           <div className="grid grid-cols-[1fr_180px_150px] gap-3">
             <Field label="Name" htmlFor="tok-name">
               <Input id="tok-name" autoFocus required placeholder="GitHub Actions" value={name} onChange={(e) => setName(e.target.value)} />
@@ -131,7 +131,7 @@ export function ApiTokensSection() {
           <ProjectAccess projects={projects.data ?? []} value={scope} onChange={setScope} only={onlySome} onOnlyChange={setOnlySome} />
           {create.error && <ErrorState message={errorMessage(create.error)} />}
           <div className="flex items-center justify-end gap-2 border-t border-border pt-4">
-            <span className="mr-auto text-[12.5px] text-fg-muted">
+            <span className="mr-auto text-caption text-fg-muted">
               {onlySome
                 ? scope.length
                   ? `Reaches ${scope.length} ${scope.length === 1 ? 'project' : 'projects'}`
@@ -177,18 +177,18 @@ function TokenList({
   onRevoke: (id: string) => void
 }) {
   return (
-    <ul className="divide-y divide-border overflow-hidden rounded-[18px] bg-surface-2/50 shadow-[inset_0_0_0_1px_var(--border)]">
+    <ul className="divide-y divide-border overflow-hidden rounded-panel bg-surface-2/50 shadow-[inset_0_0_0_1px_var(--border)]">
       {tokens.map((t) => (
-        <li key={t.id} style={{ viewTransitionName: `token-${t.id}` }} className="group flex items-center gap-3.5 px-4 py-3 text-[13px]">
+        <li key={t.id} style={{ viewTransitionName: `token-${t.id}` }} className="group flex items-center gap-3.5 px-4 py-3 text-body">
           <KeyRound className="size-4 shrink-0 text-fg-subtle" aria-hidden />
           <div className="min-w-0 flex-1">
-            <div className="truncate text-[14px] font-medium">{t.name}</div>
-            <div className="mt-0.5 truncate text-[12px] text-fg-muted">
+            <div className="truncate text-lead font-medium">{t.name}</div>
+            <div className="mt-0.5 truncate text-caption text-fg-muted">
               <code className="font-mono">{t.prefix}…</code> · {t.projects ? t.projects.map(projectName).join(', ') : 'all projects'} ·{' '}
               {t.role ?? 'your role'}
             </div>
           </div>
-          <span className="w-32 text-right text-[12px] text-fg-subtle">{t.lastUsedAt ? `Used ${relativeTime(t.lastUsedAt)}` : 'Never used'}</span>
+          <span className="w-32 text-right text-caption text-fg-subtle">{t.lastUsedAt ? `Used ${relativeTime(t.lastUsedAt)}` : 'Never used'}</span>
           <IconButton size="sm" label={`Revoke ${t.name}`} onClick={() => onRevoke(t.id)} className="opacity-60 group-hover:opacity-100">
             <Trash2 className="size-3.5" />
           </IconButton>

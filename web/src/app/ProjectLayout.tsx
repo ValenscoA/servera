@@ -49,13 +49,13 @@ export function ProjectLayout({
         <Link
           to="/"
           aria-label="All projects"
-          className="flex size-9 items-center justify-center rounded-[10px] hover:bg-surface-2"
+          className="flex size-9 items-center justify-center rounded-control hover:bg-surface-2"
         >
           <Logo withText={false} />
         </Link>
         <span aria-hidden className="mx-2 h-5 w-px bg-border-strong" />
         {name && <ProjectPicker projectId={projectId} name={name} onNewProject={onNewProject} />}
-        <span aria-hidden className="mx-0.5 text-[18px] font-light text-fg-subtle">
+        <span aria-hidden className="mx-0.5 text-title font-light text-fg-subtle">
           /
         </span>
         {env && <EnvironmentPicker projectId={projectId} environments={environments} current={env} />}
@@ -106,7 +106,7 @@ export function ProjectLayout({
         </nav>
         <main
           id="main"
-          className="relative mr-2 mb-2 min-w-0 flex-1 overflow-hidden rounded-[16px] border border-border bg-bg shadow-[0_1px_0_rgb(0_0_0/0.02)]"
+          className="relative mr-2 mb-2 min-w-0 flex-1 overflow-hidden rounded-card border border-border bg-bg shadow-[0_1px_0_rgb(0_0_0/0.02)]"
         >
           <Outlet />
         </main>
@@ -131,7 +131,7 @@ function RailLink({
   icon: ReactNode
 }) {
   const className = cn(
-    'flex size-10 items-center justify-center rounded-[11px] transition-colors [&>svg]:size-[19px] [&>svg]:stroke-[1.75]',
+    'flex size-10 items-center justify-center rounded-control transition-colors [&>svg]:size-[19px] [&>svg]:stroke-[1.75]',
     active ? 'bg-surface-3 text-fg' : 'text-fg-muted hover:bg-surface-2 hover:text-fg',
   )
   const search = { env }
@@ -189,7 +189,7 @@ function RailLink({
 }
 
 const iconButton =
-  'flex size-9 items-center justify-center rounded-[10px] text-fg-muted transition-colors hover:bg-surface-2 hover:text-fg data-[state=open]:bg-surface-2 data-[state=open]:text-fg [&>svg]:size-[18px] [&>svg]:stroke-[1.75]'
+  'flex size-9 items-center justify-center rounded-control text-fg-muted transition-colors hover:bg-surface-2 hover:text-fg data-[state=open]:bg-surface-2 data-[state=open]:text-fg [&>svg]:size-[18px] [&>svg]:stroke-[1.75]'
 
 /** What happened lately in this environment: each service's latest deployment, newest first. */
 /**
@@ -209,15 +209,15 @@ function AttentionButton({ projectId, envId }: { projectId: string; envId: strin
       <Tooltip content={label} side="bottom">
         <PopoverTrigger aria-label={label} className={cn(iconButton, 'w-auto gap-1 px-2.5 text-warning hover:text-warning')}>
           <TriangleAlert />
-          <span className="text-[13px] font-semibold tabular-nums">{count}</span>
+          <span className="text-body font-semibold tabular-nums">{count}</span>
         </PopoverTrigger>
       </Tooltip>
       <PopoverContent align="end" className="w-96">
-        <h2 className="border-b border-border px-4 py-3 text-[13px] font-semibold">Needs Attention</h2>
+        <h2 className="border-b border-border px-4 py-3 text-body font-semibold">Needs Attention</h2>
         <div className="max-h-[28rem] overflow-y-auto p-1.5">
           {groups.map((g) => (
             <div key={g.service.id} className="pb-1">
-              <p className="px-2.5 pt-2 pb-1 text-[11.5px] font-semibold text-fg-subtle">{g.service.name}</p>
+              <p className="px-2.5 pt-2 pb-1 text-micro font-semibold text-fg-subtle">{g.service.name}</p>
               <ul>
                 {g.attention.map((a) => (
                   <li key={a.kind + a.title}>
@@ -227,14 +227,14 @@ function AttentionButton({ projectId, envId }: { projectId: string; envId: strin
                         setShown(false)
                         open(g.service.id, a)
                       }}
-                      className="group flex w-full items-start gap-3 rounded-[8px] px-2.5 py-2 text-left hover:bg-surface-2"
+                      className="group flex w-full items-start gap-3 rounded-control px-2.5 py-2 text-left hover:bg-surface-2"
                     >
                       <TriangleAlert className="mt-0.5 size-3.5 shrink-0 text-warning" aria-hidden />
-                      <span className="min-w-0 flex-1 text-[13px]">
+                      <span className="min-w-0 flex-1 text-body">
                         <span className="block font-medium break-words">{a.title}</span>
-                        {a.detail && <span className="mt-0.5 block text-[12px] leading-snug text-fg-muted">{a.detail}</span>}
+                        {a.detail && <span className="mt-0.5 block text-caption leading-snug text-fg-muted">{a.detail}</span>}
                       </span>
-                      <span className="mt-0.5 flex shrink-0 items-center text-[12px] text-fg-subtle group-hover:text-fg">
+                      <span className="mt-0.5 flex shrink-0 items-center text-caption text-fg-subtle group-hover:text-fg">
                         {attentionPlace(a)}
                         <ChevronRight className="size-3.5" aria-hidden />
                       </span>
@@ -265,22 +265,22 @@ function ActivityButton({ projectId, envId }: { projectId: string; envId: string
         </PopoverTrigger>
       </Tooltip>
       <PopoverContent align="end" className="w-80">
-        <h2 className="border-b border-border px-4 py-3 text-[13px] font-semibold">Activity</h2>
+        <h2 className="border-b border-border px-4 py-3 text-body font-semibold">Activity</h2>
         {items.length === 0 ? (
-          <p className="px-4 py-8 text-center text-[13px] text-fg-muted">Nothing has happened here yet.</p>
+          <p className="px-4 py-8 text-center text-body text-fg-muted">Nothing has happened here yet.</p>
         ) : (
           <ul className="max-h-96 overflow-y-auto p-1.5">
             {items.map(({ name, d }) => {
               const info = deploymentStatusInfo(d.status)
               return (
-                <li key={d.id} className="flex items-start gap-3 rounded-[8px] px-2.5 py-2">
+                <li key={d.id} className="flex items-start gap-3 rounded-control px-2.5 py-2">
                   <StatusDot info={info} className="mt-1.5" />
-                  <div className="min-w-0 flex-1 text-[13px]">
+                  <div className="min-w-0 flex-1 text-body">
                     <p className="truncate">
                       <span className="font-medium">{name}</span>{' '}
                       <span className="text-fg-muted">{info.label.toLowerCase()}</span>
                     </p>
-                    <p className="mt-0.5 text-[12px] text-fg-subtle">
+                    <p className="mt-0.5 text-caption text-fg-subtle">
                       <span className="first-letter:uppercase">{triggerName(d.trigger)}</span> ·{' '}
                       {relativeTime(d.createdAt)}
                     </p>
@@ -305,8 +305,8 @@ function NotificationsButton({ projectId, envId }: { projectId: string; envId?: 
         </PopoverTrigger>
       </Tooltip>
       <PopoverContent align="end" className="w-80">
-        <h2 className="border-b border-border px-4 py-3 text-[13px] font-semibold">Notifications</h2>
-        <div className="px-4 py-6 text-center text-[13px] leading-relaxed text-fg-muted">
+        <h2 className="border-b border-border px-4 py-3 text-body font-semibold">Notifications</h2>
+        <div className="px-4 py-6 text-center text-body leading-relaxed text-fg-muted">
           <p>Deploys, crashes and recoveries are sent through this project’s webhooks.</p>
           <Link
             to="/projects/$projectId/settings"

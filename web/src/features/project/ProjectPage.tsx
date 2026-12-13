@@ -109,18 +109,18 @@ export function ProjectPage() {
         }}
       >
         {dropping && (
-          <div className="pointer-events-none absolute inset-3 z-40 flex items-center justify-center rounded-[22px] bg-[color-mix(in_srgb,var(--accent)_7%,transparent)] shadow-[inset_0_0_0_2px_var(--accent)] animate-fade-in">
-            <div className="flex items-center gap-3 rounded-[14px] bg-material px-5 py-3.5 shadow-pop backdrop-blur-xl">
+          <div className="pointer-events-none absolute inset-3 z-40 flex items-center justify-center rounded-panel bg-[color-mix(in_srgb,var(--accent)_7%,transparent)] shadow-[inset_0_0_0_2px_var(--accent)] animate-fade-in">
+            <div className="flex items-center gap-3 rounded-card bg-material px-5 py-3.5 shadow-pop backdrop-blur-xl">
               <FileCode2 className="size-5 text-accent" aria-hidden />
               <div>
-                <p className="text-[14px] font-semibold">Drop a Compose file</p>
-                <p className="text-[12.5px] text-fg-muted">Its services are previewed here before anything is created</p>
+                <p className="text-lead font-semibold">Drop a Compose file</p>
+                <p className="text-caption text-fg-muted">Its services are previewed here before anything is created</p>
               </div>
             </div>
           </div>
         )}
         {/* A floating toolbar keeps the canvas full-bleed: the project is the content. */}
-        <div className="absolute top-4 right-4 z-30 flex items-center gap-1.5 rounded-[14px] bg-material p-1.5 shadow-pop backdrop-blur-xl backdrop-saturate-150">
+        <div className="absolute top-4 right-4 z-30 flex items-center gap-1.5 rounded-card bg-material p-1.5 shadow-pop backdrop-blur-xl backdrop-saturate-150">
           <Button
             size="sm"
             variant="ghost"

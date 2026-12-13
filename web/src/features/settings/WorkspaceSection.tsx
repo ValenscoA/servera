@@ -13,7 +13,7 @@ import { keys, useProjects } from '@/lib/queries'
 import type { Workspace } from '@/lib/types'
 import { setCurrentWorkspace, useWorkspace } from '@/lib/workspace'
 
-const card = 'rounded-[18px] bg-surface-2/60 p-5 shadow-[inset_0_0_0_1px_var(--border)]'
+const card = 'rounded-panel bg-surface-2/60 p-5 shadow-[inset_0_0_0_1px_var(--border)]'
 
 /**
  * Settings → Workspace → General (ADR 0042): the current workspace's logo and name, and deleting it.
@@ -47,8 +47,8 @@ export function WorkspaceSection({ workspace }: { workspace: Workspace }) {
 function Heading({ title, children }: { title: string; children?: React.ReactNode }) {
   return (
     <div className="mb-4">
-      <h3 className="text-[16px] font-semibold tracking-tight">{title}</h3>
-      {children && <p className="mt-1 text-[13px] text-fg-muted">{children}</p>}
+      <h3 className="text-subtitle font-semibold tracking-tight">{title}</h3>
+      {children && <p className="mt-1 text-body text-fg-muted">{children}</p>}
     </div>
   )
 }
@@ -93,18 +93,18 @@ function LogoCard({ workspace }: { workspace: Workspace }) {
   return (
     <div className={`${card} flex items-center gap-5`}>
       {workspace.logo ? (
-        <img src={workspace.logo} alt="" className="size-16 shrink-0 rounded-[14px] object-cover shadow-[0_0_0_1px_var(--border)]" />
+        <img src={workspace.logo} alt="" className="size-16 shrink-0 rounded-card object-cover shadow-[0_0_0_1px_var(--border)]" />
       ) : (
         <button
           type="button"
           onClick={() => input.current?.click()}
           aria-label="Upload a logo"
-          className="flex size-16 shrink-0 items-center justify-center rounded-[14px] text-fg-subtle shadow-[inset_0_0_0_1.5px_var(--border-strong)] transition-colors hover:bg-surface-2 hover:text-fg-muted"
+          className="flex size-16 shrink-0 items-center justify-center rounded-card text-fg-subtle shadow-[inset_0_0_0_1.5px_var(--border-strong)] transition-colors hover:bg-surface-2 hover:text-fg-muted"
         >
           <ImagePlus className="size-5" />
         </button>
       )}
-      <p className="min-w-0 flex-1 text-[13.5px] text-fg-muted">
+      <p className="min-w-0 flex-1 text-body text-fg-muted">
         {workspace.logo ? 'Shown next to the name in the bar and the workspace menu.' : 'No logo: the bar shows the name alone.'}
       </p>
       <div className="flex shrink-0 gap-2">
@@ -191,7 +191,7 @@ function DeleteCard({ workspace }: { workspace: Workspace }) {
       : undefined
   return (
     <div className={`${card} flex items-center gap-5`}>
-      <p className="min-w-0 flex-1 text-[13.5px] text-fg-muted">
+      <p className="min-w-0 flex-1 text-body text-fg-muted">
         {blocked ?? 'It has no projects. Its members lose it from their lists; deleting it cannot be undone.'}
       </p>
       <Button size="sm" variant="danger" disabled={!!blocked || !projects.isSuccess} onClick={() => setConfirm(true)}>

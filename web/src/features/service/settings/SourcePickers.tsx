@@ -13,7 +13,7 @@ import { GitProviderMark } from '@/components/GitProviderMark'
 import { isRepoRef, repoLabel, repoName, repoProvider, repoSource } from '@/lib/github'
 
 const itemClass =
-  'flex h-10 cursor-default items-center gap-2.5 rounded-[8px] px-2.5 text-[14px] outline-none select-none data-[selected=true]:bg-surface-3'
+  'flex h-10 cursor-default items-center gap-2.5 rounded-control px-2.5 text-lead outline-none select-none data-[selected=true]:bg-surface-3'
 
 
 /**
@@ -39,10 +39,10 @@ export function RepoPicker({ value, onChange }: { value: string; onChange: (repo
     <PopoverRoot open={open} onOpenChange={setOpen}>
       <PopoverTrigger
         aria-label="Repository"
-        className="flex h-11 w-full items-center gap-3 rounded-[12px] bg-[var(--field)] px-3.5 text-left shadow-[inset_0_0_0_1px_var(--border-strong)] outline-none hover:shadow-[inset_0_0_0_1px_var(--fg-subtle)] focus-visible:shadow-[inset_0_0_0_1px_var(--fg-subtle),0_0_0_4px_var(--accent-soft)] data-[state=open]:shadow-[inset_0_0_0_1px_var(--fg-subtle)]"
+        className="flex h-11 w-full items-center gap-3 rounded-card bg-[var(--field)] px-3.5 text-left shadow-[inset_0_0_0_1px_var(--border-strong)] outline-none hover:shadow-[inset_0_0_0_1px_var(--fg-subtle)] focus-visible:shadow-[inset_0_0_0_1px_var(--fg-subtle),0_0_0_4px_var(--accent-soft)] data-[state=open]:shadow-[inset_0_0_0_1px_var(--fg-subtle)]"
       >
         <GitProviderMark provider={current?.provider ?? repoProvider(value)} className="size-5 shrink-0" />
-        <span className={cn('min-w-0 flex-1 truncate text-[14px]', !value && 'text-fg-subtle')}>{value ? repoLabel(value) : 'Choose a repository'}</span>
+        <span className={cn('min-w-0 flex-1 truncate text-lead', !value && 'text-fg-subtle')}>{value ? repoLabel(value) : 'Choose a repository'}</span>
         <ChevronDown className="size-4 shrink-0 text-fg-subtle" />
       </PopoverTrigger>
       <PopoverContent className="w-[var(--radix-popover-trigger-width)] min-w-80">
@@ -52,11 +52,11 @@ export function RepoPicker({ value, onChange }: { value: string; onChange: (repo
             value={q}
             onValueChange={setQ}
             placeholder="Search, or paste a repository's address"
-            className="h-12 w-full border-b border-border bg-transparent px-4 text-[14px] outline-none placeholder:text-fg-subtle"
+            className="h-12 w-full border-b border-border bg-transparent px-4 text-lead outline-none placeholder:text-fg-subtle"
           />
           <Command.List className="max-h-80 overflow-y-auto p-1.5">
             {repos.isError && (
-              <p className="px-2.5 pt-2 pb-1.5 text-[12.5px] leading-relaxed text-fg-muted">
+              <p className="px-2.5 pt-2 pb-1.5 text-caption leading-relaxed text-fg-muted">
                 Connect GitHub or another Git server (Settings → Git) to list your repositories. A public one can be pasted by its address.
               </p>
             )}
@@ -76,13 +76,13 @@ export function RepoPicker({ value, onChange }: { value: string; onChange: (repo
                   <GitProviderMark provider={r.provider} className="size-4 shrink-0 text-fg-muted" />
                   <span className="min-w-0 flex-1 truncate">{r.fullName}</span>
                   {r.private && <Lock className="size-3.5 shrink-0 text-fg-subtle" aria-label="Private" />}
-                  <span className="shrink-0 text-[12px] text-fg-subtle">{relativeTime(r.pushedAt)}</span>
+                  <span className="shrink-0 text-caption text-fg-subtle">{relativeTime(r.pushedAt)}</span>
                 </Command.Item>
               )
             })}
-            {repos.isPending && <p className="px-3 py-6 text-center text-[13px] text-fg-muted">Loading repositories…</p>}
+            {repos.isPending && <p className="px-3 py-6 text-center text-body text-fg-muted">Loading repositories…</p>}
             {!repos.isPending && (
-              <Command.Empty className="px-3 py-6 text-center text-[13px] text-fg-muted">No repository matches. Paste its address.</Command.Empty>
+              <Command.Empty className="px-3 py-6 text-center text-body text-fg-muted">No repository matches. Paste its address.</Command.Empty>
             )}
           </Command.List>
         </Command>
@@ -111,7 +111,7 @@ export function BranchPicker({ repo, value, onChange }: { repo: string; value: s
     return (
       <div className="flex flex-col gap-1.5">
         <Input aria-label="Branch" spellCheck={false} placeholder="Default branch" className="font-mono" value={value} onChange={(e) => onChange(e.target.value)} />
-        {branches.isError && <p className="text-[12.5px] text-fg-muted">{errorMessage(branches.error)}</p>}
+        {branches.isError && <p className="text-caption text-fg-muted">{errorMessage(branches.error)}</p>}
       </div>
     )
   }
@@ -123,16 +123,16 @@ export function BranchPicker({ repo, value, onChange }: { repo: string; value: s
     <PopoverRoot open={open} onOpenChange={setOpen}>
       <PopoverTrigger
         aria-label="Branch"
-        className="flex h-11 min-w-0 flex-1 items-center gap-3 rounded-[10px] px-1 text-left outline-none hover:text-fg focus-visible:ring-2 focus-visible:ring-accent/30"
+        className="flex h-11 min-w-0 flex-1 items-center gap-3 rounded-control px-1 text-left outline-none hover:text-fg focus-visible:ring-2 focus-visible:ring-accent/30"
       >
-        <span className={cn('min-w-0 flex-1 truncate text-[15px]', !shown && 'text-fg-subtle')}>{branches.isPending ? 'Loading branches…' : shown || 'Choose a branch'}</span>
+        <span className={cn('min-w-0 flex-1 truncate text-subtitle', !shown && 'text-fg-subtle')}>{branches.isPending ? 'Loading branches…' : shown || 'Choose a branch'}</span>
         <ChevronDown className="size-4 shrink-0 text-fg-subtle" />
       </PopoverTrigger>
       <PopoverContent className="w-80">
         <Command filter={paletteFilter} loop>
-          <Command.Input autoFocus placeholder="Find a branch" className="h-12 w-full border-b border-border bg-transparent px-4 text-[14px] outline-none placeholder:text-fg-subtle" />
+          <Command.Input autoFocus placeholder="Find a branch" className="h-12 w-full border-b border-border bg-transparent px-4 text-lead outline-none placeholder:text-fg-subtle" />
           <Command.List className="max-h-80 overflow-y-auto p-1.5">
-            <Command.Empty className="px-3 py-6 text-center text-[13px] text-fg-muted">No branch matches</Command.Empty>
+            <Command.Empty className="px-3 py-6 text-center text-body text-fg-muted">No branch matches</Command.Empty>
             {sorted.map((b) => (
               <Command.Item
                 key={b}
@@ -145,8 +145,8 @@ export function BranchPicker({ repo, value, onChange }: { repo: string; value: s
               >
                 <span className="flex w-4 shrink-0 justify-center">{b === shown && <Check className="size-4" />}</span>
                 <GitBranch className="size-3.5 shrink-0 text-fg-subtle" />
-                <span className="min-w-0 flex-1 truncate font-mono text-[13.5px]">{b}</span>
-                {b === def && <span className="shrink-0 rounded-[6px] bg-surface-3 px-1.5 py-0.5 text-[11px] font-medium text-fg-muted">default</span>}
+                <span className="min-w-0 flex-1 truncate font-mono text-body">{b}</span>
+                {b === def && <span className="shrink-0 rounded-xs bg-surface-3 px-1.5 py-0.5 text-micro font-medium text-fg-muted">default</span>}
               </Command.Item>
             ))}
           </Command.List>

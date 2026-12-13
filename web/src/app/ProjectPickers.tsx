@@ -10,7 +10,7 @@ import { useProjects } from '@/lib/queries'
 import type { Environment } from '@/lib/types'
 
 const triggerClass =
-  'inline-flex h-9 items-center gap-2 rounded-[10px] px-2.5 text-[15px] font-semibold text-fg transition-colors hover:bg-surface-2 data-[state=open]:bg-surface-2'
+  'inline-flex h-9 items-center gap-2 rounded-control px-2.5 text-subtitle font-semibold text-fg transition-colors hover:bg-surface-2 data-[state=open]:bg-surface-2'
 
 /** A searchable list in a popover: what both pickers in the top bar are. */
 function Picker({
@@ -41,10 +41,10 @@ function Picker({
           <Command.Input
             autoFocus
             placeholder={placeholder}
-            className="h-12 w-full border-b border-border bg-transparent px-4 text-[14px] outline-none placeholder:text-fg-subtle"
+            className="h-12 w-full border-b border-border bg-transparent px-4 text-lead outline-none placeholder:text-fg-subtle"
           />
           <Command.List className="max-h-80 overflow-y-auto p-1.5">
-            <Command.Empty className="px-3 py-6 text-center text-[13px] text-fg-muted">Nothing found</Command.Empty>
+            <Command.Empty className="px-3 py-6 text-center text-body text-fg-muted">Nothing found</Command.Empty>
             {children}
           </Command.List>
           <div className="border-t border-border p-1.5">{footer}</div>
@@ -55,10 +55,10 @@ function Picker({
 }
 
 const groupClass =
-  '[&_[cmdk-group-heading]]:px-2.5 [&_[cmdk-group-heading]]:pt-1.5 [&_[cmdk-group-heading]]:pb-1 [&_[cmdk-group-heading]]:text-[11px] [&_[cmdk-group-heading]]:font-semibold [&_[cmdk-group-heading]]:text-fg-subtle'
+  '[&_[cmdk-group-heading]]:px-2.5 [&_[cmdk-group-heading]]:pt-1.5 [&_[cmdk-group-heading]]:pb-1 [&_[cmdk-group-heading]]:text-micro [&_[cmdk-group-heading]]:font-semibold [&_[cmdk-group-heading]]:text-fg-subtle'
 
 const itemClass =
-  'flex h-9 cursor-default items-center gap-2.5 rounded-[8px] px-2.5 text-[14px] outline-none select-none data-[selected=true]:bg-surface-3'
+  'flex h-9 cursor-default items-center gap-2.5 rounded-control px-2.5 text-lead outline-none select-none data-[selected=true]:bg-surface-3'
 
 export function ProjectPicker({
   projectId,
@@ -82,7 +82,7 @@ export function ProjectPicker({
         <>
           <span
             aria-hidden
-            className="flex size-6 items-center justify-center rounded-[7px] bg-fg text-[12px] font-semibold text-bg"
+            className="flex size-6 items-center justify-center rounded-xs bg-fg text-caption font-semibold text-bg"
           >
             {name.slice(0, 1).toUpperCase()}
           </span>
@@ -218,7 +218,7 @@ export function EnvironmentPicker({
           rel="noreferrer"
           aria-label={`Pull request #${current.preview.number} on GitHub`}
           title={`${current.preview.headRef} · pull request #${current.preview.number}`}
-          className="inline-flex size-8 items-center justify-center rounded-[8px] text-fg-subtle transition-colors hover:bg-surface-2 hover:text-fg"
+          className="inline-flex size-8 items-center justify-center rounded-control text-fg-subtle transition-colors hover:bg-surface-2 hover:text-fg"
         >
           <ExternalLink className="size-4" />
         </a>

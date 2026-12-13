@@ -9,7 +9,7 @@ import type { GitHubAccount } from '@/lib/githubAccounts'
 export function GitHubAccountMark({ account, px = 28 }: { account: GitHubAccount; px?: number }) {
   if (account.provider) {
     return (
-      <span style={{ width: px, height: px }} className="flex shrink-0 items-center justify-center rounded-[8px] bg-surface-3 text-fg">
+      <span style={{ width: px, height: px }} className="flex shrink-0 items-center justify-center rounded-control bg-surface-3 text-fg">
         <GitProviderMark provider={account.provider} className="size-[55%]" />
       </span>
     )
@@ -37,7 +37,7 @@ export function GitHubAccountChecklist({
   disabled?: boolean
 }) {
   return (
-    <ul className="divide-y divide-border overflow-hidden rounded-[14px] bg-surface-2/60 shadow-[inset_0_0_0_1px_var(--border)]">
+    <ul className="divide-y divide-border overflow-hidden rounded-card bg-surface-2/60 shadow-[inset_0_0_0_1px_var(--border)]">
       {accounts.map((a) => {
         const on = isOn(a.id)
         return (
@@ -53,8 +53,8 @@ export function GitHubAccountChecklist({
               <CheckboxMark checked={on} />
               <GitHubAccountMark account={a} />
               <span className="min-w-0 flex-1">
-                <span className="block truncate text-[13.5px] font-medium">{a.label}</span>
-                <span className="block truncate text-[12px] text-fg-muted">{a.detail}</span>
+                <span className="block truncate text-body font-medium">{a.label}</span>
+                <span className="block truncate text-caption text-fg-muted">{a.detail}</span>
               </span>
             </button>
           </li>

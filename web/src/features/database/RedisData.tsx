@@ -36,7 +36,7 @@ function textHex(s: string): string {
 export function ValueText({ v, className }: { v: RedisValue; className?: string }) {
   if (v.kind === 'text') return <span className={cn('font-mono', className)}>{v.text}</span>
   return (
-    <span className={cn('font-sans text-[11.5px] text-fg-subtle italic', className)}>
+    <span className={cn('font-sans text-micro text-fg-subtle italic', className)}>
       {v.mime ? `${v.mime.replace('image/', '').toUpperCase()} ${v.kind === 'image' ? 'image' : 'data'}` : 'Binary'} · {bytes(v.bytes)}
     </span>
   )
@@ -76,7 +76,7 @@ export function RedisData({ serviceId, envId, canEdit }: { serviceId: string; en
             onChange={(e) => setInput(e.target.value)}
             aria-label="Key pattern"
             placeholder="user:*"
-            className="h-9 w-full rounded-[10px] bg-surface-2 pr-3 pl-9 font-mono text-[13px] outline-none focus:ring-2 focus:ring-accent/40"
+            className="h-9 w-full rounded-control bg-surface-2 pr-3 pl-9 font-mono text-body outline-none focus:ring-2 focus:ring-accent/40"
           />
         </label>
         <Button size="sm" variant="secondary" type="submit">
@@ -91,7 +91,7 @@ export function RedisData({ serviceId, envId, canEdit }: { serviceId: string; en
           <RefreshCw className={cn('size-3.5', keys.isFetching && 'animate-spin')} />
         </IconButton>
       </form>
-      <p className="px-1 text-[12px] text-fg-muted">
+      <p className="px-1 text-caption text-fg-muted">
         {count(total)} {total === 1 ? 'key' : 'keys'} in the database
         {pattern !== '*' && keys.data && ` · ${count(all.length)} found for ${pattern}${keys.hasNextPage ? ' so far' : ''}`}. Wildcards: * any text, ? one
         character, [^a] any but a.
@@ -103,10 +103,10 @@ export function RedisData({ serviceId, envId, canEdit }: { serviceId: string; en
       ) : all.length === 0 && !keys.hasNextPage ? (
         <EmptyState icon={<KeyRound />} title={pattern === '*' ? 'No keys yet' : 'No key matches'} description={pattern === '*' ? 'Keys your app writes show here.' : 'Try a broader pattern, like user:*.'} />
       ) : (
-        <div className="min-h-0 flex-1 overflow-auto rounded-[14px] bg-surface-2/40 shadow-[inset_0_0_0_1px_var(--border)]">
-          <table className="w-full border-separate border-spacing-0 text-[12.5px]">
+        <div className="min-h-0 flex-1 overflow-auto rounded-card bg-surface-2/40 shadow-[inset_0_0_0_1px_var(--border)]">
+          <table className="w-full border-separate border-spacing-0 text-caption">
             <thead>
-              <tr className="text-left text-[12px] text-fg-muted">
+              <tr className="text-left text-caption text-fg-muted">
                 {['Key', 'Value', 'Type', 'Expires', 'Size'].map((h) => (
                   <th key={h} scope="col" className="sticky top-0 z-10 border-b border-border bg-surface/95 px-3 py-2 font-semibold backdrop-blur">
                     {h}
@@ -125,10 +125,10 @@ export function RedisData({ serviceId, envId, canEdit }: { serviceId: string; en
                     <ValueText v={k.key} />
                   </td>
                   <td className="max-w-[300px] truncate border-b border-border/60 px-3 py-1.5 text-fg-muted">
-                    {k.type === 'string' ? <ValueText v={k.preview} /> : <span className="text-[12px]">{itemsText(k.type, k.size)}</span>}
+                    {k.type === 'string' ? <ValueText v={k.preview} /> : <span className="text-caption">{itemsText(k.type, k.size)}</span>}
                   </td>
                   <td className="border-b border-border/60 px-3 py-1.5">
-                    <span className={cn('rounded-[6px] px-1.5 py-0.5 text-[11px] font-medium', TYPE_TONE[k.type] ?? 'bg-surface-3 text-fg-muted')}>{k.type}</span>
+                    <span className={cn('rounded-xs px-1.5 py-0.5 text-micro font-medium', TYPE_TONE[k.type] ?? 'bg-surface-3 text-fg-muted')}>{k.type}</span>
                   </td>
                   <td className="border-b border-border/60 px-3 py-1.5 whitespace-nowrap text-fg-muted tabular-nums">{ttlText(k.ttl)}</td>
                   <td className="border-b border-border/60 px-3 py-1.5 whitespace-nowrap text-fg-muted tabular-nums">
@@ -200,13 +200,13 @@ function KeySheet({
   return (
     <aside
       aria-label="Key"
-      className="absolute inset-y-0 right-0 z-20 flex w-[min(460px,100%)] flex-col overflow-hidden rounded-[16px] bg-surface shadow-[0_20px_60px_-20px_rgb(0_0_0/0.5),0_0_0_0.5px_var(--border-strong)] animate-slide-in"
+      className="absolute inset-y-0 right-0 z-20 flex w-[min(460px,100%)] flex-col overflow-hidden rounded-card bg-surface shadow-[0_20px_60px_-20px_rgb(0_0_0/0.5),0_0_0_0.5px_var(--border-strong)] animate-slide-in"
     >
       <header className="flex items-start gap-2 border-b border-border px-4 py-3">
         <div className="min-w-0 flex-1">
-          <h4 className="text-[13px] font-semibold break-all">{item ? <ValueText v={item.key} /> : 'New key'}</h4>
+          <h4 className="text-body font-semibold break-all">{item ? <ValueText v={item.key} /> : 'New key'}</h4>
           {d && (
-            <p className="mt-0.5 text-[12px] text-fg-muted">
+            <p className="mt-0.5 text-caption text-fg-muted">
               {d.type} · {d.type === 'string' ? bytes(d.size) : itemsText(d.type, d.size)}
               {d.memory >= 0 && ` · ${bytes(d.memory)} in memory`} · expires {ttlText(d.ttl).toLowerCase()}
             </p>
@@ -234,17 +234,17 @@ function KeySheet({
               )
             }}
           >
-            <label className="flex flex-col gap-1 text-[12.5px] font-semibold">
+            <label className="flex flex-col gap-1 text-caption font-semibold">
               Key
-              <input required autoFocus value={name} onChange={(e) => setName(e.target.value)} className="h-8 rounded-[9px] bg-surface-2 px-2.5 font-mono text-[12.5px] font-normal outline-none focus:ring-2 focus:ring-accent/40" />
+              <input required autoFocus value={name} onChange={(e) => setName(e.target.value)} className="h-8 rounded-control bg-surface-2 px-2.5 font-mono text-caption font-normal outline-none focus:ring-2 focus:ring-accent/40" />
             </label>
-            <label className="flex flex-col gap-1 text-[12.5px] font-semibold">
+            <label className="flex flex-col gap-1 text-caption font-semibold">
               Value
-              <textarea rows={5} value={value ?? ''} onChange={(e) => setValue(e.target.value)} className="rounded-[9px] bg-surface-2 px-2.5 py-1.5 font-mono text-[12.5px] font-normal outline-none focus:ring-2 focus:ring-accent/40" />
+              <textarea rows={5} value={value ?? ''} onChange={(e) => setValue(e.target.value)} className="rounded-control bg-surface-2 px-2.5 py-1.5 font-mono text-caption font-normal outline-none focus:ring-2 focus:ring-accent/40" />
             </label>
-            <label className="flex flex-col gap-1 text-[12.5px] font-semibold">
+            <label className="flex flex-col gap-1 text-caption font-semibold">
               Expires after (seconds)
-              <input inputMode="numeric" placeholder="Never" value={ttl} onChange={(e) => setTtl(e.target.value.replace(/\D/g, ''))} className="h-8 rounded-[9px] bg-surface-2 px-2.5 text-[12.5px] font-normal outline-none focus:ring-2 focus:ring-accent/40" />
+              <input inputMode="numeric" placeholder="Never" value={ttl} onChange={(e) => setTtl(e.target.value.replace(/\D/g, ''))} className="h-8 rounded-control bg-surface-2 px-2.5 text-caption font-normal outline-none focus:ring-2 focus:ring-accent/40" />
             </label>
             <Button size="sm" variant="primary" type="submit" loading={write.isPending} disabled={!name}>
               Create String Key
@@ -259,9 +259,9 @@ function KeySheet({
             {d.type === 'string' && d.value && (
               <>
                 {d.value.kind === 'image' && d.value.base64 ? (
-                  <img src={`data:${d.value.mime};base64,${d.value.base64}`} alt="" className="max-h-72 min-h-16 min-w-16 self-start rounded-[10px] bg-surface-2 object-contain [image-rendering:pixelated]" />
+                  <img src={`data:${d.value.mime};base64,${d.value.base64}`} alt="" className="max-h-72 min-h-16 min-w-16 self-start rounded-control bg-surface-2 object-contain [image-rendering:pixelated]" />
                 ) : d.value.kind !== 'text' ? (
-                  <p className="rounded-[10px] bg-surface-2 px-3 py-2.5 text-[12.5px] text-fg-muted">
+                  <p className="rounded-control bg-surface-2 px-3 py-2.5 text-caption text-fg-muted">
                     <ValueText v={d.value} /> — not text, so it is not shown.
                   </p>
                 ) : canEdit && value !== undefined ? (
@@ -269,14 +269,14 @@ function KeySheet({
                     rows={12}
                     value={value}
                     onChange={(e) => setValue(e.target.value)}
-                    className="rounded-[10px] bg-surface-2 px-3 py-2 font-mono text-[12.5px] shadow-[inset_0_0_0_1px_var(--change)] outline-none"
+                    className="rounded-control bg-surface-2 px-3 py-2 font-mono text-caption shadow-[inset_0_0_0_1px_var(--change)] outline-none"
                   />
                 ) : (
-                  <pre className="max-h-96 overflow-auto rounded-[10px] bg-surface-2 px-3 py-2 font-mono text-[12.5px] leading-relaxed break-words whitespace-pre-wrap">
+                  <pre className="max-h-96 overflow-auto rounded-control bg-surface-2 px-3 py-2 font-mono text-caption leading-relaxed break-words whitespace-pre-wrap">
                     {json ?? text}
                   </pre>
                 )}
-                {d.partial && <p className="text-[12px] text-fg-muted">Showing the first megabyte.</p>}
+                {d.partial && <p className="text-caption text-fg-muted">Showing the first megabyte.</p>}
               </>
             )}
             {d.fields && (
@@ -287,7 +287,7 @@ function KeySheet({
               />
             )}
             {d.items && (
-              <ol className="divide-y divide-border overflow-hidden rounded-[10px] bg-surface-2/60 text-[12.5px]">
+              <ol className="divide-y divide-border overflow-hidden rounded-control bg-surface-2/60 text-caption">
                 {d.items.map((v, i) => (
                   <li key={i} className="flex gap-3 px-3 py-1.5">
                     {d.type === 'list' && <span className="w-8 shrink-0 text-right text-fg-subtle tabular-nums">{i}</span>}
@@ -300,13 +300,13 @@ function KeySheet({
               <div className="flex flex-col gap-2">
                 {d.entries.map((e) => (
                   <div key={e.id}>
-                    <p className="mb-1 font-mono text-[11.5px] text-fg-subtle">{e.id}</p>
+                    <p className="mb-1 font-mono text-micro text-fg-subtle">{e.id}</p>
                     <PairTable left="Field" right="Value" pairs={e.fields} />
                   </div>
                 ))}
               </div>
             )}
-            {d.partial && d.type !== 'string' && <p className="text-[12px] text-fg-muted">Showing the first {count((d.fields ?? d.items ?? d.entries ?? []).length)}; use Query for the rest.</p>}
+            {d.partial && d.type !== 'string' && <p className="text-caption text-fg-muted">Showing the first {count((d.fields ?? d.items ?? d.entries ?? []).length)}; use Query for the rest.</p>}
           </div>
         )}
       </div>
@@ -328,7 +328,7 @@ function KeySheet({
               onChange={(e) => setTtl(e.target.value.replace(/\D/g, ''))}
               placeholder="TTL (s)"
               aria-label="Expires after, in seconds; empty never expires"
-              className="h-7 w-20 rounded-[8px] bg-surface-2 px-2 text-[12.5px] outline-none focus:ring-2 focus:ring-accent/40"
+              className="h-7 w-20 rounded-control bg-surface-2 px-2 text-caption outline-none focus:ring-2 focus:ring-accent/40"
             />
             <Button size="sm" variant="outline" type="submit" disabled={!ttl && d.ttl < 0}>
               {ttl || d.ttl < 0 ? 'Set Expiry' : 'Never Expire'}
@@ -372,9 +372,9 @@ function KeySheet({
 
 function PairTable({ left, right, pairs }: { left: string; right: string; pairs: Array<[RedisValue, RedisValue]> }) {
   return (
-    <table className="w-full overflow-hidden rounded-[10px] bg-surface-2/60 text-[12.5px]">
+    <table className="w-full overflow-hidden rounded-control bg-surface-2/60 text-caption">
       <thead>
-        <tr className="text-left text-[11.5px] text-fg-muted">
+        <tr className="text-left text-micro text-fg-muted">
           <th className="px-3 py-1.5 font-semibold">{left}</th>
           <th className="px-3 py-1.5 font-semibold">{right}</th>
         </tr>

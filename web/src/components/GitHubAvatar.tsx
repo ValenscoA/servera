@@ -9,7 +9,7 @@ import { cn } from '@/lib/cn'
  */
 export function GitHubAvatar({ login, organization, px = 40, className }: { login: string; organization?: boolean; px?: number; className?: string }) {
   const [broken, setBroken] = useState(false)
-  const shape = organization ? (px <= 24 ? 'rounded-[5px]' : 'rounded-[9px]') : 'rounded-full'
+  const shape = organization ? (px <= 24 ? 'rounded-xs' : 'rounded-control') : 'rounded-full'
   const size = { width: px, height: px, fontSize: Math.round(px * 0.38) }
   if (broken || !login) {
     return (

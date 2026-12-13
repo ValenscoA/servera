@@ -40,7 +40,7 @@ export function SettingsSection({
       >
         {icon}
       </span>
-      <h3 id={`settings-${id}-title`} className={cn('text-[19px] leading-10 font-semibold tracking-tight', danger && 'text-danger')}>
+      <h3 id={`settings-${id}-title`} className={cn('text-title leading-10 font-semibold tracking-tight', danger && 'text-danger')}>
         {title}
       </h3>
       <div className="flex flex-col gap-9 pt-5 pb-14">{children}</div>
@@ -68,8 +68,8 @@ export function Setting({
     <div data-setting className="flex flex-col gap-3">
       <div className="flex items-start gap-3">
         <div className="min-w-0 flex-1">
-          <h4 className="text-[15px] font-semibold">{title}</h4>
-          {description && <p className="mt-1 text-[13.5px] leading-relaxed text-fg-muted">{description}</p>}
+          <h4 className="text-subtitle font-semibold">{title}</h4>
+          {description && <p className="mt-1 text-body leading-relaxed text-fg-muted">{description}</p>}
         </div>
         {action}
       </div>
@@ -99,11 +99,11 @@ export function ToggleSetting({
   const visible = useMatches(title, description, keywords)
   if (!visible) return null
   return (
-    <div data-setting className="overflow-hidden rounded-[14px] bg-surface-2/60">
+    <div data-setting className="overflow-hidden rounded-card bg-surface-2/60">
       <div className="flex items-center gap-4 px-4 py-3.5">
         <div className="min-w-0 flex-1">
-          <h4 className="text-[15px] font-semibold">{title}</h4>
-          {description && <p className="mt-1 text-[13.5px] leading-relaxed text-fg-muted">{description}</p>}
+          <h4 className="text-subtitle font-semibold">{title}</h4>
+          {description && <p className="mt-1 text-body leading-relaxed text-fg-muted">{description}</p>}
         </div>
         <Switch label={title} checked={checked} onChange={onChange} disabled={disabled} />
       </div>
@@ -148,7 +148,7 @@ export function OptionalSetting({
               onClear()
               setOpen(false)
             }}
-            className="shrink-0 text-[12.5px] font-medium text-fg-muted hover:text-fg"
+            className="shrink-0 text-caption font-medium text-fg-muted hover:text-fg"
           >
             Remove
           </button>
@@ -162,7 +162,7 @@ export function OptionalSetting({
           <button
             type="button"
             onClick={() => setOpen(true)}
-            className="inline-flex h-8 items-center gap-1.5 rounded-[10px] px-3 text-[13px] font-medium text-fg shadow-[inset_0_0_0_1px_var(--border-strong)] transition-colors hover:bg-surface-2"
+            className="inline-flex h-8 items-center gap-1.5 rounded-control px-3 text-body font-medium text-fg shadow-[inset_0_0_0_1px_var(--border-strong)] transition-colors hover:bg-surface-2"
           >
             <Plus className="size-3.5 text-fg-muted" />
             {addLabel}
@@ -188,7 +188,7 @@ export function ChoiceList<T extends string>({
   disabled?: boolean
 }) {
   return (
-    <div role="radiogroup" aria-label={label} className="divide-y divide-border overflow-hidden rounded-[14px] bg-surface-2/60">
+    <div role="radiogroup" aria-label={label} className="divide-y divide-border overflow-hidden rounded-card bg-surface-2/60">
       {options.map((o) => {
         const on = o.value === value
         return (
@@ -211,8 +211,8 @@ export function ChoiceList<T extends string>({
               {on && <span className="size-[7px] rounded-full bg-accent-fg" />}
             </span>
             <span className="min-w-0 flex-1">
-              <span className={cn('block text-[14px] font-medium', !on && 'text-fg-muted')}>{o.label}</span>
-              <span className="mt-0.5 block text-[12.5px] leading-snug text-fg-muted">{o.description}</span>
+              <span className={cn('block text-lead font-medium', !on && 'text-fg-muted')}>{o.label}</span>
+              <span className="mt-0.5 block text-caption leading-snug text-fg-muted">{o.description}</span>
             </span>
           </button>
         )
@@ -240,15 +240,15 @@ export function TagList({
     setDraft('')
   }
   return (
-    <div className="overflow-hidden rounded-[12px] bg-[var(--field)] shadow-[inset_0_0_0_1px_var(--border-strong)]">
+    <div className="overflow-hidden rounded-card bg-[var(--field)] shadow-[inset_0_0_0_1px_var(--border-strong)]">
       {values.map((v) => (
         <div key={v} className="group flex h-10 items-center gap-2 border-b border-border pr-1.5 pl-3.5">
-          <span className="min-w-0 flex-1 truncate font-mono text-[13px]">{v}</span>
+          <span className="min-w-0 flex-1 truncate font-mono text-body">{v}</span>
           <button
             type="button"
             aria-label={`Remove ${v}`}
             onClick={() => onChange(values.filter((x) => x !== v))}
-            className="inline-flex size-7 items-center justify-center rounded-[7px] text-fg-subtle opacity-0 transition-opacity group-hover:opacity-100 hover:bg-surface-3 hover:text-fg focus-visible:opacity-100"
+            className="inline-flex size-7 items-center justify-center rounded-xs text-fg-subtle opacity-0 transition-opacity group-hover:opacity-100 hover:bg-surface-3 hover:text-fg focus-visible:opacity-100"
           >
             <X className="size-3.5" />
           </button>
@@ -267,14 +267,14 @@ export function TagList({
               add()
             }
           }}
-          className="min-w-0 flex-1 bg-transparent font-mono text-[13px] outline-none placeholder:font-sans placeholder:text-fg-subtle"
+          className="min-w-0 flex-1 bg-transparent font-mono text-body outline-none placeholder:font-sans placeholder:text-fg-subtle"
         />
         {draft.trim() && (
           <button
             type="button"
             aria-label="Add"
             onClick={add}
-            className="inline-flex size-7 items-center justify-center rounded-[7px] text-fg-muted hover:bg-surface-3 hover:text-fg"
+            className="inline-flex size-7 items-center justify-center rounded-xs text-fg-muted hover:bg-surface-3 hover:text-fg"
           >
             <Check className="size-3.5" />
           </button>
@@ -301,17 +301,17 @@ export function Stepper({
   unit?: (n: number) => string
 }) {
   return (
-    <div className="inline-flex h-10 items-center rounded-[11px] bg-surface-2 p-1" role="group" aria-label={label}>
+    <div className="inline-flex h-10 items-center rounded-control bg-surface-2 p-1" role="group" aria-label={label}>
       <button
         type="button"
         aria-label="Fewer"
         disabled={value <= min}
         onClick={() => onChange(value - 1)}
-        className="inline-flex size-8 items-center justify-center rounded-[8px] text-fg-muted hover:bg-surface-3 hover:text-fg disabled:opacity-40"
+        className="inline-flex size-8 items-center justify-center rounded-control text-fg-muted hover:bg-surface-3 hover:text-fg disabled:opacity-40"
       >
         <Minus className="size-3.5" />
       </button>
-      <span className="min-w-24 text-center text-[14px] font-medium tabular-nums" aria-live="polite">
+      <span className="min-w-24 text-center text-lead font-medium tabular-nums" aria-live="polite">
         {value} {unit?.(value)}
       </span>
       <button
@@ -319,7 +319,7 @@ export function Stepper({
         aria-label="More"
         disabled={value >= max}
         onClick={() => onChange(value + 1)}
-        className="inline-flex size-8 items-center justify-center rounded-[8px] text-fg-muted hover:bg-surface-3 hover:text-fg disabled:opacity-40"
+        className="inline-flex size-8 items-center justify-center rounded-control text-fg-muted hover:bg-surface-3 hover:text-fg disabled:opacity-40"
       >
         <Plus className="size-3.5" />
       </button>
@@ -348,11 +348,11 @@ export function Slider({
   const pct = ((value - min) / (max - min)) * 100
   return (
     <label className="flex flex-col gap-2.5">
-      <span className="flex items-baseline justify-between text-[13px]">
+      <span className="flex items-baseline justify-between text-body">
         <span className="text-fg-muted">
           {label} <span className="ml-1 font-semibold text-fg tabular-nums">{format(value)}</span>
         </span>
-        <span className="text-[12px] text-fg-subtle tabular-nums">up to {format(max)}</span>
+        <span className="text-caption text-fg-subtle tabular-nums">up to {format(max)}</span>
       </span>
       <input
         type="range"

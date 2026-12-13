@@ -34,14 +34,14 @@ export function RecoveryKeyCard() {
     : ''
 
   return (
-    <div className="rounded-[18px] bg-warning-soft/40 p-5 shadow-[inset_0_0_0_1px_color-mix(in_oklab,var(--warning)_25%,transparent)]">
+    <div className="rounded-panel bg-warning-soft/40 p-5 shadow-[inset_0_0_0_1px_color-mix(in_oklab,var(--warning)_25%,transparent)]">
       <div className="flex items-start gap-3">
         <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-warning-soft text-warning">
           <KeyRound className="size-4" />
         </span>
         <div className="min-w-0 flex-1">
-          <h3 className="text-[14px] font-semibold">Recovery key</h3>
-          <p className="mt-0.5 text-[13px] text-fg-muted">
+          <h3 className="text-lead font-semibold">Recovery key</h3>
+          <p className="mt-0.5 text-body text-fg-muted">
             Store this key somewhere safe outside this server. Without it, off-site backups cannot be decrypted if the
             server is lost.
           </p>

@@ -87,7 +87,7 @@ export function PointInTimePicker({
         <button
           type="button"
           disabled={disabled}
-          className="flex h-9 w-full items-center gap-2 rounded-[8px] bg-[var(--field)] px-3 text-left text-[13px] shadow-[inset_0_0_0_1px_var(--border-strong)] transition-shadow focus-visible:shadow-[inset_0_0_0_1px_var(--fg-subtle),0_0_0_4px_var(--accent-soft)] focus-visible:outline-none disabled:opacity-60"
+          className="flex h-9 w-full items-center gap-2 rounded-control bg-[var(--field)] px-3 text-left text-body shadow-[inset_0_0_0_1px_var(--border-strong)] transition-shadow focus-visible:shadow-[inset_0_0_0_1px_var(--fg-subtle),0_0_0_4px_var(--accent-soft)] focus-visible:outline-none disabled:opacity-60"
         >
           <CalendarClock className="size-4 shrink-0 text-fg-subtle" aria-hidden />
           <span className={cn('flex-1 truncate', !value && 'text-fg-subtle')}>
@@ -112,7 +112,7 @@ export function PointInTimePicker({
         )}
 
         <div className="mb-1 flex items-center">
-          <span className="flex-1 text-[13px] font-medium">
+          <span className="flex-1 text-body font-medium">
             {month.toLocaleDateString('en-GB', { month: 'long', year: 'numeric' })}
           </span>
           <button
@@ -188,7 +188,7 @@ function ClockSelects({ value, lo, hi, onPick }: { value: number | null; lo: num
   const open = (first: number, last: number) => day + last * 1000 + 999 >= lo && day + first * 1000 <= hi
   const set = (hh: number, mm: number, ss: number) => onPick(`${pad(hh)}:${pad(mm)}:${pad(ss)}`)
   const cls =
-    'select-chevron h-8 flex-1 cursor-pointer appearance-none rounded-[8px] bg-[var(--field)] bg-no-repeat pr-6 pl-2 text-[13px] text-fg tabular-nums shadow-[inset_0_0_0_1px_var(--border-strong)] focus:outline-none'
+    'select-chevron h-8 flex-1 cursor-pointer appearance-none rounded-control bg-[var(--field)] bg-no-repeat pr-6 pl-2 text-body text-fg tabular-nums shadow-[inset_0_0_0_1px_var(--border-strong)] focus:outline-none'
   return (
     <span className="flex flex-1 items-center gap-1">
       <select aria-label="Hour" className={cls} value={value === null ? '' : h} onChange={(e) => set(Number(e.target.value), m, sec)}>

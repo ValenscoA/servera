@@ -144,7 +144,7 @@ export function ServicePanel({
       aria-label={`${service.name} inspector`}
       data-inspector
       className={cn(
-        'absolute top-3 right-3 bottom-3 z-40 flex flex-col overflow-hidden rounded-[22px] bg-surface shadow-[0_30px_80px_-20px_rgb(0_0_0/0.45),0_0_0_0.5px_var(--border-strong)] animate-slide-in transition-[width] duration-300 ease-out',
+        'absolute top-3 right-3 bottom-3 z-40 flex flex-col overflow-hidden rounded-panel bg-surface shadow-[0_30px_80px_-20px_rgb(0_0_0/0.45),0_0_0_0.5px_var(--border-strong)] animate-slide-in transition-[width] duration-300 ease-out',
         // Data needs room: the Database tab widens the sheet; the canvas stays in view on the left.
         activeTab === 'database' ? 'w-[clamp(640px,74vw,1320px)]' : 'w-[clamp(560px,58vw,1040px)]',
       )}
@@ -152,8 +152,8 @@ export function ServicePanel({
       <header className="flex items-center gap-3.5 px-7 pt-6 pb-4">
         <ServiceIcon service={service} source={config.source} size="lg" />
         <div className="min-w-0 flex-1">
-          <h2 className="truncate text-[22px] leading-tight font-bold tracking-tight">{service.name}</h2>
-          <div className="mt-0.5 flex min-w-0 items-center gap-1.5 text-[13px] text-fg-muted">
+          <h2 className="truncate text-heading leading-tight font-bold tracking-tight">{service.name}</h2>
+          <div className="mt-0.5 flex min-w-0 items-center gap-1.5 text-body text-fg-muted">
             <span className="shrink-0">{serviceKindLabel(service, config.source)}</span>
             {domain && (
               <>
@@ -207,7 +207,7 @@ export function ServicePanel({
               value={t.id}
               title={`${t.label} (${i + 1})`}
               className={cn(
-                'relative flex h-11 items-center gap-1.5 text-[14px] font-medium text-fg-muted transition-colors hover:text-fg',
+                'relative flex h-11 items-center gap-1.5 text-lead font-medium text-fg-muted transition-colors hover:text-fg',
                 'after:absolute after:inset-x-0 after:-bottom-px after:h-[2px] after:rounded-full after:bg-transparent after:transition-colors',
                 'data-[state=active]:text-fg data-[state=active]:after:bg-fg',
               )}

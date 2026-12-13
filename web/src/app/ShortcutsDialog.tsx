@@ -15,7 +15,7 @@ export function ShortcutsDialog({ open, onOpenChange }: { open: boolean; onOpenC
       <DialogContent title="Keyboard Shortcuts">
         <ul className="flex flex-col divide-y divide-border">
           {shortcuts.map((s) => (
-            <li key={s.label} className="flex items-center justify-between gap-4 py-2.5 text-[13px]">
+            <li key={s.label} className="flex items-center justify-between gap-4 py-2.5 text-body">
               <span className="text-fg-muted">{s.label}</span>
               <span className="flex shrink-0 gap-1">
                 {s.keys.map((k) => (

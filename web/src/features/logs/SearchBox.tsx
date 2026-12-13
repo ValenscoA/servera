@@ -89,7 +89,7 @@ export function SearchBox({
           setOpen(false)
           onSubmit(text.trim())
         }}
-        className="flex h-10 items-center gap-2.5 rounded-[12px] bg-[var(--field)] px-3.5 shadow-[inset_0_0_0_1px_var(--border)] focus-within:shadow-[inset_0_0_0_1.5px_var(--accent)]"
+        className="flex h-10 items-center gap-2.5 rounded-card bg-[var(--field)] px-3.5 shadow-[inset_0_0_0_1px_var(--border)] focus-within:shadow-[inset_0_0_0_1.5px_var(--accent)]"
       >
         <Search className="size-4 shrink-0 text-fg-muted" />
         <input
@@ -120,18 +120,18 @@ export function SearchBox({
           placeholder="Filter and search logs"
           spellCheck={false}
           aria-label="Filter and search logs"
-          className="h-full min-w-0 flex-1 bg-transparent font-mono text-[13px] outline-none placeholder:font-sans placeholder:text-fg-subtle"
+          className="h-full min-w-0 flex-1 bg-transparent font-mono text-body outline-none placeholder:font-sans placeholder:text-fg-subtle"
         />
-        <kbd className="rounded-[6px] bg-surface-2 px-1.5 py-0.5 font-mono text-[11px] text-fg-muted">/</kbd>
+        <kbd className="rounded-xs bg-surface-2 px-1.5 py-0.5 font-mono text-micro text-fg-muted">/</kbd>
       </form>
 
       {open && (
-        <div className="absolute top-12 right-0 left-0 z-40 overflow-hidden rounded-[14px] bg-material shadow-pop backdrop-blur-xl animate-fade-in">
+        <div className="absolute top-12 right-0 left-0 z-40 overflow-hidden rounded-card bg-material shadow-pop backdrop-blur-xl animate-fade-in">
           {show && (
             <div className="max-h-80 overflow-y-auto p-1.5" role="listbox">
               {groups.map((g) => (
                 <div key={g}>
-                  <p className="px-3 pt-2 pb-1 text-[11px] font-semibold text-fg-subtle">{g}</p>
+                  <p className="px-3 pt-2 pb-1 text-micro font-semibold text-fg-subtle">{g}</p>
                   {suggestions.map((s, i) =>
                     s.group !== g ? null : (
                       <button
@@ -145,12 +145,12 @@ export function SearchBox({
                         }}
                         onMouseEnter={() => setActive(i)}
                         className={cn(
-                          'flex h-9 w-full items-center justify-between gap-3 rounded-[8px] px-3 text-left font-mono text-[13px]',
+                          'flex h-9 w-full items-center justify-between gap-3 rounded-control px-3 text-left font-mono text-body',
                           i === active && 'bg-surface-3',
                         )}
                       >
                         {s.label}
-                        {s.hint && <span className="font-sans text-[12px] text-fg-muted">{s.hint}</span>}
+                        {s.hint && <span className="font-sans text-caption text-fg-muted">{s.hint}</span>}
                       </button>
                     ),
                   )}
@@ -158,11 +158,11 @@ export function SearchBox({
               ))}
             </div>
           )}
-          <div className={cn('flex flex-wrap items-center gap-x-5 gap-y-2 px-4 py-3 text-[12px] text-fg-muted', show && 'border-t border-border')}>
+          <div className={cn('flex flex-wrap items-center gap-x-5 gap-y-2 px-4 py-3 text-caption text-fg-muted', show && 'border-t border-border')}>
             <span className="flex items-center gap-1.5">
               Tags:
               {TAGS.map((t) => (
-                <code key={t.key} className="rounded-[6px] bg-surface-2 px-1.5 py-0.5 text-fg">
+                <code key={t.key} className="rounded-xs bg-surface-2 px-1.5 py-0.5 text-fg">
                   @{t.key}
                 </code>
               ))}
@@ -170,7 +170,7 @@ export function SearchBox({
             <span className="flex items-center gap-1.5">
               Operators:
               {['-', 'AND', 'OR', '"…"', '*'].map((o) => (
-                <code key={o} className="rounded-[6px] bg-surface-2 px-1.5 py-0.5 text-fg">
+                <code key={o} className="rounded-xs bg-surface-2 px-1.5 py-0.5 text-fg">
                   {o}
                 </code>
               ))}

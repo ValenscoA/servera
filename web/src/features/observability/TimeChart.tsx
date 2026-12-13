@@ -131,7 +131,7 @@ export function TimeChart({
           {ticks.map((t) => (
             <g key={t}>
               <line x1={ML.left} x2={width - M.right} y1={y(t)} y2={y(t)} stroke="var(--border)" strokeWidth={1} />
-              <text x={ML.left - 10} y={y(t)} dy="0.32em" textAnchor="end" className="fill-fg-subtle text-[11px] tabular-nums">
+              <text x={ML.left - 10} y={y(t)} dy="0.32em" textAnchor="end" className="fill-fg-subtle text-micro tabular-nums">
                 {format(t)}
               </text>
             </g>
@@ -143,7 +143,7 @@ export function TimeChart({
               y={height - 6}
               // Labels at the ends stay inside the plot instead of running off it.
               textAnchor={x(i) > width - 44 ? 'end' : x(i) < ML.left + 30 ? 'start' : 'middle'}
-              className="fill-fg-subtle text-[11px] tabular-nums"
+              className="fill-fg-subtle text-micro tabular-nums"
             >
               {timeLabel(dates[i], span)}
             </text>
@@ -167,13 +167,13 @@ export function TimeChart({
           )}
         </svg>
         {!hasData && (
-          <p className="pointer-events-none absolute inset-0 flex items-center justify-center pl-12 text-[13px] text-fg-subtle">
+          <p className="pointer-events-none absolute inset-0 flex items-center justify-center pl-12 text-body text-fg-subtle">
             No data in this range
           </p>
         )}
         {tip && (
           <div
-            className="pointer-events-none absolute top-2 z-10 min-w-48 rounded-[10px] bg-material px-3 py-2.5 text-[12px] shadow-pop backdrop-blur-xl"
+            className="pointer-events-none absolute top-2 z-10 min-w-48 rounded-control bg-material px-3 py-2.5 text-caption shadow-pop backdrop-blur-xl"
             style={tipOnLeft ? { right: width - tipLeft + 12 } : { left: tipLeft + 12 }}
           >
             <p className="mb-1.5 text-fg-muted tabular-nums">{dates[hover].toLocaleString()}</p>
@@ -190,7 +190,7 @@ export function TimeChart({
         )}
       </div>
       {series.length > 1 && (
-        <ul className="flex flex-wrap gap-x-4 gap-y-1 pl-1 text-[12px] text-fg-muted" aria-label="Legend">
+        <ul className="flex flex-wrap gap-x-4 gap-y-1 pl-1 text-caption text-fg-muted" aria-label="Legend">
           {series.map((s) => (
             <li key={s.id} className="flex items-center gap-1.5">
               <span className="size-2 rounded-full" style={{ background: seriesColor(s.slot) }} />

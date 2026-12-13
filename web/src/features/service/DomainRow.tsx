@@ -55,10 +55,10 @@ export function DomainRow({ d, serviceId, envId, onRemove }: { d: Domain; servic
       <div className="flex items-center gap-3 py-2.5 pr-2 pl-4">
         <StateIcon d={d} />
         <div className="min-w-0 flex-1">
-          <a href={href} target="_blank" rel="noreferrer noopener" className="block truncate text-[14px] hover:underline">
+          <a href={href} target="_blank" rel="noreferrer noopener" className="block truncate text-lead hover:underline">
             {d.hostname}
           </a>
-          <span className="text-[12px] text-fg-muted">
+          <span className="text-caption text-fg-muted">
             {meta}
             {d.dns?.state !== 'local' && <span className={toneText[state.tone]}> · {state.label}</span>}
             {d.dns?.state === 'live' && d.dns.certExpiresAt && (
@@ -71,7 +71,7 @@ export function DomainRow({ d, serviceId, envId, onRemove }: { d: Domain; servic
             type="button"
             onClick={() => setOpen((o) => !o)}
             aria-expanded={open}
-            className="inline-flex h-7 items-center gap-1 rounded-[8px] px-2.5 text-[12.5px] font-medium text-fg-muted hover:bg-surface-3 hover:text-fg"
+            className="inline-flex h-7 items-center gap-1 rounded-control px-2.5 text-caption font-medium text-fg-muted hover:bg-surface-3 hover:text-fg"
           >
             {needsWork ? 'Set Up' : 'Cloudflare'}
             <ChevronRight className={cn('size-3.5 transition-transform duration-200', open && 'rotate-90')} />
@@ -92,33 +92,33 @@ export function DomainRow({ d, serviceId, envId, onRemove }: { d: Domain; servic
       )}
 
       {needsWork && open && (
-        <div className="mx-3 mb-3 flex flex-col gap-3.5 rounded-[12px] bg-surface p-4 shadow-[inset_0_0_0_1px_var(--border)] animate-expand">
-          <p className="text-[13px] leading-relaxed">{d.dns.detail}</p>
+        <div className="mx-3 mb-3 flex flex-col gap-3.5 rounded-card bg-surface p-4 shadow-[inset_0_0_0_1px_var(--border)] animate-expand">
+          <p className="text-body leading-relaxed">{d.dns.detail}</p>
           {showCloudflare && <CloudflareDomain d={d} live={false} onDomain={replace} />}
           {isOwner && !showCloudflare && cloudflare.data && !cloudflare.data.connected && (
             <ConnectCloudflareHint onCloudflare={d.dns?.dnsHost === 'Cloudflare'} />
           )}
           {d.dns.found.length > 0 && (
-            <p className="text-[12px] text-fg-muted">
+            <p className="text-caption text-fg-muted">
               Now: <span className="font-mono text-fg">{d.dns.found.join(' · ')}</span>
             </p>
           )}
           {d.cloudflare && d.dns.state !== 'ready' && (
-            <p className="text-[12px] text-fg-muted">
+            <p className="text-caption text-fg-muted">
               The record is in Cloudflare; public DNS shows it within a few minutes, and Servera checks again on its own.
             </p>
           )}
           {!d.cloudflare && d.records && d.records.length > 0 && (
             <div>
-              <p className="mb-2 text-[12.5px] font-medium">
+              <p className="mb-2 text-caption font-medium">
                 {d.dns.state === 'ready'
                   ? 'The record is in place:'
                   : showCloudflare && !d.cloudflare
                     ? 'Or set it yourself:'
                     : 'At your DNS provider, set:'}
               </p>
-              <table className="w-full overflow-hidden rounded-[10px] text-[12.5px] shadow-[inset_0_0_0_1px_var(--border)]">
-                <thead className="bg-surface-2/60 text-left text-[11.5px] text-fg-subtle">
+              <table className="w-full overflow-hidden rounded-control text-caption shadow-[inset_0_0_0_1px_var(--border)]">
+                <thead className="bg-surface-2/60 text-left text-micro text-fg-subtle">
                   <tr className="[&>th]:px-3 [&>th]:py-1.5 [&>th]:font-medium">
                     <th className="w-20">Type</th>
                     <th className="w-40">Name</th>
@@ -141,17 +141,17 @@ export function DomainRow({ d, serviceId, envId, onRemove }: { d: Domain; servic
                 </tbody>
               </table>
               {d.dns.state === 'proxied' || d.dns.provider === 'Cloudflare' ? (
-                <p className="mt-2 text-[12px] text-fg-muted">
+                <p className="mt-2 text-caption text-fg-muted">
                   In Cloudflare, set the record to <span className="font-medium text-fg">DNS only</span> (grey cloud) until the
                   domain is live; the proxy can be turned back on afterwards.
                 </p>
               ) : (
-                <p className="mt-2 text-[12px] text-fg-muted">Lower the record&apos;s TTL first if you may want to move back quickly.</p>
+                <p className="mt-2 text-caption text-fg-muted">Lower the record&apos;s TTL first if you may want to move back quickly.</p>
               )}
             </div>
           )}
           <div className="flex items-center justify-between gap-3 border-t border-border pt-3">
-            <span className="text-[12px] text-fg-subtle">
+            <span className="text-caption text-fg-subtle">
               {recheck.error ? (
                 <span className="text-danger">{errorMessage(recheck.error)}</span>
               ) : d.dns.checkedAt ? (
@@ -164,7 +164,7 @@ export function DomainRow({ d, serviceId, envId, onRemove }: { d: Domain; servic
               type="button"
               onClick={() => recheck.mutate()}
               disabled={recheck.isPending || checked}
-              className="inline-flex h-8 items-center gap-1.5 rounded-[9px] px-3 text-[12.5px] font-medium shadow-[inset_0_0_0_1px_var(--border-strong)] hover:bg-surface-2 disabled:opacity-70"
+              className="inline-flex h-8 items-center gap-1.5 rounded-control px-3 text-caption font-medium shadow-[inset_0_0_0_1px_var(--border-strong)] hover:bg-surface-2 disabled:opacity-70"
             >
               {checked ? <DrawnCheck /> : <RefreshCw className={cn('size-3.5', recheck.isPending && 'animate-spin')} />}
               {checked ? 'Checked' : recheck.isPending ? 'Checking…' : 'Check Again'}

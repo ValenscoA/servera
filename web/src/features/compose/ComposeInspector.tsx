@@ -27,7 +27,7 @@ export function ComposeInspector({
   return (
     <aside
       aria-label={`${s.name} in the import`}
-      className="flex max-h-full w-[400px] flex-col overflow-hidden rounded-[18px] bg-material shadow-[0_0_0_1px_var(--border-strong),0_24px_64px_-20px_rgb(0_0_0/0.5)] backdrop-blur-2xl backdrop-saturate-150 animate-scale-in"
+      className="flex max-h-full w-[400px] flex-col overflow-hidden rounded-panel bg-material shadow-[0_0_0_1px_var(--border-strong),0_24px_64px_-20px_rgb(0_0_0/0.5)] backdrop-blur-2xl backdrop-saturate-150 animate-scale-in"
     >
       <header className="flex items-start gap-3.5 border-b border-border px-5 pt-5 pb-4">
         <ServiceIcon
@@ -36,8 +36,8 @@ export function ComposeInspector({
           className="mt-0.5 size-7 bg-transparent [&_img]:size-[28px] [&_svg]:size-[22px]"
         />
         <div className="min-w-0 flex-1">
-          <h2 className="truncate text-[16px] font-semibold">{s.name}</h2>
-          <p className="mt-0.5 truncate text-[13px] text-fg-muted">{becomes(s)}</p>
+          <h2 className="truncate text-subtitle font-semibold">{s.name}</h2>
+          <p className="mt-0.5 truncate text-body text-fg-muted">{becomes(s)}</p>
         </div>
         <IconButton size="sm" label="Close" onClick={onClose}>
           <X className="size-4" />
@@ -49,8 +49,8 @@ export function ComposeInspector({
           <Section>
             <div className="flex items-start gap-3">
               <div className="min-w-0 flex-1">
-                <p className="text-[14px] font-medium">Managed database</p>
-                <p className="mt-0.5 text-[12.5px] leading-snug text-fg-muted">
+                <p className="text-lead font-medium">Managed database</p>
+                <p className="mt-0.5 text-caption leading-snug text-fg-muted">
                   {s.managed
                     ? `${DATABASE_NAMES[s.database]} ${s.version}, with daily backups, point-in-time recovery, the database browser and upgrades. Its credentials come from the file.`
                     : `The file's image as it is (${s.image}): a plain container, without backups.`}
@@ -62,7 +62,7 @@ export function ComposeInspector({
         )}
 
         <Section title="From outside">
-          <div role="radiogroup" aria-label="Reached from outside" className="grid grid-cols-3 gap-1 rounded-[11px] bg-surface-2 p-1">
+          <div role="radiogroup" aria-label="Reached from outside" className="grid grid-cols-3 gap-1 rounded-control bg-surface-2 p-1">
             {(
               [
                 { value: 'domain', label: 'Domain', icon: Globe, disabled: !canDomain },
@@ -78,7 +78,7 @@ export function ComposeInspector({
                 disabled={o.disabled}
                 onClick={() => onPublic(o.value)}
                 className={cn(
-                  'flex h-8 items-center justify-center gap-1.5 rounded-[8px] text-[12.5px] font-medium transition-[background-color,color,box-shadow] duration-150 disabled:opacity-40',
+                  'flex h-8 items-center justify-center gap-1.5 rounded-control text-caption font-medium transition-[background-color,color,box-shadow] duration-150 disabled:opacity-40',
                   s.public === o.value
                     ? 'bg-[var(--segment)] text-fg shadow-[0_1px_3px_rgb(0_0_0/0.12),0_0_0_0.5px_var(--border)]'
                     : 'text-fg-muted enabled:hover:text-fg',
@@ -89,7 +89,7 @@ export function ComposeInspector({
               </button>
             ))}
           </div>
-          <p className="mt-2 text-[12px] leading-snug text-fg-muted">
+          <p className="mt-2 text-caption leading-snug text-fg-muted">
             {s.public === 'domain'
               ? `A generated domain with HTTPS, to port ${s.port || 'PORT'}.`
               : s.public === 'tcp'
@@ -99,7 +99,7 @@ export function ComposeInspector({
         </Section>
 
         <Section title="Runs">
-          <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 text-[12.5px]">
+          <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 text-caption">
             {s.image && !s.managed && <Fact label="Image" mono value={s.image} />}
             {s.build && <Fact label="Build" mono value={`${s.build.context}${s.build.dockerfile && s.build.dockerfile !== 'Dockerfile' ? ` (${s.build.dockerfile})` : ''}`} />}
             {!s.managed && <Fact label="Port" mono value={s.port ? String(s.port) : 'from PORT'} />}
@@ -118,11 +118,11 @@ export function ComposeInspector({
           <Section title="Volumes">
             <ul className="space-y-1.5">
               {s.volumes!.map((v) => (
-                <li key={v.path} className="flex items-center gap-2.5 text-[12.5px]">
+                <li key={v.path} className="flex items-center gap-2.5 text-caption">
                   <HardDrive className="size-3.5 shrink-0 text-fg-muted" aria-hidden />
                   <span className="min-w-0 truncate font-mono">{v.path}</span>
                   {v.source && <span className="truncate text-fg-subtle">from {v.source}</span>}
-                  {v.bind && <span className="ml-auto shrink-0 text-[11.5px] text-warning">starts empty</span>}
+                  {v.bind && <span className="ml-auto shrink-0 text-micro text-warning">starts empty</span>}
                 </li>
               ))}
             </ul>
@@ -143,7 +143,7 @@ export function ComposeInspector({
           <Section title="Not carried over">
             <ul className="space-y-2.5">
               {s.notCarried!.map((n) => (
-                <li key={n.what} className="flex gap-2.5 text-[12.5px] leading-snug">
+                <li key={n.what} className="flex gap-2.5 text-caption leading-snug">
                   <CircleAlert className="mt-px size-3.5 shrink-0 text-warning" aria-hidden />
                   <span>
                     <span className="font-medium">{n.what}</span>
@@ -162,7 +162,7 @@ export function ComposeInspector({
 function Section({ title, children }: { title?: string; children: ReactNode }) {
   return (
     <section>
-      {title && <h3 className="mb-2 text-[11.5px] font-semibold tracking-wide text-fg-subtle uppercase">{title}</h3>}
+      {title && <h3 className="mb-2 text-micro font-semibold tracking-wide text-fg-subtle uppercase">{title}</h3>}
       {children}
     </section>
   )
@@ -172,7 +172,7 @@ function Fact({ label, value, mono }: { label: string; value: string; mono?: boo
   return (
     <>
       <dt className="text-fg-muted">{label}</dt>
-      <dd className={cn('min-w-0 break-words', mono && 'font-mono text-[12px]')}>{value}</dd>
+      <dd className={cn('min-w-0 break-words', mono && 'font-mono text-caption')}>{value}</dd>
     </>
   )
 }
@@ -183,7 +183,7 @@ function VariableRow({ name, value, rewrite }: { name: string; value: string; re
   const secret = SECRET.test(name) && !value.startsWith('${')
   const missing = /\$\{[A-Za-z_][A-Za-z0-9_]*\}/.test(value) && !value.includes('${{')
   return (
-    <li className={cn('rounded-[8px] px-2 py-1.5 text-[12px]', rewrite && 'bg-[color-mix(in_srgb,var(--accent)_8%,transparent)]')}>
+    <li className={cn('rounded-control px-2 py-1.5 text-caption', rewrite && 'bg-[color-mix(in_srgb,var(--accent)_8%,transparent)]')}>
       <div className="flex items-baseline gap-2">
         <span className="shrink-0 font-mono font-medium">{name}</span>
         {secret && !shown ? (
@@ -197,7 +197,7 @@ function VariableRow({ name, value, rewrite }: { name: string; value: string; re
         )}
       </div>
       {rewrite && (
-        <p className="mt-1 flex items-center gap-1.5 text-[11.5px] text-fg-muted">
+        <p className="mt-1 flex items-center gap-1.5 text-micro text-fg-muted">
           <span className="truncate font-mono line-through decoration-fg-subtle/60">{SECRET.test(name) ? '••••••' : rewrite.from}</span>
           <ArrowRight className="size-3 shrink-0" aria-hidden />
           <span className="truncate">{rewrite.why}</span>

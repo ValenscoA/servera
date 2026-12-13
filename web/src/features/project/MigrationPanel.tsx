@@ -54,7 +54,7 @@ export function MigrationPanel({
       <button
         type="button"
         onClick={() => fold(false)}
-        className="pointer-events-auto flex items-center gap-2.5 rounded-[14px] bg-material py-2 pr-3 pl-3.5 text-[13px] shadow-pop backdrop-blur-xl backdrop-saturate-150 animate-rise hover:bg-surface"
+        className="pointer-events-auto flex items-center gap-2.5 rounded-card bg-material py-2 pr-3 pl-3.5 text-body shadow-pop backdrop-blur-xl backdrop-saturate-150 animate-rise hover:bg-surface"
         aria-expanded={false}
       >
         <ArrowRightLeft className="size-3.5 text-fg-muted" aria-hidden />
@@ -70,12 +70,12 @@ export function MigrationPanel({
   return (
     <section
       aria-label="Moving from Railway"
-      className="pointer-events-auto flex max-h-[calc(100vh-9rem)] w-[380px] flex-col overflow-hidden rounded-[18px] bg-material shadow-pop backdrop-blur-xl backdrop-saturate-150 animate-rise"
+      className="pointer-events-auto flex max-h-[calc(100vh-9rem)] w-[380px] flex-col overflow-hidden rounded-panel bg-material shadow-pop backdrop-blur-xl backdrop-saturate-150 animate-rise"
     >
       <header className="flex items-start gap-3 px-5 pt-4 pb-3">
         <div className="min-w-0 flex-1">
-          <h2 className="text-[15px] font-semibold tracking-tight">Moving from Railway</h2>
-          <p className="mt-0.5 truncate text-[12.5px] text-fg-muted">
+          <h2 className="text-subtitle font-semibold tracking-tight">Moving from Railway</h2>
+          <p className="mt-0.5 truncate text-caption text-fg-muted">
             {m.railwayProjectName} · {env.name} · {done} of {steps.length} done
           </p>
         </div>
@@ -168,12 +168,12 @@ function migrationSteps(env: MigrationEnv, services: CanvasService[]): Step[] {
 
 function StepRow({ step, last, children }: { step: Step; last: boolean; children?: ReactNode }) {
   return (
-    <li className="relative flex gap-3 rounded-[12px] px-2 py-2.5">
+    <li className="relative flex gap-3 rounded-card px-2 py-2.5">
       {!last && <span aria-hidden className="absolute top-9 bottom-0 left-[19px] w-px bg-border" />}
       <StepMark state={step.state} />
       <div className="min-w-0 flex-1">
-        <p className={cn('text-[13.5px] font-medium', step.state === 'pending' && 'text-fg-subtle')}>{step.title}</p>
-        {step.detail && <p className="mt-0.5 text-[12.5px] leading-snug text-fg-muted">{step.detail}</p>}
+        <p className={cn('text-body font-medium', step.state === 'pending' && 'text-fg-subtle')}>{step.title}</p>
+        {step.detail && <p className="mt-0.5 text-caption leading-snug text-fg-muted">{step.detail}</p>}
         {step.state !== 'pending' && children && <div className="mt-2">{children}</div>}
       </div>
     </li>
@@ -219,11 +219,11 @@ function Line({ name, text, tone, busy, onClick }: { name: string; text: string;
   return (
     <li>
       {onClick ? (
-        <button type="button" onClick={onClick} className="flex w-full items-start gap-2 rounded-[8px] px-1.5 py-1 text-left text-[12.5px] hover:bg-surface-2">
+        <button type="button" onClick={onClick} className="flex w-full items-start gap-2 rounded-control px-1.5 py-1 text-left text-caption hover:bg-surface-2">
           {body}
         </button>
       ) : (
-        <div className="flex items-start gap-2 px-1.5 py-1 text-[12.5px]">{body}</div>
+        <div className="flex items-start gap-2 px-1.5 py-1 text-caption">{body}</div>
       )}
     </li>
   )
@@ -252,7 +252,7 @@ function useTokenAction<T>(fn: (token?: string) => Promise<T>, onDone: (r: T) =>
 function TokenPrompt({ id, token, setToken, onSubmit, onCancel, busy }: { id: string; token: string; setToken: (t: string) => void; onSubmit: () => void; onCancel: () => void; busy: boolean }) {
   return (
     <form
-      className="mt-2 flex flex-col gap-2 rounded-[12px] bg-surface-2/70 p-3"
+      className="mt-2 flex flex-col gap-2 rounded-card bg-surface-2/70 p-3"
       onSubmit={(e) => {
         e.preventDefault()
         onSubmit()
@@ -298,7 +298,7 @@ function DataStep({ projectId, m, env, onSelect }: { projectId: UUID; m: Migrati
           <Button size="sm" variant="secondary" loading={copy.run.isPending} disabled={running} onClick={() => copy.run.mutate(undefined)}>
             {env.copies.length > 0 ? 'Copy Again' : 'Copy the Data'}
           </Button>
-          <span className="text-[12px] text-fg-muted">Replaces the data here; a backup is taken first.</span>
+          <span className="text-caption text-fg-muted">Replaces the data here; a backup is taken first.</span>
         </div>
       )}
       {copy.asking && (
@@ -311,9 +311,9 @@ function DataStep({ projectId, m, env, onSelect }: { projectId: UUID; m: Migrati
           onSubmit={() => copy.run.mutate(copy.token.trim())}
         />
       )}
-      {switching && <p className="mt-1.5 text-[12px] text-fg-muted">Traffic moved here: copying again would overwrite what was written since.</p>}
+      {switching && <p className="mt-1.5 text-caption text-fg-muted">Traffic moved here: copying again would overwrite what was written since.</p>}
       {!m.hasToken && !switching && !copy.asking && (
-        <p className="mt-1.5 text-[12px] text-fg-muted">The Railway token was dropped; copying asks for it.</p>
+        <p className="mt-1.5 text-caption text-fg-muted">The Railway token was dropped; copying asks for it.</p>
       )}
     </>
   )
@@ -326,7 +326,7 @@ function ServicesStep({ env, services, onSelect }: { env: MigrationEnv; services
   const problems = status.filter((x) => x.info.tone !== 'success')
   return (
     <>
-      <p className="text-[12.5px] text-fg-muted">
+      <p className="text-caption text-fg-muted">
         {running} of {ours.length} running. Open each on its generated address before switching.
       </p>
       {problems.length > 0 && (
@@ -397,7 +397,7 @@ function SwitchStep({
       {busy && co && <CutoverSteps co={co} />}
       {co?.state === 'failed' && (
         <>
-          <p title={co.error} className="line-clamp-4 text-[12.5px] leading-snug break-words text-danger">
+          <p title={co.error} className="line-clamp-4 text-caption leading-snug break-words text-danger">
             {co.error}
           </p>
           {co.steps.length > 0 && (
@@ -408,13 +408,13 @@ function SwitchStep({
         </>
       )}
       {co?.state === 'switched' && co.finishedAt && (
-        <p className="text-[12.5px] text-fg-muted">
+        <p className="text-caption text-fg-muted">
           Switched {relativeTime(co.finishedAt)}
           {co.pause ? '. The apps on Railway are paused.' : '.'}
         </p>
       )}
       {co?.state === 'moved-back' && co.finishedAt && (
-        <p className="text-[12.5px] text-fg-muted">Moved back to Railway {relativeTime(co.finishedAt)}.</p>
+        <p className="text-caption text-fg-muted">Moved back to Railway {relativeTime(co.finishedAt)}.</p>
       )}
       {!busy && domains.length > 0 && (
         <ul className="-mx-1.5 mt-1 flex flex-col">
@@ -434,7 +434,7 @@ function SwitchStep({
         </ul>
       )}
       {!busy && domains.length === 0 && co?.state !== 'switched' && (
-        <p className="text-[12.5px] text-fg-muted">No custom domains: switching pauses Railway and copies the data a last time.</p>
+        <p className="text-caption text-fg-muted">No custom domains: switching pauses Railway and copies the data a last time.</p>
       )}
       {isOwner && !busy && (
         <div className="mt-2 flex flex-wrap gap-2">
@@ -493,7 +493,7 @@ function FinishStep({ projectId, m }: { projectId: UUID; m: Migration }) {
   })
   return (
     <>
-      <p className="text-[12.5px] leading-snug text-fg-muted">
+      <p className="text-caption leading-snug text-fg-muted">
         Once everything works here, remove {m.railwayProjectName} on Railway so it stops running and billing.
       </p>
       <div className="mt-2 flex flex-wrap items-center gap-2">
@@ -501,7 +501,7 @@ function FinishStep({ projectId, m }: { projectId: UUID; m: Migration }) {
           href={`https://railway.com/project/${encodeURIComponent(m.railwayProjectId)}/settings`}
           target="_blank"
           rel="noreferrer noopener"
-          className="inline-flex h-7 items-center gap-1.5 rounded-lg px-3 text-[13px] font-medium text-fg shadow-[inset_0_0_0_1px_var(--border-strong)] hover:bg-surface-2"
+          className="inline-flex h-7 items-center gap-1.5 rounded-lg px-3 text-body font-medium text-fg shadow-[inset_0_0_0_1px_var(--border-strong)] hover:bg-surface-2"
         >
           Open on Railway <ExternalLink className="size-3" aria-hidden />
         </a>

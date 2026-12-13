@@ -11,7 +11,7 @@ const copy = (text: string, what: string) =>
   void navigator.clipboard.writeText(text).then(() => toast.success(`${what} copied`), () => toast.error('Could not copy'))
 
 const iconBtn =
-  'inline-flex size-9 items-center justify-center rounded-[10px] text-fg-muted shadow-[inset_0_0_0_1px_var(--border-strong)] transition-colors hover:bg-surface-2 hover:text-fg disabled:opacity-40 [&>svg]:size-4'
+  'inline-flex size-9 items-center justify-center rounded-control text-fg-muted shadow-[inset_0_0_0_1px_var(--border-strong)] transition-colors hover:bg-surface-2 hover:text-fg disabled:opacity-40 [&>svg]:size-4'
 
 /** One line in full: its fields, its metadata, its raw form; with the way to the lines around it. */
 export function LogDetail({
@@ -65,7 +65,7 @@ export function LogDetail({
           <button
             type="button"
             onClick={onContext}
-            className="inline-flex h-9 items-center rounded-[10px] px-3.5 text-[13px] font-medium shadow-[inset_0_0_0_1px_var(--border-strong)] hover:bg-surface-2"
+            className="inline-flex h-9 items-center rounded-control px-3.5 text-body font-medium shadow-[inset_0_0_0_1px_var(--border-strong)] hover:bg-surface-2"
           >
             View in Context
           </button>
@@ -89,11 +89,11 @@ export function LogDetail({
       </div>
 
       <div className="px-5 pt-5">
-        <p className="text-[13px] text-fg-muted">{log.service}</p>
+        <p className="text-body text-fg-muted">{log.service}</p>
         <div className="mt-1 flex items-center gap-2.5">
-          <h2 className="font-mono text-[20px] font-semibold tabular-nums">{stamp(log.ts)}</h2>
+          <h2 className="font-mono text-title font-semibold tabular-nums">{stamp(log.ts)}</h2>
           <span
-            className="rounded-[7px] px-2 py-0.5 text-[12px] font-semibold"
+            className="rounded-xs px-2 py-0.5 text-caption font-semibold"
             style={{ color: levelColor[log.level], background: `color-mix(in srgb, ${levelColor[log.level]} 16%, transparent)` }}
           >
             {levelLabel[log.level]}
@@ -110,28 +110,28 @@ export function LogDetail({
             <RT.Trigger
               key={v}
               value={v}
-              className="-mb-px border-b-2 border-transparent pb-2.5 text-[13.5px] font-medium text-fg-muted data-[state=active]:border-fg data-[state=active]:text-fg"
+              className="-mb-px border-b-2 border-transparent pb-2.5 text-body font-medium text-fg-muted data-[state=active]:border-fg data-[state=active]:text-fg"
             >
               {l}
             </RT.Trigger>
           ))}
         </RT.List>
         <RT.Content value="attributes" className="min-h-0 flex-1 overflow-y-auto p-5 focus:outline-none">
-          <div className="group relative rounded-[12px] bg-surface-2/60 p-4 pr-12 font-mono text-[13px] break-all whitespace-pre-wrap">
+          <div className="group relative rounded-card bg-surface-2/60 p-4 pr-12 font-mono text-body break-all whitespace-pre-wrap">
             {log.message}
             <button
               type="button"
               aria-label="Copy message"
               onClick={() => copy(log.message, 'Message')}
-              className="absolute top-3 right-3 inline-flex size-7 items-center justify-center rounded-[8px] text-fg-muted hover:bg-surface-3 hover:text-fg"
+              className="absolute top-3 right-3 inline-flex size-7 items-center justify-center rounded-control text-fg-muted hover:bg-surface-3 hover:text-fg"
             >
               <Copy className="size-3.5" />
             </button>
           </div>
           {attrs.length > 0 && (
-            <table className="mt-4 w-full overflow-hidden rounded-[12px] text-[13px] shadow-[inset_0_0_0_1px_var(--border)]">
+            <table className="mt-4 w-full overflow-hidden rounded-card text-body shadow-[inset_0_0_0_1px_var(--border)]">
               <thead>
-                <tr className="text-left text-[12px] text-fg-muted">
+                <tr className="text-left text-caption text-fg-muted">
                   <th className="w-2/5 px-4 py-2 font-medium">Name</th>
                   <th className="px-4 py-2 font-medium">Value</th>
                 </tr>
@@ -149,13 +149,13 @@ export function LogDetail({
           <button
             type="button"
             onClick={() => setShowMeta((m) => !m)}
-            className="mt-4 inline-flex items-center gap-1 text-[13px] font-medium text-fg-muted hover:text-fg"
+            className="mt-4 inline-flex items-center gap-1 text-body font-medium text-fg-muted hover:text-fg"
           >
             <ChevronRight className={cn('size-4 transition-transform', showMeta && 'rotate-90')} />
             Servera metadata
           </button>
           {showMeta && (
-            <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-6 gap-y-1.5 rounded-[12px] bg-surface-2/60 p-4 font-mono text-[12px]">
+            <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-6 gap-y-1.5 rounded-card bg-surface-2/60 p-4 font-mono text-caption">
               {metaRows.map(([k, v]) => (
                 <div key={k} className="contents">
                   <dt className="text-fg-muted">{k}</dt>
@@ -166,12 +166,12 @@ export function LogDetail({
           )}
         </RT.Content>
         <RT.Content value="raw" className="relative min-h-0 flex-1 overflow-y-auto p-5 focus:outline-none">
-          <pre className="rounded-[12px] bg-surface-2/60 p-4 font-mono text-[12.5px] leading-relaxed break-all whitespace-pre-wrap">{json}</pre>
+          <pre className="rounded-card bg-surface-2/60 p-4 font-mono text-caption leading-relaxed break-all whitespace-pre-wrap">{json}</pre>
           <button
             type="button"
             aria-label="Copy JSON"
             onClick={() => copy(json, 'Log')}
-            className="absolute top-8 right-8 inline-flex size-8 items-center justify-center rounded-[8px] text-fg-muted hover:bg-surface-3 hover:text-fg"
+            className="absolute top-8 right-8 inline-flex size-8 items-center justify-center rounded-control text-fg-muted hover:bg-surface-3 hover:text-fg"
           >
             <Copy className="size-4" />
           </button>

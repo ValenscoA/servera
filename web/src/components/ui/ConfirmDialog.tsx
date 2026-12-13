@@ -47,7 +47,7 @@ export function ConfirmDialog({
       <RD.Portal>
         <RD.Overlay className="fixed inset-0 z-50 bg-overlay backdrop-blur-[6px] animate-fade-in" />
         <RD.Content
-          className="fixed top-[22vh] left-1/2 z-50 w-[calc(100vw-2rem)] max-w-[440px] -translate-x-1/2 rounded-[20px] bg-surface p-6 shadow-pop animate-scale-in focus:outline-none"
+          className="fixed top-[22vh] left-1/2 z-50 w-[calc(100vw-2rem)] max-w-[440px] -translate-x-1/2 rounded-panel bg-surface p-6 shadow-pop animate-scale-in focus:outline-none"
           onOpenAutoFocus={(e) => {
             const field = (e.currentTarget as HTMLElement | null)?.querySelector<HTMLElement>('input')
             if (field) {
@@ -56,12 +56,12 @@ export function ConfirmDialog({
             }
           }}
         >
-          <RD.Title className="flex items-center gap-2 text-[17px] leading-snug font-semibold">
+          <RD.Title className="flex items-center gap-2 text-title leading-snug font-semibold">
             {warning && <TriangleAlert className="size-[18px] shrink-0 text-danger" aria-hidden />}
             {title}
           </RD.Title>
           {description ? (
-            <RD.Description className="mt-1.5 text-[13.5px] leading-relaxed text-fg-muted">{description}</RD.Description>
+            <RD.Description className="mt-1.5 text-body leading-relaxed text-fg-muted">{description}</RD.Description>
           ) : (
             <RD.Description className="sr-only">{typeof title === 'string' ? title : 'Confirm'}</RD.Description>
           )}
@@ -75,7 +75,7 @@ export function ConfirmDialog({
             {children}
             {confirmText && (
               <label className="block">
-                <span className="mb-1.5 block text-[12.5px] text-fg-muted">
+                <span className="mb-1.5 block text-caption text-fg-muted">
                   Type <span className="font-mono font-medium text-fg">{confirmText}</span> to confirm
                 </span>
                 <Input autoComplete="off" spellCheck={false} value={typed} onChange={(e) => setTyped(e.target.value)} />

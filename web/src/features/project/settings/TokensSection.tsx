@@ -54,7 +54,7 @@ export function TokensSection({ projectId }: { projectId: string }) {
         info="Tokens that act on this project only, for CI, scripts and AI agents. Use one as SERVERA_TOKEN with the servera CLI or its MCP server. The token is shown once."
       />
       <form
-        className="flex items-end gap-3 rounded-[18px] bg-surface-2/60 p-5"
+        className="flex items-end gap-3 rounded-panel bg-surface-2/60 p-5"
         onSubmit={(e) => {
           e.preventDefault()
           if (name.trim()) submit()
@@ -87,27 +87,27 @@ export function TokensSection({ projectId }: { projectId: string }) {
 
       {created && <TokenCreated created={created} onClose={() => setCreated(null)} />}
 
-      <h2 className="mt-10 mb-3 px-1 text-[15px] font-semibold">This project’s tokens</h2>
+      <h2 className="mt-10 mb-3 px-1 text-subtitle font-semibold">This project’s tokens</h2>
       {tokens.isPending ? (
         <SkeletonRows rows={2} />
       ) : tokens.isError ? (
         <ErrorState message={errorMessage(tokens.error)} />
       ) : mine.length === 0 ? (
-        <div className="flex flex-col items-center rounded-[18px] border border-dashed border-border-strong px-6 py-10 text-center">
+        <div className="flex flex-col items-center rounded-panel border border-dashed border-border-strong px-6 py-10 text-center">
           <KeyRound className="size-5 text-fg-subtle" />
-          <p className="mt-2 text-[13.5px] text-fg-muted">No tokens yet</p>
+          <p className="mt-2 text-body text-fg-muted">No tokens yet</p>
         </div>
       ) : (
-        <ul className="divide-y divide-border overflow-hidden rounded-[18px] bg-surface-2/60">
+        <ul className="divide-y divide-border overflow-hidden rounded-panel bg-surface-2/60">
           {mine.map((t) => (
             <li key={t.id} style={{ viewTransitionName: `token-${t.id}` }} className="flex min-h-[60px] items-center gap-4 px-5">
               <div className="min-w-0 flex-1">
-                <p className="text-[14px] font-medium">{t.name}</p>
-                <p className="mt-0.5 font-mono text-[12px] text-fg-subtle">{t.prefix}…</p>
+                <p className="text-lead font-medium">{t.name}</p>
+                <p className="mt-0.5 font-mono text-caption text-fg-subtle">{t.prefix}…</p>
               </div>
-              <span className="w-24 text-[12.5px] text-fg-muted">{ACCESS.find((a) => a.role === t.role)?.label ?? 'Full'}</span>
-              <span className="w-32 text-[12.5px] text-fg-muted">{t.lastUsedAt ? `Used ${relativeTime(t.lastUsedAt)}` : 'Never used'}</span>
-              <span className="w-36 text-[12.5px] whitespace-nowrap text-fg-muted">{t.expiresAt ? `Expires ${relativeTime(t.expiresAt)}` : 'No expiry'}</span>
+              <span className="w-24 text-caption text-fg-muted">{ACCESS.find((a) => a.role === t.role)?.label ?? 'Full'}</span>
+              <span className="w-32 text-caption text-fg-muted">{t.lastUsedAt ? `Used ${relativeTime(t.lastUsedAt)}` : 'Never used'}</span>
+              <span className="w-36 text-caption whitespace-nowrap text-fg-muted">{t.expiresAt ? `Expires ${relativeTime(t.expiresAt)}` : 'No expiry'}</span>
               <IconButton label={`Revoke ${t.name}`} onClick={() => setRevoking(t)}>
                 <Trash2 className="size-4" />
               </IconButton>
@@ -146,15 +146,15 @@ function TokenCreated({ created, onClose }: { created: Created; onClose: () => v
   }
   const access = ACCESS.find((a) => a.role === created.role)?.label ?? 'Full'
   return (
-    <div className="mt-4 animate-rise rounded-[20px] bg-surface-2/60 p-6 shadow-[inset_0_0_0_1px_var(--border)]" role="status">
+    <div className="mt-4 animate-rise rounded-panel bg-surface-2/60 p-6 shadow-[inset_0_0_0_1px_var(--border)]" role="status">
       <div className="flex items-start gap-4">
         <span className="relative flex size-11 shrink-0 animate-pop items-center justify-center rounded-full bg-success text-white">
           <Check className="size-5" strokeWidth={3} />
           <Confetti />
         </span>
         <div className="min-w-0 flex-1">
-          <p className="text-[16px] font-semibold tracking-tight">Token created</p>
-          <p className="mt-0.5 text-[13px] text-fg-muted">
+          <p className="text-subtitle font-semibold tracking-tight">Token created</p>
+          <p className="mt-0.5 text-body text-fg-muted">
             {created.name} · {access} access · {created.days ? `expires in ${created.days} days` : 'never expires'}
           </p>
         </div>
@@ -169,7 +169,7 @@ function TokenCreated({ created, onClose }: { created: Created; onClose: () => v
       </div>
 
       <CopyField value={created.token} label="Copy token" className="mt-5" />
-      <p className="mt-2 px-1 text-[12.5px] text-fg-subtle">Shown only now. Store it in your CI secrets or password manager.</p>
+      <p className="mt-2 px-1 text-caption text-fg-subtle">Shown only now. Store it in your CI secrets or password manager.</p>
 
       <div className="mt-6">
         <CodeBlock

@@ -10,7 +10,7 @@ import { BlockBody } from './blocks'
 import { BLOCK_KINDS, type BlockContext, kindInfo, newBlockId } from './catalog'
 
 const selectClass =
-  'flex h-10 w-full items-center gap-2.5 rounded-[11px] bg-[var(--field)] px-3 text-left text-[14px] shadow-[inset_0_0_0_1px_var(--border)] transition-colors hover:shadow-[inset_0_0_0_1px_var(--border-strong)] data-[state=open]:shadow-[inset_0_0_0_1px_var(--border-strong)]'
+  'flex h-10 w-full items-center gap-2.5 rounded-control bg-[var(--field)] px-3 text-left text-lead shadow-[inset_0_0_0_1px_var(--border)] transition-colors hover:shadow-[inset_0_0_0_1px_var(--border-strong)] data-[state=open]:shadow-[inset_0_0_0_1px_var(--border-strong)]'
 
 /** Add a block, or edit one: what it shows, for which services, under what name; with a live preview. */
 export function BlockDialog({
@@ -150,7 +150,7 @@ function BlockForm({
       {kind === 'logs' && (
         <div className="flex items-center gap-3">
           <Input placeholder="Text to look for, e.g. timeout" value={query} onChange={(e) => setQuery(e.target.value)} />
-          <label className="flex shrink-0 items-center gap-2 text-[13px]">
+          <label className="flex shrink-0 items-center gap-2 text-body">
             <input
               type="checkbox"
               checked={errorsOnly}
@@ -176,7 +176,7 @@ function BlockForm({
               type="button"
               onClick={() => setStatus(v)}
               className={cn(
-                'h-8 rounded-[9px] px-3 text-[13px] transition-colors',
+                'h-8 rounded-control px-3 text-body transition-colors',
                 status === v ? 'bg-accent text-accent-fg' : 'bg-surface-2 text-fg-muted hover:text-fg',
               )}
             >
@@ -186,12 +186,12 @@ function BlockForm({
         </div>
       )}
 
-      <div className="rounded-[16px] border border-border bg-bg p-5">
-        <p className="mb-3 text-[14px] font-semibold">{block.title}</p>
+      <div className="rounded-card border border-border bg-bg p-5">
+        <p className="mb-3 text-lead font-semibold">{block.title}</p>
         <BlockBody block={block} ctx={ctx} height={200} />
       </div>
 
-      <div className="flex flex-col gap-2 rounded-[12px] shadow-[inset_0_0_0_1px_var(--border)]">
+      <div className="flex flex-col gap-2 rounded-card shadow-[inset_0_0_0_1px_var(--border)]">
         <div className="flex items-center gap-2 pr-2">
           <input
             aria-label="Title"
@@ -201,13 +201,13 @@ function BlockForm({
               setTitleTouched(true)
             }}
             maxLength={120}
-            className="h-11 min-w-0 flex-1 bg-transparent px-4 text-[14px] outline-none"
+            className="h-11 min-w-0 flex-1 bg-transparent px-4 text-lead outline-none"
           />
           {!showDescription && (
             <button
               type="button"
               onClick={() => setShowDescription(true)}
-              className="inline-flex h-8 items-center gap-1.5 rounded-[8px] px-2.5 text-[13px] text-fg-muted hover:bg-surface-2 hover:text-fg"
+              className="inline-flex h-8 items-center gap-1.5 rounded-control px-2.5 text-body text-fg-muted hover:bg-surface-2 hover:text-fg"
             >
               <Plus className="size-3.5" /> Add Description
             </button>
@@ -221,7 +221,7 @@ function BlockForm({
             value={description}
             onChange={(e) => setDescription(e.target.value)}
             maxLength={500}
-            className="h-10 border-t border-border bg-transparent px-4 text-[13px] text-fg-muted outline-none"
+            className="h-10 border-t border-border bg-transparent px-4 text-body text-fg-muted outline-none"
           />
         )}
       </div>

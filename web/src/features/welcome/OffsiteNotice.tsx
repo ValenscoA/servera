@@ -28,14 +28,14 @@ export function OffsiteNotice() {
   return (
     <section
       aria-label="Off-site backups"
-      className="mb-8 flex items-start gap-4 rounded-[18px] bg-surface-2/50 p-5 shadow-[inset_0_0_0_1px_var(--border)] animate-rise"
+      className="mb-8 flex items-start gap-4 rounded-panel bg-surface-2/50 p-5 shadow-[inset_0_0_0_1px_var(--border)] animate-rise"
     >
       <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-warning-soft text-warning" aria-hidden>
         <CloudOff className="size-4.5" />
       </span>
       <div className="min-w-0 flex-1">
-        <h2 className="text-[15px] font-semibold">Your databases are backed up only on this server</h2>
-        <p className="mt-0.5 max-w-[68ch] text-[13px] text-fg-muted">
+        <h2 className="text-subtitle font-semibold">Your databases are backed up only on this server</h2>
+        <p className="mt-0.5 max-w-[68ch] text-body text-fg-muted">
           If the server is lost, the backups go with it. An off-site target (S3-compatible storage or SFTP) keeps encrypted
           copies elsewhere, and for Postgres every minute of changes.
         </p>

@@ -27,7 +27,7 @@ export function EnvironmentSwitcher({
       <MenuRoot>
         <MenuTrigger
           aria-label={`Environment: ${current.name}. Switch environment`}
-          className="inline-flex h-7 items-center gap-1.5 rounded-[8px] bg-surface-2 pr-1.5 pl-2.5 text-[13px] font-medium text-fg transition-colors hover:bg-surface-3 data-[state=open]:bg-surface-3"
+          className="inline-flex h-7 items-center gap-1.5 rounded-control bg-surface-2 pr-1.5 pl-2.5 text-body font-medium text-fg transition-colors hover:bg-surface-3 data-[state=open]:bg-surface-3"
         >
           <span className="max-w-40 truncate">{current.name}</span>
           <ChevronsUpDown className="size-3.5 text-fg-muted" />

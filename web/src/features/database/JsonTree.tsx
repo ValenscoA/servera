@@ -18,7 +18,7 @@ const ExpandContext = createContext<Expand>('auto')
 export function JsonTree({ value, className, expand = 'auto' }: { value: unknown; className?: string; expand?: Expand }) {
   return (
     <ExpandContext.Provider value={expand}>
-      <div className={cn('font-mono text-[12.5px] leading-[1.65]', className)}>
+      <div className={cn('font-mono text-caption leading-[1.65]', className)}>
         {isObject(value) && !wrapperParts(value) ? (
           <Entries value={value} depth={0} />
         ) : Array.isArray(value) ? (
@@ -86,7 +86,7 @@ function Node({ name, index, value, depth }: { name: string; index: boolean; val
         onClick={() => setOpen(!open)}
         aria-expanded={open}
         aria-label={`${open ? 'Close' : 'Open'} ${name}`}
-        className="group/key flex items-center gap-0.5 rounded-[4px] text-left hover:bg-surface-3/60"
+        className="group/key flex items-center gap-0.5 rounded text-left hover:bg-surface-3/60"
       >
         <ChevronRight className={cn('size-4 shrink-0 text-fg-subtle transition-transform', open && 'rotate-90')} aria-hidden />
         <KeyLabel name={name} index={index} />
@@ -94,7 +94,7 @@ function Node({ name, index, value, depth }: { name: string; index: boolean; val
         <span className="ml-1.5 text-fg-subtle">{isArray ? '[' : '{'}</span>
         {!open && (
           <span className="ml-1 text-fg-subtle">
-            … {isArray ? ']' : '}'} <span className="font-sans text-[11.5px]">{summary}</span>
+            … {isArray ? ']' : '}'} <span className="font-sans text-micro">{summary}</span>
           </span>
         )}
       </button>
@@ -156,7 +156,7 @@ function LongText({ value }: { value: string }) {
   return (
     <span>
       <span className="text-[var(--syntax-string)]">{all ? JSON.stringify(value) : `${JSON.stringify(value.slice(0, LONG_TEXT)).slice(0, -1)}…`}</span>{' '}
-      <button type="button" onClick={() => setAll(!all)} className="font-sans text-[11.5px] text-fg-muted underline-offset-2 hover:text-fg hover:underline">
+      <button type="button" onClick={() => setAll(!all)} className="font-sans text-micro text-fg-muted underline-offset-2 hover:text-fg hover:underline">
         {all ? 'Show less' : `Show all ${value.length.toLocaleString('en-US')} characters`}
       </button>
     </span>

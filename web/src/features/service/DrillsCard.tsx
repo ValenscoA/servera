@@ -32,14 +32,14 @@ export function DrillsCard({ ctx, intervalDays }: { ctx: ServicePanelContext; in
   return (
     <section className="flex items-center gap-3" aria-labelledby="drills-title">
       <div className="min-w-0 flex-1">
-        <h3 id="drills-title" className="flex items-center gap-1.5 text-[14px] font-semibold tracking-tight">
+        <h3 id="drills-title" className="flex items-center gap-1.5 text-lead font-semibold tracking-tight">
           Restore drills
           <InfoTip>
             The latest backup is restored into a throwaway database, from the off-site copy when there is one, and
             checked. A failure is sent to the project’s webhooks.
           </InfoTip>
         </h3>
-        <p className="mt-0.5 text-[13px] text-fg-muted">
+        <p className="mt-0.5 text-body text-fg-muted">
           <span className={last && last.status !== 'succeeded' && last.status !== 'running' ? 'text-danger' : undefined}>
             {result}
           </span>

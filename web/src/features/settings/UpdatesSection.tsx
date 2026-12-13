@@ -12,7 +12,7 @@ import { useFlash } from '@/lib/motion'
 import { UpgradePanel } from './UpgradePanel'
 import { keys, useNodes, versionQuery } from '@/lib/queries'
 
-const card = 'rounded-[18px] bg-surface-2/50 p-5 shadow-[inset_0_0_0_1px_var(--border)]'
+const card = 'rounded-panel bg-surface-2/50 p-5 shadow-[inset_0_0_0_1px_var(--border)]'
 
 /**
  * The installed version, the newest release with its notes, the Upgrade button (ADR 0022) and the
@@ -57,7 +57,7 @@ export function UpdatesSection() {
         <div className="flex items-start gap-3">
           <span
             className={cn(
-              'flex size-9 shrink-0 items-center justify-center rounded-[12px]',
+              'flex size-9 shrink-0 items-center justify-center rounded-card',
               v.updateAvailable ? 'bg-change/15 text-change' : 'bg-surface-2 text-fg-muted',
             )}
           >
@@ -70,12 +70,12 @@ export function UpdatesSection() {
             )}
           </span>
           <div className="min-w-0 flex-1">
-            <h3 className="text-[14px] font-semibold">
-              Servera <span className="font-mono text-[13px]">{v.current}</span>
+            <h3 className="text-lead font-semibold">
+              Servera <span className="font-mono text-body">{v.current}</span>
             </h3>
-            <p className="mt-0.5 text-[13px] text-fg-muted">{status}</p>
+            <p className="mt-0.5 text-body text-fg-muted">{status}</p>
             {(check.error || v.checkError) && (
-              <p className="mt-1 text-[12.5px] text-warning">
+              <p className="mt-1 text-caption text-warning">
                 The last check failed: {check.error ? errorMessage(check.error) : v.checkError}
               </p>
             )}
@@ -101,26 +101,26 @@ export function UpdatesSection() {
         <>
           <div className={cn(card, 'flex flex-col gap-4')}>
             <div className="flex items-center justify-between gap-3">
-              <h3 className="text-[14px] font-semibold">What&apos;s new in {latest.version}</h3>
+              <h3 className="text-lead font-semibold">What&apos;s new in {latest.version}</h3>
               <a
                 href={latest.url}
                 target="_blank"
                 rel="noreferrer noopener"
-                className="inline-flex items-center gap-1 text-[12.5px] font-medium text-fg-muted hover:text-fg"
+                className="inline-flex items-center gap-1 text-caption font-medium text-fg-muted hover:text-fg"
               >
                 Release page
                 <ExternalLink className="size-3" />
               </a>
             </div>
             <div className="max-h-[360px] overflow-y-auto pr-1">
-              {latest.notes.trim() ? <Markdown text={latest.notes} /> : <p className="text-[13px] text-fg-muted">No notes for this release.</p>}
+              {latest.notes.trim() ? <Markdown text={latest.notes} /> : <p className="text-body text-fg-muted">No notes for this release.</p>}
             </div>
           </div>
 
           <div className={cn(card, 'flex flex-col gap-4')}>
             <div>
-              <h3 className="text-[14px] font-semibold">Or from the server&apos;s terminal</h3>
-              <p className="mt-0.5 text-[13px] text-fg-muted">
+              <h3 className="text-lead font-semibold">Or from the server&apos;s terminal</h3>
+              <p className="mt-0.5 text-body text-fg-muted">
                 The same upgrade the button runs. Run this on the server that runs Servera&apos;s control plane. It backs up
                 Servera&apos;s database first, keeps your apps running, and goes back to {v.current} on its own if the new
                 version does not start.

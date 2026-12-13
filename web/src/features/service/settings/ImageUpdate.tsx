@@ -73,7 +73,7 @@ export function ImageUpdate({ ctx }: { ctx: ServicePanelContext }) {
         <ImageCard image={image} about={about} update={strip} />
       ) : (
         <>
-          {about && <p className="px-1 text-[12.5px] text-fg-muted">{about}</p>}
+          {about && <p className="px-1 text-caption text-fg-muted">{about}</p>}
           {strip}
         </>
       )}

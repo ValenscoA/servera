@@ -37,7 +37,7 @@ export function GeneralSection({ project }: { project: Project }) {
           save.mutate()
         }}
       >
-        <div className="flex flex-col gap-5 rounded-[18px] bg-surface-2/60 p-6">
+        <div className="flex flex-col gap-5 rounded-panel bg-surface-2/60 p-6">
           <Field label="Name" htmlFor="ps-name">
             <Input id="ps-name" required maxLength={80} value={name} onChange={(e) => setName(e.target.value)} />
           </Field>
@@ -85,9 +85,9 @@ function MoveProject({ project }: { project: Project }) {
   const here = workspaces.find((w) => w.id === project.workspaceId)
   return (
     <div className="mt-8 flex flex-col gap-4">
-      <h3 className="text-[15px] font-semibold">Workspace</h3>
-      <div className="flex flex-col gap-4 rounded-[18px] bg-surface-2/60 p-6">
-        <p className="text-[13px] text-fg-muted">
+      <h3 className="text-subtitle font-semibold">Workspace</h3>
+      <div className="flex flex-col gap-4 rounded-panel bg-surface-2/60 p-6">
+        <p className="text-body text-fg-muted">
           In <span className="font-medium text-fg">{here?.name ?? 'another workspace'}</span>. Moving it changes who can see it; its
           services, domains and data stay as they are.
         </p>

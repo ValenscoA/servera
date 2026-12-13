@@ -25,7 +25,7 @@ export function PopoverContent({
         side={side}
         sideOffset={8}
         className={cn(
-          'z-50 w-72 overflow-hidden rounded-[14px] bg-material shadow-pop backdrop-blur-xl backdrop-saturate-150 animate-fade-in focus:outline-none',
+          'z-50 w-72 overflow-hidden rounded-card bg-material shadow-pop backdrop-blur-xl backdrop-saturate-150 animate-fade-in focus:outline-none',
           className,
         )}
       >

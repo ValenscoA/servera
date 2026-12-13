@@ -102,7 +102,7 @@ export function MembersSection({ workspace }: { workspace: Workspace }) {
 
         <section>
           <Heading title={data.isSuccess ? `${members.length} ${members.length === 1 ? 'Member' : 'Members'}` : 'Members'} />
-          <ul className="flex flex-col divide-y divide-border rounded-[18px] bg-surface-2/60 shadow-[inset_0_0_0_1px_var(--border)]">
+          <ul className="flex flex-col divide-y divide-border rounded-panel bg-surface-2/60 shadow-[inset_0_0_0_1px_var(--border)]">
             {members.map((m) => (
               <MemberRow
                 key={m.userId}
@@ -117,14 +117,14 @@ export function MembersSection({ workspace }: { workspace: Workspace }) {
                 onLeave={m.role === 'owner' && owners === 1 ? undefined : () => setLeaving(true)}
               />
             ))}
-            {data.isPending && <li className="px-4 py-3 text-[13px] text-fg-muted">Loading…</li>}
+            {data.isPending && <li className="px-4 py-3 text-body text-fg-muted">Loading…</li>}
           </ul>
         </section>
 
         {canManage && invites.length > 0 && (
           <section>
             <Heading title="Invitations">Waiting to be accepted. Each works for 7 days.</Heading>
-            <ul className="flex flex-col divide-y divide-border rounded-[18px] bg-surface-2/60 shadow-[inset_0_0_0_1px_var(--border)]">
+            <ul className="flex flex-col divide-y divide-border rounded-panel bg-surface-2/60 shadow-[inset_0_0_0_1px_var(--border)]">
               {invites.map((i) => (
                 <InviteRow key={i.id} invite={i} busy={revoke.isPending && revoke.variables === i.id} onRevoke={() => revoke.mutate(i.id)} />
               ))}
@@ -150,8 +150,8 @@ export function MembersSection({ workspace }: { workspace: Workspace }) {
 function Heading({ title, children }: { title: string; children?: React.ReactNode }) {
   return (
     <div className="mb-4">
-      <h3 className="text-[16px] font-semibold tracking-tight">{title}</h3>
-      {children && <p className="mt-1 text-[13px] text-fg-muted">{children}</p>}
+      <h3 className="text-subtitle font-semibold tracking-tight">{title}</h3>
+      {children && <p className="mt-1 text-body text-fg-muted">{children}</p>}
     </div>
   )
 }
@@ -181,7 +181,7 @@ function InviteForm({ workspace, isOwner, onInvited }: { workspace: Workspace; i
   })
   const choices = ROLES.filter((r) => isOwner || r.role !== 'owner')
   return (
-    <div className="flex flex-col gap-3 rounded-[18px] bg-surface-2/60 p-5 shadow-[inset_0_0_0_1px_var(--border)]">
+    <div className="flex flex-col gap-3 rounded-panel bg-surface-2/60 p-5 shadow-[inset_0_0_0_1px_var(--border)]">
       <form
         className="flex items-center gap-2"
         onSubmit={(e) => {
@@ -212,10 +212,10 @@ function InviteForm({ workspace, isOwner, onInvited }: { workspace: Workspace; i
           Invite
         </Button>
       </form>
-      <p className="text-[12px] text-fg-subtle">{ROLES.find((r) => r.role === role)?.hint}</p>
+      <p className="text-caption text-fg-subtle">{ROLES.find((r) => r.role === role)?.hint}</p>
       {sent && (
-        <div className="mt-1 flex flex-col gap-2 rounded-[12px] bg-surface-3/50 p-4">
-          <p className="flex items-center gap-2 text-[13px]">
+        <div className="mt-1 flex flex-col gap-2 rounded-card bg-surface-3/50 p-4">
+          <p className="flex items-center gap-2 text-body">
             {sent.emailed ? <Mail className="size-4 text-success" /> : <Link2 className="size-4 text-fg-muted" />}
             {sent.emailed ? (
               <span>
@@ -227,7 +227,7 @@ function InviteForm({ workspace, isOwner, onInvited }: { workspace: Workspace; i
               </span>
             )}
           </p>
-          {sent.emailError && <p className="text-[12px] text-warning">The email could not be sent: {sent.emailError}</p>}
+          {sent.emailError && <p className="text-caption text-warning">The email could not be sent: {sent.emailError}</p>}
           <CopyField value={sent.link} label="Copy invitation link" />
         </div>
       )}
@@ -258,11 +258,11 @@ function MemberRow({
   return (
     <li className={cn('flex items-center gap-3 px-4 py-3', busy && 'opacity-60')}>
       <span className="min-w-0 flex-1">
-        <span className="flex items-center gap-2 text-[13.5px] font-medium">
+        <span className="flex items-center gap-2 text-body font-medium">
           <span className="truncate">{m.name || m.email}</span>
-          {self && <span className="rounded-full bg-surface-3 px-1.5 py-px text-[11px] font-medium text-fg-muted">You</span>}
+          {self && <span className="rounded-full bg-surface-3 px-1.5 py-px text-micro font-medium text-fg-muted">You</span>}
         </span>
-        {m.name && <span className="block truncate text-[12px] text-fg-muted">{m.email}</span>}
+        {m.name && <span className="block truncate text-caption text-fg-muted">{m.email}</span>}
       </span>
       {canChange ? (
         <div className="w-28 shrink-0">
@@ -275,7 +275,7 @@ function MemberRow({
           </Select>
         </div>
       ) : (
-        <span className="text-[12.5px] text-fg-muted">{roleLabel(m.role)}</span>
+        <span className="text-caption text-fg-muted">{roleLabel(m.role)}</span>
       )}
       {self && onLeave ? (
         <Button size="sm" variant="ghost" onClick={onLeave}>
@@ -287,7 +287,7 @@ function MemberRow({
           aria-label={`Remove ${m.name || m.email}`}
           onClick={onRemove}
           disabled={busy}
-          className="flex size-7 items-center justify-center rounded-[7px] text-fg-subtle transition-colors hover:bg-surface-3 hover:text-danger"
+          className="flex size-7 items-center justify-center rounded-xs text-fg-subtle transition-colors hover:bg-surface-3 hover:text-danger"
         >
           <X className="size-4" />
         </button>
@@ -302,8 +302,8 @@ function InviteRow({ invite: i, busy, onRevoke }: { invite: Invite; busy: boolea
   return (
     <li className={cn('flex items-center gap-3 px-4 py-3', busy && 'opacity-60')}>
       <span className="min-w-0 flex-1">
-        <span className="block truncate text-[13.5px] font-medium">{i.email}</span>
-        <span className="block text-[12px] text-fg-muted">
+        <span className="block truncate text-body font-medium">{i.email}</span>
+        <span className="block text-caption text-fg-muted">
           {roleLabel(i.role)} · invited {relativeTime(i.createdAt)}
           {i.invitedBy ? ` by ${i.invitedBy}` : ''} · expires {relativeTime(i.expiresAt)}
         </span>

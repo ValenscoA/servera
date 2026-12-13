@@ -37,17 +37,17 @@ export function ControlPlaneBackupsCard() {
   })
 
   return (
-    <div className="flex flex-col gap-4 rounded-[18px] bg-surface-2/50 p-5 shadow-[inset_0_0_0_1px_var(--border)]">
+    <div className="flex flex-col gap-4 rounded-panel bg-surface-2/50 p-5 shadow-[inset_0_0_0_1px_var(--border)]">
       <div className="flex items-start gap-3">
-        <span className="flex size-9 shrink-0 items-center justify-center rounded-[12px] bg-surface-2 text-fg-muted">
+        <span className="flex size-9 shrink-0 items-center justify-center rounded-card bg-surface-2 text-fg-muted">
           <Server className="size-4" />
         </span>
         <div className="min-w-0 flex-1">
-          <h3 className="text-[14px] font-semibold">Servera's own database</h3>
-          <p className="mt-0.5 text-[13px] text-fg-muted">
+          <h3 className="text-lead font-semibold">Servera's own database</h3>
+          <p className="mt-0.5 text-body text-fg-muted">
             Projects, settings and encrypted variables. Restoring them on a new server also needs{' '}
-            <code className="font-mono text-[12px] text-fg">SERVERA_SECRET_KEY</code> from{' '}
-            <code className="font-mono text-[12px] text-fg">/opt/servera/.env</code> — keep a copy outside the server.
+            <code className="font-mono text-caption text-fg">SERVERA_SECRET_KEY</code> from{' '}
+            <code className="font-mono text-caption text-fg">/opt/servera/.env</code> — keep a copy outside the server.
           </p>
           <p className="mt-1 text-xs text-fg-subtle">Backed up automatically every day; the last 14 are kept.</p>
         </div>
@@ -60,13 +60,13 @@ export function ControlPlaneBackupsCard() {
       ) : list.isError ? (
         <ErrorState message={errorMessage(list.error)} onRetry={() => void list.refetch()} />
       ) : list.data.length === 0 ? (
-        <p className="rounded-lg border border-dashed border-border px-3 py-4 text-center text-[13px] text-fg-muted">
+        <p className="rounded-lg border border-dashed border-border px-3 py-4 text-center text-body text-fg-muted">
           No backups yet. The first one runs within a day, or back up now.
         </p>
       ) : (
-        <ul className="divide-y divide-border overflow-hidden rounded-[18px] bg-surface-2/50 shadow-[inset_0_0_0_1px_var(--border)]">
+        <ul className="divide-y divide-border overflow-hidden rounded-panel bg-surface-2/50 shadow-[inset_0_0_0_1px_var(--border)]">
           {(all ? list.data : list.data.slice(0, 5)).map((b) => (
-            <li key={b.location} className={cn('flex items-center gap-3 px-4 py-2.5 text-[13px]', fresh === b.location && 'animate-row-fresh')}>
+            <li key={b.location} className={cn('flex items-center gap-3 px-4 py-2.5 text-body', fresh === b.location && 'animate-row-fresh')}>
               <time dateTime={b.createdAt} title={absoluteTime(b.createdAt)} className="flex-1">
                 {relativeTime(b.createdAt)}
               </time>
@@ -81,7 +81,7 @@ export function ControlPlaneBackupsCard() {
           ))}
           {list.data.length > 5 && (
             <li>
-              <button type="button" onClick={() => setAll((a) => !a)} className="w-full px-4 py-2.5 text-left text-[12.5px] font-medium text-fg-muted hover:text-fg">
+              <button type="button" onClick={() => setAll((a) => !a)} className="w-full px-4 py-2.5 text-left text-caption font-medium text-fg-muted hover:text-fg">
                 {all ? 'Show fewer' : `Show all ${list.data.length}`}
               </button>
             </li>

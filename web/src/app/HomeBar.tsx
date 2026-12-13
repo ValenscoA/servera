@@ -54,7 +54,7 @@ export function HomeBar({ onShortcuts, onNewProject, onImport }: { onShortcuts: 
     <div className="sticky top-0 z-30 shrink-0 border-b border-border bg-bg-subtle/85 backdrop-blur-xl backdrop-saturate-150">
       <div className="mx-auto max-w-[1240px] px-10">
         <div className="flex h-14 items-center gap-1">
-          <Link to="/" aria-label="All projects" className="-ml-1.5 flex size-9 items-center justify-center rounded-[10px] hover:bg-surface-2">
+          <Link to="/" aria-label="All projects" className="-ml-1.5 flex size-9 items-center justify-center rounded-control hover:bg-surface-2">
             <Logo withText={false} />
           </Link>
           <span aria-hidden className="mx-2 h-5 w-px bg-border-strong" />
@@ -66,7 +66,7 @@ export function HomeBar({ onShortcuts, onNewProject, onImport }: { onShortcuts: 
               aria-label="Search projects and services"
               aria-keyshortcuts="Meta+K Control+K"
               onClick={() => setSearchOpen(true)}
-              className="flex h-8 w-60 items-center gap-2 rounded-[10px] bg-surface-2/70 pr-1.5 pl-3 text-[13px] text-fg-subtle shadow-[inset_0_0_0_1px_var(--border)] transition-colors hover:bg-surface-2 hover:text-fg-muted"
+              className="flex h-8 w-60 items-center gap-2 rounded-control bg-surface-2/70 pr-1.5 pl-3 text-body text-fg-subtle shadow-[inset_0_0_0_1px_var(--border)] transition-colors hover:bg-surface-2 hover:text-fg-muted"
             >
               <Search className="size-3.5" />
               <span className="flex-1 text-left">Search</span>
@@ -86,7 +86,7 @@ export function HomeBar({ onShortcuts, onNewProject, onImport }: { onShortcuts: 
               title={t.note}
               aria-current={t.active ? 'page' : undefined}
               className={cn(
-                'relative flex h-11 items-center text-[14px] font-medium transition-colors',
+                'relative flex h-11 items-center text-lead font-medium transition-colors',
                 'after:absolute after:inset-x-0 after:bottom-0 after:h-[2px] after:rounded-full after:transition-colors',
                 t.active ? 'text-fg after:bg-fg' : 'text-fg-muted after:bg-transparent hover:text-fg',
               )}
@@ -126,7 +126,7 @@ function HealthButton() {
   return (
     <PopoverRoot>
       <PopoverTrigger
-        className="flex h-8 items-center gap-2 rounded-full px-3 text-[13px] font-medium text-fg-muted transition-colors hover:bg-surface-2 hover:text-fg data-[state=open]:bg-surface-2 data-[state=open]:text-fg"
+        className="flex h-8 items-center gap-2 rounded-full px-3 text-body font-medium text-fg-muted transition-colors hover:bg-surface-2 hover:text-fg data-[state=open]:bg-surface-2 data-[state=open]:text-fg"
         aria-label={issues ? `${issues} issues` : 'Status: operational'}
       >
         <span
@@ -142,8 +142,8 @@ function HealthButton() {
         {issues === 0 ? (
           <div className="flex flex-col items-center px-6 py-7 text-center">
             <CircleCheck className="size-7 text-success" />
-            <p className="mt-2.5 text-[14px] font-semibold">All systems operational</p>
-            <p className="mt-1 text-[12.5px] text-fg-muted">
+            <p className="mt-2.5 text-lead font-semibold">All systems operational</p>
+            <p className="mt-1 text-caption text-fg-muted">
               {projects.data?.length ?? 0} projects · {nodes.data?.length ?? 0} {nodes.data?.length === 1 ? 'server' : 'servers'} online
             </p>
           </div>
@@ -159,10 +159,10 @@ function HealthButton() {
             {offline.length > 0 && (
               <IssueGroup title="Servers">
                 {offline.map((n) => (
-                  <Link key={n.id} to="/nodes" className="flex items-center gap-3 rounded-[8px] px-3 py-2 hover:bg-surface-2">
+                  <Link key={n.id} to="/nodes" className="flex items-center gap-3 rounded-control px-3 py-2 hover:bg-surface-2">
                     <Server className="size-4 text-fg-muted" />
-                    <span className="flex-1 text-[13.5px] font-medium">{n.name}</span>
-                    <span className="text-[12px] text-danger">Offline</span>
+                    <span className="flex-1 text-body font-medium">{n.name}</span>
+                    <span className="text-caption text-danger">Offline</span>
                   </Link>
                 ))}
               </IssueGroup>
@@ -177,7 +177,7 @@ function HealthButton() {
 function IssueGroup({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section className="px-1.5 pb-1">
-      <h3 className="px-3 pt-2 pb-1 text-[11.5px] font-semibold text-fg-subtle">{title}</h3>
+      <h3 className="px-3 pt-2 pb-1 text-micro font-semibold text-fg-subtle">{title}</h3>
       {children}
     </section>
   )
@@ -186,8 +186,8 @@ function IssueGroup({ title, children }: { title: string; children: ReactNode })
 function FailingProject({ project: p }: { project: ProjectListItem }) {
   const broken = (p.preview ?? []).filter((s) => s.status === 'failed' || s.status === 'crashed')
   return (
-    <div className="rounded-[8px] px-3 py-2">
-      <Link to="/projects/$projectId" params={{ projectId: p.id }} search={{}} className="text-[13.5px] font-medium hover:underline">
+    <div className="rounded-control px-3 py-2">
+      <Link to="/projects/$projectId" params={{ projectId: p.id }} search={{}} className="text-body font-medium hover:underline">
         {p.name}
       </Link>
       <ul className="mt-1 flex flex-col gap-0.5">
@@ -197,7 +197,7 @@ function FailingProject({ project: p }: { project: ProjectListItem }) {
               to="/projects/$projectId"
               params={{ projectId: p.id }}
               search={{ service: s.id }}
-              className="flex items-center gap-2 rounded-[6px] py-0.5 text-[12.5px] text-fg-muted hover:text-fg"
+              className="flex items-center gap-2 rounded-xs py-0.5 text-caption text-fg-muted hover:text-fg"
             >
               <span className="size-1.5 rounded-full bg-danger" aria-hidden />
               <span className="flex-1 truncate">{s.name}</span>
@@ -240,7 +240,7 @@ function GlobalSearch({
         <RD.Overlay className="fixed inset-0 z-50 bg-overlay animate-fade-in" />
         <RD.Content
           aria-describedby={undefined}
-          className="fixed top-[14vh] left-1/2 z-50 w-[calc(100vw-2rem)] max-w-[640px] -translate-x-1/2 overflow-hidden rounded-[18px] bg-material shadow-pop backdrop-blur-2xl backdrop-saturate-150 animate-scale-in focus:outline-none"
+          className="fixed top-[14vh] left-1/2 z-50 w-[calc(100vw-2rem)] max-w-[640px] -translate-x-1/2 overflow-hidden rounded-panel bg-material shadow-pop backdrop-blur-2xl backdrop-saturate-150 animate-scale-in focus:outline-none"
         >
           <RD.Title className="sr-only">Search</RD.Title>
           <Command filter={paletteFilter} label="Search" loop className="flex flex-col">
@@ -249,12 +249,12 @@ function GlobalSearch({
               <Command.Input
                 autoFocus
                 placeholder="Go to a project or service"
-                className="h-14 flex-1 bg-transparent text-[17px] text-fg placeholder:text-fg-subtle focus:outline-none"
+                className="h-14 flex-1 bg-transparent text-title text-fg placeholder:text-fg-subtle focus:outline-none"
               />
               <Kbd>Esc</Kbd>
             </div>
             <Command.List ref={scrollable} className="max-h-[min(60vh,460px)] overflow-y-auto overscroll-contain p-1.5">
-              <Command.Empty className="px-3 py-8 text-center text-[13px] text-fg-muted">No results.</Command.Empty>
+              <Command.Empty className="px-3 py-8 text-center text-body text-fg-muted">No results.</Command.Empty>
               <SearchGroup heading="Projects">
                 {all.map((p) => (
                   <SearchItem
@@ -262,11 +262,11 @@ function GlobalSearch({
                     value={`project ${p.name} ${p.description}`}
                     onSelect={() => go(() => void navigate({ to: '/projects/$projectId', params: { projectId: p.id }, search: {} }))}
                   >
-                    <span className="flex size-7 items-center justify-center rounded-[8px] bg-surface-3 text-[12px] font-semibold">
+                    <span className="flex size-7 items-center justify-center rounded-control bg-surface-3 text-caption font-semibold">
                       {p.name.slice(0, 1).toUpperCase()}
                     </span>
                     <span className="min-w-0 flex-1 truncate">{p.name}</span>
-                    <span className="text-[12px] text-fg-subtle">{(p.preview ?? []).length} services</span>
+                    <span className="text-caption text-fg-subtle">{(p.preview ?? []).length} services</span>
                   </SearchItem>
                 ))}
               </SearchGroup>
@@ -282,7 +282,7 @@ function GlobalSearch({
                     >
                       <ServiceIcon service={{ kind: s.kind, template: s.template, icon: s.icon }} source={{ type: s.sourceType, repo: s.repo } as SourceConfig} size="sm" />
                       <span className="min-w-0 flex-1 truncate">{s.name}</span>
-                      <span className="truncate text-[12px] text-fg-subtle">{p.name}</span>
+                      <span className="truncate text-caption text-fg-subtle">{p.name}</span>
                     </SearchItem>
                   )),
                 )}
@@ -349,7 +349,7 @@ function SearchGroup({ heading, children }: { heading: string; children: ReactNo
   return (
     <Command.Group
       heading={heading}
-      className="[&_[cmdk-group-heading]]:px-3 [&_[cmdk-group-heading]]:pt-2.5 [&_[cmdk-group-heading]]:pb-1 [&_[cmdk-group-heading]]:text-[11.5px] [&_[cmdk-group-heading]]:font-semibold [&_[cmdk-group-heading]]:text-fg-subtle"
+      className="[&_[cmdk-group-heading]]:px-3 [&_[cmdk-group-heading]]:pt-2.5 [&_[cmdk-group-heading]]:pb-1 [&_[cmdk-group-heading]]:text-micro [&_[cmdk-group-heading]]:font-semibold [&_[cmdk-group-heading]]:text-fg-subtle"
     >
       {children}
     </Command.Group>
@@ -361,7 +361,7 @@ function SearchItem({ value, onSelect, children }: { value: string; onSelect: ()
     <Command.Item
       value={value}
       onSelect={onSelect}
-      className="flex h-10 cursor-default items-center gap-3 rounded-[10px] px-3 text-[14px] outline-none select-none data-[selected=true]:bg-surface-3"
+      className="flex h-10 cursor-default items-center gap-3 rounded-control px-3 text-lead outline-none select-none data-[selected=true]:bg-surface-3"
     >
       {children}
     </Command.Item>

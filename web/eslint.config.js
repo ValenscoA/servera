@@ -3,6 +3,7 @@ import reactHooks from 'eslint-plugin-react-hooks'
 import reactRefresh from 'eslint-plugin-react-refresh'
 import globals from 'globals'
 import tseslint from 'typescript-eslint'
+import { noArbitrarySize } from './eslint/noArbitrarySize.js'
 import { noInlineQueryKey } from './eslint/noInlineQueryKey.js'
 
 export default tseslint.config(
@@ -14,7 +15,7 @@ export default tseslint.config(
     plugins: {
       'react-hooks': reactHooks,
       'react-refresh': reactRefresh,
-      servera: { rules: { 'no-inline-query-key': noInlineQueryKey } },
+      servera: { rules: { 'no-inline-query-key': noInlineQueryKey, 'no-arbitrary-size': noArbitrarySize } },
     },
     rules: {
       ...reactHooks.configs.recommended.rules,
@@ -22,6 +23,7 @@ export default tseslint.config(
       '@typescript-eslint/no-explicit-any': 'error',
       '@typescript-eslint/no-unused-vars': ['error', { argsIgnorePattern: '^_', varsIgnorePattern: '^_' }],
       'servera/no-inline-query-key': 'error',
+      'servera/no-arbitrary-size': 'error',
     },
   },
   {

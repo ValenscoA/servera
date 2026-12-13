@@ -22,6 +22,13 @@ How to write an entry:
 - **Stirling-PDF template.** Merge, split, convert, sign and edit PDF files in the browser, in
   one step, with sign-in on and the first admin's password generated.
 
+### Changed
+
+- **The dashboard's text sizes and corner radii follow one scale** (#85): nine text sizes and five
+  radii instead of 21 and 17, so the same kind of text has the same size everywhere. Most screens
+  look the same; secondary text that was 12.5 px is 12 px, and buttons and fields share a 10 px
+  corner.
+
 ### Fixed
 
 - **A service built from GitHub shows GitHub's mark again** on the projects page, in search and

@@ -41,7 +41,7 @@ export function StatusPill({ status, className }: { status: DeploymentStatus | s
   return (
     <span
       className={cn(
-        'inline-flex h-6 shrink-0 items-center gap-1.5 rounded-[7px] px-2 text-[11px] font-semibold tracking-wide uppercase',
+        'inline-flex h-6 shrink-0 items-center gap-1.5 rounded-xs px-2 text-micro font-semibold tracking-wide uppercase',
         pillTone[info.tone],
         className,
       )}
@@ -298,7 +298,7 @@ export function DeploymentsTab({ ctx, onOpen }: { ctx: ServicePanelContext; onOp
       )}
       {days.map((g) => (
         <section key={g.label} aria-label={g.label}>
-          <h3 className="mb-1 text-[12px] font-medium text-fg-subtle">{g.label}</h3>
+          <h3 className="mb-1 text-caption font-medium text-fg-subtle">{g.label}</h3>
           <ul className="-mx-2.5">
             {g.items.map((d) => (
               <TimelineRow key={d.id} d={d} service={service} actions={actions} onOpen={() => onOpen(d.id)} />
@@ -307,7 +307,7 @@ export function DeploymentsTab({ ctx, onOpen }: { ctx: ServicePanelContext; onOp
         </section>
       ))}
       {past.length > shown && (
-        <button type="button" onClick={() => setShown((n) => n + PAGE)} className="self-start text-[13px] text-fg-muted hover:text-fg">
+        <button type="button" onClick={() => setShown((n) => n + PAGE)} className="self-start text-body text-fg-muted hover:text-fg">
           Show older
         </button>
       )}
@@ -320,7 +320,7 @@ function Steps({ d }: { d: Deployment }) {
   const steps = d.status === 'waiting' ? ['Waiting for CI', 'Building', 'Deploying'] : ['Queued', 'Building', 'Deploying']
   const current = d.status === 'deploying' ? 2 : d.status === 'building' ? 1 : 0
   return (
-    <span className="mt-1 flex items-center gap-1.5 text-[12px]">
+    <span className="mt-1 flex items-center gap-1.5 text-caption">
       {steps.map((s, i) => (
         <span key={s} className="inline-flex items-center gap-1.5">
           {i > 0 && <ChevronRight className="size-3 text-fg-subtle" aria-hidden />}
@@ -374,7 +374,7 @@ function TimelineRow({
   return (
     <li
       className={cn(
-        'group flex items-start gap-3 rounded-[10px] px-2.5 py-2 transition-colors',
+        'group flex items-start gap-3 rounded-control px-2.5 py-2 transition-colors',
         lead ? 'bg-success-soft/30 py-3 hover:bg-success-soft/45' : 'hover:bg-surface-2 has-[[data-state=open]]:bg-surface-2',
       )}
     >
@@ -382,16 +382,16 @@ function TimelineRow({
       <SourceMark d={d} service={service} small className={past ? 'opacity-60' : undefined} />
       <button type="button" onClick={onOpen} className="min-w-0 flex-1 text-left">
         <span className="flex items-baseline gap-2">
-          <span className={cn('truncate', lead ? 'text-[14.5px] font-medium' : 'text-[13.5px]', past ? 'text-fg-muted' : 'text-fg')}>{src.title}</span>
-          {word && !lead && <span className={cn('shrink-0 text-[12px] font-medium', word.className)}>{word.text}</span>}
+          <span className={cn('truncate', lead ? 'text-lead font-medium' : 'text-body', past ? 'text-fg-muted' : 'text-fg')}>{src.title}</span>
+          {word && !lead && <span className={cn('shrink-0 text-caption font-medium', word.className)}>{word.text}</span>}
         </span>
-        <span className="block truncate text-[12px] text-fg-subtle">{meta.join(' · ')}</span>
-        {reason && <span className={cn('block truncate text-[12px]', reason.danger ? 'text-danger' : 'text-fg-muted')}>{reason.text}</span>}
+        <span className="block truncate text-caption text-fg-subtle">{meta.join(' · ')}</span>
+        {reason && <span className={cn('block truncate text-caption', reason.danger ? 'text-danger' : 'text-fg-muted')}>{reason.text}</span>}
         {busy && <Steps d={d} />}
       </button>
       <span className="flex h-6 shrink-0 items-center gap-1">
         {!lead && (
-          <time dateTime={d.createdAt} title={absoluteTime(d.createdAt)} className="text-[12px] text-fg-subtle tabular-nums group-focus-within:hidden group-hover:hidden group-has-[[data-state=open]]:hidden">
+          <time dateTime={d.createdAt} title={absoluteTime(d.createdAt)} className="text-caption text-fg-subtle tabular-nums group-focus-within:hidden group-hover:hidden group-has-[[data-state=open]]:hidden">
             {new Date(d.createdAt).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}
           </time>
         )}
@@ -483,7 +483,7 @@ export function DeploymentSheet({
       <section
         role="dialog"
         aria-label="Deployment"
-        className="absolute inset-y-0 right-0 left-6 z-30 flex flex-col overflow-hidden rounded-[22px] bg-surface shadow-[-24px_0_60px_-24px_rgb(0_0_0/0.55),0_0_0_0.5px_var(--border-strong)] animate-slide-in"
+        className="absolute inset-y-0 right-0 left-6 z-30 flex flex-col overflow-hidden rounded-panel bg-surface shadow-[-24px_0_60px_-24px_rgb(0_0_0/0.55),0_0_0_0.5px_var(--border-strong)] animate-slide-in"
       >
         <header className="flex items-center gap-3 px-6 pt-5 pb-4">
           <IconButton label="Back to deployments" onClick={onClose}>
@@ -491,14 +491,14 @@ export function DeploymentSheet({
           </IconButton>
           <div className="min-w-0 flex-1">
             <div className="flex min-w-0 items-center gap-2.5">
-              <h2 className="truncate text-[18px] font-bold tracking-tight">
+              <h2 className="truncate text-title font-bold tracking-tight">
                 {ctx.node.service.name}
-                {src?.sha && <span className="ml-2 font-mono text-[15px] font-medium text-fg-muted">{src.sha}</span>}
+                {src?.sha && <span className="ml-2 font-mono text-subtitle font-medium text-fg-muted">{src.sha}</span>}
               </h2>
               {d && <StatusPill status={d.status} />}
             </div>
             {d && (
-              <p className="mt-0.5 text-[12.5px] text-fg-muted" title={absoluteTime(d.createdAt)}>
+              <p className="mt-0.5 text-caption text-fg-muted" title={absoluteTime(d.createdAt)}>
                 {absoluteTime(d.createdAt)} · {triggerName(d.trigger)}
               </p>
             )}
@@ -526,7 +526,7 @@ export function DeploymentSheet({
               <RT.Trigger
                 key={id}
                 value={id}
-                className="relative flex h-11 items-center text-[14px] font-medium text-fg-muted transition-colors after:absolute after:inset-x-0 after:-bottom-px after:h-[2px] after:rounded-full hover:text-fg data-[state=active]:text-fg data-[state=active]:after:bg-fg"
+                className="relative flex h-11 items-center text-lead font-medium text-fg-muted transition-colors after:absolute after:inset-x-0 after:-bottom-px after:h-[2px] after:rounded-full hover:text-fg data-[state=active]:text-fg data-[state=active]:after:bg-fg"
               >
                 {label}
               </RT.Trigger>
@@ -655,7 +655,7 @@ function DeploymentDetails({ d, service, onLogs }: { d: Deployment; service: Pic
 
   return (
     <div className="flex flex-col gap-7 px-7 pt-6 pb-10">
-      <div className={cn('flex items-center gap-3 rounded-[14px] px-4 py-3 text-[13.5px] font-medium', banner.tone)}>
+      <div className={cn('flex items-center gap-3 rounded-card px-4 py-3 text-body font-medium', banner.tone)}>
         <span className="min-w-0 flex-1">{banner.text}</span>
         {(d.status === 'failed' || d.status === 'crashed' || isInProgress(d.status)) && (
           <Button size="sm" variant="ghost" icon={<ScrollText className="size-3.5" />} onClick={onLogs}>
@@ -665,12 +665,12 @@ function DeploymentDetails({ d, service, onLogs }: { d: Deployment; service: Pic
       </div>
 
       <section>
-        <h3 className="mb-2.5 px-1 text-[13px] font-semibold text-fg-muted">Source</h3>
-        <div className="flex items-start gap-3.5 rounded-[16px] bg-surface-2/50 px-5 py-4">
+        <h3 className="mb-2.5 px-1 text-body font-semibold text-fg-muted">Source</h3>
+        <div className="flex items-start gap-3.5 rounded-card bg-surface-2/50 px-5 py-4">
           <SourceMark d={d} service={service} className="mt-0.5" />
           <div className="min-w-0 flex-1">
-            <p className="text-[14px] leading-snug font-medium break-words">{d.source.message?.split('\n')[0] || src.title}</p>
-            <p className="mt-1 flex flex-wrap items-center gap-x-1.5 text-[12.5px] text-fg-muted">
+            <p className="text-lead leading-snug font-medium break-words">{d.source.message?.split('\n')[0] || src.title}</p>
+            <p className="mt-1 flex flex-wrap items-center gap-x-1.5 text-caption text-fg-muted">
               {src.repo && <span>{src.repo}</span>}
               {src.branch && <span>· {src.branch}</span>}
               {src.image && <Mono>{src.image}</Mono>}
@@ -686,10 +686,10 @@ function DeploymentDetails({ d, service, onLogs }: { d: Deployment; service: Pic
       </section>
 
       <section>
-        <h3 className="mb-2.5 px-1 text-[13px] font-semibold text-fg-muted">Timeline</h3>
-        <ol className="rounded-[16px] bg-surface-2/50 px-5 py-2">
+        <h3 className="mb-2.5 px-1 text-body font-semibold text-fg-muted">Timeline</h3>
+        <ol className="rounded-card bg-surface-2/50 px-5 py-2">
           {steps.map((s, i) => (
-            <li key={s.label + i} className="relative flex items-center gap-3.5 py-2.5 text-[13.5px]">
+            <li key={s.label + i} className="relative flex items-center gap-3.5 py-2.5 text-body">
               {i < steps.length - 1 && <span aria-hidden className="absolute top-[calc(50%+7px)] left-[4.5px] h-[calc(100%-6px)] w-px bg-border-strong" />}
               <span
                 aria-hidden
@@ -711,8 +711,8 @@ function DeploymentDetails({ d, service, onLogs }: { d: Deployment; service: Pic
 
       <section>
         <div className="mb-2.5 flex items-center justify-between px-1">
-          <h3 className="text-[13px] font-semibold text-fg-muted">Configuration</h3>
-          <div className="flex h-7 items-center rounded-[9px] bg-surface-2 p-0.5 text-[12px] font-medium">
+          <h3 className="text-body font-semibold text-fg-muted">Configuration</h3>
+          <div className="flex h-7 items-center rounded-control bg-surface-2 p-0.5 text-caption font-medium">
             {[
               [false, 'Summary'],
               [true, 'JSON'],
@@ -722,7 +722,7 @@ function DeploymentDetails({ d, service, onLogs }: { d: Deployment; service: Pic
                 type="button"
                 aria-pressed={code === v}
                 onClick={() => setCode(v as boolean)}
-                className={cn('h-6 rounded-[7px] px-2.5 transition-colors', code === v ? 'bg-surface-3 text-fg' : 'text-fg-muted hover:text-fg')}
+                className={cn('h-6 rounded-xs px-2.5 transition-colors', code === v ? 'bg-surface-3 text-fg' : 'text-fg-muted hover:text-fg')}
               >
                 {label as string}
               </button>
@@ -743,14 +743,14 @@ function DeploymentDetails({ d, service, onLogs }: { d: Deployment; service: Pic
 }
 
 function Mono({ children }: { children: ReactNode }) {
-  return <span className="font-mono text-[12.5px] break-all">{children}</span>
+  return <span className="font-mono text-caption break-all">{children}</span>
 }
 
 function ConfigCard({ title, rows }: { title: string; rows: Array<[string, ReactNode]> }) {
   return (
-    <div className="rounded-[16px] bg-surface-2/50 px-4 py-3">
-      <h4 className="mb-1 text-[13px] font-semibold">{title}</h4>
-      <dl className="divide-y divide-border text-[13px]">
+    <div className="rounded-card bg-surface-2/50 px-4 py-3">
+      <h4 className="mb-1 text-body font-semibold">{title}</h4>
+      <dl className="divide-y divide-border text-body">
         {rows.map(([k, v]) => (
           <div key={k} className="flex items-start justify-between gap-3 py-2">
             <dt className="shrink-0 text-fg-muted">{k}</dt>

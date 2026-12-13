@@ -38,9 +38,9 @@ export function ConnectionSetting({ ctx }: { ctx: ServicePanelContext }) {
   const database = value(spec.database)
   const field = (label: string, v: string | undefined, secret = false) => (
     <div className="min-w-0 flex-1">
-      <p className="mb-1 text-[12px] text-fg-muted">{label}</p>
-      <div className="flex h-9 items-center gap-1 rounded-[10px] bg-surface-2 pr-1 pl-3">
-        <span className="min-w-0 flex-1 truncate font-mono text-[13px]">{v === undefined ? '—' : secret && !shown ? '•'.repeat(14) : v}</span>
+      <p className="mb-1 text-caption text-fg-muted">{label}</p>
+      <div className="flex h-9 items-center gap-1 rounded-control bg-surface-2 pr-1 pl-3">
+        <span className="min-w-0 flex-1 truncate font-mono text-body">{v === undefined ? '—' : secret && !shown ? '•'.repeat(14) : v}</span>
         {secret && v && (
           <IconButton size="sm" label={shown ? 'Hide the password' : 'Show the password'} onClick={() => setShown((s) => !s)}>
             {shown ? <EyeOff className="size-3.5" /> : <Eye className="size-3.5" />}
@@ -151,13 +151,13 @@ export function ExtensionsSetting({ ctx }: { ctx: ServicePanelContext }) {
       }
     >
       {!running ? (
-        <p className="text-[13px] text-fg-muted">Start the database to manage its extensions.</p>
+        <p className="text-body text-fg-muted">Start the database to manage its extensions.</p>
       ) : exts.isError ? (
         <ErrorState message={errorMessage(exts.error)} onRetry={() => void exts.refetch()} />
       ) : exts.isPending ? (
         <SkeletonRows rows={3} />
       ) : (
-        <ul className="divide-y divide-border overflow-hidden rounded-[14px] bg-surface-2/60">
+        <ul className="divide-y divide-border overflow-hidden rounded-card bg-surface-2/60">
           {mine.map((e) => (
             <ExtensionRow
               key={e.name}
@@ -211,13 +211,13 @@ function ExtensionRow({ e, action }: { e: DBExtension; action?: React.ReactNode 
   return (
     <li className="flex items-center gap-3 px-4 py-3">
       <div className="min-w-0 flex-1">
-        <p className="flex flex-wrap items-baseline gap-x-2 text-[14px] font-medium">
+        <p className="flex flex-wrap items-baseline gap-x-2 text-lead font-medium">
           {e.name}
-          <span className="text-[12px] font-normal text-fg-subtle">{e.installed ?? e.version}</span>
-          {e.preload && <span className="text-[12px] font-normal text-fg-muted">Loads at start</span>}
-          {e.declared && !e.installed && <span className="text-[12px] font-medium text-change">Waiting for a deploy</span>}
+          <span className="text-caption font-normal text-fg-subtle">{e.installed ?? e.version}</span>
+          {e.preload && <span className="text-caption font-normal text-fg-muted">Loads at start</span>}
+          {e.declared && !e.installed && <span className="text-caption font-medium text-change">Waiting for a deploy</span>}
         </p>
-        {e.comment && <p className="mt-0.5 truncate text-[12.5px] text-fg-muted">{e.comment}</p>}
+        {e.comment && <p className="mt-0.5 truncate text-caption text-fg-muted">{e.comment}</p>}
       </div>
       {action}
     </li>
@@ -269,7 +269,7 @@ function ExtensionPicker({
     .sort((a, b) => CATEGORIES.indexOf(a.category) - CATEGORIES.indexOf(b.category) || a.name.localeCompare(b.name))
   const action = (e: DBExtension) =>
     installed.has(e.name) ? (
-      <span className="flex items-center gap-1.5 px-2 text-[12.5px] font-medium text-success">
+      <span className="flex items-center gap-1.5 px-2 text-caption font-medium text-success">
         <Check className="size-3.5" /> Installed
       </span>
     ) : (
@@ -295,7 +295,7 @@ function ExtensionPicker({
             onChange={(e) => onQ(e.target.value)}
             placeholder="Find an extension: vector, geo, cron, uuid…"
             aria-label="Find an extension"
-            className="h-11 w-full rounded-[12px] bg-surface-2 pr-3 pl-10 text-[14px] outline-none placeholder:text-fg-subtle focus:ring-2 focus:ring-accent/30"
+            className="h-11 w-full rounded-card bg-surface-2 pr-3 pl-10 text-lead outline-none placeholder:text-fg-subtle focus:ring-2 focus:ring-accent/30"
           />
         </label>
         <div className="flex h-[min(56vh,520px)] gap-4">
@@ -309,27 +309,27 @@ function ExtensionPicker({
                   aria-pressed={category === c}
                   onClick={() => onCategory(c)}
                   className={cn(
-                    'flex items-center justify-between gap-2 rounded-[8px] px-2.5 py-1.5 text-left text-[13px] transition-colors',
+                    'flex items-center justify-between gap-2 rounded-control px-2.5 py-1.5 text-left text-body transition-colors',
                     category === c ? 'bg-surface-3 font-medium text-fg' : 'text-fg-muted hover:bg-surface-2 hover:text-fg',
                     n === 0 && category !== c && 'opacity-45',
                   )}
                 >
                   <span className="truncate">{c ?? 'All'}</span>
-                  <span className="text-[11.5px] text-fg-subtle tabular-nums">{n}</span>
+                  <span className="text-micro text-fg-subtle tabular-nums">{n}</span>
                 </button>
               )
             })}
           </nav>
-          <div className="min-w-0 flex-1 overflow-y-auto rounded-[14px] bg-surface-2/60">
+          <div className="min-w-0 flex-1 overflow-y-auto rounded-card bg-surface-2/60">
             {featured.length > 0 && (
               <>
-                <p className="px-4 pt-3 pb-1 text-[11.5px] font-medium tracking-wide text-fg-subtle uppercase">Popular</p>
+                <p className="px-4 pt-3 pb-1 text-micro font-medium tracking-wide text-fg-subtle uppercase">Popular</p>
                 <ul className="divide-y divide-border">
                   {featured.map((e) => (
                     <ExtensionRow key={e.name} e={e} action={action(e)} />
                   ))}
                 </ul>
-                <p className="border-t border-border px-4 pt-3 pb-1 text-[11.5px] font-medium tracking-wide text-fg-subtle uppercase">
+                <p className="border-t border-border px-4 pt-3 pb-1 text-micro font-medium tracking-wide text-fg-subtle uppercase">
                   Everything else
                 </p>
               </>
@@ -339,7 +339,7 @@ function ExtensionPicker({
                 <ExtensionRow key={e.name} e={e} action={action(e)} />
               ))}
             </ul>
-            {matches.length === 0 && <p className="px-4 py-10 text-center text-[13px] text-fg-muted">No extension matches “{q}”.</p>}
+            {matches.length === 0 && <p className="px-4 py-10 text-center text-body text-fg-muted">No extension matches “{q}”.</p>}
           </div>
         </div>
       </DialogContent>

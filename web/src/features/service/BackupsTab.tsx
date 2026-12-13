@@ -104,10 +104,10 @@ export function BackupsTab({ ctx }: { ctx: ServicePanelContext }) {
       <section className="flex flex-col gap-3" aria-labelledby="backups-title">
         <div className="flex items-center gap-3">
           <div className="min-w-0 flex-1">
-            <h3 id="backups-title" className="text-[14px] font-semibold tracking-tight">
+            <h3 id="backups-title" className="text-lead font-semibold tracking-tight">
               Backups
             </h3>
-            <p className="mt-0.5 flex items-center gap-1.5 text-[13px] text-fg-muted">
+            <p className="mt-0.5 flex items-center gap-1.5 text-body text-fg-muted">
               {config.backup.schedule
                 ? `${capitalize(describeSchedule(config.backup.schedule))} · kept ${config.backup.retentionDays ?? 14} days`
                 : 'No schedule'}
@@ -138,16 +138,16 @@ export function BackupsTab({ ctx }: { ctx: ServicePanelContext }) {
         ) : backups.isError ? (
           <ErrorState message={errorMessage(backups.error)} onRetry={() => void backups.refetch()} />
         ) : list.length === 0 ? (
-          <p className="py-2 text-[13px] text-fg-muted">No backups yet</p>
+          <p className="py-2 text-body text-fg-muted">No backups yet</p>
         ) : (
           <ul className="-mx-2.5">
             {list.map((b) => (
-              <li key={b.id} className="flex min-h-11 items-center gap-3 rounded-[10px] px-2.5 py-1.5 transition-colors hover:bg-surface-2">
+              <li key={b.id} className="flex min-h-11 items-center gap-3 rounded-control px-2.5 py-1.5 transition-colors hover:bg-surface-2">
                 {/* The dot says how it went; words only when it did not simply work. */}
                 <StatusDot info={backupStatusInfo(b.status)} />
                 <span className="sr-only">{backupStatusInfo(b.status).label}</span>
                 <div className="min-w-0 flex-1">
-                  <p className="text-[13px]">
+                  <p className="text-body">
                     <time dateTime={b.createdAt} title={absoluteTime(b.createdAt)}>
                       {relativeTime(b.createdAt)}
                     </time>
@@ -247,7 +247,7 @@ function ImportDataSection({ ctx, source, onDone }: { ctx: ServicePanelContext; 
   return (
     <section className="flex flex-col gap-3" aria-labelledby="import-data-title">
       <div>
-        <h3 id="import-data-title" className="flex items-center gap-1.5 text-[14px] font-semibold tracking-tight">
+        <h3 id="import-data-title" className="flex items-center gap-1.5 text-lead font-semibold tracking-tight">
           Import data from URL
           <InfoTip>
             Copies a whole {engine} database into this one. The URL is used once and never stored.
@@ -259,7 +259,7 @@ function ImportDataSection({ ctx, source, onDone }: { ctx: ServicePanelContext; 
             )}
           </InfoTip>
         </h3>
-        <p className="mt-0.5 text-[13px] text-fg-muted">Replaces this database’s data.</p>
+        <p className="mt-0.5 text-body text-fg-muted">Replaces this database’s data.</p>
       </div>
       <form
         className="flex items-end gap-2"

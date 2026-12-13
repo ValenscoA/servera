@@ -21,8 +21,8 @@ export function AttentionList({
   const open = useOpenAttention(projectId)
   return (
     <section className={className} aria-label="Needs attention">
-      <h3 className="mb-3 px-1 text-[13px] font-semibold text-fg-muted">Needs Attention</h3>
-      <ul className="divide-y divide-border overflow-hidden rounded-[18px] bg-surface-2">
+      <h3 className="mb-3 px-1 text-body font-semibold text-fg-muted">Needs Attention</h3>
+      <ul className="divide-y divide-border overflow-hidden rounded-panel bg-surface-2">
         {items.map((a) => (
           <li key={a.kind + a.title}>
             <button
@@ -32,10 +32,10 @@ export function AttentionList({
             >
               <TriangleAlert className="mt-0.5 size-4 shrink-0 text-warning" aria-hidden />
               <span className="min-w-0 flex-1">
-                <span className="block text-[13.5px] font-medium break-words">{a.title}</span>
-                {a.detail && <span className="mt-0.5 block text-[12.5px] leading-snug text-fg-muted">{a.detail}</span>}
+                <span className="block text-body font-medium break-words">{a.title}</span>
+                {a.detail && <span className="mt-0.5 block text-caption leading-snug text-fg-muted">{a.detail}</span>}
               </span>
-              <span className="mt-0.5 flex shrink-0 items-center gap-0.5 text-[12.5px] font-medium text-fg-muted group-hover:text-fg">
+              <span className="mt-0.5 flex shrink-0 items-center gap-0.5 text-caption font-medium text-fg-muted group-hover:text-fg">
                 {attentionPlace(a)}
                 <ChevronRight className="size-3.5" aria-hidden />
               </span>
@@ -51,7 +51,7 @@ export function AttentionList({
 export function AttentionMark({ count, className }: { count: number; className?: string }) {
   if (count === 0) return null
   return (
-    <span className={cn('inline-flex items-center gap-1 text-[12.5px] font-semibold text-warning tabular-nums', className)}>
+    <span className={cn('inline-flex items-center gap-1 text-caption font-semibold text-warning tabular-nums', className)}>
       <TriangleAlert className="size-[15px]" aria-hidden />
       {count}
     </span>

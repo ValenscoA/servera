@@ -85,7 +85,7 @@ export function LogsPage() {
             <Tooltip content="Download or copy" side="bottom">
               <MenuTrigger
                 aria-label="Download or copy logs"
-                className="inline-flex size-10 shrink-0 items-center justify-center rounded-[12px] text-fg-muted shadow-[inset_0_0_0_1px_var(--border-strong)] hover:bg-surface-2 hover:text-fg"
+                className="inline-flex size-10 shrink-0 items-center justify-center rounded-card text-fg-muted shadow-[inset_0_0_0_1px_var(--border-strong)] hover:bg-surface-2 hover:text-fg"
               >
                 <Download className="size-4" />
               </MenuTrigger>
@@ -111,7 +111,7 @@ export function LogsPage() {
               disabled={!relative}
               onClick={() => setLive((l) => !l)}
               className={cn(
-                'inline-flex size-10 shrink-0 items-center justify-center rounded-[12px] transition-colors disabled:opacity-40',
+                'inline-flex size-10 shrink-0 items-center justify-center rounded-card transition-colors disabled:opacity-40',
                 relative && live
                   ? 'bg-success-soft text-success'
                   : 'text-fg-muted shadow-[inset_0_0_0_1px_var(--border-strong)] hover:bg-surface-2',
@@ -261,7 +261,7 @@ function LogStream({
   return (
     <>
       {context && (
-        <div className="flex items-center gap-3 border-b border-border bg-surface-2/50 px-5 py-2 text-[13px]">
+        <div className="flex items-center gap-3 border-b border-border bg-surface-2/50 px-5 py-2 text-body">
           <button
             type="button"
             onClick={() => {
@@ -278,7 +278,7 @@ function LogStream({
       <div className="flex min-h-0 flex-1">
         {(!expanded || !current) && (
           <div className={cn('relative flex min-w-0 flex-col', current ? 'w-[42%]' : 'flex-1')}>
-            <div className="grid grid-cols-[176px_140px_1fr] gap-4 border-b border-border px-5 py-2.5 text-[12px] font-medium text-fg-muted">
+            <div className="grid grid-cols-[176px_140px_1fr] gap-4 border-b border-border px-5 py-2.5 text-caption font-medium text-fg-muted">
               <span>Time ({zoneLabel()})</span>
               <span>Service</span>
               <span>Data</span>
@@ -289,7 +289,7 @@ function LogStream({
                 const el = e.currentTarget
                 stick.current = el.scrollHeight - el.scrollTop - el.clientHeight < 40
               }}
-              className="min-h-0 flex-1 overflow-y-auto font-mono text-[12.5px]"
+              className="min-h-0 flex-1 overflow-y-auto font-mono text-caption"
             >
               {first.isPending ? (
                 <Placeholder title="Your logs are loading…" text="Reading the range from the log store." />
@@ -308,7 +308,7 @@ function LogStream({
                         <button
                           type="button"
                           onClick={() => void loadOlder()}
-                          className="inline-flex h-8 items-center gap-1.5 rounded-[9px] px-3 font-sans text-[12.5px] font-medium shadow-[inset_0_0_0_1px_var(--border-strong)] hover:bg-surface-2"
+                          className="inline-flex h-8 items-center gap-1.5 rounded-control px-3 font-sans text-caption font-medium shadow-[inset_0_0_0_1px_var(--border-strong)] hover:bg-surface-2"
                         >
                           <ArrowUp className="size-3.5" /> Load older lines
                         </button>
@@ -365,11 +365,11 @@ function LogStream({
 }
 
 const floatBtn =
-  'pointer-events-auto inline-flex size-9 items-center justify-center rounded-[10px] bg-material text-fg-muted shadow-pop backdrop-blur-xl hover:text-fg'
+  'pointer-events-auto inline-flex size-9 items-center justify-center rounded-control bg-material text-fg-muted shadow-pop backdrop-blur-xl hover:text-fg'
 
 function RangeEdge({ children }: { children: string }) {
   return (
-    <div className="flex items-center gap-3 px-5 py-3 font-sans text-[12px] text-fg-subtle">
+    <div className="flex items-center gap-3 px-5 py-3 font-sans text-caption text-fg-subtle">
       <span className="h-px flex-1 bg-border" />
       {children}
       <span className="h-px flex-1 bg-border" />
@@ -380,11 +380,11 @@ function RangeEdge({ children }: { children: string }) {
 function Placeholder({ title, text }: { title: string; text: string }) {
   return (
     <div className="flex h-full min-h-[320px] flex-col items-center justify-center px-6 text-center font-sans">
-      <span className="flex size-14 items-center justify-center rounded-[16px] bg-surface-2 text-fg-muted">
+      <span className="flex size-14 items-center justify-center rounded-card bg-surface-2 text-fg-muted">
         <ScrollText className="size-6" />
       </span>
-      <p className="mt-4 text-[15px] font-semibold">{title}</p>
-      <p className="mt-1 max-w-sm text-[13px] text-fg-muted">{text}</p>
+      <p className="mt-4 text-subtitle font-semibold">{title}</p>
+      <p className="mt-1 max-w-sm text-body text-fg-muted">{text}</p>
     </div>
   )
 }

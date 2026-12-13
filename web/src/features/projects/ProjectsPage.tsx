@@ -98,7 +98,7 @@ export function ProjectsPage() {
         <SetupChecklist />
         <OffsiteNotice />
         {all.length > 0 && (
-          <div className="mb-8 flex items-center gap-2 text-[13px]">
+          <div className="mb-8 flex items-center gap-2 text-body">
             <div className="relative w-72">
               <Search className="pointer-events-none absolute top-1/2 left-3 size-3.5 -translate-y-1/2 text-fg-subtle" aria-hidden />
               <input
@@ -113,7 +113,7 @@ export function ProjectsPage() {
                     e.currentTarget.blur()
                   }
                 }}
-                className="h-9 w-full rounded-[10px] bg-[var(--field)] pr-9 pl-8.5 text-[13px] shadow-[inset_0_0_0_1px_var(--border-strong)] outline-none placeholder:text-fg-subtle focus:shadow-[inset_0_0_0_1px_var(--fg-subtle),0_0_0_4px_var(--accent-soft)]"
+                className="h-9 w-full rounded-control bg-[var(--field)] pr-9 pl-8.5 text-body shadow-[inset_0_0_0_1px_var(--border-strong)] outline-none placeholder:text-fg-subtle focus:shadow-[inset_0_0_0_1px_var(--fg-subtle),0_0_0_4px_var(--accent-soft)]"
               />
               {!query && <Kbd className="pointer-events-none absolute top-1/2 right-2.5 -translate-y-1/2">/</Kbd>}
             </div>
@@ -123,7 +123,7 @@ export function ProjectsPage() {
                 aria-pressed={onlyFailing}
                 onClick={() => setOnlyFailing((v) => !v)}
                 className={cn(
-                  'inline-flex h-9 items-center gap-2 rounded-[10px] px-3 font-medium transition-colors',
+                  'inline-flex h-9 items-center gap-2 rounded-control px-3 font-medium transition-colors',
                   onlyFailing ? 'bg-surface-3 text-fg' : 'text-fg-muted hover:bg-surface-2 hover:text-fg',
                 )}
               >
@@ -132,7 +132,7 @@ export function ProjectsPage() {
               </button>
             )}
             <MenuRoot>
-              <MenuTrigger className="inline-flex h-9 items-center gap-1.5 rounded-[10px] px-3 font-medium text-fg-muted hover:bg-surface-2 hover:text-fg data-[state=open]:bg-surface-2">
+              <MenuTrigger className="inline-flex h-9 items-center gap-1.5 rounded-control px-3 font-medium text-fg-muted hover:bg-surface-2 hover:text-fg data-[state=open]:bg-surface-2">
                 <ArrowUpDown className="size-3.5" />
                 {SORTS[sort]}
                 <ChevronDown className="size-3.5" />
@@ -147,7 +147,7 @@ export function ProjectsPage() {
               </MenuContent>
             </MenuRoot>
             <div className="ml-auto flex items-center gap-2">
-              <div className="flex h-9 items-center rounded-[10px] bg-surface-2 p-0.5" role="radiogroup" aria-label="View">
+              <div className="flex h-9 items-center rounded-control bg-surface-2 p-0.5" role="radiogroup" aria-label="View">
                 {(
                   [
                     ['grid', <LayoutGrid key="g" className="size-4" />, 'Grid'],
@@ -162,7 +162,7 @@ export function ProjectsPage() {
                     aria-label={label}
                     title={label}
                     onClick={() => setView(id)}
-                    className={cn('inline-flex h-8 w-9 items-center justify-center rounded-[8px] transition-colors', view === id ? 'bg-surface-3 text-fg' : 'text-fg-muted hover:text-fg')}
+                    className={cn('inline-flex h-8 w-9 items-center justify-center rounded-control transition-colors', view === id ? 'bg-surface-3 text-fg' : 'text-fg-muted hover:text-fg')}
                   >
                     {icon}
                   </button>
@@ -178,7 +178,7 @@ export function ProjectsPage() {
         {projects.isPending ? (
           <div className="mt-[68px] grid grid-cols-[repeat(auto-fill,minmax(320px,1fr))] gap-5" role="status" aria-label="Loading projects">
             {Array.from({ length: 6 }, (_, i) => (
-              <Skeleton key={i} className="h-[268px] rounded-[18px]" />
+              <Skeleton key={i} className="h-[268px] rounded-panel" />
             ))}
           </div>
         ) : projects.isError ? (
@@ -191,7 +191,7 @@ export function ProjectsPage() {
             workspace={(projects.data ?? []).length > 0 ? current?.name : undefined}
           />
         ) : list.length === 0 ? (
-          <p className="py-20 text-center text-[14px] text-fg-muted">No projects match “{query}”.</p>
+          <p className="py-20 text-center text-lead text-fg-muted">No projects match “{query}”.</p>
         ) : (
           <div className="flex flex-col gap-10">
             {starred.length > 0 && (
@@ -238,7 +238,7 @@ function MoreTile({ n, size = 'md' }: { n: number; size?: 'md' | 'sm' }) {
     <span
       className={cn(
         'flex shrink-0 items-center justify-center bg-surface-2 font-medium text-fg-muted tabular-nums shadow-[inset_0_0_0_1px_var(--border)]',
-        size === 'md' ? 'size-12 rounded-[14px] text-[13px]' : 'size-8 rounded-[9px] text-[11.5px]',
+        size === 'md' ? 'size-12 rounded-card text-body' : 'size-8 rounded-control text-micro',
       )}
       aria-label={`${n} more`}
     >
@@ -251,7 +251,7 @@ type Star = (p: ProjectListItem) => void
 function ProjectGroup({ title, projects, view, onStar }: { title?: string; projects: ProjectListItem[]; view: View; onStar: Star }) {
   return (
     <section>
-      {title && <h2 className="mb-4 px-1 text-[13px] font-semibold text-fg-muted">{title}</h2>}
+      {title && <h2 className="mb-4 px-1 text-body font-semibold text-fg-muted">{title}</h2>}
       {view === 'grid' ? (
         <ul className="grid grid-cols-[repeat(auto-fill,minmax(320px,1fr))] gap-5">
           {projects.map((p) => (
@@ -281,7 +281,7 @@ function ServiceTile({ projectId, s, size = 'md' }: { projectId: string; s: Prev
         aria-label={`Open ${s.name}`}
         className={cn(
           'relative z-10 flex shrink-0 items-center justify-center bg-surface shadow-[0_0_0_0.5px_var(--border-strong),0_2px_8px_-3px_rgb(0_0_0/0.35)] transition-transform duration-150 hover:scale-[1.06] focus-visible:scale-[1.06]',
-          size === 'md' ? 'size-12 rounded-[14px]' : 'size-8 rounded-[9px]',
+          size === 'md' ? 'size-12 rounded-card' : 'size-8 rounded-control',
           (!s.status || s.status === 'removed') && 'opacity-60',
         )}
       >
@@ -345,7 +345,7 @@ function StarButton({ on, onClick, name }: { on: boolean; onClick: () => void; n
         onClick()
       }}
       className={cn(
-        'pointer-events-auto relative z-10 inline-flex size-8 shrink-0 items-center justify-center rounded-[9px] transition-[opacity,color,background-color] hover:bg-surface-3',
+        'pointer-events-auto relative z-10 inline-flex size-8 shrink-0 items-center justify-center rounded-control transition-[opacity,color,background-color] hover:bg-surface-3',
         on ? 'text-warning' : 'text-fg-subtle opacity-0 group-hover:opacity-100 focus-visible:opacity-100 hover:text-fg',
       )}
     >
@@ -358,19 +358,19 @@ function ProjectCard({ project: p, onStar }: { project: ProjectListItem; onStar:
   const services = p.preview ?? []
   const { shown, more } = fitPreview(services, 8)
   return (
-    <article className="group relative flex flex-col rounded-[20px] bg-surface-2/50 p-2.5 shadow-[inset_0_0_0_1px_var(--border)] transition-[background-color,box-shadow,transform] duration-200 hover:-translate-y-px hover:bg-surface-2/80 hover:shadow-[inset_0_0_0_1px_var(--border-strong),0_20px_44px_-26px_rgb(0_0_0/0.55)]">
+    <article className="group relative flex flex-col rounded-panel bg-surface-2/50 p-2.5 shadow-[inset_0_0_0_1px_var(--border)] transition-[background-color,box-shadow,transform] duration-200 hover:-translate-y-px hover:bg-surface-2/80 hover:shadow-[inset_0_0_0_1px_var(--border-strong),0_20px_44px_-26px_rgb(0_0_0/0.55)]">
       {/* The whole card opens the project; the star and the service tiles sit above this link. */}
-      <Link to="/projects/$projectId" params={{ projectId: p.id }} search={{}} aria-label={`Open ${p.name}`} className="absolute inset-0 rounded-[20px]" />
+      <Link to="/projects/$projectId" params={{ projectId: p.id }} search={{}} aria-label={`Open ${p.name}`} className="absolute inset-0 rounded-panel" />
       <div className="pointer-events-none flex items-start gap-2 px-3 pt-2.5 pb-3">
         <div className="min-w-0 flex-1">
-          <h3 className="truncate text-[15.5px] font-semibold">{p.name}</h3>
-          <p className="mt-0.5 truncate text-[12.5px] text-fg-muted">{p.description || '\u00a0'}</p>
+          <h3 className="truncate text-subtitle font-semibold">{p.name}</h3>
+          <p className="mt-0.5 truncate text-caption text-fg-muted">{p.description || '\u00a0'}</p>
         </div>
         <StarButton on={p.favorite} onClick={onStar} name={p.name} />
       </div>
-      <div className="pointer-events-none flex h-[172px] items-center justify-center rounded-[14px] bg-bg/70 bg-[radial-gradient(circle,color-mix(in_oklab,var(--fg)_22%,transparent)_1px,transparent_1.3px)] bg-[length:11px_11px] bg-center px-6 shadow-[inset_0_0_0_1px_var(--border)]">
+      <div className="pointer-events-none flex h-[172px] items-center justify-center rounded-card bg-bg/70 bg-[radial-gradient(circle,color-mix(in_oklab,var(--fg)_22%,transparent)_1px,transparent_1.3px)] bg-[length:11px_11px] bg-center px-6 shadow-[inset_0_0_0_1px_var(--border)]">
         {services.length === 0 ? (
-          <span className="rounded-full bg-surface-2 px-3 py-1 text-[12.5px] text-fg-subtle">No services yet</span>
+          <span className="rounded-full bg-surface-2 px-3 py-1 text-caption text-fg-subtle">No services yet</span>
         ) : (
           <div className="pointer-events-auto flex max-w-[260px] flex-wrap items-center justify-center gap-3">
             {shown.map((s) => (
@@ -380,7 +380,7 @@ function ProjectCard({ project: p, onStar }: { project: ProjectListItem; onStar:
           </div>
         )}
       </div>
-      <div className="pointer-events-none flex items-center gap-3 px-3 pt-3 pb-1.5 text-[12.5px] text-fg-muted">
+      <div className="pointer-events-none flex items-center gap-3 px-3 pt-3 pb-1.5 text-caption text-fg-muted">
         <EnvLine envs={p.environments ?? []} />
         <span className="ml-auto shrink-0 text-fg-subtle">{relativeTime(new Date(lastActivity(p)).toISOString())}</span>
       </div>
@@ -392,8 +392,8 @@ const TABLE_COLS = 'grid-cols-[minmax(0,1.6fr)_minmax(0,1.4fr)_minmax(0,1.4fr)_7
 
 function ProjectTable({ projects, onStar }: { projects: ProjectListItem[]; onStar: Star }) {
   return (
-    <div className="overflow-hidden rounded-[20px] bg-surface-2/50 shadow-[inset_0_0_0_1px_var(--border)]">
-      <div className={cn('grid gap-4 border-b border-border px-5 py-3 text-[12px] font-medium text-fg-subtle', TABLE_COLS)}>
+    <div className="overflow-hidden rounded-panel bg-surface-2/50 shadow-[inset_0_0_0_1px_var(--border)]">
+      <div className={cn('grid gap-4 border-b border-border px-5 py-3 text-caption font-medium text-fg-subtle', TABLE_COLS)}>
         <span>Project</span>
         <span>Services</span>
         <span>Status</span>
@@ -409,20 +409,20 @@ function ProjectTable({ projects, onStar }: { projects: ProjectListItem[]; onSta
               <Link to="/projects/$projectId" params={{ projectId: p.id }} search={{}} aria-label={`Open ${p.name}`} className="absolute inset-0 transition-colors hover:bg-surface-3/40" />
               <div className={cn('pointer-events-none relative grid items-center gap-4 px-5 py-3.5', TABLE_COLS)}>
                 <span className="min-w-0">
-                  <span className="block truncate text-[14px] font-medium">{p.name}</span>
-                  {p.description && <span className="block truncate text-[12px] text-fg-muted">{p.description}</span>}
+                  <span className="block truncate text-lead font-medium">{p.name}</span>
+                  {p.description && <span className="block truncate text-caption text-fg-muted">{p.description}</span>}
                 </span>
                 <span className="pointer-events-auto flex min-w-0 items-center gap-1.5 overflow-hidden">
                   {fit.shown.map((s) => (
                     <ServiceTile key={s.id} projectId={p.id} s={s} size="sm" />
                   ))}
                   {fit.more > 0 && <MoreTile n={fit.more} size="sm" />}
-                  {services.length === 0 && <span className="text-[12.5px] text-fg-subtle">None</span>}
+                  {services.length === 0 && <span className="text-caption text-fg-subtle">None</span>}
                 </span>
-                <span className="min-w-0 text-[12.5px] text-fg-muted">
+                <span className="min-w-0 text-caption text-fg-muted">
                   <EnvLine envs={p.environments ?? []} />
                 </span>
-                <span className="text-right text-[12.5px] text-fg-subtle">{relativeTime(new Date(lastActivity(p)).toISOString())}</span>
+                <span className="text-right text-caption text-fg-subtle">{relativeTime(new Date(lastActivity(p)).toISOString())}</span>
                 <span className="pointer-events-auto">
                   <StarButton on={p.favorite} onClick={() => onStar(p)} name={p.name} />
                 </span>
@@ -442,8 +442,8 @@ function ProjectTable({ projects, onStar }: { projects: ProjectListItem[]; onSta
 function FirstRun({ onNew, onImport, workspace }: { onNew: () => void; onImport: () => void; workspace?: string }) {
   return (
     <div className="mx-auto mt-16 max-w-[620px] text-center animate-rise">
-      <h2 className="text-[22px] font-semibold">{workspace ? `${workspace} has no projects yet` : 'Put your first app online'}</h2>
-      <p className="mx-auto mt-2 max-w-md text-[15px] leading-relaxed text-fg-muted">
+      <h2 className="text-heading font-semibold">{workspace ? `${workspace} has no projects yet` : 'Put your first app online'}</h2>
+      <p className="mx-auto mt-2 max-w-md text-subtitle leading-relaxed text-fg-muted">
         {workspace
           ? 'Start one here, or move a project in from its settings.'
           : 'A project holds an app and everything it needs: databases, buckets, domains and environments.'}
@@ -458,10 +458,10 @@ function FirstRun({ onNew, onImport, workspace }: { onNew: () => void; onImport:
 
 function FirstRunChoice({ icon, title, text, onClick }: { icon: ReactNode; title: string; text: string; onClick: () => void }) {
   return (
-    <button type="button" onClick={onClick} className="rounded-[14px] bg-surface-2/60 p-5 shadow-[inset_0_0_0_1px_var(--border)] transition-colors hover:bg-surface-2">
+    <button type="button" onClick={onClick} className="rounded-card bg-surface-2/60 p-5 shadow-[inset_0_0_0_1px_var(--border)] transition-colors hover:bg-surface-2">
       {icon}
-      <h3 className="mt-3 text-[15px] font-semibold">{title}</h3>
-      <p className="mt-1 text-[13px] text-fg-muted">{text}</p>
+      <h3 className="mt-3 text-subtitle font-semibold">{title}</h3>
+      <p className="mt-1 text-body text-fg-muted">{text}</p>
     </button>
   )
 }

@@ -85,7 +85,7 @@ export function ObservabilityPage() {
           </Button>
           <div className="flex items-center gap-2">
             <MenuRoot>
-              <MenuTrigger className="inline-flex h-9 items-center gap-2 rounded-[11px] px-3 text-[13.5px] font-medium shadow-[inset_0_0_0_1px_var(--border-strong)] transition-colors hover:bg-surface-2">
+              <MenuTrigger className="inline-flex h-9 items-center gap-2 rounded-control px-3 text-body font-medium shadow-[inset_0_0_0_1px_var(--border-strong)] transition-colors hover:bg-surface-2">
                 <Clock className="size-4 text-fg-muted" />
                 {RANGES.find((r) => r.id === range)?.label}
               </MenuTrigger>
@@ -105,7 +105,7 @@ export function ObservabilityPage() {
                 aria-label={live ? 'Pause live updates' : 'Resume live updates'}
                 onClick={() => setLive((l) => !l)}
                 className={cn(
-                  'inline-flex h-9 items-center gap-2 rounded-[11px] px-3 text-[13.5px] font-medium transition-colors',
+                  'inline-flex h-9 items-center gap-2 rounded-control px-3 text-body font-medium transition-colors',
                   live ? 'bg-success-soft text-success' : 'text-fg-muted shadow-[inset_0_0_0_1px_var(--border-strong)] hover:bg-surface-2',
                 )}
               >
@@ -122,7 +122,7 @@ export function ObservabilityPage() {
         {dashboard.isPending ? (
           <div className="grid grid-cols-2 gap-5">
             {[0, 1, 2, 3].map((i) => (
-              <div key={i} className="h-[320px] animate-pulse rounded-[18px] bg-surface/60" />
+              <div key={i} className="h-[320px] animate-pulse rounded-panel bg-surface/60" />
             ))}
           </div>
         ) : dashboard.isError ? (
@@ -140,17 +140,17 @@ export function ObservabilityPage() {
             {blocks.map((b, i) => (
               <section
                 key={b.id}
-                className={cn('flex min-w-0 flex-col rounded-[18px] border border-border bg-surface p-5', b.wide && 'xl:col-span-2')}
+                className={cn('flex min-w-0 flex-col rounded-panel border border-border bg-surface p-5', b.wide && 'xl:col-span-2')}
               >
                 <header className="mb-4 flex items-start gap-3">
                   <div className="min-w-0 flex-1">
-                    <h2 className="truncate text-[15px] font-semibold">{b.title}</h2>
-                    {b.description && <p className="mt-0.5 text-[12.5px] text-fg-muted">{b.description}</p>}
+                    <h2 className="truncate text-subtitle font-semibold">{b.title}</h2>
+                    {b.description && <p className="mt-0.5 text-caption text-fg-muted">{b.description}</p>}
                   </div>
                   <MenuRoot>
                     <MenuTrigger
                       aria-label={`${b.title} options`}
-                      className="-mt-1 -mr-1 inline-flex size-8 items-center justify-center rounded-[9px] text-fg-muted transition-colors hover:bg-surface-2 hover:text-fg"
+                      className="-mt-1 -mr-1 inline-flex size-8 items-center justify-center rounded-control text-fg-muted transition-colors hover:bg-surface-2 hover:text-fg"
                     >
                       <Ellipsis className="size-4" />
                     </MenuTrigger>
@@ -201,16 +201,16 @@ export function ObservabilityPage() {
 
 function EmptyDashboard({ onAdd, onSimple }: { onAdd: () => void; onSimple: () => void }) {
   return (
-    <div className="flex min-h-[520px] flex-col items-center justify-center rounded-[18px] border border-dashed border-border-strong px-6 py-16 text-center">
+    <div className="flex min-h-[520px] flex-col items-center justify-center rounded-panel border border-dashed border-border-strong px-6 py-16 text-center">
       <div aria-hidden className="grid grid-cols-2 gap-1.5">
         {[0.5, 0.8, 0.35, 0.65].map((h, i) => (
-          <div key={i} className="flex h-[72px] w-[104px] flex-col gap-2 rounded-[10px] border border-border-strong bg-surface p-2">
+          <div key={i} className="flex h-[72px] w-[104px] flex-col gap-2 rounded-control border border-border-strong bg-surface p-2">
             <span className="h-1.5 w-8 rounded-full bg-surface-3" />
             <div className="flex flex-1 items-end gap-[3px]">
               {Array.from({ length: 12 }, (_, j) => (
                 <span
                   key={j}
-                  className="flex-1 rounded-[1px] bg-fg-subtle/40"
+                  className="flex-1 rounded-xs bg-fg-subtle/40"
                   style={{ height: `${20 + Math.abs(Math.sin((j + 1) * (i + 2))) * 80 * h}%` }}
                 />
               ))}
@@ -218,8 +218,8 @@ function EmptyDashboard({ onAdd, onSimple }: { onAdd: () => void; onSimple: () =
           </div>
         ))}
       </div>
-      <h2 className="mt-7 text-[19px] font-semibold">Observe this environment</h2>
-      <p className="mt-2 max-w-sm text-[14px] leading-relaxed text-fg-muted">
+      <h2 className="mt-7 text-title font-semibold">Observe this environment</h2>
+      <p className="mt-2 max-w-sm text-lead leading-relaxed text-fg-muted">
         Usage, resource charts, HTTP traffic and logs of every service here, on one page you arrange yourself.
       </p>
       <div className="mt-7 flex w-full max-w-xs flex-col gap-2.5">

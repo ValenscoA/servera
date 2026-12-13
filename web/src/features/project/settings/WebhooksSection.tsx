@@ -81,8 +81,8 @@ export function WebhooksSection({ projectId, environments }: { projectId: string
       />
 
       {secret && (
-        <div className="mb-5 rounded-[18px] bg-surface-2/60 p-5 shadow-[inset_0_0_0_1px_var(--border)]" role="status">
-          <p className="text-[14px] font-semibold">Signing secret, shown once</p>
+        <div className="mb-5 rounded-panel bg-surface-2/60 p-5 shadow-[inset_0_0_0_1px_var(--border)]" role="status">
+          <p className="text-lead font-semibold">Signing secret, shown once</p>
           <CopyField value={secret} label="Copy secret" className="mt-3" />
         </div>
       )}
@@ -92,12 +92,12 @@ export function WebhooksSection({ projectId, environments }: { projectId: string
       ) : hooks.isError ? (
         <ErrorState message={errorMessage(hooks.error)} onRetry={() => void hooks.refetch()} />
       ) : hooks.data.webhooks.length === 0 ? (
-        <div className="flex flex-col items-center rounded-[18px] border border-dashed border-border-strong px-6 py-14 text-center">
+        <div className="flex flex-col items-center rounded-panel border border-dashed border-border-strong px-6 py-14 text-center">
           <WebhookIcon className="size-6 text-fg-subtle" />
-          <p className="mt-3 text-[14px] text-fg-muted">No webhooks yet</p>
+          <p className="mt-3 text-lead text-fg-muted">No webhooks yet</p>
         </div>
       ) : (
-        <ul className="divide-y divide-border overflow-hidden rounded-[18px] bg-surface-2/60">
+        <ul className="divide-y divide-border overflow-hidden rounded-panel bg-surface-2/60">
           {hooks.data.webhooks.map((w) => (
             <li
               key={w.id}
@@ -105,16 +105,16 @@ export function WebhooksSection({ projectId, environments }: { projectId: string
               className={cn('flex min-h-[72px] items-center gap-4 px-5 py-3', fresh === w.id && 'animate-row-fresh')}
             >
               <div className="min-w-0 flex-1">
-                <p className="flex items-center gap-2 text-[14.5px] font-medium">
+                <p className="flex items-center gap-2 text-lead font-medium">
                   <span className="truncate">{w.name || w.url}</span>
-                  <span className="rounded-[6px] bg-surface-3 px-1.5 py-0.5 text-[11px] font-semibold text-fg-muted">{formatLabel[w.format] ?? 'JSON'}</span>
+                  <span className="rounded-xs bg-surface-3 px-1.5 py-0.5 text-micro font-semibold text-fg-muted">{formatLabel[w.format] ?? 'JSON'}</span>
                 </p>
-                <p className="mt-0.5 truncate text-[12.5px] text-fg-muted">
+                <p className="mt-0.5 truncate text-caption text-fg-muted">
                   {w.name && <span className="font-mono">{w.url} · </span>}
                   {summary(w)}
                 </p>
               </div>
-              <span className="flex w-36 items-center gap-1.5 text-[12px] text-fg-muted" title={w.lastError || undefined}>
+              <span className="flex w-36 items-center gap-1.5 text-caption text-fg-muted" title={w.lastError || undefined}>
                 {w.lastDeliveryAt ? (
                   <>
                     <span className={w.lastError ? 'size-2 rounded-full bg-danger' : 'size-2 rounded-full bg-success'} />
@@ -128,7 +128,7 @@ export function WebhooksSection({ projectId, environments }: { projectId: string
               <MenuRoot>
                 <MenuTrigger
                   aria-label={`${w.name || w.url} options`}
-                  className="inline-flex size-8 items-center justify-center rounded-[9px] text-fg-muted hover:bg-surface-3 hover:text-fg"
+                  className="inline-flex size-8 items-center justify-center rounded-control text-fg-muted hover:bg-surface-3 hover:text-fg"
                 >
                   <Ellipsis className="size-4" />
                 </MenuTrigger>

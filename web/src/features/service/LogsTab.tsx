@@ -23,7 +23,7 @@ export function LogsTab({ ctx }: { ctx: ServicePanelContext }) {
   const hasHTTP = ctx.node.service.kind !== 'database' && ctx.node.domains.length > 0
   const serviceQuery = `@service:${/\s/.test(ctx.node.service.name) ? `"${ctx.node.service.name}"` : ctx.node.service.name}`
   const switcher = hasHTTP ? (
-    <div className="flex h-9 shrink-0 items-center rounded-[11px] bg-surface-2 p-0.5" role="tablist" aria-label="Log kind">
+    <div className="flex h-9 shrink-0 items-center rounded-control bg-surface-2 p-0.5" role="tablist" aria-label="Log kind">
       {(
         [
           ['output', 'Output'],
@@ -37,7 +37,7 @@ export function LogsTab({ ctx }: { ctx: ServicePanelContext }) {
           aria-selected={view === id}
           onClick={() => setView(id)}
           className={cn(
-            'h-8 rounded-[9px] px-3 text-[13px] font-medium transition-colors',
+            'h-8 rounded-control px-3 text-body font-medium transition-colors',
             view === id ? 'bg-surface-3 text-fg' : 'text-fg-muted hover:text-fg',
           )}
         >
@@ -164,13 +164,13 @@ function HTTPLog({ ctx, lead, trail }: { ctx: ServicePanelContext; lead: ReactNo
             placeholder="Filter by path, method or status"
             value={filter}
             onChange={(e) => setFilter(e.target.value)}
-            className="h-9 w-full rounded-[10px] bg-[var(--field)] pr-3 pl-8.5 text-[13px] shadow-[inset_0_0_0_1px_var(--border-strong)] outline-none placeholder:text-fg-subtle focus:shadow-[inset_0_0_0_1px_var(--fg-subtle),0_0_0_4px_var(--accent-soft)]"
+            className="h-9 w-full rounded-control bg-[var(--field)] pr-3 pl-8.5 text-body shadow-[inset_0_0_0_1px_var(--border-strong)] outline-none placeholder:text-fg-subtle focus:shadow-[inset_0_0_0_1px_var(--fg-subtle),0_0_0_4px_var(--accent-soft)]"
           />
         </div>
         {lead}
         {trail}
       </div>
-      <div className="min-h-0 flex-1 overflow-auto rounded-[14px] bg-log-bg shadow-[inset_0_0_0_1px_var(--border)]">
+      <div className="min-h-0 flex-1 overflow-auto rounded-card bg-log-bg shadow-[inset_0_0_0_1px_var(--border)]">
         {q.isPending ? (
           <div className="p-4">
             <SkeletonRows rows={6} />
@@ -180,8 +180,8 @@ function HTTPLog({ ctx, lead, trail }: { ctx: ServicePanelContext; lead: ReactNo
             <ErrorState message={errorMessage(q.error)} onRetry={() => void q.refetch()} />
           </div>
         ) : (
-          <table className="w-full font-mono text-[12px]">
-            <thead className="sticky top-0 bg-log-bg/95 font-sans text-[11.5px] text-fg-subtle backdrop-blur">
+          <table className="w-full font-mono text-caption">
+            <thead className="sticky top-0 bg-log-bg/95 font-sans text-micro text-fg-subtle backdrop-blur">
               <tr className="border-b border-border text-left [&>th]:px-4 [&>th]:py-2 [&>th]:font-medium">
                 <th>Time</th>
                 <th>Method</th>
@@ -206,7 +206,7 @@ function HTTPLog({ ctx, lead, trail }: { ctx: ServicePanelContext; lead: ReactNo
               ))}
               {rows.length === 0 && (
                 <tr>
-                  <td colSpan={5} className="px-4 py-16 text-center font-sans text-[13px] text-fg-muted">
+                  <td colSpan={5} className="px-4 py-16 text-center font-sans text-body text-fg-muted">
                     {needle ? `No requests match “${filter}”.` : 'No requests yet.'}
                   </td>
                 </tr>
@@ -215,7 +215,7 @@ function HTTPLog({ ctx, lead, trail }: { ctx: ServicePanelContext; lead: ReactNo
           </table>
         )}
       </div>
-      <div className="px-1 text-[12px] text-fg-muted">
+      <div className="px-1 text-caption text-fg-muted">
         {rows.length > 0 ? `Latest ${rows.length} ${rows.length === 1 ? 'request' : 'requests'} · ` : ''}refreshes every 5 s
       </div>
     </div>

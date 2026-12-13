@@ -120,7 +120,7 @@ export function CommandPalette({
       <RD.Portal>
         <RD.Overlay className="fixed inset-0 z-50 bg-overlay animate-fade-in" />
         <RD.Content
-          className="fixed top-[14vh] left-1/2 z-50 w-[calc(100vw-2rem)] max-w-[640px] -translate-x-1/2 overflow-hidden rounded-[18px] bg-material shadow-pop backdrop-blur-2xl backdrop-saturate-150 animate-scale-in focus:outline-none"
+          className="fixed top-[14vh] left-1/2 z-50 w-[calc(100vw-2rem)] max-w-[640px] -translate-x-1/2 overflow-hidden rounded-panel bg-material shadow-pop backdrop-blur-2xl backdrop-saturate-150 animate-scale-in focus:outline-none"
           aria-describedby={undefined}
         >
           <RD.Title className="sr-only">Create a service</RD.Title>
@@ -133,12 +133,12 @@ export function CommandPalette({
                   value={search}
                   onValueChange={setSearch}
                   placeholder="Add an app, database or bucket, or go to a service"
-                  className="h-14 flex-1 bg-transparent text-[17px] text-fg placeholder:text-fg-subtle focus:outline-none"
+                  className="h-14 flex-1 bg-transparent text-title text-fg placeholder:text-fg-subtle focus:outline-none"
                 />
                 <Kbd>Esc</Kbd>
               </div>
               <Command.List className="max-h-[min(60vh,440px)] overflow-y-auto p-1.5">
-                <Command.Empty className="px-3 py-8 text-center text-[13px] text-fg-muted">No results.</Command.Empty>
+                <Command.Empty className="px-3 py-8 text-center text-body text-fg-muted">No results.</Command.Empty>
                 <Group heading="Apps">
                   <Item value="git repository repo github gitlab gitea forgejo" onSelect={() => setMode('repo')}>
                     <Tile>
@@ -182,7 +182,7 @@ export function CommandPalette({
                   </Item>
                 </Group>
                 <Group heading="Databases">
-                  {templates.isPending && <p className="px-3 py-2 text-[13px] text-fg-muted">Loading templates…</p>}
+                  {templates.isPending && <p className="px-3 py-2 text-body text-fg-muted">Loading templates…</p>}
                   {templates.data?.flatMap((t) => [
                     <Item key={t.key} value={`database ${t.name} ${t.key} ${t.versions?.[0] ?? ''}`} onSelect={() => createTemplate(t)}>
                       <ServiceIcon service={{ template: t.key, icon: t.icon, kind: 'database' }} size="sm" />
@@ -264,7 +264,7 @@ export function CommandPalette({
                   </Group>
                 )}
               </Command.List>
-              <div className="flex items-center gap-3 border-t border-border px-3.5 py-2 text-[11px] text-fg-subtle">
+              <div className="flex items-center gap-3 border-t border-border px-3.5 py-2 text-micro text-fg-subtle">
                 <span className="flex items-center gap-1">
                   <Kbd>↑</Kbd>
                   <Kbd>↓</Kbd> navigate
@@ -303,7 +303,7 @@ function Group({ heading, children }: { heading: string; children: React.ReactNo
   return (
     <Command.Group
       heading={heading}
-      className="[&_[cmdk-group-heading]]:px-2.5 [&_[cmdk-group-heading]]:pt-3 [&_[cmdk-group-heading]]:pb-1.5 [&_[cmdk-group-heading]]:text-[11px] [&_[cmdk-group-heading]]:font-semibold [&_[cmdk-group-heading]]:text-fg-subtle"
+      className="[&_[cmdk-group-heading]]:px-2.5 [&_[cmdk-group-heading]]:pt-3 [&_[cmdk-group-heading]]:pb-1.5 [&_[cmdk-group-heading]]:text-micro [&_[cmdk-group-heading]]:font-semibold [&_[cmdk-group-heading]]:text-fg-subtle"
     >
       {children}
     </Command.Group>
@@ -315,7 +315,7 @@ function Item({ value, onSelect, children }: { value: string; onSelect: () => vo
     <Command.Item
       value={value}
       onSelect={onSelect}
-      className="group flex min-h-11 cursor-pointer items-center gap-3 rounded-[10px] px-2.5 py-1.5 text-[14px] text-fg data-[selected=true]:bg-accent data-[selected=true]:text-accent-fg [&[data-selected=true]_.text-fg-subtle]:text-accent-fg/70"
+      className="group flex min-h-11 cursor-pointer items-center gap-3 rounded-control px-2.5 py-1.5 text-lead text-fg data-[selected=true]:bg-accent data-[selected=true]:text-accent-fg [&[data-selected=true]_.text-fg-subtle]:text-accent-fg/70"
     >
       {children}
     </Command.Item>
@@ -324,7 +324,7 @@ function Item({ value, onSelect, children }: { value: string; onSelect: () => vo
 
 function Tile({ children }: { children: React.ReactNode }) {
   return (
-    <span className="inline-flex size-7 items-center justify-center rounded-[8px] bg-surface-3 text-fg">{children}</span>
+    <span className="inline-flex size-7 items-center justify-center rounded-control bg-surface-3 text-fg">{children}</span>
   )
 }
 
@@ -387,12 +387,12 @@ function SourceForm({
         >
           <ArrowLeft className="size-4" />
         </button>
-        <span className="flex items-center gap-2 text-[14px] font-medium">
+        <span className="flex items-center gap-2 text-lead font-medium">
           {cron ? <Clock className="size-4" /> : isRepo ? <GitProviderMark provider={repoProvider(repo)} className="size-4" /> : <Container className="size-4 text-[#1d91e6]" />}
           {cron ? 'A cron job' : isRepo ? 'Deploy a Git repository' : 'Deploy a Docker image'}
         </span>
         {cron && (
-          <span className="ml-auto flex rounded-[9px] bg-surface-2 p-0.5" role="radiogroup" aria-label="Runs">
+          <span className="ml-auto flex rounded-control bg-surface-2 p-0.5" role="radiogroup" aria-label="Runs">
             {(['repo', 'image'] as const).map((m) => (
               <button
                 key={m}
@@ -400,7 +400,7 @@ function SourceForm({
                 role="radio"
                 aria-checked={mode === m}
                 onClick={() => onModeChange(m)}
-                className={cn('h-7 rounded-[7px] px-3 text-[12.5px] font-medium', mode === m ? 'bg-surface text-fg shadow-sm' : 'text-fg-muted hover:text-fg')}
+                className={cn('h-7 rounded-xs px-3 text-caption font-medium', mode === m ? 'bg-surface text-fg shadow-sm' : 'text-fg-muted hover:text-fg')}
               >
                 {m === 'repo' ? 'Repository' : 'Image'}
               </button>
@@ -463,7 +463,7 @@ function SourceForm({
                     type="button"
                     onClick={() => setSchedule(expr)}
                     className={cn(
-                      'h-7 rounded-full px-3 text-[12px] font-medium transition-colors',
+                      'h-7 rounded-full px-3 text-caption font-medium transition-colors',
                       schedule === expr ? 'bg-accent text-accent-fg' : 'bg-surface-2 text-fg-muted hover:text-fg',
                     )}
                   >
@@ -514,13 +514,13 @@ function RepoSuggestions({ query, onPick }: { query: string; onPick: (r: GitHubR
   if (repos.isPending) return <p className="-mt-2 text-xs text-fg-subtle">Loading your repositories…</p>
   if (repos.isError || matches.length === 0) return null
   return (
-    <ul className="-mt-2 overflow-hidden rounded-[12px] bg-surface-2/60" aria-label="Your repositories">
+    <ul className="-mt-2 overflow-hidden rounded-card bg-surface-2/60" aria-label="Your repositories">
       {matches.map((r) => (
         <li key={repoSource(r)}>
           <button
             type="button"
             onClick={() => onPick(r)}
-            className="flex w-full items-center gap-2 px-3 py-1.5 text-left text-[13px] hover:bg-surface-2 focus-visible:bg-surface-2 focus-visible:outline-none"
+            className="flex w-full items-center gap-2 px-3 py-1.5 text-left text-body hover:bg-surface-2 focus-visible:bg-surface-2 focus-visible:outline-none"
           >
             <GitProviderMark provider={r.provider} className="size-3.5 shrink-0 text-fg-muted" />
             <span className="flex-1 truncate">{r.fullName}</span>

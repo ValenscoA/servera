@@ -61,7 +61,7 @@ export function EnvironmentsSection({
           </Button>
         }
       />
-      <ul className="divide-y divide-border overflow-hidden rounded-[18px] bg-surface-2/60">
+      <ul className="divide-y divide-border overflow-hidden rounded-panel bg-surface-2/60">
         {environments.map((e) => (
           <li key={e.id} style={{ viewTransitionName: `env-${e.id}` }} className={cn('flex min-h-[60px] items-center gap-3 px-5', fresh === e.id && 'animate-row-fresh')}>
             {editing === e.id ? (
@@ -83,13 +83,13 @@ export function EnvironmentsSection({
             ) : (
               <>
                 <div className="min-w-0 flex-1">
-                  <p className="flex items-center gap-2 text-[14.5px] font-medium">
+                  <p className="flex items-center gap-2 text-lead font-medium">
                     {e.name}
                     {e.id === current.id && (
-                      <span className="rounded-[6px] bg-surface-3 px-1.5 py-0.5 text-[11px] font-semibold text-fg-muted">In view</span>
+                      <span className="rounded-xs bg-surface-3 px-1.5 py-0.5 text-micro font-semibold text-fg-muted">In view</span>
                     )}
                   </p>
-                  <p className="mt-0.5 truncate text-[12.5px] text-fg-subtle">
+                  <p className="mt-0.5 truncate text-caption text-fg-subtle">
                     {e.preview ? `Preview of pull request #${e.preview.number}, ${e.preview.title} · ` : ''}Created {relativeTime(e.createdAt)}
                   </p>
                 </div>

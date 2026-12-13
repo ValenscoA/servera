@@ -40,7 +40,7 @@ const PlannedNode = memo(function PlannedNode({ data, selected }: NodeProps<Prev
       aria-label={`${s.name}: ${becomes(s)}, ${pub.label}${notes ? `, ${notes} not carried over` : ''}`}
       aria-pressed={selected}
       className={cn(
-        'group/node relative rounded-[16px] transition-[opacity,transform,filter,box-shadow] duration-200 ease-out',
+        'group/node relative rounded-card transition-[opacity,transform,filter,box-shadow] duration-200 ease-out',
         'hover:shadow-[0_0_0_8px_color-mix(in_srgb,var(--fg)_13%,transparent)]',
         selected && 'z-10 scale-[1.03]',
         dimmed && 'scale-[0.97] opacity-40 saturate-0',
@@ -51,7 +51,7 @@ const PlannedNode = memo(function PlannedNode({ data, selected }: NodeProps<Prev
       <Handle type="source" position={Position.Bottom} isConnectable={false} className="!pointer-events-none !opacity-0" />
       <div
         className={cn(
-          'node-card relative z-[1] rounded-[16px] border border-border-strong bg-surface px-5 pt-5 pb-[18px] transition-[border-color,box-shadow] duration-300',
+          'node-card relative z-[1] rounded-card border border-border-strong bg-surface px-5 pt-5 pb-[18px] transition-[border-color,box-shadow] duration-300',
           selected
             ? 'shadow-[0_0_0_1.5px_var(--accent),0_24px_60px_-18px_rgb(0_0_0/0.5)]'
             : linked
@@ -66,14 +66,14 @@ const PlannedNode = memo(function PlannedNode({ data, selected }: NodeProps<Prev
             className="mt-0.5 size-7 bg-transparent [&_img]:size-[28px] [&_svg]:size-[22px]"
           />
           <div className="min-w-0 flex-1">
-            <p className="truncate text-[16px] leading-tight font-semibold">{s.name}</p>
-            <p className="mt-1 truncate text-[13px] text-fg-muted">{becomes(s)}</p>
+            <p className="truncate text-subtitle leading-tight font-semibold">{s.name}</p>
+            <p className="mt-1 truncate text-body text-fg-muted">{becomes(s)}</p>
           </div>
         </div>
-        <p className={cn('mt-7 flex items-center gap-2.5 text-[13.5px] font-medium', s.build ? 'text-warning' : 'text-fg-muted')}>
+        <p className={cn('mt-7 flex items-center gap-2.5 text-body font-medium', s.build ? 'text-warning' : 'text-fg-muted')}>
           <pub.icon className="size-[18px]" aria-hidden />
           {pub.label}
-          {s.public === 'domain' && s.port ? <span className="font-mono text-[12px] opacity-80">:{s.port}</span> : null}
+          {s.public === 'domain' && s.port ? <span className="font-mono text-caption opacity-80">:{s.port}</span> : null}
           <span className="ml-auto" title={s.notCarried?.map((n) => n.what).join('\n')}>
             <AttentionMark count={notes} />
           </span>
@@ -81,12 +81,12 @@ const PlannedNode = memo(function PlannedNode({ data, selected }: NodeProps<Prev
       </div>
       {volume && (
         <div
-          className="-mt-4 flex w-full items-center gap-2.5 rounded-b-[16px] border border-t-0 border-border-strong bg-[color-mix(in_srgb,var(--fg)_3%,var(--bg))] px-5 pt-[26px] pb-3 text-[13px] text-fg-muted"
+          className="-mt-4 flex w-full items-center gap-2.5 rounded-b-card border border-t-0 border-border-strong bg-[color-mix(in_srgb,var(--fg)_3%,var(--bg))] px-5 pt-[26px] pb-3 text-body text-fg-muted"
           title={s.volumes?.map((v) => v.path).join('\n')}
         >
           <HardDrive className="size-4 shrink-0" aria-hidden />
-          <span className="min-w-0 flex-1 truncate font-mono text-[12px]">{volume.path}</span>
-          {(s.volumes?.length ?? 0) > 1 && <span className="text-[12px]">+{(s.volumes?.length ?? 1) - 1}</span>}
+          <span className="min-w-0 flex-1 truncate font-mono text-caption">{volume.path}</span>
+          {(s.volumes?.length ?? 0) > 1 && <span className="text-caption">+{(s.volumes?.length ?? 1) - 1}</span>}
         </div>
       )}
     </div>

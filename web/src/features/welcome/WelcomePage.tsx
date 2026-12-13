@@ -27,12 +27,12 @@ function ProjectStep() {
           key={hash}
           to="/"
           hash={hash}
-          className="flex flex-col gap-3 rounded-[16px] bg-surface-2/50 p-5 shadow-[inset_0_0_0_1px_var(--border)] transition-colors hover:bg-surface-2"
+          className="flex flex-col gap-3 rounded-card bg-surface-2/50 p-5 shadow-[inset_0_0_0_1px_var(--border)] transition-colors hover:bg-surface-2"
         >
-          <span className="flex size-10 items-center justify-center rounded-[12px] bg-surface-3 text-fg">{icon}</span>
+          <span className="flex size-10 items-center justify-center rounded-card bg-surface-3 text-fg">{icon}</span>
           <span>
-            <span className="block text-[14.5px] font-semibold">{title}</span>
-            <span className="mt-1 block text-[13px] text-fg-muted">{text}</span>
+            <span className="block text-lead font-semibold">{title}</span>
+            <span className="mt-1 block text-body text-fg-muted">{text}</span>
           </span>
         </Link>
       ))}
@@ -60,8 +60,8 @@ export function WelcomePage() {
     <div className="h-full overflow-y-auto bg-bg">
       <header className="mx-auto flex h-16 max-w-[1040px] items-center gap-3 px-8">
         <Logo withText={false} />
-        <span className="text-[15px] font-semibold">Set up Servera</span>
-        <Link to="/" className="ml-auto text-[13px] font-medium text-fg-muted hover:text-fg">
+        <span className="text-subtitle font-semibold">Set up Servera</span>
+        <Link to="/" className="ml-auto text-body font-medium text-fg-muted hover:text-fg">
           Finish Later
         </Link>
       </header>
@@ -78,13 +78,13 @@ export function WelcomePage() {
                     onClick={() => go(s)}
                     aria-current={current ? 'step' : undefined}
                     className={cn(
-                      'flex w-full items-center gap-3 rounded-[10px] px-2.5 py-2 text-left text-[13.5px] transition-colors',
+                      'flex w-full items-center gap-3 rounded-control px-2.5 py-2 text-left text-body transition-colors',
                       current ? 'bg-surface-2 font-medium text-fg' : 'text-fg-muted hover:bg-surface-2/60 hover:text-fg',
                     )}
                   >
                     <span
                       className={cn(
-                        'flex size-6 shrink-0 items-center justify-center rounded-full text-[12px] font-semibold tabular-nums',
+                        'flex size-6 shrink-0 items-center justify-center rounded-full text-caption font-semibold tabular-nums',
                         isDone ? 'bg-success text-bg' : current ? 'bg-fg text-bg' : 'bg-surface-3 text-fg-muted',
                       )}
                     >
@@ -96,18 +96,18 @@ export function WelcomePage() {
               )
             })}
           </ol>
-          <p className="mt-4 px-2.5 text-[12px] leading-relaxed text-fg-subtle">
+          <p className="mt-4 px-2.5 text-caption leading-relaxed text-fg-subtle">
             Every step is optional and saved as you go. All of it stays in Settings.
           </p>
         </nav>
 
         <main key={step} className="min-w-0 animate-rise">
-          <p className="text-[12.5px] font-medium text-fg-subtle">
+          <p className="text-caption font-medium text-fg-subtle">
             Step {index + 1} of {WELCOME_STEPS.length}
             {step !== 'project' && ' · Optional'}
           </p>
-          <h1 className="mt-1 text-[26px] font-bold tracking-tight">{title}</h1>
-          <p className="mt-2 max-w-[600px] text-[14px] text-fg-muted">{why}</p>
+          <h1 className="mt-1 text-display font-bold tracking-tight">{title}</h1>
+          <p className="mt-2 max-w-[600px] text-lead text-fg-muted">{why}</p>
           <div className="mt-7 [&>section>div:first-child]:sr-only [&>div>section>div:first-child]:sr-only">
             {step === 'security' && <TwoStepCard />}
             {step === 'backups' && (

@@ -74,7 +74,7 @@ export function QueryView({ serviceId, envId, engine, canEdit }: { serviceId: st
     <div className="flex min-h-0 flex-1 flex-col gap-3">
       <div
         className={cn(
-          'overflow-hidden rounded-[14px] bg-surface-2/60 shadow-[inset_0_0_0_1px_var(--border)] transition-shadow',
+          'overflow-hidden rounded-card bg-surface-2/60 shadow-[inset_0_0_0_1px_var(--border)] transition-shadow',
           write && 'shadow-[inset_0_0_0_1.5px_var(--change)]',
         )}
       >
@@ -92,11 +92,11 @@ export function QueryView({ serviceId, envId, engine, canEdit }: { serviceId: st
           aria-label={ed.label}
           rows={ed.rows}
           placeholder={ed.placeholder}
-          className="block w-full resize-y bg-transparent px-4 py-3 font-mono text-[13px] leading-relaxed outline-none"
+          className="block w-full resize-y bg-transparent px-4 py-3 font-mono text-body leading-relaxed outline-none"
         />
         <div className="flex items-center gap-3 border-t border-border px-3 py-2">
           {engine === 'mongo' && (
-            <label className="flex items-center gap-2 text-[12.5px] text-fg-muted">
+            <label className="flex items-center gap-2 text-caption text-fg-muted">
               db
               <select
                 value={db}
@@ -105,7 +105,7 @@ export function QueryView({ serviceId, envId, engine, canEdit }: { serviceId: st
                   localStorage.setItem(dbKey, e.target.value)
                 }}
                 aria-label="Database"
-                className="h-7 rounded-[8px] bg-surface-3 px-2 font-mono text-[12.5px] text-fg outline-none focus:ring-2 focus:ring-accent/40"
+                className="h-7 rounded-control bg-surface-3 px-2 font-mono text-caption text-fg outline-none focus:ring-2 focus:ring-accent/40"
               >
                 {(dbList.length ? dbList : [db]).map((d) => (
                   <option key={d} value={d}>
@@ -116,7 +116,7 @@ export function QueryView({ serviceId, envId, engine, canEdit }: { serviceId: st
             </label>
           )}
           {canEdit && (
-            <label className="flex items-center gap-2 text-[12.5px]">
+            <label className="flex items-center gap-2 text-caption">
               <Switch checked={write} onChange={setWrite} label="Allow writes" />
               <span className={write ? 'font-medium text-change' : 'text-fg-muted'}>{write ? 'Writes allowed' : 'Read-only'}</span>
             </label>
@@ -140,7 +140,7 @@ export function QueryView({ serviceId, envId, engine, canEdit }: { serviceId: st
                       key={h}
                       type="button"
                       onClick={() => setText(h)}
-                      className="block w-full truncate rounded-[8px] px-2.5 py-1.5 text-left font-mono text-[12px] text-fg-muted hover:bg-surface-2 hover:text-fg"
+                      className="block w-full truncate rounded-control px-2.5 py-1.5 text-left font-mono text-caption text-fg-muted hover:bg-surface-2 hover:text-fg"
                     >
                       {h}
                     </button>
@@ -158,7 +158,7 @@ export function QueryView({ serviceId, envId, engine, canEdit }: { serviceId: st
       {run.isError && <ErrorState message={errorMessage(run.error)} />}
       {r && !run.isPending && (
         <div className="flex min-h-0 flex-1 flex-col gap-2">
-          <p className="px-1 text-[12px] text-fg-muted tabular-nums">
+          <p className="px-1 text-caption text-fg-muted tabular-nums">
             {sql ? (r.status ? r.status : `${count(r.rows?.length ?? 0)} ${r.rows?.length === 1 ? 'row' : 'rows'}`) : engine === 'mongo' ? mongoSummary(r) : 'Reply'}
             {took !== undefined && ` · ${took} ms`}
             {r.truncated && ' · shortened: the result is larger than the browser takes, add a LIMIT'}
@@ -170,7 +170,7 @@ export function QueryView({ serviceId, envId, engine, canEdit }: { serviceId: st
           ) : engine === 'mongo' ? (
             <MongoReply result={r.result} />
           ) : (
-            <pre className="min-h-0 overflow-auto rounded-[14px] bg-surface-2/60 px-4 py-3 font-mono text-[12.5px] leading-relaxed whitespace-pre-wrap">
+            <pre className="min-h-0 overflow-auto rounded-card bg-surface-2/60 px-4 py-3 font-mono text-caption leading-relaxed whitespace-pre-wrap">
               {r.text ?? JSON.stringify(r.reply, null, 2)}
             </pre>
           )}
@@ -194,13 +194,13 @@ function MongoReply({ result }: { result: unknown }) {
       <ul className="-mx-1 flex min-h-0 flex-col gap-2 overflow-y-auto px-1 pb-1">
         {docs.map((d, i) => (
           <li key={i}>
-            <JsonTree value={d} className="overflow-auto rounded-[14px] bg-surface-2/60 py-2 pr-4 pl-2 shadow-[inset_0_0_0_1px_var(--border)]" />
+            <JsonTree value={d} className="overflow-auto rounded-card bg-surface-2/60 py-2 pr-4 pl-2 shadow-[inset_0_0_0_1px_var(--border)]" />
           </li>
         ))}
       </ul>
     )
   }
   return (
-    <JsonTree value={result} className="min-h-0 overflow-auto rounded-[14px] bg-surface-2/60 py-2.5 pr-4 pl-3" />
+    <JsonTree value={result} className="min-h-0 overflow-auto rounded-card bg-surface-2/60 py-2.5 pr-4 pl-3" />
   )
 }

@@ -48,14 +48,14 @@ export function MySQLVersionSetting({ ctx }: { ctx: ServicePanelContext }) {
       keywords="version upgrade mysql mariadb lts image release"
     >
       {!running ? (
-        <p className="text-[13px] text-fg-muted">Start the database to see its version.</p>
+        <p className="text-body text-fg-muted">Start the database to see its version.</p>
       ) : info.isError ? (
         <ErrorState message={errorMessage(info.error)} onRetry={() => void info.refetch()} />
       ) : !d ? (
         <SkeletonRows rows={2} />
       ) : (
         <div className="flex flex-col gap-3">
-          <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-1.5 text-[13px]">
+          <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-1.5 text-body">
             <dt className="text-fg-muted">Version</dt>
             <dd className="font-medium">
               {name} {d.version}
@@ -63,8 +63,8 @@ export function MySQLVersionSetting({ ctx }: { ctx: ServicePanelContext }) {
             <SupportRow name={name} support={d.support} />
           </dl>
           {d.upgrades.length > 0 && (
-            <div className="flex items-center gap-3 rounded-[12px] bg-surface-2/60 px-4 py-3">
-              <p className="min-w-0 flex-1 text-[12.5px] leading-snug">
+            <div className="flex items-center gap-3 rounded-card bg-surface-2/60 px-4 py-3">
+              <p className="min-w-0 flex-1 text-caption leading-snug">
                 <span className="font-medium">
                   {name} {d.upgrades[0]} LTS is available.
                 </span>{' '}

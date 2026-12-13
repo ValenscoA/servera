@@ -30,7 +30,7 @@ const NAV: Array<{ id: ProjectSection; label: string; icon: ReactNode; danger?: 
 export function SectionHeader({ title, info, action }: { title: string; info?: ReactNode; action?: ReactNode }) {
   return (
     <header className="mb-8 flex items-center gap-2">
-      <h1 className="text-[24px] leading-tight font-bold tracking-tight">{title}</h1>
+      <h1 className="text-heading leading-tight font-bold tracking-tight">{title}</h1>
       {info && <InfoTip>{info}</InfoTip>}
       {action && <div className="ml-auto">{action}</div>}
     </header>
@@ -75,7 +75,7 @@ export function SettingsPage() {
               void navigate({ to: '/projects/$projectId/settings', params: { projectId }, search: { env: search.env, section: n.id } })
             }
             className={cn(
-              'flex h-9 items-center gap-2.5 rounded-[9px] px-2.5 text-left text-[13.5px] transition-colors [&>svg]:size-4',
+              'flex h-9 items-center gap-2.5 rounded-control px-2.5 text-left text-body transition-colors [&>svg]:size-4',
               n.danger && 'mt-auto',
               section === n.id
                 ? n.danger

@@ -83,7 +83,7 @@ export function DeleteServiceDialog({
       onConfirm={() => service && del.mutate({ s: service, skipFinalBackup: false })}
     >
       {del.error && (
-        <p className="text-[12.5px] text-danger" role="alert">
+        <p className="text-caption text-danger" role="alert">
           {errorMessage(del.error)}
         </p>
       )}

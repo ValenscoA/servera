@@ -26,7 +26,7 @@ export function Confetti() {
             style={style}
             className={
               'absolute top-1/2 left-1/2 animate-confetti opacity-0 ' +
-              (shape === 'dot' ? '-mt-[2.5px] -ml-[2.5px] size-[5px] rounded-full' : '-mt-[1.5px] -ml-[4px] h-[3px] w-[8px] rounded-[1px]')
+              (shape === 'dot' ? '-mt-[2.5px] -ml-[2.5px] size-[5px] rounded-full' : '-mt-[1.5px] -ml-[4px] h-[3px] w-[8px] rounded-xs')
             }
           />
         )

@@ -77,17 +77,17 @@ function Documents({ serviceId, envId, table, canEdit, meta }: { serviceId: stri
   return (
     <div className="flex min-w-0 flex-1 flex-col gap-2.5">
       <div className="flex flex-wrap items-center gap-2">
-        <h3 className="min-w-0 truncate text-[15px] font-semibold tracking-tight">
+        <h3 className="min-w-0 truncate text-subtitle font-semibold tracking-tight">
           <span className="font-normal text-fg-subtle">{meta?.schema}.</span>
           {meta?.name ?? table}
         </h3>
         {p && total >= 0 && (
-          <span className="text-[12.5px] text-fg-muted tabular-nums">
+          <span className="text-caption text-fg-muted tabular-nums">
             {p.exact ? '' : '~'}
             {count(total)} {total === 1 ? 'document' : 'documents'}
           </span>
         )}
-        {meta?.kind === 'view' && <span className="text-[12.5px] text-fg-subtle">read-only view</span>}
+        {meta?.kind === 'view' && <span className="text-caption text-fg-subtle">read-only view</span>}
         {editable && (
           <Button size="sm" variant="outline" className="ml-auto" icon={<Plus className="size-3.5" />} onClick={() => setAdding(true)}>
             Document
@@ -112,7 +112,7 @@ function Documents({ serviceId, envId, table, canEdit, meta }: { serviceId: stri
             spellCheck={false}
             aria-label="Filter"
             placeholder='Filter, e.g. { status: "active", age: { $gt: 30 } }'
-            className="h-9 w-full rounded-[10px] bg-surface-2 pr-3 pl-9 font-mono text-[12.5px] outline-none placeholder:font-sans placeholder:text-fg-subtle focus:ring-2 focus:ring-accent/40"
+            className="h-9 w-full rounded-control bg-surface-2 pr-3 pl-9 font-mono text-caption outline-none placeholder:font-sans placeholder:text-fg-subtle focus:ring-2 focus:ring-accent/40"
           />
         </label>
         <input
@@ -122,7 +122,7 @@ function Documents({ serviceId, envId, table, canEdit, meta }: { serviceId: stri
           aria-label="Sort"
           placeholder="Sort, e.g. { _id: -1 }"
           title="Newest first: { _id: -1 }"
-          className="h-9 w-44 rounded-[10px] bg-surface-2 px-3 font-mono text-[12.5px] outline-none placeholder:font-sans placeholder:text-fg-subtle focus:ring-2 focus:ring-accent/40"
+          className="h-9 w-44 rounded-control bg-surface-2 px-3 font-mono text-caption outline-none placeholder:font-sans placeholder:text-fg-subtle focus:ring-2 focus:ring-accent/40"
         />
         {(filter || sort) && (
           <IconButton
@@ -164,7 +164,7 @@ function Documents({ serviceId, envId, table, canEdit, meta }: { serviceId: stri
       ) : !p ? (
         <SkeletonRows rows={6} />
       ) : p.documents.length === 0 ? (
-        <p className="rounded-[14px] bg-surface-2/50 px-4 py-6 text-center text-[13px] text-fg-muted">
+        <p className="rounded-card bg-surface-2/50 px-4 py-6 text-center text-body text-fg-muted">
           {filter ? 'No document matches the filter.' : 'This collection is empty.'}
         </p>
       ) : (
@@ -178,7 +178,7 @@ function Documents({ serviceId, envId, table, canEdit, meta }: { serviceId: stri
       )}
 
       {p && (skip > 0 || p.documents.length === PAGE) && (
-        <div className="flex items-center justify-end gap-1.5 text-[12.5px] text-fg-muted tabular-nums">
+        <div className="flex items-center justify-end gap-1.5 text-caption text-fg-muted tabular-nums">
           {count(skip + 1)}–{count(skip + p.documents.length)}
           {total >= 0 && ` of ${count(total)}`}
           <IconButton size="sm" label="Previous page" disabled={skip === 0} onClick={() => setSkip(Math.max(0, skip - PAGE))}>
@@ -256,9 +256,9 @@ export function DocumentCard({
     )
   }
   return (
-    <div className="group rounded-[14px] bg-surface-2/60 shadow-[inset_0_0_0_1px_var(--border)]">
+    <div className="group rounded-card bg-surface-2/60 shadow-[inset_0_0_0_1px_var(--border)]">
       <div className="flex items-center gap-2 border-b border-border py-1.5 pr-2 pl-4">
-        <code className="min-w-0 truncate font-mono text-[12px] text-fg-muted">_id: {shellText(doc._id)}</code>
+        <code className="min-w-0 truncate font-mono text-caption text-fg-muted">_id: {shellText(doc._id)}</code>
         <CopyButton value={idText(doc._id)} label="Copy the _id" />
         <span className="ml-auto flex items-center gap-0.5 opacity-60 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100">
           {full && (
@@ -282,7 +282,7 @@ export function DocumentCard({
       {full ? (
         <JsonTree key={expand} expand={expand} value={omitId(full)} className="py-2 pr-4 pl-2" />
       ) : (
-        <div className="flex items-center gap-3 px-4 py-3 text-[12.5px] text-fg-muted">
+        <div className="flex items-center gap-3 px-4 py-3 text-caption text-fg-muted">
           Too large to list ({Math.round((tooLarge ?? 0) / 1024)} KB).
           <Button size="xs" variant="outline" loading={load.isPending} onClick={() => load.mutate()}>
             Open
@@ -344,10 +344,10 @@ function DocumentEditor({
     onError: (e) => setError(errorMessage(e)),
   })
   return (
-    <div className="rounded-[14px] bg-surface-2/60 shadow-[inset_0_0_0_1.5px_var(--change)]">
+    <div className="rounded-card bg-surface-2/60 shadow-[inset_0_0_0_1.5px_var(--change)]">
       <div className="flex items-center gap-2 border-b border-border px-4 py-2">
-        <p className="min-w-0 flex-1 truncate text-[13px] font-medium">{title}</p>
-        <span className="text-[11.5px] text-fg-subtle">Extended JSON: {'{"$oid": …}'}, {'{"$date": …}'}</span>
+        <p className="min-w-0 flex-1 truncate text-body font-medium">{title}</p>
+        <span className="text-micro text-fg-subtle">Extended JSON: {'{"$oid": …}'}, {'{"$date": …}'}</span>
       </div>
       <textarea
         value={text}
@@ -369,9 +369,9 @@ function DocumentEditor({
         spellCheck={false}
         aria-label="Document"
         rows={Math.min(18, Math.max(5, text.split('\n').length + 1))}
-        className="block w-full resize-y bg-transparent px-4 py-3 font-mono text-[12.5px] leading-relaxed outline-none"
+        className="block w-full resize-y bg-transparent px-4 py-3 font-mono text-caption leading-relaxed outline-none"
       />
-      {error && <p className="px-4 pb-2 text-[12.5px] whitespace-pre-wrap text-danger">{error}</p>}
+      {error && <p className="px-4 pb-2 text-caption whitespace-pre-wrap text-danger">{error}</p>}
       <div className="flex justify-end gap-2 border-t border-border px-3 py-2">
         <Button size="sm" variant="ghost" onClick={onCancel}>
           Cancel

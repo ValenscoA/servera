@@ -37,7 +37,7 @@ export function DialogContent({
           }
         }}
         className={cn(
-          'fixed top-[11vh] left-1/2 z-50 max-h-[80vh] w-[calc(100vw-2rem)] -translate-x-1/2 overflow-y-auto rounded-[24px]',
+          'fixed top-[11vh] left-1/2 z-50 max-h-[80vh] w-[calc(100vw-2rem)] -translate-x-1/2 overflow-y-auto rounded-dialog',
           { md: 'max-w-[500px]', lg: 'max-w-[620px]', xl: 'max-w-[740px]' }[size],
           'bg-surface p-8 shadow-pop animate-scale-in focus:outline-none',
           className,
@@ -45,9 +45,9 @@ export function DialogContent({
       >
         <div className="mb-7 flex items-start justify-between gap-4">
           <div className="min-w-0">
-            <RD.Title className="text-[22px] leading-tight font-bold">{title}</RD.Title>
+            <RD.Title className="text-heading leading-tight font-bold">{title}</RD.Title>
             {description ? (
-              <RD.Description className="mt-2 text-[14px] leading-relaxed text-fg-muted">{description}</RD.Description>
+              <RD.Description className="mt-2 text-lead leading-relaxed text-fg-muted">{description}</RD.Description>
             ) : (
               <RD.Description className="sr-only">{typeof title === 'string' ? title : 'Dialog'}</RD.Description>
             )}

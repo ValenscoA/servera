@@ -75,7 +75,7 @@ export function CliLoginPage() {
   return (
     <AuthLayout title="Allow the CLI?" subtitle="A terminal is asking to act on your behalf.">
       {info.isPending ? (
-        <p className="text-center text-[13px] text-fg-muted">Checking the code…</p>
+        <p className="text-center text-body text-fg-muted">Checking the code…</p>
       ) : info.error ? (
         <div className="flex flex-col gap-3">
           <ErrorState message={errorMessage(info.error)} />
@@ -84,12 +84,12 @@ export function CliLoginPage() {
           </Button>
         </div>
       ) : info.data.approved ? (
-        <p className="text-center text-[13px] text-fg-muted">This code was already approved.</p>
+        <p className="text-center text-body text-fg-muted">This code was already approved.</p>
       ) : (
         <div className="flex flex-col gap-5">
-          <div className="flex items-start gap-3 rounded-[12px] bg-surface-2/60 p-3">
+          <div className="flex items-start gap-3 rounded-card bg-surface-2/60 p-3">
             <Terminal className="mt-0.5 size-4 shrink-0 text-fg-muted" />
-            <div className="min-w-0 text-[13px]">
+            <div className="min-w-0 text-body">
               <div className="font-medium">{info.data.client || 'servera CLI'}</div>
               <div className="text-fg-muted">
                 Code <span className="font-mono tracking-widest text-fg">{info.data.userCode}</span>
@@ -101,7 +101,7 @@ export function CliLoginPage() {
               </div>
             </div>
           </div>
-          <p className="text-[13px] text-fg-muted">
+          <p className="text-body text-fg-muted">
             Only approve if you just ran <span className="font-mono">servera login</span> yourself and this code is
             shown in your terminal. If someone sent you this code, deny it. The CLI gets an API token with your
             permissions; you can revoke it later.

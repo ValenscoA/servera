@@ -32,7 +32,7 @@ export function SharedVariablesSection({
         }
       />
       {environments.length > 1 && (
-        <div role="tablist" aria-label="Environment" className="mb-5 inline-flex gap-1 rounded-[11px] bg-surface-2/70 p-1">
+        <div role="tablist" aria-label="Environment" className="mb-5 inline-flex gap-1 rounded-control bg-surface-2/70 p-1">
           {environments.map((e) => (
             <button
               key={e.id}
@@ -41,7 +41,7 @@ export function SharedVariablesSection({
               aria-selected={e.id === env.id}
               onClick={() => setEnvId(e.id)}
               className={cn(
-                'h-8 rounded-[8px] px-3.5 text-[13px] font-medium transition-colors',
+                'h-8 rounded-control px-3.5 text-body font-medium transition-colors',
                 e.id === env.id ? 'bg-surface text-fg shadow-[0_1px_2px_rgb(0_0_0/0.2)]' : 'text-fg-muted hover:text-fg',
               )}
             >

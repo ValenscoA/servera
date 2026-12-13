@@ -67,7 +67,7 @@ export function NodesPage() {
       <div className="mx-auto max-w-[1240px] px-10 pt-8 pb-24">
         <h1 className="sr-only">Servers</h1>
         <div className="mb-8 flex min-h-9 items-center gap-4">
-          <p className="flex-1 text-[13.5px] text-fg-muted">
+          <p className="flex-1 text-body text-fg-muted">
             {nodes.data && (
               <>
                 <span className="font-medium text-fg">
@@ -87,8 +87,8 @@ export function NodesPage() {
 
         {nodes.isPending ? (
           <div className="flex flex-col gap-4" role="status" aria-label="Loading servers">
-            <Skeleton className="h-28 rounded-[18px]" />
-            <Skeleton className="h-48 rounded-[18px]" />
+            <Skeleton className="h-28 rounded-panel" />
+            <Skeleton className="h-48 rounded-panel" />
           </div>
         ) : nodes.isError ? (
           <ErrorState message={errorMessage(nodes.error)} onRetry={() => void nodes.refetch()} />
@@ -113,8 +113,8 @@ export function NodesPage() {
               <FleetTile label="Workloads" value={String(workloads)} caption={`on ${pluralize(live.length, 'server')}`} />
             </dl>
 
-            <div className="overflow-hidden rounded-[20px] bg-surface-2/50 shadow-[inset_0_0_0_1px_var(--border)]">
-              <div className={cn('grid items-center gap-6 border-b border-border px-5 py-3 text-[12px] font-medium text-fg-subtle', ROW)}>
+            <div className="overflow-hidden rounded-panel bg-surface-2/50 shadow-[inset_0_0_0_1px_var(--border)]">
+              <div className={cn('grid items-center gap-6 border-b border-border px-5 py-3 text-caption font-medium text-fg-subtle', ROW)}>
                 <span className="pl-7">Server</span>
                 <span>CPU</span>
                 <span>Memory</span>
@@ -146,11 +146,11 @@ const ROW = 'grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr
 
 function FleetTile({ label, value, pct, caption }: { label: string; value: string; pct?: number; caption: string }) {
   return (
-    <div className="rounded-[18px] bg-surface-2/50 px-5 py-4 shadow-[inset_0_0_0_1px_var(--border)]">
-      <dt className="text-[13px] font-medium text-fg-muted">{label}</dt>
+    <div className="rounded-panel bg-surface-2/50 px-5 py-4 shadow-[inset_0_0_0_1px_var(--border)]">
+      <dt className="text-body font-medium text-fg-muted">{label}</dt>
       <dd className="mt-1.5 flex items-baseline gap-2">
-        <span className="text-[26px] leading-none font-semibold tracking-tight tabular-nums">{value}</span>
-        <span className="truncate text-[12.5px] text-fg-subtle">{caption}</span>
+        <span className="text-display leading-none font-semibold tracking-tight tabular-nums">{value}</span>
+        <span className="truncate text-caption text-fg-subtle">{caption}</span>
       </dd>
       {pct != null ? <Meter pct={pct} label={label} className="mt-3.5" /> : <div className="mt-3.5 h-1.5" />}
     </div>
@@ -180,7 +180,7 @@ function Meter({ pct, label, className }: { pct: number; label: string; classNam
 function MeterCell({ pct, figure, label }: { pct?: number; figure: string; label: string }) {
   return (
     <div className="min-w-0">
-      <div className="mb-1.5 flex items-baseline justify-between gap-2 text-[12.5px]">
+      <div className="mb-1.5 flex items-baseline justify-between gap-2 text-caption">
         <span className={cn('font-medium tabular-nums', pct != null && pct > 90 && 'text-danger')}>
           {pct != null ? `${Math.round(pct)}%` : '—'}
         </span>
@@ -229,8 +229,8 @@ function NodeRow({ node, canManage, open, onToggle }: { node: ClusterNode; canMa
           <ChevronRight className={cn('size-4 shrink-0 text-fg-subtle transition-transform duration-200', open && 'rotate-90')} />
           <span className={cn('size-2 shrink-0 rounded-full', dot)} aria-hidden />
           <span className="min-w-0">
-            <span className="block truncate text-[14.5px] font-semibold">{node.name}</span>
-            <span className={cn('block truncate text-[12px]', !node.online && !pending ? 'text-danger' : 'text-fg-muted')}>
+            <span className="block truncate text-lead font-semibold">{node.name}</span>
+            <span className={cn('block truncate text-caption', !node.online && !pending ? 'text-danger' : 'text-fg-muted')}>
               {state}
               {node.meshIndex != null && <span className="text-fg-subtle"> · 10.127.0.{node.meshIndex}</span>}
               {disks?.problem && <span className="text-warning"> · Disk problem</span>}
@@ -240,7 +240,7 @@ function NodeRow({ node, canManage, open, onToggle }: { node: ClusterNode; canMa
         <MeterCell label="CPU" pct={u.cpuPct} figure={c.cpus ? `${c.cpus} vCPU` : ''} />
         <MeterCell label="Memory" pct={u.memPct} figure={c.memoryBytes ? bytes(c.memoryBytes) : ''} />
         <MeterCell label="Disk" pct={u.diskPct} figure={c.diskBytes ? bytes(c.diskBytes) : ''} />
-        <span className="text-right text-[14px] font-medium tabular-nums">{node.workloads}</span>
+        <span className="text-right text-lead font-medium tabular-nums">{node.workloads}</span>
         <span className="flex justify-end">{canManage && <NodeActions node={node} />}</span>
       </div>
       {open && <NodeDetails node={node} />}
@@ -273,7 +273,7 @@ function NodeDetails({ node }: { node: ClusterNode }) {
   ]
   return (
     <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)] gap-10 border-t border-border bg-bg/40 py-6 pr-6 pl-12 animate-fade-in">
-      <dl className="grid grid-cols-[auto_1fr] content-start gap-x-6 gap-y-2.5 text-[13px]">
+      <dl className="grid grid-cols-[auto_1fr] content-start gap-x-6 gap-y-2.5 text-body">
         {facts.map(([k, v]) => (
           <div key={k} className="contents">
             <dt className="text-fg-muted">{k}</dt>
@@ -449,7 +449,7 @@ function NodeActions({ node }: { node: ClusterNode }) {
 
 function DrainSummary({ result }: { result: DrainResult }) {
   return (
-    <div className="flex flex-col gap-3 text-[13px]">
+    <div className="flex flex-col gap-3 text-body">
       <div>
         <p className="font-medium">Redeployed on other servers</p>
         {result.moved.length ? (
@@ -486,7 +486,7 @@ function NodeHistory({ nodeId }: { nodeId: string }) {
   const pct = (used: number, total: number) => (total ? (used / total) * 100 : null)
   return (
     <figure className="min-w-0">
-      <figcaption className="mb-2 text-[12.5px] font-medium text-fg-muted">Last 24 hours</figcaption>
+      <figcaption className="mb-2 text-caption font-medium text-fg-muted">Last 24 hours</figcaption>
       <TimeChart
         height={170}
         times={pts.map((p) => p.ts)}

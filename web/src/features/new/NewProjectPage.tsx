@@ -124,7 +124,7 @@ export function NewProjectPage() {
       <div aria-hidden className="absolute inset-x-0 bottom-0 h-[70%] bg-[radial-gradient(60%_70%_at_50%_100%,color-mix(in_srgb,var(--fg)_6%,transparent),transparent)]" />
       <MarkField className="absolute inset-0 size-full" />
       <div className="relative flex h-full items-start justify-center px-6 pt-[18vh]">
-        <div className="w-full max-w-[460px] overflow-hidden rounded-[18px] bg-material shadow-[0_0_0_1px_var(--border-strong),0_24px_64px_-20px_rgb(0_0_0/0.5)] backdrop-blur-2xl backdrop-saturate-150 animate-scale-in">
+        <div className="w-full max-w-[460px] overflow-hidden rounded-panel bg-material shadow-[0_0_0_1px_var(--border-strong),0_24px_64px_-20px_rgb(0_0_0/0.5)] backdrop-blur-2xl backdrop-saturate-150 animate-scale-in">
           <h1 className="sr-only">New project</h1>
           {view === 'root' && (
             <RootView
@@ -234,7 +234,7 @@ function RootView({
         {prose && (
           <Command.Group
             heading="Or let your AI agent build it"
-            className="[&_[cmdk-group-heading]]:px-2.5 [&_[cmdk-group-heading]]:pt-3 [&_[cmdk-group-heading]]:pb-1.5 [&_[cmdk-group-heading]]:text-[11px] [&_[cmdk-group-heading]]:font-semibold [&_[cmdk-group-heading]]:text-fg-subtle"
+            className="[&_[cmdk-group-heading]]:px-2.5 [&_[cmdk-group-heading]]:pt-3 [&_[cmdk-group-heading]]:pb-1.5 [&_[cmdk-group-heading]]:text-micro [&_[cmdk-group-heading]]:font-semibold [&_[cmdk-group-heading]]:text-fg-subtle"
             forceMount
           >
             <Row
@@ -275,14 +275,14 @@ function RepoView({ query, setQuery, busy, back, onPick }: ViewProps & { back: (
           </Row>
         )}
         <div className="flex items-center gap-2 px-2.5 py-1.5">
-          <Link to="/settings" hash="github" className="flex flex-1 items-center gap-2.5 text-[13px] text-fg-muted transition-colors hover:text-fg">
+          <Link to="/settings" hash="github" className="flex flex-1 items-center gap-2.5 text-body text-fg-muted transition-colors hover:text-fg">
             <Settings2 className="size-4" />
             Git Servers
           </Link>
           <button
             type="button"
             onClick={() => void repos.refetch()}
-            className="inline-flex h-7 items-center gap-1.5 rounded-[7px] px-2.5 text-[12.5px] text-fg-muted shadow-[inset_0_0_0_1px_var(--border)] transition-colors hover:text-fg"
+            className="inline-flex h-7 items-center gap-1.5 rounded-xs px-2.5 text-caption text-fg-muted shadow-[inset_0_0_0_1px_var(--border)] transition-colors hover:text-fg"
           >
             <RefreshCw className={cn('size-3.5', repos.isFetching && 'animate-spin')} />
             Refresh
@@ -296,7 +296,7 @@ function RepoView({ query, setQuery, busy, back, onPick }: ViewProps & { back: (
             list your repositories, or paste a public repository's address.
           </Note>
         ) : (
-          <Command.Empty className="px-3 py-6 text-center text-[13px] text-fg-muted">No repository matches “{q}”.</Command.Empty>
+          <Command.Empty className="px-3 py-6 text-center text-body text-fg-muted">No repository matches “{q}”.</Command.Empty>
         )}
         {list.map((r) => (
           <Row
@@ -306,7 +306,7 @@ function RepoView({ query, setQuery, busy, back, onPick }: ViewProps & { back: (
             busy={busy === `repo:${repoSource(r)}`}
             onSelect={() => onPick(repoSource(r), r.defaultBranch)}
             trailing={
-              <span className="flex items-center gap-2 text-[11.5px] text-fg-subtle">
+              <span className="flex items-center gap-2 text-micro text-fg-subtle">
                 {r.private && <Lock className="size-3" aria-label="Private" />}
                 {relativeTime(r.pushedAt)}
               </span>
@@ -327,7 +327,7 @@ function DatabaseView({ query, setQuery, busy, back, onPick }: ViewProps & { bac
       <PaletteInput back={back} value={query} onChange={setQuery} placeholder="Choose a database" />
       <Command.List className="max-h-[min(60vh,460px)] overflow-y-auto p-1.5">
         {templates.isPending && <Note>Loading…</Note>}
-        <Command.Empty className="px-3 py-6 text-center text-[13px] text-fg-muted">No database matches.</Command.Empty>
+        <Command.Empty className="px-3 py-6 text-center text-body text-fg-muted">No database matches.</Command.Empty>
         {templates.data?.flatMap((t) => [
           <Row
             key={t.key}
@@ -335,7 +335,7 @@ function DatabaseView({ query, setQuery, busy, back, onPick }: ViewProps & { bac
             icon={<ServiceIcon service={{ template: t.key, icon: t.icon, kind: 'database' }} size="sm" className="size-5 bg-transparent" />}
             busy={busy === `db:${t.key}:`}
             onSelect={() => onPick(t.key, t.name)}
-            trailing={t.versions?.[0] && <span className="text-[11.5px] text-fg-subtle">{t.versions[0]}</span>}
+            trailing={t.versions?.[0] && <span className="text-micro text-fg-subtle">{t.versions[0]}</span>}
           >
             {t.name}
           </Row>,
@@ -348,7 +348,7 @@ function DatabaseView({ query, setQuery, busy, back, onPick }: ViewProps & { bac
                   icon={<ServiceIcon service={{ template: t.key, icon: t.icon, kind: 'database' }} size="sm" className="size-5 bg-transparent" />}
                   busy={busy === `db:${t.key}:${v}`}
                   onSelect={() => onPick(t.key, t.name, v)}
-                  trailing={<span className="text-[11.5px] text-fg-subtle">{v}</span>}
+                  trailing={<span className="text-micro text-fg-subtle">{v}</span>}
                 >
                   {t.name}
                 </Row>
@@ -373,16 +373,16 @@ function TemplateView({ query, setQuery, busy, back, onPick }: ViewProps & { bac
       key={st.key}
       value={`${st.name} ${st.key} ${st.category} ${st.description}`}
       onSelect={() => !busy && onPick(st)}
-      className="flex cursor-pointer items-start gap-3 rounded-[10px] px-3 py-2.5 data-[selected=true]:bg-surface-2"
+      className="flex cursor-pointer items-start gap-3 rounded-control px-3 py-2.5 data-[selected=true]:bg-surface-2"
     >
       <StackMark icon={st.icon} className="mt-0.5 size-6" />
       <span className="min-w-0 flex-1">
-        <span className="flex items-center gap-2 text-[14px] font-medium">
+        <span className="flex items-center gap-2 text-lead font-medium">
           {st.name}
           {busy === `stack:${st.key}` && <Loader2 className="size-3.5 animate-spin text-fg-muted" />}
         </span>
-        <span className="mt-0.5 block text-[12.5px] leading-snug text-fg-muted">{st.description}</span>
-        <span className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11.5px] text-fg-subtle">
+        <span className="mt-0.5 block text-caption leading-snug text-fg-muted">{st.description}</span>
+        <span className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-micro text-fg-subtle">
           <span>{st.services.map((s) => s.name).join(' + ')}</span>
           <span>{st.license}</span>
         </span>
@@ -402,7 +402,7 @@ function TemplateView({ query, setQuery, busy, back, onPick }: ViewProps & { bac
             <MenuRoot>
               <MenuTrigger
                 className={cn(
-                  'inline-flex h-7 shrink-0 items-center gap-1 rounded-[7px] px-2 text-[12.5px] transition-colors outline-none',
+                  'inline-flex h-7 shrink-0 items-center gap-1 rounded-xs px-2 text-caption transition-colors outline-none',
                   'hover:bg-surface-2 focus-visible:ring-2 focus-visible:ring-accent/30 data-[state=open]:bg-surface-2',
                   category ? 'font-medium text-fg' : 'text-fg-muted',
                 )}
@@ -423,12 +423,12 @@ function TemplateView({ query, setQuery, busy, back, onPick }: ViewProps & { bac
       />
       <Command.List className="max-h-[min(60vh,500px)] overflow-y-auto p-1.5">
         {stacks.isPending && <Note>Loading…</Note>}
-        <Command.Empty className="px-3 py-6 text-center text-[13px] text-fg-muted">No template matches.</Command.Empty>
+        <Command.Empty className="px-3 py-6 text-center text-body text-fg-muted">No template matches.</Command.Empty>
         {shown.map((c) => (
           <Command.Group
             key={c}
             heading={category ? undefined : c}
-            className="[&_[cmdk-group-heading]]:px-3 [&_[cmdk-group-heading]]:pt-3 [&_[cmdk-group-heading]]:pb-1 [&_[cmdk-group-heading]]:text-[11.5px] [&_[cmdk-group-heading]]:font-medium [&_[cmdk-group-heading]]:text-fg-subtle"
+            className="[&_[cmdk-group-heading]]:px-3 [&_[cmdk-group-heading]]:pt-3 [&_[cmdk-group-heading]]:pb-1 [&_[cmdk-group-heading]]:text-micro [&_[cmdk-group-heading]]:font-medium [&_[cmdk-group-heading]]:text-fg-subtle"
           >
             {all
               .filter((st) => st.category === c)
@@ -445,7 +445,7 @@ function CategoryItem({ name, count, on, onSelect }: { name: string; count: numb
   return (
     <MenuItem onSelect={onSelect} icon={<Check className={cn(!on && 'invisible')} />}>
       <span className="flex-1">{name}</span>
-      <span className="pl-4 text-[11.5px] tabular-nums opacity-60">{count}</span>
+      <span className="pl-4 text-micro tabular-nums opacity-60">{count}</span>
     </MenuItem>
   )
 }
@@ -466,7 +466,7 @@ function ImageView({ query, setQuery, busy, back, onDeploy }: ViewProps & { back
       <div className="flex flex-col gap-2 p-2">
         <p
           className={cn(
-            'flex items-center gap-2 rounded-[10px] px-3 py-2.5 text-[13px]',
+            'flex items-center gap-2 rounded-control px-3 py-2.5 text-body',
             q && !valid ? 'bg-warning-soft text-warning' : 'bg-surface-2/70 text-fg-muted',
           )}
         >
@@ -481,12 +481,12 @@ function ImageView({ query, setQuery, busy, back, onDeploy }: ViewProps & { back
             <Info className="ml-auto size-3.5 shrink-0" />
           </Tooltip>
         </p>
-        <div className="rounded-[10px] bg-surface-2/40 px-3 py-2.5">
-          <p className="mb-1.5 text-[12px] font-medium text-fg-muted">Examples</p>
+        <div className="rounded-control bg-surface-2/40 px-3 py-2.5">
+          <p className="mb-1.5 text-caption font-medium text-fg-muted">Examples</p>
           <ul className="flex flex-col">
             {IMAGE_EXAMPLES.map((ex) => (
               <li key={ex}>
-                <button type="button" onClick={() => setQuery(ex)} className="py-0.5 font-mono text-[12.5px] text-fg-muted transition-colors hover:text-fg">
+                <button type="button" onClick={() => setQuery(ex)} className="py-0.5 font-mono text-caption text-fg-muted transition-colors hover:text-fg">
                   {ex}
                 </button>
               </li>
@@ -515,11 +515,11 @@ function PaletteInput({
   onEnter?: () => void
   trailing?: ReactNode
 }) {
-  const field = 'h-12 flex-1 bg-transparent text-[15px] text-fg placeholder:text-fg-subtle focus:outline-none'
+  const field = 'h-12 flex-1 bg-transparent text-subtitle text-fg placeholder:text-fg-subtle focus:outline-none'
   return (
     <div className="flex items-center gap-2.5 border-b border-border px-3.5">
       {back ? (
-        <button type="button" onClick={back} aria-label="Back" className="inline-flex size-7 items-center justify-center rounded-[7px] text-fg-muted hover:bg-surface-2 hover:text-fg">
+        <button type="button" onClick={back} aria-label="Back" className="inline-flex size-7 items-center justify-center rounded-xs text-fg-muted hover:bg-surface-2 hover:text-fg">
           <ArrowLeft className="size-4" />
         </button>
       ) : (
@@ -529,7 +529,7 @@ function PaletteInput({
         <input
           autoFocus
           spellCheck={false}
-          className={cn(field, 'font-mono text-[14px]')}
+          className={cn(field, 'font-mono text-lead')}
           value={value}
           placeholder={placeholder}
           onChange={(e) => onChange(e.target.value)}
@@ -582,7 +582,7 @@ function Row({
       value={value}
       forceMount={forceMount}
       onSelect={onSelect}
-      className="flex h-10 cursor-pointer items-center gap-3 rounded-[10px] px-2.5 text-[14px] text-fg-muted data-[selected=true]:bg-surface-2 data-[selected=true]:text-fg"
+      className="flex h-10 cursor-pointer items-center gap-3 rounded-control px-2.5 text-lead text-fg-muted data-[selected=true]:bg-surface-2 data-[selected=true]:text-fg"
     >
       <span className="flex size-5 shrink-0 items-center justify-center">{icon}</span>
       <span className="min-w-0 flex-1 truncate">{children}</span>
@@ -593,7 +593,7 @@ function Row({
 }
 
 function Note({ children }: { children: ReactNode }) {
-  return <p className="px-3 py-3 text-[12.5px] leading-relaxed text-fg-muted">{children}</p>
+  return <p className="px-3 py-3 text-caption leading-relaxed text-fg-muted">{children}</p>
 }
 
 /** A prompt that has an AI agent build what was described, on this installation. */

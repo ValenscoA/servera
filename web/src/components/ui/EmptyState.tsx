@@ -22,12 +22,12 @@ export function EmptyState({
       )}
     >
       {icon && (
-        <div className="mb-4 flex size-12 items-center justify-center rounded-[14px] bg-surface-2 text-fg-muted [&>svg]:size-6">
+        <div className="mb-4 flex size-12 items-center justify-center rounded-card bg-surface-2 text-fg-muted [&>svg]:size-6">
           {icon}
         </div>
       )}
-      <h3 className="text-[17px] font-semibold">{title}</h3>
-      {description && <p className="mt-1.5 max-w-sm text-[13px] leading-relaxed text-fg-muted">{description}</p>}
+      <h3 className="text-title font-semibold">{title}</h3>
+      {description && <p className="mt-1.5 max-w-sm text-body leading-relaxed text-fg-muted">{description}</p>}
       {action && <div className="mt-5">{action}</div>}
     </div>
   )
@@ -35,7 +35,7 @@ export function EmptyState({
 
 export function ErrorState({ message, onRetry }: { message: string; onRetry?: () => void }) {
   return (
-    <div role="alert" className="rounded-[10px] bg-danger-soft px-3 py-2.5 text-[13px] whitespace-pre-line text-danger">
+    <div role="alert" className="rounded-control bg-danger-soft px-3 py-2.5 text-body whitespace-pre-line text-danger">
       {message}
       {onRetry && (
         <button type="button" onClick={onRetry} className="ml-2 font-medium underline underline-offset-2">

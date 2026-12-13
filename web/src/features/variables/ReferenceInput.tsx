@@ -169,14 +169,14 @@ export const ReferenceInput = forwardRef<
   const parts = splitReferences(value, refs ? known : undefined)
   // Field and mirror share every metric so the highlight sits exactly under the text.
   // py-2 with this line height makes one line 36 px, as tall as an input beside it.
-  const metrics = 'px-3 py-2 font-mono text-[13px] leading-[20px] whitespace-pre-wrap break-all'
+  const metrics = 'px-3 py-2 font-mono text-body leading-[20px] whitespace-pre-wrap break-all'
 
   return (
     <RP.Root open={open}>
       <RP.Anchor asChild>
         <div
           className={cn(
-            'relative w-full rounded-[8px] bg-[var(--field)] shadow-[inset_0_0_0_1px_var(--border-strong)] transition-shadow',
+            'relative w-full rounded-control bg-[var(--field)] shadow-[inset_0_0_0_1px_var(--border-strong)] transition-shadow',
             'focus-within:shadow-[inset_0_0_0_1px_var(--fg-subtle),0_0_0_4px_var(--accent-soft)]',
             className,
           )}
@@ -187,7 +187,7 @@ export const ReferenceInput = forwardRef<
                 <span
                   key={i}
                   className={cn(
-                    'rounded-[4px] [box-decoration-break:clone]',
+                    'rounded [box-decoration-break:clone]',
                     p.known ? 'bg-[color-mix(in_srgb,var(--fg)_12%,transparent)]' : 'bg-warning-soft shadow-[inset_0_-1.5px_0_var(--warning)]',
                   )}
                 >
@@ -238,7 +238,7 @@ export const ReferenceInput = forwardRef<
           onOpenAutoFocus={(e) => e.preventDefault()}
           onCloseAutoFocus={(e) => e.preventDefault()}
           onMouseDown={(e) => e.preventDefault()} // keep the caret in the field
-          className="z-50 max-h-[min(420px,var(--radix-popover-content-available-height))] w-[var(--radix-popover-trigger-width)] min-w-[320px] overflow-y-auto rounded-[12px] bg-material p-1.5 shadow-pop backdrop-blur-xl animate-fade-in"
+          className="z-50 max-h-[min(420px,var(--radix-popover-content-available-height))] w-[var(--radix-popover-trigger-width)] min-w-[320px] overflow-y-auto rounded-card bg-material p-1.5 shadow-pop backdrop-blur-xl animate-fade-in"
         >
           <ul role="listbox" aria-label="Variables to reference">
             {shown.map((m, i) => (
@@ -249,7 +249,7 @@ export const ReferenceInput = forwardRef<
             <button
               type="button"
               onClick={() => setExpanded(true)}
-              className="flex h-9 w-full items-center gap-2.5 rounded-[8px] px-2.5 text-[13px] text-fg-muted hover:bg-surface-2 hover:text-fg"
+              className="flex h-9 w-full items-center gap-2.5 rounded-control px-2.5 text-body text-fg-muted hover:bg-surface-2 hover:text-fg"
             >
               <Ellipsis className="size-4" />
               Show {matches.length - SHOWN} More
@@ -276,11 +276,11 @@ function Row({ m, active, refs, onHover, onPick }: { m: Match; active: boolean; 
       aria-selected={active}
       onMouseMove={onHover}
       onClick={onPick}
-      className={cn('flex h-9 cursor-default items-center gap-2.5 rounded-[8px] px-2.5', active && 'bg-surface-2')}
+      className={cn('flex h-9 cursor-default items-center gap-2.5 rounded-control px-2.5', active && 'bg-surface-2')}
     >
       <span className="flex size-5 shrink-0 items-center justify-center text-fg-muted">
         {svc ? (
-          <ServiceIcon service={{ kind: svc.kind as never, template: svc.template, icon: svc.icon }} source={{ type: svc.sourceType, repo: svc.repo } as SourceConfig} size="sm" className="size-5 rounded-[5px] bg-transparent" />
+          <ServiceIcon service={{ kind: svc.kind as never, template: svc.template, icon: svc.icon }} source={{ type: svc.sourceType, repo: svc.repo } as SourceConfig} size="sm" className="size-5 rounded-xs bg-transparent" />
         ) : c.kind === 'shared' ? (
           <Globe2 className="size-4" />
         ) : c.kind === 'provided' ? (
@@ -291,7 +291,7 @@ function Row({ m, active, refs, onHover, onPick }: { m: Match; active: boolean; 
           <Braces className="size-4" />
         )}
       </span>
-      <span className="min-w-0 truncate font-mono text-[12.5px] text-fg-muted">
+      <span className="min-w-0 truncate font-mono text-caption text-fg-muted">
         {'${{'}
         {[...c.path].map((ch, i) => (
           <span key={i} className={cn(hits.has(i) ? 'text-fg underline decoration-fg-subtle underline-offset-[3px]' : active && 'text-fg')}>

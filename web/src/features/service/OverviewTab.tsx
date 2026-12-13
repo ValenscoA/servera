@@ -75,7 +75,7 @@ export function OverviewTab({
 function Heading({ children, aside }: { children: ReactNode; aside?: ReactNode }) {
   return (
     <div className="mb-3 flex items-center justify-between gap-3">
-      <h3 className="text-[13px] font-semibold text-fg-muted">{children}</h3>
+      <h3 className="text-body font-semibold text-fg-muted">{children}</h3>
       {aside}
     </div>
   )
@@ -129,13 +129,13 @@ function StatusHero({ ctx, onShowLogs }: { ctx: ServicePanelContext; onShowLogs:
 
   if (failed) {
     return (
-      <section className="rounded-[20px] bg-danger-soft px-6 py-5">
+      <section className="rounded-panel bg-danger-soft px-6 py-5">
         <div className="flex items-center gap-2.5">
           <span className="size-2.5 rounded-full bg-danger" aria-hidden />
-          <h3 className="text-[24px] leading-none font-bold tracking-tight text-danger">{info.label}</h3>
-          <span className="ml-1 text-[13px] text-fg-muted">{relativeTime(d.finishedAt ?? d.updatedAt)}</span>
+          <h3 className="text-heading leading-none font-bold tracking-tight text-danger">{info.label}</h3>
+          <span className="ml-1 text-body text-fg-muted">{relativeTime(d.finishedAt ?? d.updatedAt)}</span>
         </div>
-        <p className="mt-3 text-[14px] leading-relaxed">
+        <p className="mt-3 text-lead leading-relaxed">
           {oom ? 'It ran out of memory. Raise its memory limit or find what holds on to memory.' : d.statusDetail || 'It stopped without a message.'}
         </p>
         <div className="mt-4 flex flex-wrap gap-2">
@@ -160,9 +160,9 @@ function StatusHero({ ctx, onShowLogs }: { ctx: ServicePanelContext; onShowLogs:
       <div className="min-w-0 flex-1">
         <div className="flex items-center gap-2.5">
           <span className={cn('size-2.5 shrink-0 rounded-full', dotTone[info.tone], info.busy && 'animate-pulse-dot')} aria-hidden />
-          <h3 className="text-[22px] leading-tight font-semibold tracking-tight">{d?.status === 'active' ? (schedule ? 'Scheduled' : 'Online') : info.label}</h3>
+          <h3 className="text-heading leading-tight font-semibold tracking-tight">{d?.status === 'active' ? (schedule ? 'Scheduled' : 'Online') : info.label}</h3>
         </div>
-        {summary && <p className="mt-0.5 truncate text-[13px] text-fg-muted">{summary}</p>}
+        {summary && <p className="mt-0.5 truncate text-body text-fg-muted">{summary}</p>}
       </div>
       <div className="flex shrink-0 gap-2">
         {!d && config.source.type && (
@@ -185,7 +185,7 @@ function StatusHero({ ctx, onShowLogs }: { ctx: ServicePanelContext; onShowLogs:
             href={`${domain.hostname.endsWith('.localhost') ? 'http' : 'https'}://${domain.hostname}`}
             target="_blank"
             rel="noreferrer noopener"
-            className="inline-flex h-7 items-center gap-1.5 rounded-lg bg-surface-2 px-3 text-[13px] font-medium transition-colors hover:bg-surface-3"
+            className="inline-flex h-7 items-center gap-1.5 rounded-lg bg-surface-2 px-3 text-body font-medium transition-colors hover:bg-surface-3"
           >
             Open
             <ArrowUpRight className="size-3.5 text-fg-muted" />
@@ -202,8 +202,8 @@ function StatusHero({ ctx, onShowLogs }: { ctx: ServicePanelContext; onShowLogs:
 function Row({ label, children, copy }: { label: string; children: ReactNode; copy?: string }) {
   return (
     <div className="flex min-h-9 items-center gap-4">
-      <dt className="w-20 shrink-0 text-[13px] text-fg-muted">{label}</dt>
-      <dd className="min-w-0 flex-1 text-[13px]">{children}</dd>
+      <dt className="w-20 shrink-0 text-body text-fg-muted">{label}</dt>
+      <dd className="min-w-0 flex-1 text-body">{children}</dd>
       {copy && <CopyButton value={copy} label={`Copy ${copy}`} />}
     </div>
   )
@@ -269,7 +269,7 @@ function Facts({ ctx }: { ctx: ServicePanelContext }) {
       )}
       {(proxies.data ?? []).map((p) => (
         <Row key={p.id} label="TCP" copy={`${p.domain}:${p.publicPort}`}>
-          <span className="inline-flex items-center gap-1.5 font-mono text-[12.5px]">
+          <span className="inline-flex items-center gap-1.5 font-mono text-caption">
             <span className="truncate">
               {p.domain}:{p.publicPort}
             </span>
@@ -279,7 +279,7 @@ function Facts({ ctx }: { ctx: ServicePanelContext }) {
         </Row>
       ))}
       <Row label="Private" copy={privateHost}>
-        <span className="font-mono text-[12.5px]">{privateHost}</span>
+        <span className="font-mono text-caption">{privateHost}</span>
         <span className="ml-2 text-fg-subtle">also {aliases.join(', ')}</span>
       </Row>
       {schedule && <Row label="Schedule">{`${describeSchedule(schedule)} (UTC)`}</Row>}
@@ -326,7 +326,7 @@ function Activity({ ctx, running }: { ctx: ServicePanelContext; running: boolean
     <section>
       <Heading
         aside={
-          <div className="inline-flex h-7 items-center rounded-[9px] bg-surface-2 p-0.5" role="radiogroup" aria-label="Time range">
+          <div className="inline-flex h-7 items-center rounded-control bg-surface-2 p-0.5" role="radiogroup" aria-label="Time range">
             {RANGES.map((r) => (
               <button
                 key={r.id}
@@ -335,7 +335,7 @@ function Activity({ ctx, running }: { ctx: ServicePanelContext; running: boolean
                 aria-checked={range.id === r.id}
                 onClick={() => setRange(r)}
                 className={cn(
-                  'h-6 rounded-[7px] px-2.5 text-[11.5px] font-semibold tabular-nums transition-colors',
+                  'h-6 rounded-xs px-2.5 text-micro font-semibold tabular-nums transition-colors',
                   range.id === r.id ? 'bg-surface-3 text-fg' : 'text-fg-muted hover:text-fg',
                 )}
               >
@@ -348,7 +348,7 @@ function Activity({ ctx, running }: { ctx: ServicePanelContext; running: boolean
         Activity
       </Heading>
       {quiet ? (
-        <p className="py-3 text-[13px] text-fg-muted">No activity in this range</p>
+        <p className="py-3 text-body text-fg-muted">No activity in this range</p>
       ) : (
         <div className="@container">
           <div className="grid grid-cols-1 gap-x-10 gap-y-4 @lg:grid-cols-2">
@@ -449,13 +449,13 @@ function Trend({
   return (
     <div className="flex items-center gap-3">
       <div className="w-32 shrink-0">
-        <p className="flex items-center gap-1 text-[13px] text-fg-muted">
+        <p className="flex items-center gap-1 text-body text-fg-muted">
           {label}
           {about && <InfoTip>{about}</InfoTip>}
         </p>
-        <p className="truncate text-[17px] leading-tight font-semibold tracking-tight tabular-nums">{hover ? format(values[at]) : value}</p>
+        <p className="truncate text-title leading-tight font-semibold tracking-tight tabular-nums">{hover ? format(values[at]) : value}</p>
         {/* Always one line high, so the rows do not move when it fills in. */}
-        <p className="h-4 truncate text-[11.5px] leading-4 text-fg-subtle tabular-nums">
+        <p className="h-4 truncate text-micro leading-4 text-fg-subtle tabular-nums">
           {hover ? clock(times[at]) : peak > 0 && values.length > 1 ? `peak ${format(peak)}` : (note ?? '')}
         </p>
       </div>
@@ -509,9 +509,9 @@ function Replicas({ ctx }: { ctx: ServicePanelContext }) {
   return (
     <section>
       <Heading>Replicas</Heading>
-      <ul className="-mx-2.5 text-[13px]">
+      <ul className="-mx-2.5 text-body">
         {replicas.map((r, i) => (
-          <li key={r.name} className="flex items-center gap-3 rounded-[10px] px-2.5 py-2">
+          <li key={r.name} className="flex items-center gap-3 rounded-control px-2.5 py-2">
             <span
               className={cn('size-2 shrink-0 rounded-full', replicaTone[r.state] ?? 'bg-fg-subtle')}
               role="img"
@@ -555,7 +555,7 @@ function RecentDeploys({ ctx, onOpen, onShowAll }: { ctx: ServicePanelContext; o
       <Heading
         aside={
           (list.data?.length ?? 0) > 3 && (
-            <button type="button" onClick={onShowAll} className="text-[12.5px] text-fg-muted hover:text-fg">
+            <button type="button" onClick={onShowAll} className="text-caption text-fg-muted hover:text-fg">
               All deploys
             </button>
           )
@@ -572,7 +572,7 @@ function RecentDeploys({ ctx, onOpen, onShowAll }: { ctx: ServicePanelContext; o
               <button
                 type="button"
                 onClick={() => onOpen(d.id)}
-                className="group flex w-full items-center gap-3 rounded-[10px] px-2.5 py-2 text-left transition-colors hover:bg-surface-2"
+                className="group flex w-full items-center gap-3 rounded-control px-2.5 py-2 text-left transition-colors hover:bg-surface-2"
               >
                 <span
                   className={cn('size-2 shrink-0 rounded-full', d.status === 'active' ? 'bg-success' : dotTone[info.tone], info.busy && 'animate-pulse-dot')}
@@ -581,8 +581,8 @@ function RecentDeploys({ ctx, onOpen, onShowAll }: { ctx: ServicePanelContext; o
                   title={d.status === 'active' ? 'Live' : info.label}
                 />
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate text-[13px]">{sourceOf(d).title}</span>
-                  <span className={cn('block truncate text-[12px]', reason?.danger ? 'text-danger' : 'text-fg-subtle')}>
+                  <span className="block truncate text-body">{sourceOf(d).title}</span>
+                  <span className={cn('block truncate text-caption', reason?.danger ? 'text-danger' : 'text-fg-subtle')}>
                     {reason?.text ?? (
                       <>
                         <time dateTime={d.createdAt} title={absoluteTime(d.createdAt)}>

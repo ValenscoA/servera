@@ -39,23 +39,23 @@ export function DangerSection({ project, environmentId }: { project: Project; en
   return (
     <>
       <SectionHeader title="Danger Zone" />
-      <h2 className="mb-3 flex items-center gap-2 px-1 text-[15px] font-semibold">Services</h2>
-      <ul className="divide-y divide-border overflow-hidden rounded-[18px] bg-surface-2/60">
+      <h2 className="mb-3 flex items-center gap-2 px-1 text-subtitle font-semibold">Services</h2>
+      <ul className="divide-y divide-border overflow-hidden rounded-panel bg-surface-2/60">
         {services.map((s) => (
           <li key={s.service.id} className="flex min-h-[60px] items-center gap-3.5 px-5">
             <ServiceIcon service={s.service} source={s.config.source} />
-            <span className="min-w-0 flex-1 truncate text-[14.5px] font-medium">{s.service.name}</span>
+            <span className="min-w-0 flex-1 truncate text-lead font-medium">{s.service.name}</span>
             <Button variant="destructive" size="sm" onClick={() => setRemoving(s)}>
               Delete
             </Button>
           </li>
         ))}
-        {services.length === 0 && <li className="px-5 py-6 text-center text-[13px] text-fg-muted">No services</li>}
+        {services.length === 0 && <li className="px-5 py-6 text-center text-body text-fg-muted">No services</li>}
       </ul>
 
-      <h2 className="mt-10 mb-3 px-1 text-[15px] font-semibold">Project</h2>
-      <div className="flex items-center gap-6 rounded-[18px] bg-danger-soft/30 p-5 shadow-[inset_0_0_0_1px_color-mix(in_oklab,var(--danger)_25%,transparent)]">
-        <p className="min-w-0 flex-1 text-[14px]">
+      <h2 className="mt-10 mb-3 px-1 text-subtitle font-semibold">Project</h2>
+      <div className="flex items-center gap-6 rounded-panel bg-danger-soft/30 p-5 shadow-[inset_0_0_0_1px_color-mix(in_oklab,var(--danger)_25%,transparent)]">
+        <p className="min-w-0 flex-1 text-lead">
           Delete <span className="font-semibold">{project.name}</span> with every service and its data in every environment.
         </p>
         <Button variant="destructive" onClick={() => setDeleting(true)}>
@@ -100,7 +100,7 @@ export function DangerSection({ project, environmentId }: { project: Project; en
       >
         {backupFailed && <ErrorDetails text={backupFailed} />}
         {deleteProject.error && !backupFailed && (
-          <p className="text-[12.5px] text-danger" role="alert">
+          <p className="text-caption text-danger" role="alert">
             {errorMessage(deleteProject.error)}
           </p>
         )}

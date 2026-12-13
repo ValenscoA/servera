@@ -32,7 +32,7 @@ export function Markdown({ text }: { text: string }) {
     if (heading) {
       flush()
       blocks.push(
-        <h4 key={blocks.length} className="pt-1 text-[13.5px] font-semibold text-fg">
+        <h4 key={blocks.length} className="pt-1 text-body font-semibold text-fg">
           {inline(heading[2])}
         </h4>,
       )
@@ -49,7 +49,7 @@ export function Markdown({ text }: { text: string }) {
     }
   }
   flush()
-  return <div className="flex flex-col gap-2.5 text-[13px] leading-relaxed text-fg-muted">{blocks}</div>
+  return <div className="flex flex-col gap-2.5 text-body leading-relaxed text-fg-muted">{blocks}</div>
 }
 
 function inline(text: string): ReactNode[] {
@@ -61,7 +61,7 @@ function inline(text: string): ReactNode[] {
     const key = out.length
     if (m[1]) {
       out.push(
-        <code key={key} className="rounded-[5px] bg-surface-3 px-1 py-px font-mono text-[12px] text-fg">
+        <code key={key} className="rounded-xs bg-surface-3 px-1 py-px font-mono text-caption text-fg">
           {m[1].slice(1, -1)}
         </code>,
       )

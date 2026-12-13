@@ -66,7 +66,7 @@ export function TerminalTab({ ctx }: { ctx: ServicePanelContext }) {
             }}
           />
         )}
-        <p className="min-w-0 flex-1 truncate text-[13px] text-fg-muted" aria-live="polite">
+        <p className="min-w-0 flex-1 truncate text-body text-fg-muted" aria-live="polite">
           {state.kind === 'connecting' && 'Connecting…'}
           {state.kind === 'open' && (mode === 'db' ? 'Connected to the database client.' : 'Connected to the container.')}
           {state.kind === 'ended' &&
@@ -77,7 +77,7 @@ export function TerminalTab({ ctx }: { ctx: ServicePanelContext }) {
           {ended ? 'Reconnect' : 'Restart'}
         </Button>
       </div>
-      <div className="relative min-h-0 flex-1 overflow-hidden rounded-[14px] bg-bg-subtle p-3 shadow-[inset_0_0_0_1px_var(--border)]">
+      <div className="relative min-h-0 flex-1 overflow-hidden rounded-card bg-bg-subtle p-3 shadow-[inset_0_0_0_1px_var(--border)]">
         <ChunkBoundary>
           <Suspense
             fallback={
@@ -140,7 +140,7 @@ function Segmented<T extends string>({
   onChange: (v: T) => void
 }) {
   return (
-    <div className="flex h-9 shrink-0 items-center rounded-[11px] bg-surface-2 p-0.5" role="tablist" aria-label={label}>
+    <div className="flex h-9 shrink-0 items-center rounded-control bg-surface-2 p-0.5" role="tablist" aria-label={label}>
       {options.map(([id, text]) => (
         <button
           key={id}
@@ -149,7 +149,7 @@ function Segmented<T extends string>({
           aria-selected={value === id}
           onClick={() => value !== id && onChange(id)}
           className={cn(
-            'h-8 rounded-[9px] px-3 text-[13px] font-medium transition-colors',
+            'h-8 rounded-control px-3 text-body font-medium transition-colors',
             value === id ? 'bg-surface-3 text-fg' : 'text-fg-muted hover:text-fg',
           )}
         >

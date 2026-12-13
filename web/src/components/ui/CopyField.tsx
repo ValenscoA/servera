@@ -12,7 +12,7 @@ export function CopyInline({ value, label = 'Copy' }: { value: string; label?: s
       aria-label={copied ? 'Copied' : label}
       onClick={copy}
       className={cn(
-        'inline-flex h-7 shrink-0 items-center gap-1.5 rounded-[7px] px-2.5 text-[12.5px] font-medium transition-colors',
+        'inline-flex h-7 shrink-0 items-center gap-1.5 rounded-xs px-2.5 text-caption font-medium transition-colors',
         copied ? 'text-success' : 'text-fg-muted hover:bg-surface-3 hover:text-fg',
       )}
     >
@@ -41,7 +41,7 @@ export function CopyField({
   return (
     <div
       className={cn(
-        'flex h-10 items-center gap-1 rounded-[10px] bg-[var(--field)] pr-1.5 pl-3.5 shadow-[inset_0_0_0_1px_var(--border-strong)]',
+        'flex h-10 items-center gap-1 rounded-control bg-[var(--field)] pr-1.5 pl-3.5 shadow-[inset_0_0_0_1px_var(--border-strong)]',
         className,
       )}
     >
@@ -50,14 +50,14 @@ export function CopyField({
         readOnly
         value={shown ? value : '•'.repeat(Math.min(value.length, 32))}
         onFocus={(e) => shown && e.currentTarget.select()}
-        className="min-w-0 flex-1 bg-transparent font-mono text-[13px] text-fg outline-none"
+        className="min-w-0 flex-1 bg-transparent font-mono text-body text-fg outline-none"
       />
       {secret && (
         <button
           type="button"
           aria-label={shown ? 'Hide' : 'Show'}
           onClick={() => setShown((s) => !s)}
-          className="inline-flex size-7 shrink-0 items-center justify-center rounded-[7px] text-fg-muted hover:bg-surface-3 hover:text-fg"
+          className="inline-flex size-7 shrink-0 items-center justify-center rounded-xs text-fg-muted hover:bg-surface-3 hover:text-fg"
         >
           {shown ? <EyeOff className="size-3.5" /> : <Eye className="size-3.5" />}
         </button>
@@ -84,13 +84,13 @@ export function CodeBlock({
   wrap?: boolean
 }) {
   return (
-    <div className="overflow-hidden rounded-[12px] bg-log-bg shadow-[inset_0_0_0_1px_var(--border)]">
+    <div className="overflow-hidden rounded-card bg-log-bg shadow-[inset_0_0_0_1px_var(--border)]">
       <div className="flex h-10 items-center gap-2 border-b border-border pr-1.5 pl-3.5">
-        {tabs ?? <span className="text-[12px] font-medium text-fg-muted">{title}</span>}
+        {tabs ?? <span className="text-caption font-medium text-fg-muted">{title}</span>}
         <span className="flex-1" />
         <CopyInline value={copyValue ?? code} label={`Copy ${title ?? 'snippet'}`} />
       </div>
-      <pre className={cn('px-4 py-3 font-mono text-[12.5px] leading-relaxed text-fg', wrap ? 'break-all whitespace-pre-wrap' : 'overflow-x-auto')}>
+      <pre className={cn('px-4 py-3 font-mono text-caption leading-relaxed text-fg', wrap ? 'break-all whitespace-pre-wrap' : 'overflow-x-auto')}>
         {code}
       </pre>
     </div>
@@ -117,7 +117,7 @@ export function CodeTabs<T extends string>({
           aria-selected={value === id}
           onClick={() => onChange(id)}
           className={cn(
-            'h-7 rounded-[7px] px-2.5 text-[12.5px] font-medium transition-colors',
+            'h-7 rounded-xs px-2.5 text-caption font-medium transition-colors',
             value === id ? 'bg-surface-3 text-fg' : 'text-fg-muted hover:text-fg',
           )}
         >

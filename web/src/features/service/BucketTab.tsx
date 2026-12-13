@@ -59,7 +59,7 @@ export function BucketTab({ ctx }: { ctx: ServicePanelContext }) {
     if (isApiError(bucket.error) && bucket.error.status === 404) {
       return (
         <div className="flex flex-col items-start gap-3 px-7 py-6">
-          <p className="text-[13.5px] text-fg-muted">This bucket is not created in {ctx.environment.name} yet.</p>
+          <p className="text-body text-fg-muted">This bucket is not created in {ctx.environment.name} yet.</p>
           <Button
             variant="primary"
             size="sm"
@@ -95,8 +95,8 @@ export function BucketTab({ ctx }: { ctx: ServicePanelContext }) {
       </section>
 
       <section className="flex flex-col gap-2">
-        <h3 className="text-[14px] font-semibold tracking-tight">Connection</h3>
-        <dl className="divide-y divide-border rounded-[12px] bg-surface-2/60 text-[13px]">
+        <h3 className="text-lead font-semibold tracking-tight">Connection</h3>
+        <dl className="divide-y divide-border rounded-card bg-surface-2/60 text-body">
           <Row label="Bucket" value={b.bucket} copy />
           <Row label="Endpoint" value={b.endpoint} copy />
           <Row label="Region" value={b.region} copy />
@@ -108,7 +108,7 @@ export function BucketTab({ ctx }: { ctx: ServicePanelContext }) {
               <dd className="min-w-0 flex-1 truncate font-mono text-xs">
                 {reveal ? b.secretAccessKey : '•'.repeat(24)}
               </dd>
-              <IconButton size="sm" label={reveal ? 'Hide' : 'Show'} onClick={() => setReveal(!reveal)} className="size-7 rounded-[7px]">
+              <IconButton size="sm" label={reveal ? 'Hide' : 'Show'} onClick={() => setReveal(!reveal)} className="size-7 rounded-xs">
                 {reveal ? <EyeOff className="size-3.5" /> : <Eye className="size-3.5" />}
               </IconButton>
               <CopyInline value={b.secretAccessKey} label="Copy secret access key" />
@@ -121,8 +121,8 @@ export function BucketTab({ ctx }: { ctx: ServicePanelContext }) {
       </section>
 
       <section className="flex flex-col gap-2">
-        <h3 className="text-[14px] font-semibold tracking-tight">Use it from a service</h3>
-        <p className="text-[13px] text-fg-muted">
+        <h3 className="text-lead font-semibold tracking-tight">Use it from a service</h3>
+        <p className="text-body text-fg-muted">
           Reference the bucket in another service's variables. Each environment resolves them to its own bucket and key.
         </p>
         <BucketSnippet refs={refsBlock} envBlock={b.accessKeyId ? envBlock : undefined} secret={b.secretAccessKey} />
@@ -130,12 +130,12 @@ export function BucketTab({ ctx }: { ctx: ServicePanelContext }) {
 
       {b.backup && (
         <section className="flex flex-col gap-2">
-          <h3 className="text-[14px] font-semibold tracking-tight">Off-site copy</h3>
-          <p className="text-[13px] text-fg-muted">
+          <h3 className="text-lead font-semibold tracking-tight">Off-site copy</h3>
+          <p className="text-body text-fg-muted">
             Every hour, new and changed objects are copied to the backup target, encrypted with the recovery key.
             Deleted objects stay in the copy for 30 days.
           </p>
-          <div className="rounded-[12px] bg-surface-2/60 p-3 text-[13px]">
+          <div className="rounded-card bg-surface-2/60 p-3 text-body">
             {b.backup.mirroredAt ? (
               <span>
                 Last copied {relativeTime(b.backup.mirroredAt)} · {b.backup.mirroredObjects.toLocaleString()} object(s)
@@ -177,8 +177,8 @@ export function BucketTab({ ctx }: { ctx: ServicePanelContext }) {
 
       {b.accessKeyId && (
         <section className="flex flex-col gap-2">
-          <h3 className="text-[14px] font-semibold tracking-tight">Credentials</h3>
-          <p className="text-[13px] text-fg-muted">
+          <h3 className="text-lead font-semibold tracking-tight">Credentials</h3>
+          <p className="text-body text-fg-muted">
             Issue a new key and revoke the current one, for example after it leaked. Services that reference the bucket
             are redeployed with the new key.
           </p>
@@ -203,9 +203,9 @@ export function BucketTab({ ctx }: { ctx: ServicePanelContext }) {
 
 function Stat({ label, value }: { label: string; value: string }) {
   return (
-    <div className="rounded-[12px] bg-surface-2/60 p-3">
+    <div className="rounded-card bg-surface-2/60 p-3">
       <div className="text-xs text-fg-muted">{label}</div>
-      <div className="mt-1 text-[18px] font-semibold tracking-tight">{value}</div>
+      <div className="mt-1 text-title font-semibold tracking-tight">{value}</div>
     </div>
   )
 }

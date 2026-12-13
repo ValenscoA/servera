@@ -115,16 +115,16 @@ export function AccountMenu({
         title={compact ? name : undefined}
         className={cn(
           'flex items-center gap-2.5 text-left',
-          compact ? 'size-9 justify-center rounded-full hover:bg-surface-2' : 'mt-1 h-10 w-full rounded-[8px] px-2 hover:bg-surface-3/70',
+          compact ? 'size-9 justify-center rounded-full hover:bg-surface-2' : 'mt-1 h-10 w-full rounded-control px-2 hover:bg-surface-3/70',
         )}
       >
-        <span className="inline-flex size-7 shrink-0 items-center justify-center rounded-full bg-fg text-[11px] font-semibold text-bg">
+        <span className="inline-flex size-7 shrink-0 items-center justify-center rounded-full bg-fg text-micro font-semibold text-bg">
           {initials}
         </span>
         {!compact && (
           <span className="min-w-0 flex-1">
-            <span className="block truncate text-[13px] font-medium">{name}</span>
-            {data?.user.name && <span className="block truncate text-[11px] text-fg-subtle">{data.user.email}</span>}
+            <span className="block truncate text-body font-medium">{name}</span>
+            {data?.user.name && <span className="block truncate text-micro text-fg-subtle">{data.user.email}</span>}
           </span>
         )}
       </MenuTrigger>

@@ -24,8 +24,8 @@ function ChartBlock({ metric, services, ctx, height }: { metric: ObsMetric; serv
     queryFn: () => api.observability(ctx.projectId, ctx.envId, metric, ctx.range, services),
     refetchInterval: refetch(ctx.live),
   })
-  if (q.isPending) return <div className="animate-pulse rounded-[12px] bg-surface-2/60" style={{ height: height ?? 220 }} />
-  if (q.isError) return <p className="py-10 text-center text-[13px] text-danger">Could not load this chart.</p>
+  if (q.isPending) return <div className="animate-pulse rounded-card bg-surface-2/60" style={{ height: height ?? 220 }} />
+  if (q.isError) return <p className="py-10 text-center text-body text-danger">Could not load this chart.</p>
   return (
     <>
       <TimeChart
@@ -35,7 +35,7 @@ function ChartBlock({ metric, services, ctx, height }: { metric: ObsMetric; serv
         height={height}
         integer={metric === 'requests'}
       />
-      {q.data.warnings.length > 0 && <p className="mt-2 text-[11.5px] text-warning">{q.data.warnings[0]}</p>}
+      {q.data.warnings.length > 0 && <p className="mt-2 text-micro text-warning">{q.data.warnings[0]}</p>}
     </>
   )
 }
@@ -62,12 +62,12 @@ function UsageBlock({ ctx }: { ctx: BlockContext }) {
     <div className="flex flex-col gap-3">
       <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
         {(u ? tiles : Array.from({ length: 6 }, () => null)).map((t, i) => (
-          <div key={i} className="flex min-h-[92px] flex-col justify-center rounded-[14px] bg-surface-2/60 px-4 py-3">
+          <div key={i} className="flex min-h-[92px] flex-col justify-center rounded-card bg-surface-2/60 px-4 py-3">
             {t ? (
               <>
-                <p className="text-[12px] text-fg-muted">{t.label}</p>
-                <p className="mt-1 text-[24px] leading-tight font-semibold tabular-nums">{t.value}</p>
-                {t.note && <p className="mt-0.5 text-[11px] text-fg-subtle">{t.note}</p>}
+                <p className="text-caption text-fg-muted">{t.label}</p>
+                <p className="mt-1 text-heading leading-tight font-semibold tabular-nums">{t.value}</p>
+                {t.note && <p className="mt-0.5 text-micro text-fg-subtle">{t.note}</p>}
               </>
             ) : (
               <span className="h-10 animate-pulse rounded-md bg-surface-3/50" />
@@ -76,7 +76,7 @@ function UsageBlock({ ctx }: { ctx: BlockContext }) {
         ))}
       </div>
       {u && (
-        <p className="pl-1 text-[12px] text-fg-muted">
+        <p className="pl-1 text-caption text-fg-muted">
           {u.running} of {u.services} services running
         </p>
       )}
@@ -86,8 +86,8 @@ function UsageBlock({ ctx }: { ctx: BlockContext }) {
 
 function Table({ children, empty }: { children: ReactNode; empty: boolean }) {
   return (
-    <div className="max-h-[300px] overflow-y-auto rounded-[12px] bg-surface-2/50 font-mono text-[12px]">
-      {empty ? <p className="px-4 py-10 text-center font-sans text-[13px] text-fg-subtle">Nothing here in this range</p> : children}
+    <div className="max-h-[300px] overflow-y-auto rounded-card bg-surface-2/50 font-mono text-caption">
+      {empty ? <p className="px-4 py-10 text-center font-sans text-body text-fg-subtle">Nothing here in this range</p> : children}
     </div>
   )
 }
@@ -100,8 +100,8 @@ function LogsBlock({ block, ctx }: { block: DashboardBlock; ctx: BlockContext })
     queryFn: () => api.logs(ctx.projectId, ctx.envId, { q: query, from: ctx.range, services: block.services, limit: 150 }),
     refetchInterval: refetch(ctx.live),
   })
-  if (q.isPending) return <div className="h-[220px] animate-pulse rounded-[12px] bg-surface-2/60" />
-  if (q.isError) return <p className="py-10 text-center text-[13px] text-danger">Could not read the logs.</p>
+  if (q.isPending) return <div className="h-[220px] animate-pulse rounded-card bg-surface-2/60" />
+  if (q.isError) return <p className="py-10 text-center text-body text-danger">Could not read the logs.</p>
   const entries = [...q.data.entries].reverse()
   return (
     <div className="flex flex-col gap-2.5">
@@ -131,7 +131,7 @@ function LogsBlock({ block, ctx }: { block: DashboardBlock; ctx: BlockContext })
         to="/projects/$projectId/logs"
         params={{ projectId: ctx.projectId }}
         search={{ env: ctx.envId, q: query || undefined, from: ctx.range }}
-        className="flex h-9 items-center justify-center gap-1.5 rounded-[10px] text-[13px] font-medium shadow-[inset_0_0_0_1px_var(--border)] hover:bg-surface-2"
+        className="flex h-9 items-center justify-center gap-1.5 rounded-control text-body font-medium shadow-[inset_0_0_0_1px_var(--border)] hover:bg-surface-2"
       >
         Open in Logs <ArrowUpRight className="size-3.5" />
       </Link>
@@ -157,8 +157,8 @@ function HTTPLogsBlock({ block, ctx }: { block: DashboardBlock; ctx: BlockContex
       }),
     refetchInterval: refetch(ctx.live),
   })
-  if (q.isPending) return <div className="h-[220px] animate-pulse rounded-[12px] bg-surface-2/60" />
-  if (q.isError) return <p className="py-10 text-center text-[13px] text-danger">Could not read the HTTP logs.</p>
+  if (q.isPending) return <div className="h-[220px] animate-pulse rounded-card bg-surface-2/60" />
+  if (q.isError) return <p className="py-10 text-center text-body text-danger">Could not read the HTTP logs.</p>
   return (
     <Table empty={q.data.entries.length === 0}>
       <ul className="divide-y divide-border">

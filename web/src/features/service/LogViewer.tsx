@@ -116,7 +116,7 @@ export function LogViewer({
                 e.currentTarget.blur()
               }
             }}
-            className="h-9 w-full rounded-[10px] bg-[var(--field)] pr-10 pl-8.5 text-[13px] shadow-[inset_0_0_0_1px_var(--border-strong)] outline-none placeholder:text-fg-subtle focus:shadow-[inset_0_0_0_1px_var(--fg-subtle),0_0_0_4px_var(--accent-soft)]"
+            className="h-9 w-full rounded-control bg-[var(--field)] pr-10 pl-8.5 text-body shadow-[inset_0_0_0_1px_var(--border-strong)] outline-none placeholder:text-fg-subtle focus:shadow-[inset_0_0_0_1px_var(--fg-subtle),0_0_0_4px_var(--accent-soft)]"
           />
           {!filter && <Kbd className="pointer-events-none absolute top-1/2 right-2.5 -translate-y-1/2">/</Kbd>}
         </div>
@@ -126,21 +126,21 @@ export function LogViewer({
         </IconButton>
       </div>
 
-      <div className="relative min-h-0 flex-1 overflow-hidden rounded-[14px] bg-log-bg shadow-[inset_0_0_0_1px_var(--border)]">
+      <div className="relative min-h-0 flex-1 overflow-hidden rounded-card bg-log-bg shadow-[inset_0_0_0_1px_var(--border)]">
         <div ref={scroller} role="log" aria-live="off" aria-label="Log output" tabIndex={0} className="h-full overflow-auto">
           <div
-            className="sticky top-0 z-[1] grid border-b border-border bg-log-bg/95 px-4 py-2 text-[11.5px] font-medium text-fg-subtle backdrop-blur"
+            className="sticky top-0 z-[1] grid border-b border-border bg-log-bg/95 px-4 py-2 text-micro font-medium text-fg-subtle backdrop-blur"
             style={{ gridTemplateColumns: cols }}
           >
             <span className="pl-3">Time</span>
             <span>Message</span>
           </div>
           {shown.length === 0 ? (
-            <div className="flex h-[calc(100%-33px)] items-center justify-center px-6 text-center text-[13px] text-fg-muted">
+            <div className="flex h-[calc(100%-33px)] items-center justify-center px-6 text-center text-body text-fg-muted">
               {needle && lines.length ? `No lines match “${filter}”.` : emptyText}
             </div>
           ) : (
-            <div className="py-1.5 font-mono text-[12px] leading-[1.65]">
+            <div className="py-1.5 font-mono text-caption leading-[1.65]">
               {shown.map((l) => {
                 const t = stamp(l.ts)
                 const level = l.level ?? (l.stream === 'stderr' ? 'error' : 'info')
@@ -185,7 +185,7 @@ export function LogViewer({
           </div>
         )}
       </div>
-      {status && <div className="flex items-center justify-between px-1 text-[12px] text-fg-muted">{status}</div>}
+      {status && <div className="flex items-center justify-between px-1 text-caption text-fg-muted">{status}</div>}
     </div>
   )
 }
@@ -197,7 +197,7 @@ function JumpButton({ label, onClick, children }: { label: string; onClick: () =
       aria-label={label}
       title={label}
       onClick={onClick}
-      className="inline-flex size-8 items-center justify-center rounded-[9px] bg-surface-2 text-fg-muted shadow-[0_0_0_1px_var(--border-strong),0_6px_16px_-6px_rgb(0_0_0/0.4)] transition-colors hover:bg-surface-3 hover:text-fg"
+      className="inline-flex size-8 items-center justify-center rounded-control bg-surface-2 text-fg-muted shadow-[0_0_0_1px_var(--border-strong),0_6px_16px_-6px_rgb(0_0_0/0.4)] transition-colors hover:bg-surface-3 hover:text-fg"
     >
       {children}
     </button>

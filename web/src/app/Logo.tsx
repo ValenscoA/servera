@@ -60,7 +60,7 @@ export function Logo({ withText = true }: { withText?: boolean }) {
   return (
     <span className="flex items-center gap-2">
       <Mark className="size-6" animated="once" />
-      {withText && <span className="text-[14px] font-semibold tracking-tight">Servera</span>}
+      {withText && <span className="text-lead font-semibold tracking-tight">Servera</span>}
     </span>
   )
 }

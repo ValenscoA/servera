@@ -2,7 +2,7 @@ import { forwardRef, type InputHTMLAttributes, type ReactNode, type SelectHTMLAt
 import { cn } from '@/lib/cn'
 
 const field =
-  'w-full rounded-[8px] border-0 bg-[var(--field)] px-3 text-[13px] text-fg placeholder:text-fg-subtle ' +
+  'w-full rounded-control border-0 bg-[var(--field)] px-3 text-body text-fg placeholder:text-fg-subtle ' +
   'shadow-[inset_0_0_0_1px_var(--border-strong)] transition-shadow focus:outline-none focus-visible:outline-none ' +
   'focus:shadow-[inset_0_0_0_1px_var(--fg-subtle),0_0_0_4px_var(--accent-soft)] disabled:opacity-60 ' +
   'aria-[invalid=true]:shadow-[0_0_0_1px_var(--danger)]'
@@ -48,7 +48,7 @@ export function Field({
 }) {
   return (
     <div className={cn('flex flex-col gap-2', className)}>
-      <label htmlFor={htmlFor} className="text-[13px] font-medium text-fg">
+      <label htmlFor={htmlFor} className="text-body font-medium text-fg">
         {label}
       </label>
       {children}

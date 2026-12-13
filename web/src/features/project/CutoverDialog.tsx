@@ -87,7 +87,7 @@ export function CutoverDialog({
         description="Servera does this in order. If a step fails before the domains are live, it puts everything back as it was."
       >
         {plan.isPending ? (
-          <Skeleton className="h-48 w-full rounded-[16px]" />
+          <Skeleton className="h-48 w-full rounded-card" />
         ) : plan.isError ? (
           <ErrorState message={errorMessage(plan.error)} onRetry={() => void plan.refetch()} />
         ) : p ? (
@@ -96,7 +96,7 @@ export function CutoverDialog({
 
             {p.apps.length > 0 && (
               <section>
-                <h3 className="mb-2.5 px-1 text-[13px] font-semibold">Railway&apos;s apps during the switch</h3>
+                <h3 className="mb-2.5 px-1 text-body font-semibold">Railway&apos;s apps during the switch</h3>
                 <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="Railway's apps during the switch">
                   <Choice
                     on={pauseOn}
@@ -116,21 +116,21 @@ export function CutoverDialog({
                     text="No downtime. Anything written on Railway after the last copy starts is not brought over."
                   />
                 </div>
-                <p className="mt-2 px-1 text-[12px] text-fg-muted">
+                <p className="mt-2 px-1 text-caption text-fg-muted">
                   On Railway: {p.apps.join(', ')}. Move Back starts them again.
                 </p>
               </section>
             )}
 
             <section>
-              <h3 className="mb-2.5 px-1 text-[13px] font-semibold">What happens</h3>
-              <ol className="divide-y divide-border overflow-hidden rounded-[16px] bg-surface-2/60 text-[13px]">
+              <h3 className="mb-2.5 px-1 text-body font-semibold">What happens</h3>
+              <ol className="divide-y divide-border overflow-hidden rounded-card bg-surface-2/60 text-body">
                 {cutoverSteps(p, pauseOn, manual).map((st, i) => (
                   <li key={st.title} className="flex gap-3 px-4 py-3">
                     <span className="w-3 shrink-0 font-medium text-fg-subtle tabular-nums">{i + 1}</span>
                     <span className="min-w-0 flex-1">
                       <span className="font-medium">{st.title}</span>
-                      {st.detail && <span className="mt-0.5 block text-[12.5px] leading-snug text-fg-muted">{st.detail}</span>}
+                      {st.detail && <span className="mt-0.5 block text-caption leading-snug text-fg-muted">{st.detail}</span>}
                     </span>
                   </li>
                 ))}
@@ -139,8 +139,8 @@ export function CutoverDialog({
 
             {p.domains.length > 0 && (
               <section>
-                <h3 className="mb-2.5 px-1 text-[13px] font-semibold">Domains</h3>
-                <ul className="divide-y divide-border overflow-hidden rounded-[16px] bg-surface-2/60">
+                <h3 className="mb-2.5 px-1 text-body font-semibold">Domains</h3>
+                <ul className="divide-y divide-border overflow-hidden rounded-card bg-surface-2/60">
                   {p.domains.map((d) => (
                     <DomainLine key={d.domainId} d={d} />
                   ))}
@@ -217,12 +217,12 @@ function DomainLine({ d }: { d: CutoverPlan['domains'][number] }) {
     <li className="px-4 py-3.5">
       <div className="flex items-center gap-3">
         <span className="min-w-0 flex-1">
-          <span className="block truncate font-mono text-[13px]">{d.hostname}</span>
-          <span className="text-[12px] text-fg-muted">
+          <span className="block truncate font-mono text-body">{d.hostname}</span>
+          <span className="text-caption text-fg-muted">
             {d.service} · <span className={toneText[now.tone]}>{now.label}</span>
           </span>
         </span>
-        <span className="flex shrink-0 items-center gap-1.5 text-[12.5px] font-medium text-fg-muted">
+        <span className="flex shrink-0 items-center gap-1.5 text-caption font-medium text-fg-muted">
           {d.mode === 'cloudflare' && (
             <>
               <Cloud className="size-3.5" aria-hidden /> Servera switches it
@@ -241,7 +241,7 @@ function DomainLine({ d }: { d: CutoverPlan['domains'][number] }) {
         </span>
       </div>
       {d.mode === 'cloudflare' && changes.length > 0 && (
-        <ul className="mt-2 flex flex-col gap-1 font-mono text-[11.5px] text-fg-muted">
+        <ul className="mt-2 flex flex-col gap-1 font-mono text-micro text-fg-muted">
           {changes.map((c, i) => (
             <li key={i} className="flex flex-wrap items-center gap-1.5">
               {c.before && <span className={c.action === 'delete' ? 'line-through' : undefined}>{record(c.before)}</span>}
@@ -255,7 +255,7 @@ function DomainLine({ d }: { d: CutoverPlan['domains'][number] }) {
       {d.mode === 'manual' && (
         <>
           {(d.records ?? []).map((r) => (
-            <div key={r.type + r.value} className="mt-2 flex items-center gap-2 rounded-[10px] bg-surface px-3 py-1.5 font-mono text-[12px]">
+            <div key={r.type + r.value} className="mt-2 flex items-center gap-2 rounded-control bg-surface px-3 py-1.5 font-mono text-caption">
               <span className="text-fg-muted">{r.type}</span>
               <span className="truncate">{r.name}</span>
               <ArrowRight className="size-3 shrink-0 text-fg-subtle" aria-hidden />
@@ -263,7 +263,7 @@ function DomainLine({ d }: { d: CutoverPlan['domains'][number] }) {
               <CopyButton value={r.value} />
             </div>
           ))}
-          {d.note && <p className="mt-1.5 text-[12px] text-fg-muted">{d.note}</p>}
+          {d.note && <p className="mt-1.5 text-caption text-fg-muted">{d.note}</p>}
         </>
       )}
     </li>

@@ -83,17 +83,17 @@ export function VolumeBackups({ environment, node, volume }: { environment: Envi
       <section
         aria-label="Backup settings"
         className={cn(
-          'rounded-[18px] p-5 shadow-[inset_0_0_0_1px_var(--border)]',
+          'rounded-panel p-5 shadow-[inset_0_0_0_1px_var(--border)]',
           on ? 'bg-surface-2/60' : 'bg-warning-soft/30 shadow-[inset_0_0_0_1px_color-mix(in_oklab,var(--warning)_35%,transparent)]',
         )}
       >
         <div className="flex items-start gap-3.5">
           {on ? <ShieldCheck className="mt-0.5 size-5 shrink-0 text-success" aria-hidden /> : <ShieldAlert className="mt-0.5 size-5 shrink-0 text-warning" aria-hidden />}
           <div className="min-w-0 flex-1">
-            <p className="text-[15px] font-semibold tracking-tight">
+            <p className="text-subtitle font-semibold tracking-tight">
               {on ? `Backed up ${describeSchedule(backupCfg.schedule)}, kept ${backupCfg.retentionDays ?? 14} days` : 'Not backed up'}
             </p>
-            <p className="mt-1 text-[13px] text-fg-muted">
+            <p className="mt-1 text-body text-fg-muted">
               {!on
                 ? 'If this server is lost or a file is deleted by mistake, what is on this volume is gone. Backups copy it every day.'
                 : offsite
@@ -111,7 +111,7 @@ export function VolumeBackups({ environment, node, volume }: { environment: Envi
         {on && canEdit && (
           <div className="mt-5 flex flex-col gap-4 border-t border-border pt-5">
             <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
-              <label className="flex items-center gap-2.5 text-[13px] whitespace-nowrap text-fg-muted">
+              <label className="flex items-center gap-2.5 text-body whitespace-nowrap text-fg-muted">
                 How often
                 <Select
                   aria-label="How often"
@@ -130,7 +130,7 @@ export function VolumeBackups({ environment, node, volume }: { environment: Envi
                   {presetOf(backupCfg.schedule) === 'custom' && <option value="custom">{backupCfg.schedule}</option>}
                 </Select>
               </label>
-              <label className="flex items-center gap-2.5 text-[13px] whitespace-nowrap text-fg-muted">
+              <label className="flex items-center gap-2.5 text-body whitespace-nowrap text-fg-muted">
                 Keep for
                 <Select
                   aria-label="Keep for"
@@ -168,7 +168,7 @@ export function VolumeBackups({ environment, node, volume }: { environment: Envi
 
       <section aria-labelledby="volume-backups-list">
         <div className="mb-2.5 flex items-center gap-3 px-1">
-          <h3 id="volume-backups-list" className="text-[13px] font-semibold text-fg-muted">
+          <h3 id="volume-backups-list" className="text-body font-semibold text-fg-muted">
             Backups
           </h3>
           {/* One backup now, scheduled or not (before a risky change, say): an extra, not a duty. */}
@@ -181,7 +181,7 @@ export function VolumeBackups({ environment, node, volume }: { environment: Envi
         ) : backups.isError ? (
           <ErrorState message={errorMessage(backups.error)} onRetry={() => void backups.refetch()} />
         ) : backups.data.length === 0 ? (
-          <p className="rounded-[14px] bg-surface-2/50 px-4 py-6 text-center text-[13px] text-fg-muted">
+          <p className="rounded-card bg-surface-2/50 px-4 py-6 text-center text-body text-fg-muted">
             {on ? 'The first backup runs on the schedule, or now with Back Up Now.' : 'No backups yet.'}
           </p>
         ) : (
@@ -221,10 +221,10 @@ function BackupRow({ b, canRestore, onRestore }: { b: Backup; canRestore: boolea
   const note = b.statusDetail
   const failed = b.status === 'failed'
   return (
-    <li className="flex items-center gap-3.5 rounded-[14px] bg-surface-2/60 py-3 pr-3 pl-4 shadow-[inset_0_0_0_1px_var(--border)]">
+    <li className="flex items-center gap-3.5 rounded-card bg-surface-2/60 py-3 pr-3 pl-4 shadow-[inset_0_0_0_1px_var(--border)]">
       <StatusBadge info={backupStatusInfo(b.status)} className="w-[92px] justify-center" />
       <div className="min-w-0 flex-1">
-        <p className="text-[14px]">
+        <p className="text-lead">
           <time dateTime={b.createdAt} title={absoluteTime(b.createdAt)}>
             {relativeTime(b.createdAt)}
           </time>
@@ -232,7 +232,7 @@ function BackupRow({ b, canRestore, onRestore }: { b: Backup; canRestore: boolea
           <span className="text-fg-muted"> · {TRIGGER[b.trigger] ?? b.trigger}</span>
         </p>
         {note && (
-          <p className={cn('mt-0.5 flex items-start gap-1.5 text-[12.5px]', failed ? 'text-danger' : 'text-warning')} title={note}>
+          <p className={cn('mt-0.5 flex items-start gap-1.5 text-caption', failed ? 'text-danger' : 'text-warning')} title={note}>
             {!failed && <TriangleAlert className="mt-0.5 size-3.5 shrink-0" aria-hidden />}
             <span className="line-clamp-2">{note}</span>
           </p>

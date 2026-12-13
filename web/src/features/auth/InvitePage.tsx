@@ -70,12 +70,12 @@ export function InvitePage({ token }: { token: string }) {
       <AuthLayout title={title} subtitle={subtitle}>
         <div className="flex flex-col gap-3">
           {same ? (
-            <Button variant="primary" className="h-10 w-full text-[14px]" loading={accept.isPending} onClick={() => accept.mutate(undefined)}>
+            <Button variant="primary" className="h-10 w-full text-lead" loading={accept.isPending} onClick={() => accept.mutate(undefined)}>
               Join {inv.workspace}
             </Button>
           ) : (
             <>
-              <p className="rounded-[12px] bg-surface-2 px-4 py-3 text-center text-[13.5px] text-fg-muted">
+              <p className="rounded-card bg-surface-2 px-4 py-3 text-center text-body text-fg-muted">
                 You are signed in as <span className="font-medium text-fg">{user.email}</span>. Sign out to join as {inv.email}.
               </p>
               <Button
@@ -103,7 +103,7 @@ export function InvitePage({ token }: { token: string }) {
       <AuthLayout title={title} subtitle={subtitle}>
         <Button
           variant="primary"
-          className="h-10 w-full text-[14px]"
+          className="h-10 w-full text-lead"
           onClick={() => void navigate({ to: '/login', search: { redirect: `/invite/${token}` } })}
         >
           Sign In as {inv.email}
@@ -180,7 +180,7 @@ function NewAccount({
         />
       </Field>
       {error ? <ErrorState message={errorMessage(error)} /> : null}
-      <Button type="submit" variant="primary" className="mt-2 h-10 w-full text-[14px]" loading={pending}>
+      <Button type="submit" variant="primary" className="mt-2 h-10 w-full text-lead" loading={pending}>
         Create Account and Join
       </Button>
     </form>

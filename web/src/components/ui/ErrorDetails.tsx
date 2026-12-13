@@ -7,11 +7,11 @@ import { ChevronRight } from 'lucide-react'
 export function ErrorDetails({ text, label = 'Why it failed' }: { text: string; label?: string }) {
   return (
     <details className="group">
-      <summary className="inline-flex cursor-pointer list-none items-center gap-1 text-[12.5px] text-fg-muted hover:text-fg [&::-webkit-details-marker]:hidden">
+      <summary className="inline-flex cursor-pointer list-none items-center gap-1 text-caption text-fg-muted hover:text-fg [&::-webkit-details-marker]:hidden">
         {label}
         <ChevronRight className="size-3.5 transition-transform group-open:rotate-90" aria-hidden />
       </summary>
-      <p className="mt-2 font-mono text-[11.5px] leading-relaxed [overflow-wrap:anywhere] text-fg-subtle">{text}</p>
+      <p className="mt-2 font-mono text-micro leading-relaxed [overflow-wrap:anywhere] text-fg-subtle">{text}</p>
     </details>
   )
 }

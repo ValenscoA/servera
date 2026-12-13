@@ -68,13 +68,13 @@ export function VolumePanel({
     <aside
       aria-label={`${volume.name} volume`}
       data-inspector
-      className="absolute top-3 right-3 bottom-3 z-40 flex w-[clamp(560px,58vw,1040px)] flex-col overflow-hidden rounded-[22px] bg-surface shadow-[0_30px_80px_-20px_rgb(0_0_0/0.45),0_0_0_0.5px_var(--border-strong)] animate-slide-in"
+      className="absolute top-3 right-3 bottom-3 z-40 flex w-[clamp(560px,58vw,1040px)] flex-col overflow-hidden rounded-panel bg-surface shadow-[0_30px_80px_-20px_rgb(0_0_0/0.45),0_0_0_0.5px_var(--border-strong)] animate-slide-in"
     >
       <header className="flex items-center gap-3.5 px-7 pt-6 pb-4">
         <HardDrive className="size-10 shrink-0 stroke-[1.5] text-fg" aria-hidden />
         <div className="min-w-0 flex-1">
-          <h2 className="truncate text-[22px] leading-tight font-bold tracking-tight">{volume.name}</h2>
-          <p className="mt-0.5 flex min-w-0 items-center gap-1.5 text-[13px] text-fg-muted">
+          <h2 className="truncate text-heading leading-tight font-bold tracking-tight">{volume.name}</h2>
+          <p className="mt-0.5 flex min-w-0 items-center gap-1.5 text-body text-fg-muted">
             <span className="shrink-0">Volume of</span>
             <button type="button" onClick={onOpenService} className="inline-flex min-w-0 items-center gap-0.5 text-fg hover:underline">
               <span className="truncate">{node.service.name}</span>
@@ -104,7 +104,7 @@ export function VolumePanel({
               key={t}
               value={t}
               className={cn(
-                'relative flex h-11 items-center text-[14px] font-medium text-fg-muted capitalize transition-colors hover:text-fg',
+                'relative flex h-11 items-center text-lead font-medium text-fg-muted capitalize transition-colors hover:text-fg',
                 'after:absolute after:inset-x-0 after:-bottom-px after:h-[2px] after:rounded-full after:bg-transparent after:transition-colors',
                 'data-[state=active]:text-fg data-[state=active]:after:bg-fg',
               )}
@@ -162,8 +162,8 @@ function VolumeMetrics({
   return (
     <div className="flex flex-col gap-5 px-7 py-6">
       <div className="flex items-center justify-between">
-        <h3 className="text-[13px] font-semibold text-fg-muted">Usage</h3>
-        <div className="inline-flex h-7 items-center rounded-[9px] bg-surface-2 p-0.5" role="radiogroup" aria-label="Time range">
+        <h3 className="text-body font-semibold text-fg-muted">Usage</h3>
+        <div className="inline-flex h-7 items-center rounded-control bg-surface-2 p-0.5" role="radiogroup" aria-label="Time range">
           {RANGES.map((r) => (
             <button
               key={r.id}
@@ -172,7 +172,7 @@ function VolumeMetrics({
               aria-checked={range.id === r.id}
               onClick={() => setRange(r)}
               className={cn(
-                'h-6 rounded-[7px] px-2.5 text-[11.5px] font-semibold tabular-nums transition-colors',
+                'h-6 rounded-xs px-2.5 text-micro font-semibold tabular-nums transition-colors',
                 range.id === r.id ? 'bg-surface-3 text-fg' : 'text-fg-muted hover:text-fg',
               )}
             >
@@ -181,11 +181,11 @@ function VolumeMetrics({
           ))}
         </div>
       </div>
-      <figure className="rounded-[18px] bg-surface-2/50 px-5 pt-4 pb-2">
+      <figure className="rounded-panel bg-surface-2/50 px-5 pt-4 pb-2">
         <figcaption className="flex items-baseline justify-between gap-3">
-          <p className="text-[28px] leading-tight font-semibold tracking-tight tabular-nums">{bytes(latest ?? 0)}</p>
+          <p className="text-display leading-tight font-semibold tracking-tight tabular-nums">{bytes(latest ?? 0)}</p>
           {growth != null && Math.abs(growth) >= 1 << 20 && (
-            <p className={cn('text-[12.5px] tabular-nums', growth > 0 ? 'text-fg-muted' : 'text-success')}>
+            <p className={cn('text-caption tabular-nums', growth > 0 ? 'text-fg-muted' : 'text-success')}>
               {growth > 0 ? '+' : '−'}
               {bytes(Math.abs(growth))} in {range.label}
             </p>
@@ -210,10 +210,10 @@ function DiskBar({ used, free, total, serverName }: { used: number; free?: numbe
   const others = Math.max(0, total - free - used)
   const pct = (n: number) => `${Math.max(0, Math.min(100, (n / total) * 100))}%`
   return (
-    <div className="rounded-[18px] bg-surface-2/50 px-5 py-4">
+    <div className="rounded-panel bg-surface-2/50 px-5 py-4">
       <div className="flex items-baseline justify-between gap-3">
-        <p className="text-[13px] font-medium">{serverName ? `${serverName}'s disk` : "The server's disk"}</p>
-        <p className="text-[12.5px] text-fg-muted tabular-nums">
+        <p className="text-body font-medium">{serverName ? `${serverName}'s disk` : "The server's disk"}</p>
+        <p className="text-caption text-fg-muted tabular-nums">
           {bytes(free)} free of {bytes(total)}
         </p>
       </div>
@@ -222,7 +222,7 @@ function DiskBar({ used, free, total, serverName }: { used: number; free?: numbe
         <span className={cn('h-full bg-[var(--series-7)]', used > 0 && 'min-w-1')} style={{ width: pct(used) }} />
         <span className="h-full bg-fg-subtle/60" style={{ width: pct(others) }} />
       </div>
-      <p className="mt-2.5 flex flex-wrap gap-x-4 gap-y-1 text-[12px] text-fg-muted">
+      <p className="mt-2.5 flex flex-wrap gap-x-4 gap-y-1 text-caption text-fg-muted">
         <span className="inline-flex items-center gap-1.5">
           <span className="size-2 rounded-full bg-[var(--series-7)]" /> This volume
         </span>
@@ -230,7 +230,7 @@ function DiskBar({ used, free, total, serverName }: { used: number; free?: numbe
           <span className="size-2 rounded-full bg-fg-subtle/60" /> Everything else on the server
         </span>
       </p>
-      <p className="mt-2 text-[12.5px] leading-relaxed text-fg-muted">
+      <p className="mt-2 text-caption leading-relaxed text-fg-muted">
         A volume has no size of its own: it grows into the free space of its server&apos;s disk, and Servera warns when that runs low.
       </p>
     </div>
@@ -282,11 +282,11 @@ function VolumeSettings({
       <div className="max-w-[720px]">
         <SettingsSection id="mount" title="Mount" icon={<FolderInput />}>
           <Setting title="Mount path" description={`Where ${service.name} sees this volume. Set when the volume was created.`}>
-            <div className="flex items-center gap-3.5 rounded-[14px] bg-surface-2/60 px-4 py-3">
+            <div className="flex items-center gap-3.5 rounded-card bg-surface-2/60 px-4 py-3">
               <HardDrive className="size-[18px] shrink-0 text-fg-muted" aria-hidden />
               <div className="min-w-0 flex-1">
-                <p className="truncate font-mono text-[14px]">{volume.mountPath}</p>
-                <p className="mt-0.5 text-[12.5px] text-fg-muted">
+                <p className="truncate font-mono text-lead">{volume.mountPath}</p>
+                <p className="mt-0.5 text-caption text-fg-muted">
                   in{' '}
                   <button type="button" onClick={onOpenService} className="text-fg hover:underline">
                     {service.name}
@@ -306,12 +306,12 @@ function VolumeSettings({
                 : 'The disk of the server Servera runs on.'
             }
           >
-            <div className="flex items-center gap-3.5 rounded-[14px] bg-surface-2/60 px-4 py-3">
+            <div className="flex items-center gap-3.5 rounded-card bg-surface-2/60 px-4 py-3">
               <Server className="size-[18px] shrink-0 text-fg-muted" aria-hidden />
               <div className="min-w-0 flex-1">
-                <p className="truncate text-[14px] font-medium">{serverName ?? 'This server'}</p>
+                <p className="truncate text-lead font-medium">{serverName ?? 'This server'}</p>
                 {total != null && free != null && (
-                  <p className="mt-0.5 text-[12.5px] text-fg-muted tabular-nums">
+                  <p className="mt-0.5 text-caption text-fg-muted tabular-nums">
                     {bytes(volume.usedBytes)} used by this volume · {bytes(free)} free of {bytes(total)}
                   </p>
                 )}
@@ -325,7 +325,7 @@ function VolumeSettings({
             description={needed ? undefined : `${service.name} loses everything on it. It must be stopped first.`}
           >
             {needed ? (
-              <div className="flex items-start gap-3 rounded-[14px] bg-change-soft px-4 py-3 text-[13px] leading-relaxed">
+              <div className="flex items-start gap-3 rounded-card bg-change-soft px-4 py-3 text-body leading-relaxed">
                 <Info className="mt-0.5 size-4 shrink-0 text-change" />
                 <p>
                   {service.name} keeps its data on this volume and needs it. To remove the volume, delete the database (Settings → Danger
@@ -344,7 +344,7 @@ function VolumeSettings({
                 >
                   Delete Volume
                 </Button>
-                {running && <p className="mt-2 text-[12.5px] text-fg-muted">Stop {service.name} first: a running service keeps writing to it.</p>}
+                {running && <p className="mt-2 text-caption text-fg-muted">Stop {service.name} first: a running service keeps writing to it.</p>}
               </div>
             )}
           </Setting>

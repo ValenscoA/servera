@@ -35,10 +35,10 @@ export function AccountSection() {
 function Heading({ id, title, children }: { id: string; title: string; children?: React.ReactNode }) {
   return (
     <div className="mb-4">
-      <h3 id={id} className="text-[16px] font-semibold tracking-tight">
+      <h3 id={id} className="text-subtitle font-semibold tracking-tight">
         {title}
       </h3>
-      {children && <p className="mt-1 text-[13px] text-fg-muted">{children}</p>}
+      {children && <p className="mt-1 text-body text-fg-muted">{children}</p>}
     </div>
   )
 }
@@ -70,11 +70,11 @@ export function TwoStepCard() {
       ) : codes ? (
         <RecoveryCodes codes={codes} onDone={() => setCodes(undefined)} />
       ) : sec.data.twoStep ? (
-        <div className="flex items-center gap-3.5 rounded-[14px] bg-surface-2/60 px-4 py-3.5 shadow-[inset_0_0_0_1px_var(--border)]">
+        <div className="flex items-center gap-3.5 rounded-card bg-surface-2/60 px-4 py-3.5 shadow-[inset_0_0_0_1px_var(--border)]">
           <ShieldCheck className="size-5 shrink-0 text-success" aria-hidden />
           <div className="min-w-0 flex-1">
-            <p className="text-[14px] font-medium">On {sec.data.enabledAt && <span className="font-normal text-fg-muted">since {relativeTime(sec.data.enabledAt)}</span>}</p>
-            <p className={cn('mt-0.5 text-[12.5px]', sec.data.recoveryCodesLeft <= 3 ? 'text-warning' : 'text-fg-muted')}>
+            <p className="text-lead font-medium">On {sec.data.enabledAt && <span className="font-normal text-fg-muted">since {relativeTime(sec.data.enabledAt)}</span>}</p>
+            <p className={cn('mt-0.5 text-caption', sec.data.recoveryCodesLeft <= 3 ? 'text-warning' : 'text-fg-muted')}>
               {sec.data.recoveryCodesLeft} of 10 recovery codes left
               {sec.data.recoveryCodesLeft <= 3 && ': make new ones before they run out'}
             </p>
@@ -120,20 +120,20 @@ function SetUp({ onEnabled }: { onEnabled: (codes: string[]) => void }) {
   const s = setup.data
   if (!s) {
     return (
-      <div className="flex items-center gap-3.5 rounded-[14px] bg-surface-2/60 px-4 py-3.5 shadow-[inset_0_0_0_1px_var(--border)]">
+      <div className="flex items-center gap-3.5 rounded-card bg-surface-2/60 px-4 py-3.5 shadow-[inset_0_0_0_1px_var(--border)]">
         <Smartphone className="size-5 shrink-0 text-fg-subtle" aria-hidden />
-        <p className="min-w-0 flex-1 text-[14px] text-fg-muted">Off: a password is enough to sign in.</p>
+        <p className="min-w-0 flex-1 text-lead text-fg-muted">Off: a password is enough to sign in.</p>
         <Button size="sm" variant="primary" loading={setup.isPending} onClick={() => setup.mutate()}>
           Set Up
         </Button>
-        {setup.error && <p className="text-[12.5px] text-danger">{errorMessage(setup.error)}</p>}
+        {setup.error && <p className="text-caption text-danger">{errorMessage(setup.error)}</p>}
       </div>
     )
   }
   return (
-    <div className="flex gap-6 rounded-[18px] bg-surface-2/60 p-5 shadow-[inset_0_0_0_1px_var(--border)]">
+    <div className="flex gap-6 rounded-panel bg-surface-2/60 p-5 shadow-[inset_0_0_0_1px_var(--border)]">
       {/* The code is drawn on this server: the secret never goes to a QR service. */}
-      <div className="size-[168px] shrink-0 overflow-hidden rounded-[12px] bg-white p-1.5" role="img" aria-label="QR code for your authenticator app" dangerouslySetInnerHTML={{ __html: s.qr }} />
+      <div className="size-[168px] shrink-0 overflow-hidden rounded-card bg-white p-1.5" role="img" aria-label="QR code for your authenticator app" dangerouslySetInnerHTML={{ __html: s.qr }} />
       <form
         className="flex min-w-0 flex-1 flex-col gap-3"
         onSubmit={(e) => {
@@ -141,7 +141,7 @@ function SetUp({ onEnabled }: { onEnabled: (codes: string[]) => void }) {
           if (code.trim()) enable.mutate()
         }}
       >
-        <ol className="flex flex-col gap-1.5 text-[13px] text-fg-muted">
+        <ol className="flex flex-col gap-1.5 text-body text-fg-muted">
           <li>
             <span className="font-medium text-fg">1.</span> Scan the code with your authenticator app.
           </li>
@@ -149,10 +149,10 @@ function SetUp({ onEnabled }: { onEnabled: (codes: string[]) => void }) {
             <span className="font-medium text-fg">2.</span> Enter the six-digit code it shows.
           </li>
         </ol>
-        <details className="text-[12.5px] text-fg-muted">
+        <details className="text-caption text-fg-muted">
           <summary className="cursor-pointer hover:text-fg">Cannot scan? Enter the key instead</summary>
           <div className="mt-2 flex items-center gap-1.5">
-            <code className="rounded-[8px] bg-surface-3 px-2 py-1 font-mono text-[12.5px] tracking-wider text-fg">{s.secret.match(/.{1,4}/g)?.join(' ')}</code>
+            <code className="rounded-control bg-surface-3 px-2 py-1 font-mono text-caption tracking-wider text-fg">{s.secret.match(/.{1,4}/g)?.join(' ')}</code>
             <CopyButton value={s.secret} label="Copy the key" />
           </div>
           <p className="mt-1">Account: {s.account} · time-based, 6 digits</p>
@@ -175,7 +175,7 @@ function SetUp({ onEnabled }: { onEnabled: (codes: string[]) => void }) {
             Turn On
           </Button>
         </div>
-        {enable.error && <p className="text-[12.5px] text-danger">{errorMessage(enable.error)}</p>}
+        {enable.error && <p className="text-caption text-danger">{errorMessage(enable.error)}</p>}
       </form>
     </div>
   )
@@ -186,13 +186,13 @@ function RecoveryCodes({ codes, onDone }: { codes: string[]; onDone: () => void 
   const [copied, setCopied] = useState(false)
   const text = `Servera recovery codes (${window.location.host})\nEach works once, instead of a code from your authenticator app.\n\n${codes.join('\n')}\n`
   return (
-    <div className="rounded-[18px] bg-surface-2/60 p-5 shadow-[inset_0_0_0_1.5px_var(--change)]">
-      <p className="text-[14px] font-medium">Save your recovery codes</p>
-      <p className="mt-1 text-[13px] text-fg-muted">
+    <div className="rounded-panel bg-surface-2/60 p-5 shadow-[inset_0_0_0_1.5px_var(--change)]">
+      <p className="text-lead font-medium">Save your recovery codes</p>
+      <p className="mt-1 text-body text-fg-muted">
         If you lose your phone, each code signs you in once. They are shown only now: keep them in a password manager or on
         paper, not on this server.
       </p>
-      <ul className="mt-4 grid grid-cols-2 gap-x-6 gap-y-1.5 rounded-[12px] bg-surface px-5 py-4 font-mono text-[14px] tracking-wide sm:grid-cols-2">
+      <ul className="mt-4 grid grid-cols-2 gap-x-6 gap-y-1.5 rounded-card bg-surface px-5 py-4 font-mono text-lead tracking-wide sm:grid-cols-2">
         {codes.map((c) => (
           <li key={c}>{c}</li>
         ))}
@@ -353,7 +353,7 @@ function PasswordCard() {
           <Button type="submit" variant="secondary" loading={change.isPending} disabled={!current || next.length < 12 || next !== again}>
             Change Password
           </Button>
-          {change.error && <p className="text-[12.5px] text-danger">{errorMessage(change.error)}</p>}
+          {change.error && <p className="text-caption text-danger">{errorMessage(change.error)}</p>}
         </div>
       </form>
     </section>
@@ -400,10 +400,10 @@ function SessionsCard() {
     <section aria-labelledby="account-sessions">
       <div className="mb-4 flex items-end gap-3">
         <div className="min-w-0 flex-1">
-          <h3 id="account-sessions" className="text-[16px] font-semibold tracking-tight">
+          <h3 id="account-sessions" className="text-subtitle font-semibold tracking-tight">
             Where you are signed in
           </h3>
-          <p className="mt-1 text-[13px] text-fg-muted">Browsers signed in to this installation. CLI sign-ins are API tokens, under API Tokens.</p>
+          <p className="mt-1 text-body text-fg-muted">Browsers signed in to this installation. CLI sign-ins are API tokens, under API Tokens.</p>
         </div>
         {others > 0 && (
           <Button size="sm" variant="outline" className="bg-transparent" onClick={() => setConfirmOthers(true)}>
@@ -414,16 +414,16 @@ function SessionsCard() {
       {sec.isPending ? (
         <SkeletonRows rows={2} />
       ) : (
-        <ul className="divide-y divide-border overflow-hidden rounded-[14px] bg-surface-2/60 shadow-[inset_0_0_0_1px_var(--border)]">
+        <ul className="divide-y divide-border overflow-hidden rounded-card bg-surface-2/60 shadow-[inset_0_0_0_1px_var(--border)]">
           {list.map((s) => (
             <li key={s.id} className="flex items-center gap-3.5 py-3 pr-3 pl-4">
               <Laptop className="size-[18px] shrink-0 text-fg-muted" aria-hidden />
               <div className="min-w-0 flex-1">
-                <p className="truncate text-[14px]" title={s.userAgent}>
+                <p className="truncate text-lead" title={s.userAgent}>
                   {deviceName(s.userAgent)}
-                  {s.current && <span className="ml-2 text-[12px] font-medium text-success">This browser</span>}
+                  {s.current && <span className="ml-2 text-caption font-medium text-success">This browser</span>}
                 </p>
-                <p className="mt-0.5 text-[12.5px] text-fg-muted">
+                <p className="mt-0.5 text-caption text-fg-muted">
                   {s.ip || 'unknown address'} · {s.current ? 'active now' : `last active ${relativeTime(s.lastSeenAt)}`} · signed in {relativeTime(s.createdAt)}
                 </p>
               </div>
@@ -437,7 +437,7 @@ function SessionsCard() {
         </ul>
       )}
       {others === 0 && list.length > 0 && (
-        <p className="mt-2 px-1 text-[12.5px] text-fg-subtle">Only this browser is signed in.</p>
+        <p className="mt-2 px-1 text-caption text-fg-subtle">Only this browser is signed in.</p>
       )}
       <ConfirmDialog
         open={confirmOthers}

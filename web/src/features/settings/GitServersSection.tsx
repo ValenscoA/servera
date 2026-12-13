@@ -41,8 +41,8 @@ export function GitServersSection() {
     <section className="mt-10 flex flex-col gap-4">
       <div className="flex items-end justify-between gap-4">
         <div>
-          <h3 className="text-[16px] font-semibold tracking-tight">Other Git Servers</h3>
-          <p className="mt-1 text-[13px] text-fg-muted">GitLab, Gitea and Forgejo, reached with an access token.</p>
+          <h3 className="text-subtitle font-semibold tracking-tight">Other Git Servers</h3>
+          <p className="mt-1 text-body text-fg-muted">GitLab, Gitea and Forgejo, reached with an access token.</p>
         </div>
         <Button size="sm" icon={<Plus className="size-4" />} onClick={() => setAdding(true)}>
           Add Git Server
@@ -50,14 +50,14 @@ export function GitServersSection() {
       </div>
       {connections.isError && <ErrorState message={errorMessage(connections.error)} />}
       {list.length > 0 && (
-        <ul className="divide-y divide-border overflow-hidden rounded-[18px] bg-surface-2/50 shadow-[inset_0_0_0_1px_var(--border)]">
+        <ul className="divide-y divide-border overflow-hidden rounded-panel bg-surface-2/50 shadow-[inset_0_0_0_1px_var(--border)]">
           {list.map((c) => (
             <li key={c.id} className="flex items-start gap-3.5 px-4 py-3">
-              <span className="mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-[10px] bg-surface-3">
+              <span className="mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-control bg-surface-3">
                 <GitProviderMark provider={c.flavor ?? c.kind} className="size-[18px]" />
               </span>
               <div className="min-w-0 flex-1">
-                <p className="flex items-center gap-2 text-[14px] font-medium">
+                <p className="flex items-center gap-2 text-lead font-medium">
                   <span className="truncate">{c.name}</span>
                   {c.insecure && (
                     <Badge tone="warning" className="shrink-0">
@@ -65,11 +65,11 @@ export function GitServersSection() {
                     </Badge>
                   )}
                 </p>
-                <p className="mt-0.5 truncate text-[12.5px] text-fg-muted">
+                <p className="mt-0.5 truncate text-caption text-fg-muted">
                   {GIT_PROVIDER_NAMES[c.flavor ?? c.kind]} · as {c.account}
                 </p>
                 {c.hookError && (
-                  <p className="mt-1.5 flex items-start gap-1.5 text-[12.5px] text-warning">
+                  <p className="mt-1.5 flex items-start gap-1.5 text-caption text-warning">
                     <TriangleAlert className="mt-0.5 size-3.5 shrink-0" />
                     <span>
                       No webhook: {c.hookError}. Servera checks for new commits every 30 seconds instead; give the token write access to deploy at
@@ -200,8 +200,8 @@ function AddGitServerForm({ onDone, onCancel }: { onDone: (c: GitConnection) => 
       </Field>
       {workspaces.length > 1 && (
         <div className="flex flex-col gap-2">
-          <p className="text-[13px] font-medium">Workspaces that may use it</p>
-          <ul className="divide-y divide-border overflow-hidden rounded-[14px] bg-surface-2/60 shadow-[inset_0_0_0_1px_var(--border)]">
+          <p className="text-body font-medium">Workspaces that may use it</p>
+          <ul className="divide-y divide-border overflow-hidden rounded-card bg-surface-2/60 shadow-[inset_0_0_0_1px_var(--border)]">
             {workspaces.map((w) => {
               const on = !off.includes(w.id)
               return (
@@ -211,7 +211,7 @@ function AddGitServerForm({ onDone, onCancel }: { onDone: (c: GitConnection) => 
                     role="checkbox"
                     aria-checked={on}
                     onClick={() => setOff(on ? [...off, w.id] : off.filter((x) => x !== w.id))}
-                    className={cn('flex w-full items-center gap-3 px-3.5 py-2.5 text-left text-[13.5px] transition-colors hover:bg-surface-3/50')}
+                    className={cn('flex w-full items-center gap-3 px-3.5 py-2.5 text-left text-body transition-colors hover:bg-surface-3/50')}
                   >
                     <CheckboxMark checked={on} />
                     {w.name}

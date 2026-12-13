@@ -135,7 +135,7 @@ export function SettingsPage() {
           {groups.map(([title, items]) =>
             items.length === 0 ? null : (
               <div key={title} className="mb-6">
-                <h2 className="mb-1.5 px-2.5 text-[11.5px] font-semibold text-fg-subtle">{title}</h2>
+                <h2 className="mb-1.5 px-2.5 text-micro font-semibold text-fg-subtle">{title}</h2>
                 <ul className="flex flex-col gap-0.5">
                   {items.map((p) => {
                     const on = p.id === current?.id
@@ -145,7 +145,7 @@ export function SettingsPage() {
                           href={`#${p.id}`}
                           aria-current={on ? 'page' : undefined}
                           className={cn(
-                            'flex h-8 items-center gap-2.5 rounded-[9px] px-2.5 text-[13.5px] transition-colors [&_svg]:size-4 [&_svg]:stroke-[1.75]',
+                            'flex h-8 items-center gap-2.5 rounded-control px-2.5 text-body transition-colors [&_svg]:size-4 [&_svg]:stroke-[1.75]',
                             on ? 'bg-surface-2 font-medium text-fg [&_svg]:text-fg' : 'text-fg-muted hover:bg-surface-2/60 hover:text-fg [&_svg]:text-fg-subtle',
                           )}
                         >
@@ -164,7 +164,7 @@ export function SettingsPage() {
           {current ? (
             <div key={current.id} className="animate-rise">
               <header className="mb-7 flex items-center gap-1.5">
-                <h2 className="text-[24px] font-bold tracking-tight">{current.title}</h2>
+                <h2 className="text-heading font-bold tracking-tight">{current.title}</h2>
                 <InfoTip>{current.summary}</InfoTip>
               </header>
               {/* Sections keep their headings for screen readers; the pane title already says it. */}

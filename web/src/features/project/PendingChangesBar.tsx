@@ -75,13 +75,13 @@ export function PendingChangesBar({
   return (
     <div
       role="status"
-      className="pointer-events-auto flex items-center gap-2 rounded-[14px] bg-[color-mix(in_srgb,var(--change)_8%,var(--material))] py-1.5 pr-1.5 pl-4 shadow-[0_0_0_1px_color-mix(in_srgb,var(--change)_45%,transparent),0_14px_40px_-12px_color-mix(in_srgb,var(--change)_50%,transparent)] backdrop-blur-xl backdrop-saturate-150 animate-rise"
+      className="pointer-events-auto flex items-center gap-2 rounded-card bg-[color-mix(in_srgb,var(--change)_8%,var(--material))] py-1.5 pr-1.5 pl-4 shadow-[0_0_0_1px_color-mix(in_srgb,var(--change)_45%,transparent),0_14px_40px_-12px_color-mix(in_srgb,var(--change)_50%,transparent)] backdrop-blur-xl backdrop-saturate-150 animate-rise"
     >
-      <p className="mr-3 text-[14px] font-semibold whitespace-nowrap text-change">
+      <p className="mr-3 text-lead font-semibold whitespace-nowrap text-change">
         Apply {pluralize(total, 'change')}
       </p>
       <MenuRoot>
-        <MenuTrigger className="inline-flex h-8 items-center rounded-[10px] px-3 text-[13px] font-medium text-fg shadow-[inset_0_0_0_1px_var(--border-strong)] transition-colors hover:bg-surface-2">
+        <MenuTrigger className="inline-flex h-8 items-center rounded-control px-3 text-body font-medium text-fg shadow-[inset_0_0_0_1px_var(--border-strong)] transition-colors hover:bg-surface-2">
           Details
         </MenuTrigger>
         <MenuContent align="start" className="min-w-60">
@@ -91,7 +91,7 @@ export function PendingChangesBar({
             return (
               <MenuItem key={s.service.id} onSelect={() => onSelect(s.service.id)}>
                 <span className="flex-1">{s.service.name}</span>
-                <span className="text-[12px] text-change">{pluralize(p.count, 'change')}</span>
+                <span className="text-caption text-change">{pluralize(p.count, 'change')}</span>
               </MenuItem>
             )
           })}
@@ -102,15 +102,15 @@ export function PendingChangesBar({
         onClick={() => void deployAll()}
         disabled={deploying}
         aria-keyshortcuts="Shift+Enter"
-        className="inline-flex h-8 shrink-0 items-center gap-2 rounded-[10px] bg-change px-3.5 text-[13px] font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-60"
+        className="inline-flex h-8 shrink-0 items-center gap-2 rounded-control bg-change px-3.5 text-body font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-60"
       >
         {deploying ? 'Deploying…' : 'Deploy'}
-        <kbd className="font-sans text-[11.5px] font-medium opacity-75">⇧↵</kbd>
+        <kbd className="font-sans text-micro font-medium opacity-75">⇧↵</kbd>
       </button>
       <MenuRoot>
         <MenuTrigger
           aria-label="More"
-          className="inline-flex size-8 items-center justify-center rounded-[10px] text-fg-muted transition-colors hover:bg-surface-2 hover:text-fg"
+          className="inline-flex size-8 items-center justify-center rounded-control text-fg-muted transition-colors hover:bg-surface-2 hover:text-fg"
         >
           <Ellipsis className="size-4" />
         </MenuTrigger>

@@ -10,7 +10,7 @@ import { relativeTime } from '@/lib/format'
 import { keys } from '@/lib/queries'
 import type { UpgradeInfo, VersionInfo } from '@/lib/types'
 
-const card = 'rounded-[18px] bg-surface-2/50 p-5 shadow-[inset_0_0_0_1px_var(--border)]'
+const card = 'rounded-panel bg-surface-2/50 p-5 shadow-[inset_0_0_0_1px_var(--border)]'
 const upgradeKey = ['system', 'upgrade'] as const
 
 /**
@@ -84,14 +84,14 @@ export function UpgradePanel({ v }: { v: VersionInfo }) {
       {v.updateAvailable && v.latest && !running && !restarting && (
         <div className={cn(card, 'flex items-center gap-4')}>
           <div className="min-w-0 flex-1">
-            <h3 className="text-[14px] font-semibold">Upgrade to {v.latest.version}</h3>
-            <p className="mt-0.5 text-[13px] leading-snug text-fg-muted">
+            <h3 className="text-lead font-semibold">Upgrade to {v.latest.version}</h3>
+            <p className="mt-0.5 text-body leading-snug text-fg-muted">
               {d?.available
                 ? `Servera backs up its database, switches to ${v.latest.version} and checks it starts; if it does not, it goes back to ${v.current} on its own. Your apps keep running. The dashboard reconnects after about a minute.`
                 : (d?.reason ?? 'Checking whether this server can upgrade itself…')}
             </p>
             {d?.available && d.runningDeploys > 0 && (
-              <p className="mt-1.5 flex items-center gap-1.5 text-[12.5px] text-warning">
+              <p className="mt-1.5 flex items-center gap-1.5 text-caption text-warning">
                 <TriangleAlert className="size-3.5" />
                 {d.runningDeploys === 1 ? 'A deploy is running' : `${d.runningDeploys} deploys are running`}: upgrading now restarts it. Wait
                 for it to finish if you can.
@@ -110,15 +110,15 @@ export function UpgradePanel({ v }: { v: VersionInfo }) {
         <div className={cn(card, 'flex flex-col gap-3')}>
           <div className="flex items-center gap-4">
             <div className="min-w-0 flex-1">
-              <h3 className="text-[14px] font-semibold">
+              <h3 className="text-lead font-semibold">
                 {behind.length === 1 ? 'A server runs an older agent' : `${behind.length} servers run an older agent`}
               </h3>
-              <p className="mt-0.5 text-[13px] leading-snug text-fg-muted">
+              <p className="mt-0.5 text-body leading-snug text-fg-muted">
                 Upgrade them to {v.current}, one at a time. Each goes back on its own if its new agent does not connect, and the rest wait.
               </p>
             </div>
             {d?.nodesRunning ? (
-              <span className="flex items-center gap-1.5 text-[13px] text-fg-muted">
+              <span className="flex items-center gap-1.5 text-body text-fg-muted">
                 <Loader2 className="size-3.5 animate-spin" /> Upgrading {d.nodesCurrent}…
               </span>
             ) : (
@@ -129,15 +129,15 @@ export function UpgradePanel({ v }: { v: VersionInfo }) {
               )
             )}
           </div>
-          <ul className="divide-y divide-border rounded-[12px] bg-surface-2/60 text-[13px]">
+          <ul className="divide-y divide-border rounded-card bg-surface-2/60 text-body">
             {behind.map((n) => {
               const done = d?.nodesDone.find((o) => o.node === n.name)
               return (
                 <li key={n.name} className="flex items-center gap-3 px-4 py-2.5">
                   <span className="min-w-0 flex-1 truncate font-medium">{n.name}</span>
-                  <span className="font-mono text-[12px] text-fg-muted">{n.version || 'unknown'}</span>
-                  {done && !done.ok && <span className="text-[12.5px] text-danger">{done.detail}</span>}
-                  {!n.online && <span className="text-[12.5px] text-fg-muted">offline</span>}
+                  <span className="font-mono text-caption text-fg-muted">{n.version || 'unknown'}</span>
+                  {done && !done.ok && <span className="text-caption text-danger">{done.detail}</span>}
+                  {!n.online && <span className="text-caption text-fg-muted">offline</span>}
                 </li>
               )
             })}
@@ -174,7 +174,7 @@ export function UpgradePanel({ v }: { v: VersionInfo }) {
           onChange={(e) => setPassword(e.target.value)}
           className="h-10"
         />
-        {(start.error || nodes.error) && <p className="mt-2 text-center text-[12.5px] text-danger">{errorMessage(start.error ?? nodes.error)}</p>}
+        {(start.error || nodes.error) && <p className="mt-2 text-center text-caption text-danger">{errorMessage(start.error ?? nodes.error)}</p>}
       </ConfirmDialog>
     </>
   )
@@ -186,16 +186,16 @@ function Progress({ info, restarting }: { info: UpgradeInfo; restarting: boolean
   return (
     <div className={cn(card, 'flex flex-col gap-3')} aria-live="polite">
       <div className="flex items-start gap-3">
-        <span className="flex size-9 shrink-0 items-center justify-center rounded-[12px] bg-change/15 text-change">
+        <span className="flex size-9 shrink-0 items-center justify-center rounded-card bg-change/15 text-change">
           <Loader2 className="size-4 animate-spin" />
         </span>
         <div className="min-w-0 flex-1">
-          <h3 className="text-[14px] font-semibold">Upgrading to {st.version}</h3>
-          <p className="mt-0.5 text-[13px] text-fg-muted">
+          <h3 className="text-lead font-semibold">Upgrading to {st.version}</h3>
+          <p className="mt-0.5 text-body text-fg-muted">
             {restarting ? 'Servera is restarting on the new version; this page reconnects on its own.' : st.step}
           </p>
-          {st.detail && <p className="mt-1 text-[12.5px] text-warning">{st.detail}</p>}
-          <p className="mt-1 text-[12px] text-fg-muted">Started {relativeTime(st.startedAt)}. You can leave this page; the upgrade goes on.</p>
+          {st.detail && <p className="mt-1 text-caption text-warning">{st.detail}</p>}
+          <p className="mt-1 text-caption text-fg-muted">Started {relativeTime(st.startedAt)}. You can leave this page; the upgrade goes on.</p>
         </div>
       </div>
       <Log text={st.log} />
@@ -213,21 +213,21 @@ function Outcome({ info, current }: { info: UpgradeInfo; current: string }) {
       <div className="flex items-start gap-3">
         <span
           className={cn(
-            'flex size-9 shrink-0 items-center justify-center rounded-[12px]',
+            'flex size-9 shrink-0 items-center justify-center rounded-card',
             failed ? 'bg-danger-soft text-danger' : back ? 'bg-warning-soft text-warning' : 'bg-success-soft text-success',
           )}
         >
           {failed ? <CircleX className="size-4" /> : back ? <Undo2 className="size-4" /> : <CircleCheck className="size-4" />}
         </span>
         <div className="min-w-0 flex-1">
-          <h3 className="text-[14px] font-semibold">
+          <h3 className="text-lead font-semibold">
             {failed
               ? `The upgrade to ${st.version} did not finish`
               : back
                 ? `The upgrade to ${st.version} failed; Servera went back to ${st.from || current}`
                 : `Now on ${st.version}`}
           </h3>
-          <p className="mt-0.5 text-[13px] text-fg-muted">
+          <p className="mt-0.5 text-body text-fg-muted">
             {info.stale
               ? 'It stopped reporting progress. Check the server, and the log below.'
               : failed || back
@@ -244,9 +244,9 @@ function Outcome({ info, current }: { info: UpgradeInfo; current: string }) {
 function Log({ text, open }: { text: string; open?: boolean }) {
   if (!text.trim()) return null
   return (
-    <details open={open} className="rounded-[12px] bg-surface-2/60 px-4 py-2.5">
-      <summary className="cursor-pointer text-[12.5px] font-medium text-fg-muted">Log</summary>
-      <pre className="mt-2 max-h-[280px] overflow-auto font-mono text-[11.5px] leading-relaxed whitespace-pre-wrap text-fg-muted">{text}</pre>
+    <details open={open} className="rounded-card bg-surface-2/60 px-4 py-2.5">
+      <summary className="cursor-pointer text-caption font-medium text-fg-muted">Log</summary>
+      <pre className="mt-2 max-h-[280px] overflow-auto font-mono text-micro leading-relaxed whitespace-pre-wrap text-fg-muted">{text}</pre>
     </details>
   )
 }

@@ -53,7 +53,7 @@ export function RedisVersionSetting({ ctx }: { ctx: ServicePanelContext }) {
       keywords="version valkey redis image modules json search bloom bundle upgrade"
     >
       {!running ? (
-        <p className="text-[13px] text-fg-muted">
+        <p className="text-body text-fg-muted">
           Start the database to see its version.
         </p>
       ) : info.isError ? (
@@ -65,7 +65,7 @@ export function RedisVersionSetting({ ctx }: { ctx: ServicePanelContext }) {
         <SkeletonRows rows={2} />
       ) : (
         <div className="flex flex-col gap-3">
-          <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-1.5 text-[13px]">
+          <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-1.5 text-body">
             <dt className="text-fg-muted">Version</dt>
             <dd className="font-medium">
               {d.server === "valkey" ? "Valkey" : "Redis"} {d.version}
@@ -86,8 +86,8 @@ export function RedisVersionSetting({ ctx }: { ctx: ServicePanelContext }) {
           </dl>
 
           {d.updateImage && (
-            <div className="flex items-center gap-3 rounded-[12px] bg-surface-2/60 px-4 py-3">
-              <p className="min-w-0 flex-1 text-[12.5px] leading-snug">
+            <div className="flex items-center gap-3 rounded-card bg-surface-2/60 px-4 py-3">
+              <p className="min-w-0 flex-1 text-caption leading-snug">
                 <span className="font-medium">
                   {bundled
                     ? "A newer Valkey bundle is available."

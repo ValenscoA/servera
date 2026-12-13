@@ -116,11 +116,11 @@ export function HighAvailabilitySetting({ ctx }: { ctx: ServicePanelContext }) {
         ) : undefined
       }
     >
-      {s && !has && !s.canAdd && s.reason && <p className="text-[13px] text-fg-muted">{s.reason}</p>}
+      {s && !has && !s.canAdd && s.reason && <p className="text-body text-fg-muted">{s.reason}</p>}
       {s && has && (
         <div className="flex flex-col gap-3">
           {s.primaryLost && (
-            <div className="rounded-[12px] bg-danger-soft px-4 py-3 text-[13px]">
+            <div className="rounded-card bg-danger-soft px-4 py-3 text-body">
               <p className="font-medium text-danger">{s.primaryNode ?? 'The database’s server'} is lost.</p>
               <p className="mt-0.5 text-fg-muted">
                 {s.takeover?.automatic && s.takeover.fresh && s.takeover.mode === 'sync'
@@ -134,7 +134,7 @@ export function HighAvailabilitySetting({ ctx }: { ctx: ServicePanelContext }) {
               )}
             </div>
           )}
-          <ul className="divide-y divide-border overflow-hidden rounded-[14px] bg-surface-2/50 text-[13px]">
+          <ul className="divide-y divide-border overflow-hidden rounded-card bg-surface-2/50 text-body">
             <li className="flex items-center gap-3 px-4 py-2.5">
               <span className={cn('size-2 shrink-0 rounded-full', words?.tone ?? 'bg-fg-subtle')} aria-hidden />
               <span className="font-medium">{s.standby?.name ?? 'Standby'}</span>
@@ -181,16 +181,16 @@ export function HighAvailabilitySetting({ ctx }: { ctx: ServicePanelContext }) {
         </div>
       )}
       {s && s.previous.length > 0 && (
-        <div className="mt-4 text-[13px] text-fg-muted">
+        <div className="mt-4 text-body text-fg-muted">
           <p>Data a takeover left behind, kept in case you need something from it. Remove it on its server once you do not.</p>
           <ul className="mt-2 flex flex-col gap-2">
             {s.previous.map((p) => (
-              <li key={p.docker} className="rounded-[12px] bg-surface-2/50 px-3 py-2">
+              <li key={p.docker} className="rounded-card bg-surface-2/50 px-3 py-2">
                 <p>
                   <span className="font-medium text-fg">{p.name}</span> on {p.node || 'an unknown server'}
                 </p>
                 <div className="mt-1 flex items-center gap-1">
-                  <code className="min-w-0 flex-1 truncate font-mono text-[12px]">docker volume rm {p.docker}</code>
+                  <code className="min-w-0 flex-1 truncate font-mono text-caption">docker volume rm {p.docker}</code>
                   <CopyButton value={`docker volume rm ${p.docker}`} label="Copy the command" />
                 </div>
               </li>
@@ -251,7 +251,7 @@ function AutomaticTakeover({
   const known = t.automatic && t.fresh
   const ready = known && t.mode === 'sync'
   return (
-    <div className="rounded-[14px] bg-surface-2/50 px-4 py-3 text-[13px]">
+    <div className="rounded-card bg-surface-2/50 px-4 py-3 text-body">
       <div className="flex items-start gap-3">
         <div className="min-w-0 flex-1">
           <p className="font-medium">Take over automatically</p>

@@ -34,7 +34,7 @@ const SEVERITY: Record<WebhookEventInfo['severity'], { label: string; icon: Reac
 function SeverityTag({ severity }: { severity: WebhookEventInfo['severity'] }) {
   const s = SEVERITY[severity]
   return (
-    <span className={cn('inline-flex h-6 shrink-0 items-center gap-1 rounded-full px-2 text-[11.5px] font-medium', s.className)}>
+    <span className={cn('inline-flex h-6 shrink-0 items-center gap-1 rounded-full px-2 text-micro font-medium', s.className)}>
       {s.icon}
       {s.label}
     </span>
@@ -158,7 +158,7 @@ function WebhookForm({
               className="pr-36"
             />
             {(url || !webhook) && (
-              <span className="pointer-events-none absolute top-1/2 right-2.5 -translate-y-1/2 rounded-[6px] bg-surface-3 px-2 py-0.5 text-[11px] font-semibold text-fg-muted">
+              <span className="pointer-events-none absolute top-1/2 right-2.5 -translate-y-1/2 rounded-xs bg-surface-3 px-2 py-0.5 text-micro font-semibold text-fg-muted">
                 {format.label}
               </span>
             )}
@@ -168,10 +168,10 @@ function WebhookForm({
 
       <section>
         <div className="mb-3 flex items-center justify-between">
-          <h3 className="text-[14px] font-semibold">
+          <h3 className="text-lead font-semibold">
             Events <span className="ml-1 font-normal text-fg-muted">{events.length} of {catalog.length}</span>
           </h3>
-          <div className="inline-flex h-8 items-center gap-0.5 rounded-[10px] bg-surface-2 p-0.5" role="radiogroup" aria-label="Event presets">
+          <div className="inline-flex h-8 items-center gap-0.5 rounded-control bg-surface-2 p-0.5" role="radiogroup" aria-label="Event presets">
             {(
               [
                 ['problems', 'Problems', problems],
@@ -185,7 +185,7 @@ function WebhookForm({
                 aria-checked={preset === id}
                 onClick={() => setEvents([...pick])}
                 className={cn(
-                  'h-7 rounded-[8px] px-3 text-[12.5px] font-medium transition-colors',
+                  'h-7 rounded-control px-3 text-caption font-medium transition-colors',
                   preset === id ? 'bg-surface-3 text-fg' : 'text-fg-muted hover:text-fg',
                 )}
               >
@@ -195,7 +195,7 @@ function WebhookForm({
             <span
               aria-hidden
               className={cn(
-                'flex h-7 items-center rounded-[8px] px-3 text-[12.5px] font-medium',
+                'flex h-7 items-center rounded-control px-3 text-caption font-medium',
                 preset === 'custom' ? 'bg-surface-3 text-fg' : 'text-fg-subtle',
               )}
             >
@@ -203,7 +203,7 @@ function WebhookForm({
             </span>
           </div>
         </div>
-        <div className="overflow-hidden rounded-[14px] shadow-[inset_0_0_0_1px_var(--border)]">
+        <div className="overflow-hidden rounded-card shadow-[inset_0_0_0_1px_var(--border)]">
           {groups.map((g, gi) => {
             const items = catalog.filter((e) => e.group === g)
             const on = items.filter((e) => events.includes(e.type)).length
@@ -223,8 +223,8 @@ function WebhookForm({
                   className="flex h-10 w-full items-center gap-3 bg-surface-2/60 px-4 text-left hover:bg-surface-2"
                 >
                   <CheckboxMark checked={all} mixed={on > 0} />
-                  <span className="text-[13px] font-semibold">{g}</span>
-                  <span className="ml-auto text-[12px] text-fg-subtle">
+                  <span className="text-body font-semibold">{g}</span>
+                  <span className="ml-auto text-caption text-fg-subtle">
                     {on} of {items.length}
                   </span>
                 </button>
@@ -242,8 +242,8 @@ function WebhookForm({
                         >
                           <CheckboxMark checked={checked} />
                           <span className="min-w-0 flex-1">
-                            <span className={cn('block text-[14px] font-medium', !checked && 'text-fg-muted')}>{e.label}</span>
-                            <span className="mt-0.5 block text-[12.5px] leading-snug text-fg-muted">{e.description}</span>
+                            <span className={cn('block text-lead font-medium', !checked && 'text-fg-muted')}>{e.label}</span>
+                            <span className="mt-0.5 block text-caption leading-snug text-fg-muted">{e.description}</span>
                           </span>
                           <SeverityTag severity={e.severity} />
                         </button>
@@ -258,7 +258,7 @@ function WebhookForm({
       </section>
 
       <section>
-        <h3 className="mb-3 text-[14px] font-semibold">Environments</h3>
+        <h3 className="mb-3 text-lead font-semibold">Environments</h3>
         <div className="flex flex-wrap gap-1.5">
           <Chip on={envs.length === 0} onClick={() => setEnvs([])}>
             All environments
@@ -277,7 +277,7 @@ function WebhookForm({
 
       <section>
         <div className="mb-3 flex items-center justify-between">
-          <h3 className="text-[14px] font-semibold">Headers</h3>
+          <h3 className="text-lead font-semibold">Headers</h3>
           <Button
             size="sm"
             variant="ghost"
@@ -288,7 +288,7 @@ function WebhookForm({
           </Button>
         </div>
         {headers.filter((h) => !h.removed).length === 0 ? (
-          <p className="rounded-[12px] bg-surface-2/50 px-4 py-3 text-[12.5px] text-fg-subtle">None. Values are stored encrypted and never shown again.</p>
+          <p className="rounded-card bg-surface-2/50 px-4 py-3 text-caption text-fg-subtle">None. Values are stored encrypted and never shown again.</p>
         ) : (
           <div className="flex flex-col gap-2">
             {headers.map((h, i) =>
@@ -313,7 +313,7 @@ function WebhookForm({
                     type="button"
                     aria-label={`Remove ${h.name || 'header'}`}
                     onClick={() => setHeaders((xs) => xs.map((x, j) => (j === i ? (x.existing ? { ...x, removed: true } : { ...x, name: '', removed: true }) : x)))}
-                    className="inline-flex size-9 shrink-0 items-center justify-center rounded-[10px] text-fg-muted hover:bg-surface-2 hover:text-fg"
+                    className="inline-flex size-9 shrink-0 items-center justify-center rounded-control text-fg-muted hover:bg-surface-2 hover:text-fg"
                   >
                     <X className="size-4" />
                   </button>
@@ -326,8 +326,8 @@ function WebhookForm({
 
       {webhook && (deliveries.data?.length ?? 0) > 0 && (
         <section>
-          <h3 className="mb-3 text-[14px] font-semibold">Recent deliveries</h3>
-          <ul className="divide-y divide-border overflow-hidden rounded-[12px] bg-surface-2/50 text-[12.5px]">
+          <h3 className="mb-3 text-lead font-semibold">Recent deliveries</h3>
+          <ul className="divide-y divide-border overflow-hidden rounded-card bg-surface-2/50 text-caption">
             {deliveries.data!.slice(0, 6).map((d) => (
               <li key={d.id} className="flex items-center gap-3 px-4 py-2">
                 {d.error ? <CircleAlert className="size-3.5 text-danger" /> : <span className="size-2 rounded-full bg-success" />}
@@ -364,7 +364,7 @@ function Chip({ on, onClick, children }: { on: boolean; onClick: () => void; chi
       aria-pressed={on}
       onClick={onClick}
       className={cn(
-        'h-8 rounded-full px-3.5 text-[13px] font-medium transition-colors',
+        'h-8 rounded-full px-3.5 text-body font-medium transition-colors',
         on ? 'bg-accent text-accent-fg' : 'bg-surface-2 text-fg-muted hover:text-fg',
       )}
     >

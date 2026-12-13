@@ -82,7 +82,7 @@ export function VariablesEditor({
       {warnings && warnings.length > 0 && (
         <ul className="flex flex-col gap-1" role="status">
           {warnings.map((w) => (
-            <li key={w} className="flex items-start gap-1.5 text-[12.5px] text-warning">
+            <li key={w} className="flex items-start gap-1.5 text-caption text-warning">
               <TriangleAlert className="mt-0.5 size-3.5 shrink-0" />
               {w}
             </li>
@@ -116,7 +116,7 @@ export function VariablesEditor({
             // The page around it names the list already.
             <span className="flex-1" />
           ) : (
-            <h3 className="flex min-w-0 flex-1 items-center gap-1.5 text-[13px] font-semibold text-fg-muted">
+            <h3 className="flex min-w-0 flex-1 items-center gap-1.5 text-body font-semibold text-fg-muted">
               {title ?? 'Variables'}
               {variables.length > 0 && <span className="font-normal text-fg-subtle">{variables.length}</span>}
               {info}
@@ -155,16 +155,16 @@ export function VariablesEditor({
             />
           ))}
           {removed.map(([k]) => (
-            <li key={`removed:${k}`} className="flex min-h-10 items-center gap-4 rounded-[10px] px-2.5" title="The running deployment still has it">
-              <span className="w-[36%] shrink-0 truncate font-mono text-[13px] text-fg-subtle line-through">{k}</span>
-              <span className="flex items-center gap-1.5 text-[12px] text-change">
+            <li key={`removed:${k}`} className="flex min-h-10 items-center gap-4 rounded-control px-2.5" title="The running deployment still has it">
+              <span className="w-[36%] shrink-0 truncate font-mono text-body text-fg-subtle line-through">{k}</span>
+              <span className="flex items-center gap-1.5 text-caption text-change">
                 <span className="size-1.5 rounded-full bg-change" aria-hidden />
                 removed
               </span>
             </li>
           ))}
           {visible.length === 0 && variables.length > 0 && (
-            <li className="px-2.5 py-3 text-[13px] text-fg-muted">No variables match “{filter}”</li>
+            <li className="px-2.5 py-3 text-body text-fg-muted">No variables match “{filter}”</li>
           )}
         </ul>
       </section>
@@ -200,7 +200,7 @@ function ReferenceChip({ value, resolved, references }: { value: string; resolve
   const chip = (
     <span
       className={cn(
-        'inline-flex max-w-full items-center gap-1.5 rounded-[7px] py-0.5 pr-2 pl-1 text-[12.5px]',
+        'inline-flex max-w-full items-center gap-1.5 rounded-xs py-0.5 pr-2 pl-1 text-caption',
         broken ? 'bg-warning-soft text-warning' : 'bg-[color-mix(in_srgb,var(--fg)_7%,transparent)] text-fg',
       )}
     >
@@ -215,12 +215,12 @@ function ReferenceChip({ value, resolved, references }: { value: string; resolve
       </span>
       <span className="truncate">
         {scope && <span className="text-fg-muted">{svc?.name ?? (scope === 'shared' ? 'Shared' : scope)} › </span>}
-        <span className="font-mono text-[12px]">{key}</span>
+        <span className="font-mono text-caption">{key}</span>
       </span>
     </span>
   )
   const tip = broken ? 'Points at no variable in this environment' : resolved ? masked(resolved) : undefined
-  return tip ? <Tooltip content={<span className="font-mono text-[11.5px] break-all">{tip}</span>}>{chip}</Tooltip> : chip
+  return tip ? <Tooltip content={<span className="font-mono text-micro break-all">{tip}</span>}>{chip}</Tooltip> : chip
 }
 
 function VariableRow({
@@ -248,7 +248,7 @@ function VariableRow({
 
   if (editing) {
     return (
-      <li className="rounded-[10px] bg-surface-2 px-2.5 py-2">
+      <li className="rounded-control bg-surface-2 px-2.5 py-2">
         <InlineForm
           fixedKey={variable.key}
           initialValue={variable.value}
@@ -265,8 +265,8 @@ function VariableRow({
   }
 
   return (
-    <li className="group flex min-h-10 items-center gap-4 rounded-[10px] px-2.5 py-1.5 transition-colors hover:bg-surface-2 has-[[data-state=open]]:bg-surface-2">
-      <span className="w-[36%] shrink-0 truncate font-mono text-[13px]" title={variable.key}>
+    <li className="group flex min-h-10 items-center gap-4 rounded-control px-2.5 py-1.5 transition-colors hover:bg-surface-2 has-[[data-state=open]]:bg-surface-2">
+      <span className="w-[36%] shrink-0 truncate font-mono text-body" title={variable.key}>
         {variable.key}
       </span>
       <button
@@ -278,7 +278,7 @@ function VariableRow({
         {whole ? (
           <ReferenceChip value={variable.value} resolved={resolved} references={references} />
         ) : (
-          <span className={cn('block font-mono text-[13px] break-all', revealed ? 'text-fg' : 'text-fg-subtle')}>
+          <span className={cn('block font-mono text-body break-all', revealed ? 'text-fg' : 'text-fg-subtle')}>
             {!variable.value ? (
               <span className="italic">empty</span>
             ) : revealed ? (
@@ -290,7 +290,7 @@ function VariableRow({
         )}
       </button>
       {change && (
-        <span className="flex shrink-0 items-center gap-1.5 text-[12px] text-change" title="Not deployed yet">
+        <span className="flex shrink-0 items-center gap-1.5 text-caption text-change" title="Not deployed yet">
           <span className="size-1.5 rounded-full bg-change" aria-hidden />
           {change}
         </span>
@@ -376,7 +376,7 @@ function AddRow({
           setN((x) => x + 1)
         }}
       />
-      {hint && <p className="px-0.5 text-[12px] text-fg-subtle">{hint} Paste a .env file to add many at once.</p>}
+      {hint && <p className="px-0.5 text-caption text-fg-subtle">{hint} Paste a .env file to add many at once.</p>}
     </div>
   )
 }
@@ -444,7 +444,7 @@ function InlineForm({
       }}
     >
       {fixedKey ? (
-        <span className="w-[36%] shrink-0 truncate pt-2 font-mono text-[13px]">{fixedKey}</span>
+        <span className="w-[36%] shrink-0 truncate pt-2 font-mono text-body">{fixedKey}</span>
       ) : (
         <div className="w-[36%] shrink-0">
           <Input
@@ -456,7 +456,7 @@ function InlineForm({
             value={key}
             onChange={(e) => setKey(e.target.value.replace(/\s/g, '_'))}
           />
-          {touched && keyError && key && <p className="mt-1 text-[11px] text-danger">{keyError}</p>}
+          {touched && keyError && key && <p className="mt-1 text-micro text-danger">{keyError}</p>}
         </div>
       )}
       <ReferenceInput
@@ -477,7 +477,7 @@ function InlineForm({
                 aria-label="Reference a variable"
                 onMouseDown={(e) => e.preventDefault()}
                 onClick={() => field.current?.startReference()}
-                className="inline-flex size-7 items-center justify-center rounded-[6px] text-fg-muted transition-colors hover:bg-surface-3 hover:text-fg"
+                className="inline-flex size-7 items-center justify-center rounded-xs text-fg-muted transition-colors hover:bg-surface-3 hover:text-fg"
               >
                 <Braces className="size-3.5" />
               </button>
@@ -490,12 +490,12 @@ function InlineForm({
           <IconButton label="Cancel" onClick={onCancel}>
             <X className="size-4" />
           </IconButton>
-          <Button size="md" type="submit" variant="primary" loading={saving} className="rounded-[8px]">
+          <Button size="md" type="submit" variant="primary" loading={saving} className="rounded-control">
             Save
           </Button>
         </div>
       ) : (
-        <Button size="md" type="submit" variant="primary" loading={saving} disabled={!key.trim()} className="shrink-0 rounded-[8px]" icon={<Plus className="size-3.5" />}>
+        <Button size="md" type="submit" variant="primary" loading={saving} disabled={!key.trim()} className="shrink-0 rounded-control" icon={<Plus className="size-3.5" />}>
           Add
         </Button>
       )}
@@ -518,7 +518,7 @@ function ProvidedVariables({ names, values, filter, slug }: { names: string[]; v
           type="button"
           onClick={() => setOpen((o) => !o)}
           aria-expanded={expanded}
-          className="flex items-center gap-1.5 rounded-[8px] py-1 text-[13px] font-medium text-fg-muted transition-colors hover:text-fg"
+          className="flex items-center gap-1.5 rounded-control py-1 text-body font-medium text-fg-muted transition-colors hover:text-fg"
         >
           <ChevronRight className={cn('size-3.5 transition-transform', expanded && 'rotate-90')} />
           Provided by Servera <span className="font-normal text-fg-subtle">{names.length}</span>
@@ -543,11 +543,11 @@ function ProvidedVariables({ names, values, filter, slug }: { names: string[]; v
 function ProvidedRow({ name, value }: { name: string; value: string }) {
   const [revealed, setRevealed] = useState(false)
   return (
-    <li className="group flex min-h-10 items-center gap-4 rounded-[10px] px-2.5 py-1.5 transition-colors hover:bg-surface-2">
-      <span className="w-[36%] shrink-0 truncate font-mono text-[13px] text-fg-muted" title={name}>
+    <li className="group flex min-h-10 items-center gap-4 rounded-control px-2.5 py-1.5 transition-colors hover:bg-surface-2">
+      <span className="w-[36%] shrink-0 truncate font-mono text-body text-fg-muted" title={name}>
         {name}
       </span>
-      <span className={cn('min-w-0 flex-1 font-mono text-[13px] break-all', revealed ? 'text-fg' : 'text-fg-subtle')}>
+      <span className={cn('min-w-0 flex-1 font-mono text-body break-all', revealed ? 'text-fg' : 'text-fg-subtle')}>
         {revealed ? value || <span className="italic">empty</span> : '••••••••'}
       </span>
       <div className="flex shrink-0 items-center gap-0.5 opacity-0 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100 [@media(hover:none)]:opacity-100">
@@ -583,7 +583,7 @@ function RawEditor({
 
   return (
     <div className="flex flex-col gap-3">
-      <p className="text-[13px] text-fg-muted">
+      <p className="text-body text-fg-muted">
         Edit all variables as a <span className="font-mono">.env</span> file. Paste one in to bulk import. Lines removed
         here are deleted.
       </p>
@@ -638,7 +638,7 @@ function ReferencedValue({ value, references }: { value: string; references?: Re
             key={i}
             title={p.known ? undefined : 'Points at no variable in this environment'}
             className={cn(
-              'rounded-[4px] px-0.5 [box-decoration-break:clone]',
+              'rounded px-0.5 [box-decoration-break:clone]',
               p.known ? 'bg-[color-mix(in_srgb,var(--fg)_10%,transparent)]' : 'bg-warning-soft text-warning',
             )}
           >

@@ -110,14 +110,14 @@ export function PitrCard({
     <section className="flex flex-col gap-3" aria-labelledby="pitr-title">
       <div className="flex items-center gap-3">
         <div className="min-w-0 flex-1">
-          <h3 id="pitr-title" className="flex items-center gap-1.5 text-[14px] font-semibold tracking-tight">
+          <h3 id="pitr-title" className="flex items-center gap-1.5 text-lead font-semibold tracking-tight">
             Restore to a point in time
             <InfoTip>
               The data as it was at the second you choose, in a new database next to this one. {service.name} keeps
               running unchanged.
             </InfoTip>
           </h3>
-          <p className="mt-0.5 text-[13px] text-fg-muted">{summary}</p>
+          <p className="mt-0.5 text-body text-fg-muted">{summary}</p>
         </div>
         {action}
       </div>

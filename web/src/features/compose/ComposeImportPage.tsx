@@ -154,8 +154,8 @@ export function ComposeImportPage() {
         >
           Back
         </Button>
-        <h1 className="text-[15px] font-semibold">Import a Docker Compose file</h1>
-        {projectId && project.data && <span className="text-[13px] text-fg-muted">into {project.data.project.name}</span>}
+        <h1 className="text-subtitle font-semibold">Import a Docker Compose file</h1>
+        {projectId && project.data && <span className="text-body text-fg-muted">into {project.data.project.name}</span>}
       </header>
 
       <div className="flex min-h-0 flex-1">
@@ -183,7 +183,7 @@ export function ComposeImportPage() {
                 placeholder="https://github.com/owner/repo/blob/main/compose.yaml"
                 value={url}
                 onChange={(e) => setUrl(e.target.value)}
-                className="font-mono text-[12.5px]"
+                className="font-mono text-caption"
                 autoFocus
               />
               <Button type="submit" variant="outline" icon={<Link2 className="size-3.5" />} loading={fetchURL.isPending} disabled={!url.trim()}>
@@ -204,7 +204,7 @@ export function ComposeImportPage() {
             <CodeArea ref={editor} value={content} onChange={setContent} invalid={!!error} errorLine={errorLine} />
           </div>
           {error && (
-            <p role="alert" className="mx-5 mb-3 flex gap-2 rounded-[10px] bg-danger-soft px-3 py-2 text-[12.5px] leading-snug text-danger">
+            <p role="alert" className="mx-5 mb-3 flex gap-2 rounded-control bg-danger-soft px-3 py-2 text-caption leading-snug text-danger">
               <CircleAlert className="mt-px size-3.5 shrink-0" aria-hidden />
               <span className="min-w-0 flex-1 break-words">{error}</span>
               {errorLine && (
@@ -233,7 +233,7 @@ export function ComposeImportPage() {
               <Input aria-label="Project name" placeholder={defaultName} value={name} onChange={(e) => setName(e.target.value)} />
             )}
             {missing.length > 0 && (
-              <p className="text-[12.5px] text-warning">
+              <p className="text-caption text-warning">
                 {missing.length === 1 ? `${missing[0].name} needs a value.` : `${missing.length} variables need a value.`}
               </p>
             )}
@@ -317,7 +317,7 @@ function CodeArea({
   return (
     <div
       className={cn(
-        'flex h-full overflow-hidden rounded-[12px] bg-surface-2/60 font-mono text-[12.5px] leading-[20px] shadow-[inset_0_0_0_1px_var(--border)] focus-within:shadow-[inset_0_0_0_1.5px_var(--accent)]',
+        'flex h-full overflow-hidden rounded-card bg-surface-2/60 font-mono text-caption leading-[20px] shadow-[inset_0_0_0_1px_var(--border)] focus-within:shadow-[inset_0_0_0_1.5px_var(--accent)]',
         invalid && 'shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--danger)_50%,transparent)]',
       )}
     >
@@ -398,14 +398,14 @@ function FileDrop({ onFile }: { onFile: (text: string) => void }) {
           read(e.dataTransfer.files[0])
         }}
         className={cn(
-          'flex w-full flex-col items-center gap-1.5 rounded-[12px] px-4 py-6 text-center text-[13px] text-fg-muted transition-colors',
+          'flex w-full flex-col items-center gap-1.5 rounded-card px-4 py-6 text-center text-body text-fg-muted transition-colors',
           'shadow-[inset_0_0_0_1px_var(--border-strong)] [border-style:dashed] hover:bg-surface-2/60',
           over && 'bg-[color-mix(in_srgb,var(--accent)_8%,transparent)] text-fg shadow-[inset_0_0_0_1.5px_var(--accent)]',
         )}
       >
         <FileUp className="size-5" aria-hidden />
         <span>
-          Drop <span className="font-mono text-[12px]">docker-compose.yml</span> here, or choose it
+          Drop <span className="font-mono text-caption">docker-compose.yml</span> here, or choose it
         </span>
       </button>
       <input ref={input} type="file" accept=".yml,.yaml,application/yaml,text/yaml" className="hidden" onChange={(e) => read(e.target.files?.[0])} />
@@ -428,7 +428,7 @@ function Variables({
   return (
     <section className="max-h-[38%] shrink-0 overflow-y-auto border-t border-border px-5 py-3.5" aria-label="Variables">
       <div className="mb-2 flex items-center justify-between">
-        <h2 className="text-[11.5px] font-semibold tracking-wide text-fg-subtle uppercase">Variables · {plan.variables.length}</h2>
+        <h2 className="text-micro font-semibold tracking-wide text-fg-subtle uppercase">Variables · {plan.variables.length}</h2>
         {empty.length > 0 && (
           <Button variant="ghost" size="xs" icon={<Wand2 className="size-3" />} onClick={() => onGenerate(empty.map((v) => v.name))}>
             Generate {empty.length === 1 ? 'Secret' : 'Secrets'}
@@ -438,7 +438,7 @@ function Variables({
       <ul className="space-y-2">
         {plan.variables.map((v) => (
           <li key={v.name}>
-            <label className="mb-1 flex items-baseline gap-2 text-[12px]">
+            <label className="mb-1 flex items-baseline gap-2 text-caption">
               <span className="font-mono font-medium">{v.name}</span>
               {v.required && !values[v.name] && <span className="size-1.5 rounded-full bg-warning" aria-label="needs a value" />}
               <span className="ml-auto truncate text-fg-subtle">{v.usedBy.join(', ')}</span>
@@ -449,7 +449,7 @@ function Variables({
                 value={values[v.name] ?? ''}
                 placeholder={v.default ? `${v.default} (default)` : v.required ? 'needs a value' : ''}
                 onChange={(e) => onChange(v.name, e.target.value)}
-                className="h-8 font-mono text-[12.5px]"
+                className="h-8 font-mono text-caption"
               />
               {v.secret && (
                 <Button variant="outline" size="sm" className="h-8" aria-label={`Generate ${v.name}`} title="Generate a random secret" onClick={() => onGenerate([v.name])}>
@@ -482,7 +482,7 @@ function Summary({ plan }: { plan: ComposePlan }) {
   ]
   return (
     <div className="pointer-events-none absolute top-4 left-4 flex max-w-[min(560px,calc(100%-440px))] flex-col gap-2">
-      <div className="pointer-events-auto flex w-fit items-center gap-2 rounded-full bg-material px-3.5 py-1.5 text-[12.5px] shadow-[0_0_0_1px_var(--border-strong),0_8px_24px_-12px_rgb(0_0_0/0.4)] backdrop-blur-xl">
+      <div className="pointer-events-auto flex w-fit items-center gap-2 rounded-full bg-material px-3.5 py-1.5 text-caption shadow-[0_0_0_1px_var(--border-strong),0_8px_24px_-12px_rgb(0_0_0/0.4)] backdrop-blur-xl">
         <Sparkles className="size-3.5 text-fg-muted" aria-hidden />
         {parts.join(' · ')}
         {notes > 0 && <span className="text-warning">· {pluralize(notes, 'setting')} not carried over</span>}
@@ -490,7 +490,7 @@ function Summary({ plan }: { plan: ComposePlan }) {
       {extra.map((e, i) => (
         <p
           key={i}
-          className="pointer-events-auto flex w-fit gap-2 rounded-[10px] bg-material px-3 py-1.5 text-[12px] text-fg-muted shadow-[0_0_0_1px_var(--border)] backdrop-blur-xl"
+          className="pointer-events-auto flex w-fit gap-2 rounded-control bg-material px-3 py-1.5 text-caption text-fg-muted shadow-[0_0_0_1px_var(--border)] backdrop-blur-xl"
         >
           <Info className="mt-px size-3.5 shrink-0" aria-hidden />
           {e}
@@ -504,8 +504,8 @@ function EmptyPreview({ loading, onExample }: { loading: boolean; onExample: () 
   return (
     <div className="flex h-full items-center justify-center p-8">
       <div className="max-w-sm text-center animate-rise">
-        <h2 className="text-[20px] font-semibold">{loading ? 'Reading the file…' : 'Your services appear here'}</h2>
-        <p className="mt-2 text-[14px] leading-relaxed text-fg-muted">
+        <h2 className="text-title font-semibold">{loading ? 'Reading the file…' : 'Your services appear here'}</h2>
+        <p className="mt-2 text-lead leading-relaxed text-fg-muted">
           Paste a Compose file, drop one, or give its URL. Each service becomes a Servera service, and its databases become managed ones,
           with backups. Nothing is created until you import.
         </p>

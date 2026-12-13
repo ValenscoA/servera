@@ -106,17 +106,17 @@ export function NotificationsSection() {
   return (
     <section aria-labelledby="settings-notifications-title" className="flex flex-col gap-4">
       <div>
-        <h2 id="settings-notifications-title" className="text-[16px] font-semibold tracking-tight">
+        <h2 id="settings-notifications-title" className="text-subtitle font-semibold tracking-tight">
           Notifications
         </h2>
-        <p className="mt-1 text-[13px] text-fg-muted">
+        <p className="mt-1 text-body text-fg-muted">
           Where Servera reports problems: nodes going offline, disks filling up, memory pressure, failed backups of Servera
           itself, and (unless limited to platform alerts) every project&apos;s deploy, crash, backup and monitor events.
         </p>
       </div>
 
       {d.activeAlerts.length > 0 && (
-        <ul className="flex flex-col gap-1.5 rounded-lg bg-danger-soft p-3 text-[13px]">
+        <ul className="flex flex-col gap-1.5 rounded-lg bg-danger-soft p-3 text-body">
           {d.activeAlerts.map((a) => (
             <li key={a.key} className="flex items-start gap-2">
               <TriangleAlert className="mt-0.5 size-3.5 shrink-0 text-danger" aria-hidden />
@@ -128,12 +128,12 @@ export function NotificationsSection() {
       )}
 
       {d.channels.length > 0 && (
-        <ul className="divide-y divide-border overflow-hidden rounded-[18px] bg-surface-2/50 shadow-[inset_0_0_0_1px_var(--border)]">
+        <ul className="divide-y divide-border overflow-hidden rounded-panel bg-surface-2/50 shadow-[inset_0_0_0_1px_var(--border)]">
           {d.channels.map((c) => (
             <li
               key={c.id}
               style={{ viewTransitionName: `channel-${c.id}` }}
-              className={cn('flex items-center gap-3 px-4 py-3 text-[13px]', fresh === c.id && 'animate-row-fresh')}
+              className={cn('flex items-center gap-3 px-4 py-3 text-body', fresh === c.id && 'animate-row-fresh')}
             >
               <BellRing className="size-3.5 shrink-0 text-fg-muted" aria-hidden />
               <div className="min-w-0 flex-1">
@@ -176,21 +176,21 @@ export function NotificationsSection() {
       )}
 
       {secret && (
-        <div className="flex flex-col gap-2.5 rounded-[14px] bg-surface-2/60 p-4 shadow-[inset_0_0_0_1px_var(--border)]" role="status">
-          <p className="text-[13.5px] font-semibold">Signing secret, shown only now</p>
+        <div className="flex flex-col gap-2.5 rounded-card bg-surface-2/60 p-4 shadow-[inset_0_0_0_1px_var(--border)]" role="status">
+          <p className="text-body font-semibold">Signing secret, shown only now</p>
           <CopyField value={secret} label="Copy secret" />
         </div>
       )}
 
       <form
-        className="flex flex-col gap-4 rounded-[18px] bg-surface-2/50 p-5 shadow-[inset_0_0_0_1px_var(--border)]"
+        className="flex flex-col gap-4 rounded-panel bg-surface-2/50 p-5 shadow-[inset_0_0_0_1px_var(--border)]"
         onSubmit={(e) => {
           e.preventDefault()
           create.mutate()
         }}
       >
-        <h3 className="text-[14px] font-semibold">Add a channel</h3>
-        <div className="inline-flex w-fit rounded-[11px] bg-surface p-1 shadow-[inset_0_0_0_1px_var(--border)]" role="radiogroup" aria-label="Channel type">
+        <h3 className="text-lead font-semibold">Add a channel</h3>
+        <div className="inline-flex w-fit rounded-control bg-surface p-1 shadow-[inset_0_0_0_1px_var(--border)]" role="radiogroup" aria-label="Channel type">
           {KINDS.map((k) => (
             <button
               key={k.value}
@@ -199,7 +199,7 @@ export function NotificationsSection() {
               aria-checked={kind === k.value}
               onClick={() => setKind(k.value)}
               className={cn(
-                'h-8 rounded-[8px] px-3.5 text-[13px] font-medium transition-colors',
+                'h-8 rounded-control px-3.5 text-body font-medium transition-colors',
                 kind === k.value ? 'bg-surface-3 text-fg' : 'text-fg-muted hover:text-fg',
               )}
             >
@@ -272,15 +272,15 @@ function SmtpForm({ smtp, onSaved }: { smtp: NotificationSettings['smtp']; onSav
   const set = (p: Partial<typeof form>) => setForm((f) => ({ ...f, ...p }))
   return (
     <form
-      className="flex flex-col gap-4 rounded-[18px] bg-surface-2/50 p-5 shadow-[inset_0_0_0_1px_var(--border)]"
+      className="flex flex-col gap-4 rounded-panel bg-surface-2/50 p-5 shadow-[inset_0_0_0_1px_var(--border)]"
       onSubmit={(e) => {
         e.preventDefault()
         save.mutate()
       }}
     >
       <div className="flex items-center gap-2.5">
-        <h3 className="text-[14px] font-semibold">Email server</h3>
-        <span className="flex items-center gap-1.5 text-[12.5px] text-fg-muted">
+        <h3 className="text-lead font-semibold">Email server</h3>
+        <span className="flex items-center gap-1.5 text-caption text-fg-muted">
           <span className={smtp.configured ? 'size-1.5 rounded-full bg-success' : 'size-1.5 rounded-full bg-fg-subtle'} aria-hidden />
           {smtp.configured ? 'Set up' : 'Not set up'}
         </span>

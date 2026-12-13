@@ -101,14 +101,14 @@ export function VersionSetting({ ctx }: { ctx: ServicePanelContext }) {
       }
     >
       {!running ? (
-        <p className="text-[13px] text-fg-muted">Start the database to see its version.</p>
+        <p className="text-body text-fg-muted">Start the database to see its version.</p>
       ) : info.isError ? (
         <ErrorState message={errorMessage(info.error)} onRetry={() => void info.refetch()} />
       ) : !d ? (
         <SkeletonRows rows={2} />
       ) : (
         <div className="flex flex-col gap-3">
-          <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-1.5 text-[13px]">
+          <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-1.5 text-body">
             <dt className="text-fg-muted">Version</dt>
             <dd className="font-medium">PostgreSQL {d.version}</dd>
             <SupportRow name="PostgreSQL" support={d.support} />
@@ -151,8 +151,8 @@ export function VersionSetting({ ctx }: { ctx: ServicePanelContext }) {
           {rb && busy && <Progress rb={rb} />}
 
           {rb && switched && (
-            <div className="flex flex-col gap-3 rounded-[14px] bg-change-soft px-4 py-3.5">
-              <div className="text-[13px] leading-snug">
+            <div className="flex flex-col gap-3 rounded-card bg-change-soft px-4 py-3.5">
+              <div className="text-body leading-snug">
                 <p className="font-medium">
                   Rebuilt onto PostgreSQL {rb.doc.toMajor}: {rb.doc.tables.toLocaleString()} {rb.doc.tables === 1 ? 'table' : 'tables'},{' '}
                   {rb.doc.rows.toLocaleString()} rows verified on both sides.
@@ -176,13 +176,13 @@ export function VersionSetting({ ctx }: { ctx: ServicePanelContext }) {
           )}
 
           {rb?.status === 'failed' && recent(rb.finishedAt) && (
-            <p className="text-[12.5px] leading-snug text-danger">
+            <p className="text-caption leading-snug text-danger">
               The rebuild {relativeTime(rb.finishedAt)} did not complete: {rb.detail} The database runs as before.
             </p>
           )}
-          {rb?.status === 'switched' && rb.detail && <p className="text-[12.5px] leading-snug text-danger">{rb.detail}</p>}
+          {rb?.status === 'switched' && rb.detail && <p className="text-caption leading-snug text-danger">{rb.detail}</p>}
           {rb?.status === 'rolled-back' && recent(rb.finishedAt) && (
-            <p className="text-[12.5px] text-fg-muted">Rolled back {relativeTime(rb.finishedAt)}: the database runs on its previous data.</p>
+            <p className="text-caption text-fg-muted">Rolled back {relativeTime(rb.finishedAt)}: the database runs on its previous data.</p>
           )}
         </div>
       )}
@@ -213,7 +213,7 @@ export function VersionSetting({ ctx }: { ctx: ServicePanelContext }) {
 function Progress({ rb }: { rb: DBRebuild }) {
   if (rb.step === 'rolling-back') {
     return (
-      <p className="flex items-center gap-2 rounded-[14px] bg-surface-2/60 px-4 py-3 text-[13px]">
+      <p className="flex items-center gap-2 rounded-card bg-surface-2/60 px-4 py-3 text-body">
         <Spinner className="size-3.5" /> Rolling back to the previous data…
       </p>
     )
@@ -223,11 +223,11 @@ function Progress({ rb }: { rb: DBRebuild }) {
     STEPS.findIndex((s) => s.step === rb.step),
   )
   return (
-    <div className="rounded-[14px] bg-surface-2/60 px-4 py-3">
-      <p className="mb-2 text-[12.5px] text-fg-muted">
+    <div className="rounded-card bg-surface-2/60 px-4 py-3">
+      <p className="mb-2 text-caption text-fg-muted">
         Rebuilding onto PostgreSQL {rb.doc.toMajor}. Reads keep working; writes are refused until the copy is done.
       </p>
-      <ol className="flex flex-col gap-1.5 text-[13px]">
+      <ol className="flex flex-col gap-1.5 text-body">
         {STEPS.map((s, i) => (
           <li key={s.step} className={cn('flex items-center gap-2.5', i > at && 'text-fg-subtle')}>
             <span className="flex size-4 items-center justify-center" aria-hidden>
@@ -312,7 +312,7 @@ function RebuildDialog({
       >
         <div className="flex max-h-[58vh] flex-col gap-6 overflow-y-auto pr-1">
           <section>
-            <h3 className="mb-2.5 px-1 text-[13px] font-semibold">Version</h3>
+            <h3 className="mb-2.5 px-1 text-body font-semibold">Version</h3>
             <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="Version">
               {info.targets.map((v) => (
                 <Choice
@@ -346,9 +346,9 @@ function RebuildDialog({
                   placeholder="ghcr.io/acme/postgres:18"
                   spellCheck={false}
                   aria-label="Image"
-                  className="font-mono text-[13px]"
+                  className="font-mono text-body"
                 />
-                <p className="mt-2 text-[12.5px] leading-snug text-fg-muted">
+                <p className="mt-2 text-caption leading-snug text-fg-muted">
                   An image built on the official PostgreSQL image, with its entrypoint, variables and data directory. Servera reads its
                   version and checks it has every extension the database uses before anything is copied.
                 </p>
@@ -357,7 +357,7 @@ function RebuildDialog({
           </section>
 
           <section>
-            <h3 className="mb-2.5 px-1 text-[13px] font-semibold">Sorting</h3>
+            <h3 className="mb-2.5 px-1 text-body font-semibold">Sorting</h3>
             {info.keepLocale ? (
               <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="Sorting">
                 <Choice
@@ -375,7 +375,7 @@ function RebuildDialog({
                 />
               </div>
             ) : (
-              <p className="rounded-[12px] bg-surface-2/60 px-4 py-3 text-[12.5px] leading-snug text-fg-muted">
+              <p className="rounded-card bg-surface-2/60 px-4 py-3 text-caption leading-snug text-fg-muted">
                 Text keeps sorting by code point, as it does now, with PostgreSQL&apos;s builtin collation where the version has it: no
                 system update can change the order.
               </p>
@@ -383,14 +383,14 @@ function RebuildDialog({
           </section>
 
           <section>
-            <h3 className="mb-2.5 px-1 text-[13px] font-semibold">What happens</h3>
-            <ol className="divide-y divide-border overflow-hidden rounded-[16px] bg-surface-2/60 text-[13px]">
+            <h3 className="mb-2.5 px-1 text-body font-semibold">What happens</h3>
+            <ol className="divide-y divide-border overflow-hidden rounded-card bg-surface-2/60 text-body">
               {steps.map((st, i) => (
                 <li key={st.title} className="flex gap-3 px-4 py-3">
                   <span className="w-3 shrink-0 font-medium text-fg-subtle tabular-nums">{i + 1}</span>
                   <span className="min-w-0 flex-1">
                     <span className="font-medium">{st.title}</span>
-                    <span className="mt-0.5 block text-[12.5px] leading-snug text-fg-muted">{st.detail}</span>
+                    <span className="mt-0.5 block text-caption leading-snug text-fg-muted">{st.detail}</span>
                   </span>
                 </li>
               ))}
@@ -403,7 +403,7 @@ function RebuildDialog({
             />
           ) : (
             info.freeBytes > 0 && (
-              <p className="px-1 text-[12.5px] text-fg-muted">
+              <p className="px-1 text-caption text-fg-muted">
                 Needs about {bytes(info.needBytes)} on the volume; {bytes(info.freeBytes)} is free.
               </p>
             )

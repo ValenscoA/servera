@@ -36,7 +36,7 @@ export function ProjectAccess({
 
   return (
     <fieldset className="flex flex-col gap-3">
-      <legend className="mb-2 text-[13px] font-medium">Project access</legend>
+      <legend className="mb-2 text-body font-medium">Project access</legend>
       <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="Project access">
         {(
           [
@@ -54,7 +54,7 @@ export function ProjectAccess({
               if (!o) onChange([])
             }}
             className={cn(
-              'flex items-start gap-3 rounded-[12px] px-3.5 py-3 text-left transition-[background-color,box-shadow] duration-150',
+              'flex items-start gap-3 rounded-card px-3.5 py-3 text-left transition-[background-color,box-shadow] duration-150',
               only === o ? 'bg-surface shadow-[inset_0_0_0_1.5px_var(--fg)]' : 'bg-surface/40 shadow-[inset_0_0_0_1px_var(--border-strong)] hover:bg-surface/70',
             )}
           >
@@ -68,15 +68,15 @@ export function ProjectAccess({
               {only === o && <span className="size-1.5 rounded-full bg-accent-fg" />}
             </span>
             <span>
-              <span className="block text-[13.5px] font-medium">{title}</span>
-              <span className="block text-[12px] text-fg-muted">{note}</span>
+              <span className="block text-body font-medium">{title}</span>
+              <span className="block text-caption text-fg-muted">{note}</span>
             </span>
           </button>
         ))}
       </div>
 
       {only && (
-        <div className="overflow-hidden rounded-[12px] bg-surface shadow-[inset_0_0_0_1px_var(--border-strong)] animate-expand">
+        <div className="overflow-hidden rounded-card bg-surface shadow-[inset_0_0_0_1px_var(--border-strong)] animate-expand">
           <div className="relative border-b border-border">
             <Search className="pointer-events-none absolute top-1/2 left-3 size-3.5 -translate-y-1/2 text-fg-subtle" aria-hidden />
             <input
@@ -85,7 +85,7 @@ export function ProjectAccess({
               placeholder={`Search ${projects.length} projects`}
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              className="h-10 w-full bg-transparent pr-3 pl-8.5 text-[13px] outline-none placeholder:text-fg-subtle"
+              className="h-10 w-full bg-transparent pr-3 pl-8.5 text-body outline-none placeholder:text-fg-subtle"
             />
           </div>
           {value.length > 0 && (
@@ -96,7 +96,7 @@ export function ProjectAccess({
                     type="button"
                     onClick={() => toggle(id)}
                     aria-label={`Remove ${names.get(id) ?? id}`}
-                    className="inline-flex h-6 items-center gap-1 rounded-full bg-surface-3 pr-1.5 pl-2.5 text-[12px] font-medium hover:bg-surface-3/70"
+                    className="inline-flex h-6 items-center gap-1 rounded-full bg-surface-3 pr-1.5 pl-2.5 text-caption font-medium hover:bg-surface-3/70"
                   >
                     {names.get(id) ?? id.slice(0, 8)}
                     <X className="size-3 text-fg-muted" />
@@ -115,16 +115,16 @@ export function ProjectAccess({
                     role="option"
                     aria-selected={on}
                     onClick={() => toggle(p.id)}
-                    className="flex h-9 w-full items-center gap-3 rounded-[8px] px-2.5 text-left text-[13px] hover:bg-surface-2"
+                    className="flex h-9 w-full items-center gap-3 rounded-control px-2.5 text-left text-body hover:bg-surface-2"
                   >
                     <CheckboxMark checked={on} />
                     <span className="min-w-0 flex-1 truncate">{p.name}</span>
-                    <span className="text-[11.5px] text-fg-subtle">{(p.preview ?? []).length} services</span>
+                    <span className="text-micro text-fg-subtle">{(p.preview ?? []).length} services</span>
                   </button>
                 </li>
               )
             })}
-            {rows.length === 0 && <li className="px-3 py-6 text-center text-[12.5px] text-fg-muted">No project matches “{query}”.</li>}
+            {rows.length === 0 && <li className="px-3 py-6 text-center text-caption text-fg-muted">No project matches “{query}”.</li>}
           </ul>
         </div>
       )}

@@ -71,7 +71,7 @@ function AddNodeForm({ onDone }: { onDone: () => void }) {
 
 function Requirements() {
   return (
-    <div className="rounded-[12px] bg-surface-2 px-3 py-2.5 text-[13px]">
+    <div className="rounded-card bg-surface-2 px-3 py-2.5 text-body">
       <p className="font-medium">Server requirements</p>
       <ul className="mt-1 list-disc pl-5 text-fg-muted">
         <li>Ubuntu 24.04 or 26.04, fresh install, root or sudo access</li>
@@ -85,7 +85,7 @@ function Requirements() {
 export function JoinCommand({ join }: { join: NodeJoin }) {
   return (
     <div className="flex flex-col gap-3">
-      <div className="flex items-start gap-2 rounded-lg bg-warning-soft px-3 py-2.5 text-[13px] text-warning">
+      <div className="flex items-start gap-2 rounded-lg bg-warning-soft px-3 py-2.5 text-body text-warning">
         <TriangleAlert className="mt-0.5 size-4 shrink-0" />
         <p>
           The token in this command is shown only once. Copy it now and run it on <span className="font-medium">{join.node.name}</span>{' '}

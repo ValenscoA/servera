@@ -59,9 +59,9 @@ export function MonitorsSection({ ctx }: { ctx: ServicePanelContext }) {
       ) : (
         <>
           {monitors.data.monitors.length > 0 && (
-            <ul className="divide-y divide-border overflow-hidden rounded-[14px] bg-surface-2/60">
+            <ul className="divide-y divide-border overflow-hidden rounded-card bg-surface-2/60">
               {monitors.data.monitors.map((m) => (
-                <li key={m.id} className="flex items-center gap-2 py-2.5 pr-2 pl-4 text-[13px]">
+                <li key={m.id} className="flex items-center gap-2 py-2.5 pr-2 pl-4 text-body">
                   <BellRing className="size-3.5 shrink-0 text-fg-muted" aria-hidden />
                   <span className="truncate">
                     {UNITS[m.metric] ?? m.metric} {m.comparison === 'below' ? '<' : '>'} {m.threshold}
@@ -81,7 +81,7 @@ export function MonitorsSection({ ctx }: { ctx: ServicePanelContext }) {
           )}
           {adding ? (
             <form
-              className="grid grid-cols-[1.4fr_0.8fr_0.8fr_0.8fr] items-end gap-2 rounded-[14px] bg-surface-2/60 p-4"
+              className="grid grid-cols-[1.4fr_0.8fr_0.8fr_0.8fr] items-end gap-2 rounded-card bg-surface-2/60 p-4"
               onSubmit={(e) => {
                 e.preventDefault()
                 create.mutate()

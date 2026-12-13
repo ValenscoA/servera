@@ -19,7 +19,7 @@ export function Histogram({ data, onPick }: { data: LogHistogram | undefined; on
     <div className="relative">
       <div className="flex h-12 items-end gap-[3px]" onMouseLeave={() => setHover(null)}>
         {buckets.length === 0
-          ? Array.from({ length: 60 }, (_, i) => <span key={i} className="h-1 flex-1 rounded-[2px] bg-surface-2 animate-pulse" />)
+          ? Array.from({ length: 60 }, (_, i) => <span key={i} className="h-1 flex-1 rounded-xs bg-surface-2 animate-pulse" />)
           : buckets.map((b, i) => {
               const total = b.error + b.warn + b.info + b.debug
               return (
@@ -29,10 +29,10 @@ export function Histogram({ data, onPick }: { data: LogHistogram | undefined; on
                   aria-label={`${time(b.ts)}: ${total} lines`}
                   onMouseEnter={() => setHover(i)}
                   onClick={() => total > 0 && onPick(new Date(b.ts), new Date(new Date(b.ts).getTime() + stepMs))}
-                  className="flex h-full flex-1 flex-col-reverse overflow-hidden rounded-[2px] transition-opacity hover:opacity-80"
+                  className="flex h-full flex-1 flex-col-reverse overflow-hidden rounded-xs transition-opacity hover:opacity-80"
                 >
                   {total === 0 ? (
-                    <span className="h-[3px] w-full rounded-[2px] bg-surface-2" />
+                    <span className="h-[3px] w-full rounded-xs bg-surface-2" />
                   ) : (
                     // Bottom to top: debug, info, warnings, errors.
                     [...LEVELS].reverse().map((l) =>
@@ -45,13 +45,13 @@ export function Histogram({ data, onPick }: { data: LogHistogram | undefined; on
               )
             })}
       </div>
-      <div className="mt-1.5 flex justify-between text-[11px] text-fg-subtle tabular-nums">
+      <div className="mt-1.5 flex justify-between text-micro text-fg-subtle tabular-nums">
         <span>{buckets[0] ? time(buckets[0].ts) : '–'}</span>
         <span>{buckets.length ? time(buckets[buckets.length - 1].ts) : '–'}</span>
       </div>
       {hover != null && buckets[hover] && (
         <div
-          className="pointer-events-none absolute top-14 z-20 min-w-44 -translate-x-1/2 rounded-[10px] bg-material px-3 py-2 text-[12px] shadow-pop backdrop-blur-xl"
+          className="pointer-events-none absolute top-14 z-20 min-w-44 -translate-x-1/2 rounded-control bg-material px-3 py-2 text-caption shadow-pop backdrop-blur-xl"
           style={{ left: `${((hover + 0.5) / buckets.length) * 100}%` }}
         >
           <p className="mb-1 text-fg-muted tabular-nums">{new Date(buckets[hover].ts).toLocaleString()}</p>

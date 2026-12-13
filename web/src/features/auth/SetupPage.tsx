@@ -98,7 +98,7 @@ export function SetupPage() {
           />
         </Field>
         {setup.error && <ErrorState message={errorMessage(setup.error)} />}
-        <Button type="submit" variant="primary" className="mt-2 h-10 w-full text-[14px]" loading={setup.isPending}>
+        <Button type="submit" variant="primary" className="mt-2 h-10 w-full text-lead" loading={setup.isPending}>
           Create Account
         </Button>
       </form>

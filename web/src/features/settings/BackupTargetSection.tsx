@@ -41,7 +41,7 @@ export function BackupTargetSection() {
       <div
         style={{ viewTransitionName: 'backup-target-state' }}
         className={cn(
-          'flex items-center gap-3.5 rounded-[18px] p-4 transition-[background-color,box-shadow] duration-300',
+          'flex items-center gap-3.5 rounded-panel p-4 transition-[background-color,box-shadow] duration-300',
           current
             ? 'bg-success-soft/40 shadow-[inset_0_0_0_1px_color-mix(in_oklab,var(--success)_30%,transparent)]'
             : 'bg-surface-2/50 shadow-[inset_0_0_0_1px_var(--border)]',
@@ -54,7 +54,7 @@ export function BackupTargetSection() {
           {current ? <CloudCheck className="size-4" /> : <CloudOff className="size-4" />}
         </span>
         <div className="min-w-0 flex-1">
-          <p className="text-[13px] font-medium">{current ? 'Off-site backups are on' : 'No off-site target'}</p>
+          <p className="text-body font-medium">{current ? 'Off-site backups are on' : 'No off-site target'}</p>
           <p className="truncate text-xs text-fg-muted">
             {current ? describe(current) : 'Backups stay on this server only. Add an SFTP server (for example a Hetzner Storage Box) or an S3 bucket.'}
           </p>
@@ -142,15 +142,15 @@ function TargetForm({ current }: { current: BackupTarget | null }) {
 
   return (
     <form
-      className="flex flex-col gap-5 rounded-[18px] bg-surface-2/50 p-5 shadow-[inset_0_0_0_1px_var(--border)]"
+      className="flex flex-col gap-5 rounded-panel bg-surface-2/50 p-5 shadow-[inset_0_0_0_1px_var(--border)]"
       onSubmit={(e) => {
         e.preventDefault()
         save.mutate(body())
       }}
     >
       <div className="flex items-center justify-between">
-        <h3 className="text-[14px] font-semibold">{current ? 'Change target' : 'Add a target'}</h3>
-        <div role="radiogroup" aria-label="Target type" className="flex rounded-[12px] bg-surface-2/60 p-0.5">
+        <h3 className="text-lead font-semibold">{current ? 'Change target' : 'Add a target'}</h3>
+        <div role="radiogroup" aria-label="Target type" className="flex rounded-card bg-surface-2/60 p-0.5">
           {(['sftp', 's3'] as const).map((t) => (
             <button
               key={t}
@@ -159,7 +159,7 @@ function TargetForm({ current }: { current: BackupTarget | null }) {
               aria-checked={type === t}
               onClick={() => setType(t)}
               className={cn(
-                'rounded-md px-3 py-1 text-[13px] font-medium transition-colors',
+                'rounded-md px-3 py-1 text-body font-medium transition-colors',
                 type === t ? 'bg-surface-3 text-fg' : 'text-fg-muted hover:text-fg',
               )}
             >
@@ -182,7 +182,7 @@ function TargetForm({ current }: { current: BackupTarget | null }) {
           </Field>
           <fieldset className="col-span-2 flex flex-col gap-2">
             <legend className="mb-1.5 text-xs font-medium text-fg-muted">Authentication</legend>
-            <div className="flex gap-4 text-[13px]">
+            <div className="flex gap-4 text-body">
               {(['password', 'key'] as const).map((a) => (
                 <label key={a} className="flex items-center gap-1.5">
                   <input type="radio" name="sftp-auth" className="accent-[var(--accent)]" checked={auth === a} onChange={() => setAuth(a)} />
@@ -196,7 +196,7 @@ function TargetForm({ current }: { current: BackupTarget | null }) {
               </Field>
             ) : (
               <Field label="Private key (OpenSSH or PEM)" htmlFor="sftp-key" hint={storedHint(sftp.privateKey) ?? 'The key must not have a passphrase.'}>
-                <Textarea id="sftp-key" rows={4} spellCheck={false} className="font-mono text-[12px]" placeholder="-----BEGIN OPENSSH PRIVATE KEY-----" value={sftp.privateKey ?? ''} onChange={(e) => setS({ privateKey: e.target.value })} />
+                <Textarea id="sftp-key" rows={4} spellCheck={false} className="font-mono text-caption" placeholder="-----BEGIN OPENSSH PRIVATE KEY-----" value={sftp.privateKey ?? ''} onChange={(e) => setS({ privateKey: e.target.value })} />
               </Field>
             )}
           </fieldset>
@@ -212,7 +212,7 @@ function TargetForm({ current }: { current: BackupTarget | null }) {
               </>
             }
           >
-            <Textarea id="sftp-hostkey" rows={3} spellCheck={false} className="font-mono text-[12px]" placeholder="u123456.your-storagebox.de ssh-ed25519 AAAA…" value={sftp.hostKey ?? ''} onChange={(e) => setS({ hostKey: e.target.value })} />
+            <Textarea id="sftp-hostkey" rows={3} spellCheck={false} className="font-mono text-caption" placeholder="u123456.your-storagebox.de ssh-ed25519 AAAA…" value={sftp.hostKey ?? ''} onChange={(e) => setS({ hostKey: e.target.value })} />
           </Field>
         </div>
       ) : (
@@ -232,9 +232,9 @@ function TargetForm({ current }: { current: BackupTarget | null }) {
           <Field label="Secret key" htmlFor="s3-secret" hint={storedHint(s3.secretKey)}>
             <Input id="s3-secret" required type="password" autoComplete="new-password" value={s3.secretKey} onChange={(e) => set3({ secretKey: e.target.value })} />
           </Field>
-          <div className="col-span-2 flex items-center justify-between rounded-[12px] bg-surface-2/60 px-3 py-2.5">
+          <div className="col-span-2 flex items-center justify-between rounded-card bg-surface-2/60 px-3 py-2.5">
             <div>
-              <p className="text-[13px] font-medium">Path-style addressing</p>
+              <p className="text-body font-medium">Path-style addressing</p>
               <p className="text-xs text-fg-muted">Needed by MinIO and some other S3-compatible services.</p>
             </div>
             <Switch label="Path-style addressing" checked={!!s3.pathStyle} onChange={(v) => set3({ pathStyle: v })} />
@@ -251,7 +251,7 @@ function TargetForm({ current }: { current: BackupTarget | null }) {
           type="button"
           aria-expanded={advanced}
           onClick={() => setAdvanced((a) => !a)}
-          className="flex items-center gap-1 text-[13px] font-medium text-fg-muted hover:text-fg"
+          className="flex items-center gap-1 text-body font-medium text-fg-muted hover:text-fg"
         >
           <ChevronRight className={cn('size-4 transition-transform', advanced && 'rotate-90')} />
           Advanced (testing only)
@@ -263,7 +263,7 @@ function TargetForm({ current }: { current: BackupTarget | null }) {
               These options turn off protections. Use them only with local test servers, never in production.
             </p>
             {type === 'sftp' ? (
-              <label className="flex items-center justify-between gap-3 text-[13px]">
+              <label className="flex items-center justify-between gap-3 text-body">
                 <span>
                   Skip host key verification
                   <span className="block text-xs text-fg-muted">Anyone on the network path could impersonate the server.</span>
@@ -271,7 +271,7 @@ function TargetForm({ current }: { current: BackupTarget | null }) {
                 <Switch label="Skip host key verification" checked={!!sftp.insecureIgnoreHostKey} onChange={(v) => setS({ insecureIgnoreHostKey: v })} />
               </label>
             ) : (
-              <label className="flex items-center justify-between gap-3 text-[13px]">
+              <label className="flex items-center justify-between gap-3 text-body">
                 <span>
                   Use plain HTTP
                   <span className="block text-xs text-fg-muted">Credentials and requests travel unencrypted.</span>
@@ -286,12 +286,12 @@ function TargetForm({ current }: { current: BackupTarget | null }) {
       {save.error && <ErrorState message={errorMessage(save.error)} />}
       <div className="flex items-center justify-between gap-3">
         {saved ? (
-          <p className="flex items-center gap-1.5 text-[12.5px] text-success animate-label-in">
+          <p className="flex items-center gap-1.5 text-caption text-success animate-label-in">
             <DrawnCheck className="size-3.5" />
             Wrote, read back and deleted a test file
           </p>
         ) : (
-          <p className="text-[12.5px] text-fg-muted">Saving writes, reads back and deletes a small encrypted test file first.</p>
+          <p className="text-caption text-fg-muted">Saving writes, reads back and deletes a small encrypted test file first.</p>
         )}
         <DoneButton type="submit" variant="primary" loading={save.isPending} done={saved} doneLabel="Saved">
           {save.isPending ? 'Testing…' : 'Test and Save'}

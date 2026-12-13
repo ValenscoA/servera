@@ -39,12 +39,12 @@ export function Sparkline({
             <path d={line} className="fill-none stroke-accent" strokeWidth={1.5} vectorEffect="non-scaling-stroke" />
           </>
         ) : (
-          <text x={W / 2} y={H / 2 + 4} textAnchor="middle" className="fill-fg-subtle text-[10px]">
+          <text x={W / 2} y={H / 2 + 4} textAnchor="middle" className="fill-fg-subtle text-micro">
             no data yet
           </text>
         )}
       </svg>
-      <p className="mt-1 text-[11px] text-fg-subtle">peak {format(hi)}</p>
+      <p className="mt-1 text-micro text-fg-subtle">peak {format(hi)}</p>
     </figure>
   )
 }

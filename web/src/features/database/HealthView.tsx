@@ -58,7 +58,7 @@ export function HealthView({
     <div className="flex flex-col gap-7 pb-6">
       <section>
         <div className="mb-2.5 flex items-center px-1">
-          <h3 className="text-[13px] font-semibold text-fg-muted">Findings</h3>
+          <h3 className="text-body font-semibold text-fg-muted">Findings</h3>
           <IconButton size="sm" label="Check again" className="ml-auto" onClick={() => void health.refetch()}>
             <RefreshCw className={cn('size-3.5', health.isFetching && 'animate-spin')} />
           </IconButton>
@@ -93,21 +93,21 @@ function actionLabel(a: string): string {
 function Findings({ items, canEdit, busy, onAction }: { items: DBFinding[]; canEdit: boolean; busy?: string; onAction: (a: string) => void }) {
   if (items.length === 0) {
     return (
-      <p className="flex items-center gap-2.5 rounded-[18px] bg-surface-2/50 px-4 py-3.5 text-[13.5px]">
+      <p className="flex items-center gap-2.5 rounded-panel bg-surface-2/50 px-4 py-3.5 text-body">
         <CheckCircle2 className="size-4 text-success" /> Nothing needs attention.
       </p>
     )
   }
   return (
-    <ul className="divide-y divide-border overflow-hidden rounded-[18px] bg-surface-2/50">
+    <ul className="divide-y divide-border overflow-hidden rounded-panel bg-surface-2/50">
       {items.map((f) => (
         <li key={f.title} className="flex items-start gap-3 px-4 py-3.5">
           <span className={cn('mt-0.5 shrink-0', LEVEL[f.level].tone)} aria-label={f.level}>
             {LEVEL[f.level].icon}
           </span>
           <div className="min-w-0 flex-1">
-            <p className="text-[13.5px] font-medium">{f.title}</p>
-            {f.detail && <p className="mt-0.5 line-clamp-3 text-[12.5px] leading-snug break-words text-fg-muted">{f.detail}</p>}
+            <p className="text-body font-medium">{f.title}</p>
+            {f.detail && <p className="mt-0.5 line-clamp-3 text-caption leading-snug break-words text-fg-muted">{f.detail}</p>}
           </div>
           {f.action && canEdit && (
             <Button size="sm" variant="outline" loading={busy === f.action} onClick={() => onAction(f.action!)}>
@@ -122,10 +122,10 @@ function Findings({ items, canEdit, busy, onAction }: { items: DBFinding[]; canE
 
 function Tile({ label, value, sub, tone }: { label: string; value: ReactNode; sub?: ReactNode; tone?: string }) {
   return (
-    <div className="rounded-[14px] bg-surface-2/50 px-3.5 py-3">
-      <p className="text-[12px] text-fg-muted">{label}</p>
-      <p className={cn('mt-0.5 text-[17px] font-semibold tracking-tight tabular-nums', tone)}>{value}</p>
-      {sub && <p className="mt-0.5 text-[11.5px] text-fg-subtle">{sub}</p>}
+    <div className="rounded-card bg-surface-2/50 px-3.5 py-3">
+      <p className="text-caption text-fg-muted">{label}</p>
+      <p className={cn('mt-0.5 text-title font-semibold tracking-tight tabular-nums', tone)}>{value}</p>
+      {sub && <p className="mt-0.5 text-micro text-fg-subtle">{sub}</p>}
     </div>
   )
 }
@@ -134,8 +134,8 @@ function Section({ title, children, aside }: { title: string; children: ReactNod
   return (
     <section>
       <div className="mb-2.5 flex items-baseline gap-2 px-1">
-        <h3 className="text-[13px] font-semibold text-fg-muted">{title}</h3>
-        {aside && <span className="ml-auto text-[12px] text-fg-subtle">{aside}</span>}
+        <h3 className="text-body font-semibold text-fg-muted">{title}</h3>
+        {aside && <span className="ml-auto text-caption text-fg-subtle">{aside}</span>}
       </div>
       {children}
     </section>
@@ -163,11 +163,11 @@ function PgDetails({ h, canEdit, onVacuum }: { h: PGHealth; canEdit: boolean; on
 
       {h.statements && h.statements.length > 0 && (
         <Section title="Slowest queries" aside="by total time">
-          <ul className="divide-y divide-border overflow-hidden rounded-[18px] bg-surface-2/50">
+          <ul className="divide-y divide-border overflow-hidden rounded-panel bg-surface-2/50">
             {h.statements.map((s, i) => (
               <li key={i} className="flex items-start gap-3 px-4 py-2.5">
-                <code className="line-clamp-2 min-w-0 flex-1 font-mono text-[12px] leading-snug break-all">{s.query}</code>
-                <span className="shrink-0 text-right text-[12px] text-fg-muted tabular-nums">
+                <code className="line-clamp-2 min-w-0 flex-1 font-mono text-caption leading-snug break-all">{s.query}</code>
+                <span className="shrink-0 text-right text-caption text-fg-muted tabular-nums">
                   <span className="block font-medium text-fg">{s.meanMs.toFixed(s.meanMs < 10 ? 2 : 0)} ms avg</span>
                   {compact(s.calls)} calls · {(s.totalMs / 1000).toFixed(1)} s
                 </span>
@@ -178,10 +178,10 @@ function PgDetails({ h, canEdit, onVacuum }: { h: PGHealth; canEdit: boolean; on
       )}
 
       <Section title="Tables" aside={`${h.tables.length} · largest first`}>
-        <div className="overflow-hidden rounded-[18px] bg-surface-2/50">
-          <table className="w-full text-[12.5px]">
+        <div className="overflow-hidden rounded-panel bg-surface-2/50">
+          <table className="w-full text-caption">
             <thead>
-              <tr className="text-left text-[11.5px] text-fg-muted">
+              <tr className="text-left text-micro text-fg-muted">
                 <th className="px-4 py-2 font-semibold">Table</th>
                 <th className="px-2 py-2 text-right font-semibold">Rows</th>
                 <th className="px-2 py-2 text-right font-semibold">Data</th>
@@ -218,7 +218,7 @@ function PgDetails({ h, canEdit, onVacuum }: { h: PGHealth; canEdit: boolean; on
             </tbody>
           </table>
           {h.tables.length > 8 && !allTables && (
-            <button type="button" onClick={() => setAllTables(true)} className="w-full border-t border-border px-4 py-2.5 text-left text-[12.5px] text-fg-muted hover:text-fg">
+            <button type="button" onClick={() => setAllTables(true)} className="w-full border-t border-border px-4 py-2.5 text-left text-caption text-fg-muted hover:text-fg">
               Show all {h.tables.length}
             </button>
           )}
@@ -227,13 +227,13 @@ function PgDetails({ h, canEdit, onVacuum }: { h: PGHealth; canEdit: boolean; on
 
       {(h.unusedIndexes ?? []).length > 0 && (
         <Section title="Indexes never used" aside={bytes(h.unusedIndexes.reduce((n, i) => n + i.bytes, 0))}>
-          <ul className="divide-y divide-border overflow-hidden rounded-[18px] bg-surface-2/50">
+          <ul className="divide-y divide-border overflow-hidden rounded-panel bg-surface-2/50">
             {h.unusedIndexes.slice(0, 12).map((i) => {
               const drop = `drop index concurrently ${i.schema === 'public' ? '' : `"${i.schema}".`}"${i.name}";`
               return (
                 <li key={`${i.schema}.${i.name}`} className="flex items-center gap-3 px-4 py-2">
-                  <span className="min-w-0 flex-1 truncate font-mono text-[12px]">{i.name}</span>
-                  <span className="shrink-0 text-[12px] text-fg-muted">
+                  <span className="min-w-0 flex-1 truncate font-mono text-caption">{i.name}</span>
+                  <span className="shrink-0 text-caption text-fg-muted">
                     on {i.table} · {bytes(i.bytes)}
                   </span>
                   <CopyButton value={drop} label="Copy the DROP statement" />
@@ -241,7 +241,7 @@ function PgDetails({ h, canEdit, onVacuum }: { h: PGHealth; canEdit: boolean; on
               )
             })}
           </ul>
-          <p className="mt-2 px-1 text-[12px] text-fg-muted">
+          <p className="mt-2 px-1 text-caption text-fg-muted">
             Counted since the statistics were last reset. Copy a DROP statement and run it in Query once you are sure.
           </p>
         </Section>
@@ -275,7 +275,7 @@ function RedisDetails({ h }: { h: RedisHealth }) {
         <Tile label="Clients" value={count(n('clients', 'connected_clients'))} sub={`${n('stats', 'instantaneous_ops_per_sec')} ops/s now`} />
       </div>
       <Section title="Persistence">
-        <ul className="divide-y divide-border overflow-hidden rounded-[18px] bg-surface-2/50 text-[13px]">
+        <ul className="divide-y divide-border overflow-hidden rounded-panel bg-surface-2/50 text-body">
           <li className="flex items-center justify-between px-4 py-2.5">
             <span>Last snapshot</span>
             <span className={cn(i.persistence?.rdb_last_bgsave_status === 'ok' ? 'text-fg-muted' : 'text-danger')}>
@@ -290,7 +290,7 @@ function RedisDetails({ h }: { h: RedisHealth }) {
       </Section>
       {commands.length > 0 && (
         <Section title="Commands" aside="most called since the start">
-          <ul className="divide-y divide-border overflow-hidden rounded-[18px] bg-surface-2/50 text-[12.5px]">
+          <ul className="divide-y divide-border overflow-hidden rounded-panel bg-surface-2/50 text-caption">
             {commands.map((c) => (
               <li key={c.name} className="flex items-center gap-3 px-4 py-2">
                 <span className="min-w-0 flex-1 font-mono">{c.name}</span>
@@ -303,7 +303,7 @@ function RedisDetails({ h }: { h: RedisHealth }) {
       )}
       {keyspace.length > 0 && (
         <Section title="Databases">
-          <ul className="divide-y divide-border overflow-hidden rounded-[18px] bg-surface-2/50 text-[12.5px]">
+          <ul className="divide-y divide-border overflow-hidden rounded-panel bg-surface-2/50 text-caption">
             {keyspace.map((k) => (
               <li key={k.db} className="flex items-center gap-3 px-4 py-2">
                 <span className="flex-1 font-mono">{k.db}</span>
@@ -343,10 +343,10 @@ function EngineDetails({ h }: { h: EngineHealth }) {
 
       {h.objects.length > 0 && (
         <Section title={mongo ? 'Collections' : 'Tables'} aside={`${h.objects.length} · largest first`}>
-          <div className="overflow-hidden rounded-[18px] bg-surface-2/50">
-            <table className="w-full text-[12.5px]">
+          <div className="overflow-hidden rounded-panel bg-surface-2/50">
+            <table className="w-full text-caption">
               <thead>
-                <tr className="text-left text-[11.5px] text-fg-muted">
+                <tr className="text-left text-micro text-fg-muted">
                   <th className="px-4 py-2 font-semibold">{mongo ? 'Collection' : 'Table'}</th>
                   <th className="px-2 py-2 text-right font-semibold">{mongo ? 'Documents' : 'Rows'}</th>
                   <th className="px-2 py-2 text-right font-semibold">Size</th>
@@ -359,7 +359,7 @@ function EngineDetails({ h }: { h: EngineHealth }) {
                     <td className="max-w-[260px] truncate px-4 py-2 font-medium">
                       <span className="font-normal text-fg-subtle">{o.schema}.</span>
                       {o.name}
-                      {!mongo && !o.hasPk && <span className="ml-2 text-[11px] font-normal text-fg-subtle">no primary key</span>}
+                      {!mongo && !o.hasPk && <span className="ml-2 text-micro font-normal text-fg-subtle">no primary key</span>}
                     </td>
                     <td className="px-2 py-2 text-right tabular-nums">
                       {mongo ? '' : '~'}
@@ -372,7 +372,7 @@ function EngineDetails({ h }: { h: EngineHealth }) {
               </tbody>
             </table>
             {h.objects.length > 8 && !all && (
-              <button type="button" onClick={() => setAll(true)} className="w-full border-t border-border px-4 py-2.5 text-left text-[12.5px] text-fg-muted hover:text-fg">
+              <button type="button" onClick={() => setAll(true)} className="w-full border-t border-border px-4 py-2.5 text-left text-caption text-fg-muted hover:text-fg">
                 Show all {h.objects.length}
               </button>
             )}
