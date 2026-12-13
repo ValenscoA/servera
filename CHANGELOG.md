@@ -42,6 +42,8 @@ How to write an entry:
 - **Matomo template.** Web analytics that keeps the data on your own server, with goals and
   ecommerce reports, and funnels or heatmaps through plugins, in one step: Matomo on MariaDB 11.8,
   installed with its superuser's password generated, so its setup wizard is never open.
+- **Baserow template.** A no-code database and Airtable alternative, in one step: Baserow on
+  Postgres and Redis, with its first admin's password generated and sign-up off.
 
 ### Changed
 
