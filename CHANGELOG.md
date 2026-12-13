@@ -37,6 +37,9 @@ How to write an entry:
 - **Audiobookshelf template.** Your audiobooks and podcasts, with apps that keep your listening
   progress in sync, in one step: Audiobookshelf with its libraries on volumes and its root user's
   password generated.
+- **Matomo template.** Web analytics that keeps the data on your own server, with goals and
+  ecommerce reports, and funnels or heatmaps through plugins, in one step: Matomo on MariaDB 11.8,
+  installed with its superuser's password generated, so its setup wizard is never open.
 
 ### Changed
 
