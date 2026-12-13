@@ -32,6 +32,8 @@ How to write an entry:
 - **Wallabag template.** Save web pages to read later without clutter, in one step: Wallabag on
   Postgres with its saved images on a volume, sign-up off, and its published default login
   replaced with a generated password before it first serves.
+- **Joplin Server template.** Sync for the Joplin notes apps, with sharing and multiple users, in
+  one step: Joplin Server on Postgres, with sign-up off and the first admin's password generated.
 
 ### Changed
 
