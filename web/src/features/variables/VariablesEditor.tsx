@@ -29,7 +29,7 @@ export interface VariablesEditorProps {
   emptyHint: string
   /** Variables changed since the running deployment, marked in blue. */
   changed?: Record<string, 'added' | 'edited' | 'removed'>
-  /** The noun after the count, e.g. "Shared Variables". */
+  /** The list's heading; empty when the page around it already names it. */
   title?: string
   /** An (i) beside the title, for what this list is. */
   info?: ReactNode
@@ -112,6 +112,9 @@ export function VariablesEditor({
                 }}
               />
             </div>
+          ) : title === '' ? (
+            // The page around it names the list already.
+            <span className="flex-1" />
           ) : (
             <h3 className="flex min-w-0 flex-1 items-center gap-1.5 text-[13px] font-semibold text-fg-muted">
               {title ?? 'Variables'}

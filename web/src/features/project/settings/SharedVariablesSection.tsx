@@ -67,6 +67,7 @@ function SharedEditor({ projectId, environment }: { projectId: string; environme
       saving={patch.isPending}
       references={{ projectId, environmentId: environment.id }}
       emptyHint={`No shared variables in ${environment.name} yet.`}
+      title=""
     />
   )
 }
