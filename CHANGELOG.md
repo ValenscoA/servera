@@ -20,6 +20,8 @@ How to write an entry:
   says why, and offers **Delete Without Backup**. Earlier backups are kept.
 - **Shlink template.** A URL shortener with visit stats and a REST API, in one step: Shlink on
   Postgres, managed from its web client with a generated API key.
+- **Firefly III template.** A personal finance manager for budgets, bills and recurring
+  transactions, in one step: Firefly III on Postgres, with a small cron service for its daily jobs.
 
 ### Fixed
 
