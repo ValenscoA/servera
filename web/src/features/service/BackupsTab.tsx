@@ -188,7 +188,6 @@ export function BackupsTab({ ctx }: { ctx: ServicePanelContext }) {
             : undefined
         }
         confirmLabel="Restore Backup"
-        danger
         loading={restore.isPending}
         onConfirm={() => restoreTarget && restore.mutate(restoreTarget)}
       />
@@ -296,7 +295,6 @@ function ImportDataSection({ ctx, source, onDone }: { ctx: ServicePanelContext; 
         title="Replace this database's data?"
         description={`All current data in ${service.name} is replaced with the data from the source database. A safety backup is taken first.`}
         confirmLabel="Import and Replace"
-        danger
         loading={importData.isPending}
         onConfirm={() => importData.mutate()}
       />

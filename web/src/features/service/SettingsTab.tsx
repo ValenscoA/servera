@@ -766,7 +766,6 @@ function PublicNetworking({ ctx }: { ctx: ServicePanelContext }) {
         title={`Remove ${toDelete?.name}?`}
         description={toDelete?.kind === 'tcp' ? 'Clients using the public port lose access.' : 'The hostname stops routing to the service at once.'}
         confirmLabel="Remove"
-        danger
         loading={del.isPending}
         onConfirm={() => toDelete && del.mutate(toDelete)}
       />
@@ -851,7 +850,6 @@ function TCPProxies({ ctx }: { ctx: ServicePanelContext }) {
         title="Remove the TCP proxy?"
         description="Clients outside Servera lose access. Services using the public URL keep the old value until they are redeployed."
         confirmLabel="Remove"
-        danger
         loading={del.isPending}
         onConfirm={() => proxy && del.mutate(proxy.id)}
       />
@@ -1290,7 +1288,6 @@ function PasswordSetting({ ctx }: { ctx: ServicePanelContext }) {
         title={`Reset the password of ${service.name}?`}
         description="Open connections keep working. Services that use it are redeployed with the new password; until then, their new connections fail (usually under a minute)."
         confirmLabel="Reset Password"
-        danger
         loading={reset.isPending}
         onConfirm={() => reset.mutate()}
       />

@@ -207,7 +207,6 @@ function DeploymentMenu({ d, isLive, actions, onOpen }: { d: Deployment; isLive:
         title="Stop this deployment?"
         description="Its containers are removed and the service is offline until the next deploy."
         confirmLabel="Stop Deployment"
-        danger
         loading={actions.cancelPending}
         onConfirm={() => actions.cancel(d, () => setConfirmStop(false))}
       />

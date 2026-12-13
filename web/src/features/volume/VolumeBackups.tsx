@@ -203,7 +203,6 @@ export function VolumeBackups({ environment, node, volume }: { environment: Envi
             : undefined
         }
         confirmLabel="Restore"
-        danger
         loading={restore.isPending}
         onConfirm={() => restoreTarget && restore.mutate(restoreTarget)}
       />

@@ -194,7 +194,6 @@ export function VersionSetting({ ctx }: { ctx: ServicePanelContext }) {
         title="Roll back to the previous data?"
         description={`The database restarts on PostgreSQL ${rb?.doc.fromMajor ?? ''} and the data as it was at the switch. What was written since then is lost.`}
         confirmLabel="Roll Back"
-        danger
         loading={rollback.isPending}
         onConfirm={() => rollback.mutate()}
       />

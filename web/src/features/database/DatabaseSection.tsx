@@ -200,7 +200,6 @@ export function ExtensionsSetting({ ctx }: { ctx: ServicePanelContext }) {
             : 'Its functions and types leave the database. PostgreSQL refuses if a table still uses them.'
         }
         confirmLabel="Remove"
-        danger
         loading={set.isPending}
         onConfirm={() => remove && set.mutate({ name: remove.name, install: false })}
       />

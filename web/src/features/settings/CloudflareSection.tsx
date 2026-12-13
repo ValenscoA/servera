@@ -186,7 +186,6 @@ export function CloudflareSection() {
         title="Disconnect Cloudflare?"
         description="Servera forgets the token. Records it already set up stay in Cloudflare and keep working; Move Back needs the token, so connect again before moving a domain back. Delete the token in Cloudflare too if you no longer need it."
         confirmLabel="Disconnect"
-        danger
         loading={disconnect.isPending}
         onConfirm={() => disconnect.mutate()}
       />

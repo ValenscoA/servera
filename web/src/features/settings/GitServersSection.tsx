@@ -105,7 +105,6 @@ export function GitServersSection() {
         title={`Remove ${removing?.name}?`}
         description="Servera removes the webhooks it made there. Services building its private repositories cannot build again until a connection reaches them; what runs keeps running."
         confirmLabel="Remove"
-        danger
         loading={remove.isPending}
         onConfirm={() => removing && remove.mutate(removing)}
       />

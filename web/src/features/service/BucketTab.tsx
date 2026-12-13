@@ -192,7 +192,6 @@ export function BucketTab({ ctx }: { ctx: ServicePanelContext }) {
             title={`Reset the credentials of ${service.name}?`}
             description="The current key stops working immediately. Services in Servera get the new key through their redeploy; tools outside Servera need the new values."
             confirmLabel="Reset Credentials"
-            danger
             loading={reset.isPending}
             onConfirm={() => reset.mutate()}
           />

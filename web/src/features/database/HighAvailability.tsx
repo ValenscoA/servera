@@ -204,7 +204,6 @@ export function HighAvailabilitySetting({ ctx }: { ctx: ServicePanelContext }) {
         title="Remove the standby?"
         description="Its copy of the database is deleted, and this database stops keeping write-ahead log for it. You can add a standby again later; it copies the database anew."
         confirmLabel="Remove Standby"
-        danger
         loading={remove.isPending}
         onConfirm={() => remove.mutate()}
       />
@@ -230,7 +229,6 @@ export function HighAvailabilitySetting({ ctx }: { ctx: ServicePanelContext }) {
         }
         confirmLabel="Make It the Database"
         confirmText={service.name}
-        danger
         loading={promote.isPending}
         onConfirm={() => promote.mutate()}
       />

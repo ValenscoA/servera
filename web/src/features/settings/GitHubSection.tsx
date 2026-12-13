@@ -210,7 +210,6 @@ export function GitHubSection() {
         title="Disconnect the GitHub App?"
         description="Servera forgets the app's credentials. Private repositories can no longer be built until you connect an app again. The app itself stays on GitHub; delete it there if you no longer need it."
         confirmLabel="Disconnect"
-        danger
         loading={disconnect.isPending}
         onConfirm={() => disconnect.mutate()}
       />
