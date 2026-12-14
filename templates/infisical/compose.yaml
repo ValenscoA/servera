@@ -1,0 +1,116 @@
+# Infisical with its Postgres and Redis. A Servera template (templates/README.md); `docker compose up`
+# runs it too. The first person to set Infisical up becomes its super admin, so the setup page asks
+# for the generated INSTANCE_SETUP_TOKEN, and the container sets it up itself as soon as Infisical
+# answers: sign in as INFISICAL_ADMIN_EMAIL with the generated INFISICAL_ADMIN_PASSWORD. Infisical
+# closes sign-up once it is set up; invite people from the organization.
+x-servera:
+  name: Infisical
+  description: Secrets management for teams and their apps, with environments, versioning, rotation and machine identities, on Postgres and Redis.
+  category: Security
+  website: https://infisical.com
+  license: MIT
+  icon: { color: "#e0ed34" }
+
+services:
+  infisical:
+    image: infisical/infisical:v0.167.26
+    x-servera: { name: Infisical }
+    ports: ["8080:8080"]
+    environment:
+      SITE_URL: https://${SERVERA_PUBLIC_DOMAIN:-localhost}
+      HOST: 0.0.0.0
+      DB_CONNECTION_URI: postgresql://infisical:${POSTGRES_PASSWORD}@postgres:5432/infisical
+      REDIS_URL: redis://redis:6379
+      # Encrypts every secret stored, so it must never change after the first deploy. The start
+      # command below hands Infisical the base64 form of these 32 characters, the 256-bit key its
+      # docs ask for, rather than relying on its legacy reading of a 32-character key.
+      ENCRYPTION_KEY: ${ENCRYPTION_KEY}
+      AUTH_SECRET: ${AUTH_SECRET}
+      # The setup page and the bootstrap API refuse anyone without it until Infisical is set up.
+      INSTANCE_SETUP_TOKEN: ${INSTANCE_SETUP_TOKEN}
+      TELEMETRY_ENABLED: "false"
+      # Read by the admin setup below, not by Infisical.
+      INFISICAL_ADMIN_EMAIL: ${INFISICAL_ADMIN_EMAIL:-admin@example.com}
+      INFISICAL_ADMIN_PASSWORD: ${INFISICAL_ADMIN_PASSWORD}
+      INFISICAL_ORGANIZATION: ${INFISICAL_ORGANIZATION:-My organization}
+    # Starts Infisical as its image does, with the admin setup beside it: once Infisical answers, and
+    # only while it is not set up, it bootstraps the instance (super admin, first organization) with
+    # the setup token. Once set up it changes nothing, so the password is set once: change it in
+    # Infisical afterwards, not in the variables. Bootstrapping also makes an "Instance Admin
+    # Identity" whose token is not kept; delete it under Organization → Access Control if unused.
+    command:
+      - bash
+      - -c
+      - |
+        set -eu
+        # Infisical exits if Postgres does not answer at once, as on a first deploy, where both
+        # start together; so it waits for Postgres first.
+        tries=0
+        until (exec 3<>/dev/tcp/postgres/5432) 2>/dev/null; do
+          tries=$$((tries + 1))
+          if [ "$$tries" -ge 60 ]; then echo "Postgres did not answer in 5 minutes" >&2; exit 1; fi
+          sleep 5
+        done
+        # The same 32 bytes in the base64 form, so nothing encrypted with them changes. A value that
+        # is base64 already (44 characters) is passed as it is.
+        if [ "$${#ENCRYPTION_KEY}" -eq 32 ]; then
+          ENCRYPTION_KEY=$$(node -e 'process.stdout.write(Buffer.from(process.env.ENCRYPTION_KEY, "utf8").toString("base64"))')
+          export ENCRYPTION_KEY
+        fi
+        # In a subshell, so that it is not left behind as Infisical's child once it is done.
+        (node - <<'SETUP' &
+        const api = "http://127.0.0.1:8080/api";
+        const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+        (async () => {
+          for (let i = 0; ; i++) {
+            try {
+              if ((await fetch(api + "/status")).ok) break;
+            } catch {}
+            if (i >= 360) {
+              console.error("Admin setup: Infisical did not answer within 30 minutes");
+              process.exit(1);
+            }
+            await sleep(5000);
+          }
+          const env = process.env;
+          const res = await fetch(api + "/v1/admin/bootstrap", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              email: env.INFISICAL_ADMIN_EMAIL,
+              password: env.INFISICAL_ADMIN_PASSWORD,
+              organization: env.INFISICAL_ORGANIZATION,
+              setupToken: env.INSTANCE_SETUP_TOKEN,
+            }),
+          });
+          const body = await res.json().catch(() => ({}));
+          if (res.ok) {
+            console.log("Admin setup: " + env.INFISICAL_ADMIN_EMAIL + " is the super admin; sign-up is off.");
+          } else if (/already/i.test(body.message || "")) {
+            // It is set up already.
+          } else {
+            console.error("Admin setup failed: " + res.status + " " + (body.message || ""));
+            process.exit(1);
+          }
+        })();
+        SETUP
+        )
+        exec ./standalone-entrypoint.sh
+    depends_on: [postgres, redis]
+
+  postgres:
+    image: postgres:18
+    x-servera: { name: Postgres }
+    environment:
+      POSTGRES_USER: infisical
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: infisical
+    volumes:
+      - postgres:/var/lib/postgresql
+
+  redis:
+    image: valkey/valkey:9
+    x-servera: { name: Redis }
+
+volumes:
+  postgres:
