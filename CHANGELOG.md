@@ -23,6 +23,9 @@ How to write an entry:
 - **Redmine template.** Project management with issue tracking, Gantt charts, time tracking and
   wikis, in one step: Redmine on Postgres, with its default configuration loaded and its published
   `admin` password replaced with a generated one before it first serves.
+- **Trilium Notes template.** A personal knowledge base of notes in a tree, with rich text, code,
+  canvas and mind map notes and desktop apps that sync with it, in one step: Trilium Notes with its
+  document on a volume, set up with its password generated, so its setup page is never open.
 
 ## v0.1.0-rc.24 (2026-12-17)
 

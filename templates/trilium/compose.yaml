@@ -1,0 +1,74 @@
+# Trilium Notes (the maintained TriliumNext line). A Servera template (templates/README.md);
+# `docker compose up` runs it too. Trilium is single-user, with a password and no account, and its
+# first run shows a setup page and then a set-password page to whoever opens it first, so this file
+# does both before Trilium serves: neither page is ever open, and the sign-in is the generated
+# TRILIUM_PASSWORD.
+x-servera:
+  name: Trilium Notes
+  description: A hierarchical note-taking app for a personal knowledge base, with rich text, code and canvas notes, scripting and desktop sync.
+  category: Productivity
+  website: https://triliumnotes.org
+  license: AGPL-3.0
+  icon: { color: "var(--fg)" }
+
+services:
+  trilium:
+    image: triliumnext/trilium:v0.108.1
+    x-servera: { name: Trilium Notes }
+    ports: ["8080:8080"]
+    environment:
+      # Read on the first start only; change the password in Trilium (Options → Password) afterwards.
+      TRILIUM_PASSWORD: ${TRILIUM_PASSWORD}
+      # Servera's proxy reaches Trilium over the private network: trusting it gives each client its
+      # own limit of failed sign-ins, read from X-Forwarded-For.
+      TRILIUM_NETWORK_TRUSTEDREVERSEPROXY: uniquelocal
+      TZ: ${TIMEZONE:-UTC}
+    # While the document is not set up (not initialized, or no password), Trilium starts on
+    # 127.0.0.1 only and the setup is done through the calls its pages make: a new document (with
+    # Trilium's demo notes), then TRILIUM_PASSWORD as its password. Then it stops and Trilium starts
+    # as the image's own command does. If the setup fails the container exits and the next start
+    # tries again, so neither page is ever served on the port. Once set up it changes nothing.
+    command:
+      - sh
+      - -c
+      - |
+        set -u
+        cd /usr/src/app
+        set_up() {
+          node -e '
+            const file = process.env.TRILIUM_DATA_DIR + "/document.db";
+            if (!require("fs").existsSync(file)) process.exit(1);
+            const db = new (require("better-sqlite3"))(file, { readonly: true });
+            const option = (name) => { try { return db.prepare("SELECT value FROM options WHERE name = ?").pluck().get(name); } catch { return null; } };
+            process.exit(option("initialized") === "true" && option("passwordVerificationHash") ? 0 : 1);
+          '
+        }
+        if ! set_up; then
+          if [ -z "$$TRILIUM_PASSWORD" ]; then echo "TRILIUM_PASSWORD is empty" >&2; exit 1; fi
+          url=http://127.0.0.1:8081
+          TRILIUM_NETWORK_HOST=127.0.0.1 TRILIUM_NETWORK_PORT=8081 node ./main.mjs &
+          pid=$$!
+          fail() { echo "Trilium setup failed: $$1" >&2; kill "$$pid" 2>/dev/null; wait "$$pid"; exit 1; }
+          tries=0
+          until status=$$(curl -sf "$$url/api/setup/status"); do
+            tries=$$((tries + 1))
+            if [ "$$tries" -ge 60 ]; then fail "Trilium did not answer in 2 minutes"; fi
+            sleep 2
+          done
+          case "$$status" in
+            *'"isInitialized":false'*)
+              curl -sf -X POST -H "Content-Type: application/json" -d '{"locale":"en"}' \
+                "$$url/api/setup/new-document" >/dev/null || fail "could not create the document" ;;
+          esac
+          code=$$(curl -s -o /dev/null -w "%{http_code}" --data-urlencode "password1=$$TRILIUM_PASSWORD" \
+            --data-urlencode "password2=$$TRILIUM_PASSWORD" "$$url/set-password")
+          kill "$$pid"; wait "$$pid"
+          set_up || { echo "Trilium setup failed: setting the password answered HTTP $$code" >&2; exit 1; }
+          echo "Trilium is set up: sign in with TRILIUM_PASSWORD."
+        fi
+        exec sh ./start-docker.sh
+    volumes:
+      - data:/home/node/trilium-data
+
+volumes:
+  data:
