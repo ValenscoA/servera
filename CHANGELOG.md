@@ -54,6 +54,11 @@ How to write an entry:
 - **A new entrance.** Signing in, two-step sign-in, the first setup, invitations and the CLI's
   sign-in are two halves: the Servera mark rising as a field of dots with one line on the left,
   the form on its own on the right; on a narrow screen the dots rise behind the form.
+- **Settings → Updates, redesigned.** One line says where the installation stands (up to date, a
+  release available, upgrading, the last upgrade failed) with the action that fits: Check Now,
+  Upgrade or Try Again. The release notes fold to their start; every server is listed with its
+  agent's version, so an agent left behind shows before it matters; the last upgrade stays visible
+  with its log, not only for a day.
 - **Settings → Notifications, redesigned.** It opens with whether problems reach anyone (no
   channel, every channel paused, a channel that failed, with its error). Channels are rows with
   their mark, what they get and how their last message went; a menu pauses or resumes one, switches

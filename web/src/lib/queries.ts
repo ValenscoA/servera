@@ -9,6 +9,7 @@ export const keys = {
   setup: ['setup'] as const,
   me: ['me'] as const,
   version: ['system', 'version'] as const,
+  upgrade: ['system', 'upgrade'] as const,
   cloudflare: ['settings', 'cloudflare'] as const,
   checklist: ['setup', 'checklist'] as const,
   templates: ['templates'] as const,
