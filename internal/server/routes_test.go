@@ -66,6 +66,7 @@ var routesNotDescribedYet = []string{
 	"POST /me/password",
 	"GET /me/security",
 	"DELETE /me/sessions/{sessionID}",
+	"PATCH /me",
 	"POST /me/two-step/disable",
 	"POST /me/two-step/enable",
 	"POST /me/two-step/recovery-codes",

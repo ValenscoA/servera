@@ -54,6 +54,17 @@ How to write an entry:
 - **A new entrance.** Signing in, two-step sign-in, the first setup, invitations and the CLI's
   sign-in are two halves: the Servera mark rising as a field of dots with one line on the left,
   the form on its own on the right; on a narrow screen the dots rise behind the form.
+- **General, Members, Account and API Tokens, redesigned.** No cards: titled sections with the
+  details in their (i), rows with their state in words.
+  - **General**: the logo and the name on one line (click the logo to change it); deleting the
+    workspace says what stands in the way and asks for its name.
+  - **Members**: **Invite People** opens a dialog with the roles as choices and the link at the end;
+    removing a member is confirmed first, as leaving is.
+  - **Account**: a new **Profile** changes your name (`PATCH /me`); two-step sign-in, the password
+    and the sessions follow.
+  - **API Tokens**: **Create Token** opens a dialog and new tokens expire in 90 days unless chosen
+    otherwise; the list marks tokens that expire soon or have expired (those last), and shows a
+    deleted project as such; `servera login` sign-ins are one line per machine, with **Revoke All**.
 - **The notices on Projects, in the new form.** "Finish setting up" lists only the steps left, with
   the finished ones in one line; the off-site backups notice is one line, "Backups stay on this
   server only", whose **Add Destination** opens Settings → Backups. Neither is a card any more.

@@ -14,6 +14,12 @@ servera token revoke 01a2b3c4 -y
 Use a token with `SERVERA_URL` and `SERVERA_TOKEN`, or `servera login <url> --token <token>`.
 The value is shown once; Servera stores only its SHA-256 hash.
 
+In the dashboard, **Create Token** asks for a name, an expiry (90 days unless you choose otherwise),
+the access and the projects. The list shows each token's reach and access, when it was last used,
+and marks one that expires within a week or has expired; expired ones sit at the bottom. Each
+`servera login` makes a token of its own: they are listed apart, one line per machine, where
+**Revoke All** signs the CLI out on that machine.
+
 ## API reference
 
 `GET /api/v1/openapi.json` returns the OpenAPI 3.1 document built into the running version of

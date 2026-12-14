@@ -205,6 +205,7 @@ export const api = {
   changePassword: (input: { current: string; new: string }) => request<void>('POST', '/me/password', { body: input }),
   twoStepSetup: () => request<TwoStepSetup>('POST', '/me/two-step/setup'),
   twoStepEnable: (code: string) => request<{ recoveryCodes: string[] }>('POST', '/me/two-step/enable', { body: { code } }),
+  updateMe: (input: { name: string }) => request<User>('PATCH', '/me', { body: input }),
   twoStepDisable: (input: { password: string; code: string }) => request<void>('POST', '/me/two-step/disable', { body: input }),
   twoStepRecoveryCodes: (input: { password: string; code: string }) =>
     request<{ recoveryCodes: string[] }>('POST', '/me/two-step/recovery-codes', { body: input }),

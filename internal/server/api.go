@@ -241,6 +241,7 @@ func (s *Server) routes() http.Handler {
 		r.Group(func(r chi.Router) {
 			r.Use(s.requireAuth)
 			r.Get("/me", s.me)
+			r.Patch("/me", s.updateMe)
 			r.Get("/me/security", s.getAccountSecurity)
 			r.Post("/me/password", s.changePassword)
 			r.Post("/me/two-step/setup", s.setupTwoStep)

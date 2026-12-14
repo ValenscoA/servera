@@ -114,6 +114,14 @@ step "API tokens"
 TOK=(-H "Authorization: Bearer $SECRET_TOKEN")
 expect "a token is not asked for a code" "$(curl -s -o /dev/null -w '%{http_code}' "${TOK[@]}" "$URL/api/v1/projects")" "200"
 expect "but cannot change how the account signs in" "$(curl -s -o "$WORK/body" -w '%{http_code}' "${TOK[@]}" -X POST "$URL/api/v1/me/two-step/disable" -H "Content-Type: application/json" -d "$(js password "$PASSWORD" code 000000)")" "403"
+expect "nor rename it" "$(curl -s -o "$WORK/body" -w '%{http_code}' "${TOK[@]}" -X PATCH "$URL/api/v1/me" -H "Content-Type: application/json" -d "$(js name Mallory)")" "403"
+NAME=$(req "$A" GET /me >/dev/null; body 'd["user"]["name"]')
+expect "a session renames the account" "$(req "$A" PATCH /me "$(js name 'Two Step Test')" >/dev/null; body 'd["name"]')" "Two Step Test"
+expect "and puts the name back" "$(req "$A" PATCH /me "$(js name "$NAME")" >/dev/null; body 'd["name"]')" "$NAME"
+expect "an empty name is refused" "$(req "$A" PATCH /me "$(js name '  ')")" "422"
+# Revoked now, while this browser is signed in: the server's recovery at the end signs out everywhere.
+expect "the token is revoked" "$(req "$A" DELETE "/tokens/$TOKEN")" "204"
+TOKEN=""
 
 step "Upgrades"
 expect "upgrading needs the code too, not only the password" "$(req "$A" POST /system/upgrade/nodes "$(js password "$PASSWORD")")" "422"
