@@ -1,0 +1,81 @@
+# Apache Answer with its Postgres. A Servera template (templates/README.md); `docker compose up`
+# runs it too. Answer installs from a web wizard that belongs to whoever opens it first, so this
+# file installs it from variables before it serves: the wizard is never on the port, and the first
+# sign-in is ADMIN_EMAIL with the generated ANSWER_ADMIN_PASSWORD.
+x-servera:
+  name: Apache Answer
+  description: Q&A for a team or a community, with questions, answers, tags, votes and reputation, on Postgres.
+  category: Communication
+  website: https://answer.apache.org
+  license: Apache-2.0
+  icon: { color: "#0033ff" }
+
+services:
+  answer:
+    image: apache/answer:2.0.3
+    x-servera: { name: Apache Answer }
+    ports: ["80:80"]
+    environment:
+      # Read by the install on the first start only.
+      AUTO_INSTALL: "true"
+      DB_TYPE: postgres
+      DB_HOST: postgres:5432
+      DB_NAME: answer
+      DB_USERNAME: answer
+      DB_PASSWORD: ${POSTGRES_PASSWORD}
+      LANGUAGE: ${LANGUAGE:-en_US}
+      SITE_NAME: ${SITE_NAME:-Answer}
+      SITE_URL: https://${SERVERA_PUBLIC_DOMAIN:-localhost}
+      CONTACT_EMAIL: ${CONTACT_EMAIL:-admin@example.com}
+      ADMIN_NAME: ${ADMIN_NAME:-admin}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@example.com}
+      ADMIN_PASSWORD: ${ANSWER_ADMIN_PASSWORD}
+      EXTERNAL_CONTENT_DISPLAY: ask_before_display
+      # The install's own server, used only when the install from variables fails; not published.
+      INSTALL_PORT: "8081"
+    # The image's entrypoint runs `answer init`, `answer upgrade` and `answer run`. When `answer init`
+    # cannot reach the database (Postgres not up yet, or still starting after a restart), it serves
+    # the install wizard and waits for someone to finish it. So this waits for Postgres first (its
+    # port before the install, a real connection once installed), keeps that wizard off the
+    # published port (INSTALL_PORT), stops it after 3 minutes and exits with an error instead of
+    # serving, so the next start tries again. Once installed, `answer init` does nothing.
+    entrypoint:
+      - sh
+      - -c
+      - |
+        ready() {
+          if [ -f /data/conf/config.yaml ]; then
+            answer check -C /data/ 2>/dev/null | grep -q "db connection successfully"
+          else
+            nc -z postgres 5432
+          fi
+        }
+        tries=0
+        until ready; do
+          tries=$$((tries + 1))
+          if [ "$$tries" -ge 150 ]; then echo "Postgres did not answer in 5 minutes" >&2; exit 1; fi
+          sleep 2
+        done
+        if ! timeout 180 answer init -C /data/; then
+          echo "The Answer install did not finish; see the lines above" >&2
+          exit 1
+        fi
+        answer upgrade -C /data/ || exit 1
+        exec answer run -C /data/
+    volumes:
+      - data:/data
+    depends_on: [postgres]
+
+  postgres:
+    image: postgres:18
+    x-servera: { name: Postgres }
+    environment:
+      POSTGRES_USER: answer
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: answer
+    volumes:
+      - postgres:/var/lib/postgresql
+
+volumes:
+  data:
+  postgres:

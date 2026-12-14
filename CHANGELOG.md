@@ -26,6 +26,9 @@ How to write an entry:
 - **Node-RED template.** Low-code automation that wires devices, APIs and online services
   together as flows, in one step: Node-RED with its flows on a volume and its editor behind a
   sign-in with a generated password from the first start.
+- **Apache Answer template.** Q&A for a team or a community, with questions, answers, tags, votes
+  and reputation, in one step: Apache Answer on Postgres, installed with its first admin's password
+  generated, so its install wizard is never open.
 
 ## v0.1.0-rc.26 (2026-12-18)
 
