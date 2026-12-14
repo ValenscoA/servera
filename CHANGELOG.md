@@ -54,6 +54,10 @@ How to write an entry:
 - **A new entrance.** Signing in, two-step sign-in, the first setup, invitations and the CLI's
   sign-in are two halves: the Servera mark rising as a field of dots with one line on the left,
   the form on its own on the right; on a narrow screen the dots rise behind the form.
+- **A one-time code is entered in six boxes**, three and three, when signing in with two-step
+  sign-in and when turning it on: each digit moves to the next box, pasting fills them all, the
+  phone's and the browser's code autofill work, the sixth digit signs in, and a refused code
+  turns the boxes red.
 - **The dashboard's text sizes and corner radii follow one scale** (#85): nine text sizes and five
   radii instead of 21 and 17, so the same kind of text has the same size everywhere. Most screens
   look the same; secondary text that was 12.5 px is 12 px, and buttons and fields share a 10 px

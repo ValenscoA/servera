@@ -8,6 +8,7 @@ import { CopyButton } from '@/components/ui/CopyButton'
 import { DialogContent, DialogFooter, DialogRoot } from '@/components/ui/Dialog'
 import { ErrorState } from '@/components/ui/EmptyState'
 import { Field, Input } from '@/components/ui/Input'
+import { OtpInput } from '@/components/ui/OtpInput'
 import { SkeletonRows } from '@/components/ui/Skeleton'
 import { api, errorMessage } from '@/lib/api'
 import { cn } from '@/lib/cn'
@@ -113,7 +114,7 @@ function SetUp({ onEnabled }: { onEnabled: (codes: string[]) => void }) {
   const setup = useMutation({ mutationFn: api.twoStepSetup, meta: { silent: true } })
   const [code, setCode] = useState('')
   const enable = useMutation({
-    mutationFn: () => api.twoStepEnable(code),
+    mutationFn: (c: string) => api.twoStepEnable(c),
     meta: { silent: true },
     onSuccess: (r) => onEnabled(r.recoveryCodes),
   })
@@ -138,7 +139,7 @@ function SetUp({ onEnabled }: { onEnabled: (codes: string[]) => void }) {
         className="flex min-w-0 flex-1 flex-col gap-3"
         onSubmit={(e) => {
           e.preventDefault()
-          if (code.trim()) enable.mutate()
+          if (code.length === 6) enable.mutate(code)
         }}
       >
         <ol className="flex flex-col gap-1.5 text-body text-fg-muted">
@@ -157,21 +158,21 @@ function SetUp({ onEnabled }: { onEnabled: (codes: string[]) => void }) {
           </div>
           <p className="mt-1">Account: {s.account} · time-based, 6 digits</p>
         </details>
-        <div className="mt-auto flex items-end gap-2">
-          <Field label="Code" htmlFor="two-step-code" className="w-40">
-            <Input
+        <div className="mt-auto flex flex-col gap-3">
+          <div className="max-w-[300px]">
+            <OtpInput
               id="two-step-code"
-              inputMode="numeric"
-              autoComplete="one-time-code"
               autoFocus
-              placeholder="123 456"
-              maxLength={7}
-              className="font-mono tracking-widest"
               value={code}
-              onChange={(e) => setCode(e.target.value.replace(/[^\d ]/g, ''))}
+              invalid={enable.isError}
+              onChange={(v) => {
+                setCode(v)
+                if (enable.isError) enable.reset()
+              }}
+              onComplete={(c) => !enable.isPending && enable.mutate(c)}
             />
-          </Field>
-          <Button type="submit" variant="primary" className="h-9" loading={enable.isPending} disabled={code.replace(/\s/g, '').length !== 6}>
+          </div>
+          <Button type="submit" variant="primary" className="h-9 w-fit" loading={enable.isPending} disabled={code.length !== 6}>
             Turn On
           </Button>
         </div>
