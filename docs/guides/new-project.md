@@ -71,6 +71,7 @@ and the palette offers a prompt for your AI agent that builds and deploys it her
 | Baserow | Baserow (with a volume), Postgres, Redis | MIT |
 | Vikunja | Vikunja (with a volume), Postgres | AGPL-3.0 |
 | Odoo | Odoo (with a volume), Postgres | LGPL-3.0 |
+| Redmine | Redmine (with a volume), Postgres | GPL-2.0-or-later |
 
 Each app gets a generated domain, its database's connection through references
 (`${{postgres.POSTGRES_PASSWORD}}`…) and new secrets of its own. Directus's first admin is
@@ -139,6 +140,7 @@ becomes the admin instead, sign up right after deploying.
 | Baserow | `admin@example.com` (`BASEROW_ADMIN_EMAIL`) with `BASEROW_ADMIN_PASSWORD`. Baserow's first account becomes its instance admin, so the template signs that one up as soon as Baserow answers (the first start takes a few minutes), then turns off sign-up; invite people to a workspace, or turn sign-up back on in Admin → Settings. It does so only while Baserow has no account, so change the email and password in Baserow afterwards, not in the variables. If its log says someone else signed up first, remove these services and deploy the template again. |
 | Vikunja | Starts closed: no sign-up page. Make your account in a shell: `servera ssh -s Vikunja`, then `./vikunja user create -u you -e you@example.com` (it asks for the password) and `./vikunja user set-admin --admin you`; add other people the same way, or set `VIKUNJA_SERVICE_ENABLEREGISTRATION` to `true` to let them sign up. |
 | Odoo | `admin@example.com` (`ODOO_ADMIN_EMAIL`) with `ODOO_ADMIN_PASSWORD`. A new Odoo database's admin is `admin` / `admin`, and its database manager lets anyone create one, so the template turns the manager off (with a generated `ODOO_MASTER_PASSWORD` behind it) and sets the admin's sign-in before Odoo first serves; the first start takes a minute while it installs. These variables are read on the first deploy only, so change the password in Odoo afterwards, from your profile. Install apps (CRM, Sales, Invoicing…) from the Apps menu, and set up outgoing email in Settings so invitations and password resets are sent. |
+| Redmine | `admin` with `REDMINE_ADMIN_PASSWORD`. Redmine makes `admin` with the published password `admin` and no variable changes it, so the first start replaces it before Redmine serves, and also loads Redmine's default trackers, statuses and roles (in `REDMINE_LANG`), sets the domain as its host name and turns self-registration off. This happens on the first deploy only, so change the password and email (`REDMINE_ADMIN_EMAIL`) in Redmine afterwards. Add people under Administration → Users, and set Administration → Settings → Authentication → Authentication required if projects should not be visible to anyone. |
 
 The **Template** palette groups them by category (Analytics, Security…); the menu beside its search
 shows one category, and the search covers names, categories and descriptions. The same templates are

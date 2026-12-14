@@ -1,0 +1,91 @@
+# Redmine with its Postgres. A Servera template (templates/README.md); `docker compose up` runs it too.
+# Redmine's migrations create `admin` with the published password `admin`, and no variable changes
+# it, so the start command replaces that password with the generated REDMINE_ADMIN_PASSWORD before
+# Redmine serves: the first sign-in is `admin` with REDMINE_ADMIN_PASSWORD.
+x-servera:
+  name: Redmine
+  description: Project management with issue tracking, Gantt charts, time tracking, wikis and forums, on Postgres.
+  category: Developer tools
+  website: https://www.redmine.org
+  license: GPL-2.0-or-later
+  icon: { color: "#b32024" }
+
+services:
+  redmine:
+    image: redmine:7
+    x-servera: { name: Redmine }
+    ports: ["3000:3000"]
+    environment:
+      REDMINE_DB_POSTGRES: postgres
+      REDMINE_DB_PORT: "5432"
+      REDMINE_DB_USERNAME: redmine
+      REDMINE_DB_PASSWORD: ${POSTGRES_PASSWORD}
+      REDMINE_DB_DATABASE: redmine
+      # Rails signs sessions with it; without it the image makes a new one in each new container.
+      SECRET_KEY_BASE: ${REDMINE_SECRET_KEY}
+      RAILS_LOG_TO_STDOUT: "true"
+      REDMINE_ADMIN_PASSWORD: ${REDMINE_ADMIN_PASSWORD}
+      REDMINE_ADMIN_EMAIL: ${REDMINE_ADMIN_EMAIL:-admin@example.com}
+      # The language of the default trackers, statuses and roles loaded on the first start.
+      REDMINE_LANG: ${REDMINE_LANG:-en}
+      REDMINE_HOST_NAME: ${SERVERA_PUBLIC_DOMAIN:-localhost}
+      # The start command migrates once Postgres answers, instead of the entrypoint at once.
+      REDMINE_NO_DB_MIGRATE: "true"
+    # The image's entrypoint writes the database settings for a command that starts with `bundle exec`,
+    # then runs this as the redmine user: it waits for Postgres and migrates the database. While
+    # `admin` still has its published password `admin`, it loads Redmine's default configuration
+    # (trackers, statuses, roles), sets the host name and HTTPS that email links use, turns
+    # self-registration off, and gives `admin` REDMINE_ADMIN_PASSWORD and REDMINE_ADMIN_EMAIL. If
+    # `admin` still signs in with `admin` afterwards it exits, so Redmine never serves with that
+    # password. Once the password is changed, it changes nothing and only starts Redmine.
+    command:
+      - bundle
+      - exec
+      - bash
+      - -c
+      - |
+        set -eu
+        tries=0
+        until ruby -rpg -e 'PG.connect(host: ENV["REDMINE_DB_POSTGRES"], port: ENV["REDMINE_DB_PORT"], user: ENV["REDMINE_DB_USERNAME"], password: ENV["REDMINE_DB_PASSWORD"], dbname: ENV["REDMINE_DB_DATABASE"]).close' 2>/dev/null; do
+          tries=$$((tries + 1))
+          if [ "$$tries" -ge 60 ]; then echo "Postgres did not answer in 5 minutes" >&2; exit 1; fi
+          sleep 5
+        done
+        rake db:migrate
+        cat > /tmp/first-start.rb <<'RUBY'
+        admin = User.find_by(login: "admin")
+        if admin&.check_password?("admin")
+          if Redmine::DefaultData::Loader.no_data?
+            Redmine::DefaultData::Loader.load(ENV.fetch("REDMINE_LANG"))
+          end
+          Setting.host_name = ENV.fetch("REDMINE_HOST_NAME")
+          Setting.protocol = "https"
+          Setting.self_registration = "0"
+          admin.password = admin.password_confirmation = ENV.fetch("REDMINE_ADMIN_PASSWORD")
+          admin.mail = ENV.fetch("REDMINE_ADMIN_EMAIL")
+          admin.must_change_passwd = false
+          admin.save!
+          puts "Redmine is set up: sign in as admin"
+        end
+        abort "admin still has the default password" if User.find_by(login: "admin")&.check_password?("admin")
+        RUBY
+        bin/rails runner /tmp/first-start.rb
+        rm -f /tmp/first-start.rb
+        exec rails server -b 0.0.0.0
+    volumes:
+      - files:/usr/src/redmine/files
+    depends_on: [postgres]
+
+  postgres:
+    image: postgres:18
+    x-servera: { name: Postgres }
+    environment:
+      POSTGRES_USER: redmine
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: redmine
+    volumes:
+      - postgres:/var/lib/postgresql
+
+volumes:
+  files:
+  postgres:

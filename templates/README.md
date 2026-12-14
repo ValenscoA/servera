@@ -113,6 +113,7 @@ belong to their owners and only name the app a template deploys.
 | Baserow | Simple Icons 16.40.0 |
 | Vikunja | Simple Icons 16.40.0 |
 | Odoo | Simple Icons 16.40.0 |
+| Redmine | Simple Icons 16.40.0; Redmine's mark itself is CC-BY-SA-2.5 |
 | Forgejo | Simple Icons 16.40.0; Forgejo's mark itself is CC-BY-SA-4.0 |
 | Miniflux, Healthchecks | their marks from [dashboard-icons](https://github.com/homarr-labs/dashboard-icons/tree/main/svg) (Apache-2.0) |
 | Open WebUI | its mark from [dashboard-icons](https://github.com/homarr-labs/dashboard-icons/blob/main/svg/open-webui.svg) (Apache-2.0), drawn as one shape so it shows as a one-colour mark |

@@ -20,6 +20,9 @@ How to write an entry:
 - **Odoo template.** Open-source business apps, from CRM, sales and invoicing to inventory,
   projects and a website, in one step: Odoo 20 on Postgres, installed with its admin's password
   generated and its database manager off, so no setup page is ever open.
+- **Redmine template.** Project management with issue tracking, Gantt charts, time tracking and
+  wikis, in one step: Redmine on Postgres, with its default configuration loaded and its published
+  `admin` password replaced with a generated one before it first serves.
 
 ## v0.1.0-rc.24 (2026-12-17)
 
