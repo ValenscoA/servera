@@ -26,6 +26,9 @@ How to write an entry:
 - **Trilium Notes template.** A personal knowledge base of notes in a tree, with rich text, code,
   canvas and mind map notes and desktop apps that sync with it, in one step: Trilium Notes with its
   document on a volume, set up with its password generated, so its setup page is never open.
+- **Kanboard template.** A simple Kanban board for projects and tasks, with swimlanes, subtasks
+  and automatic actions, in one step: Kanboard on Postgres, with its published default login
+  replaced with a generated password before it first serves.
 
 ## v0.1.0-rc.24 (2026-12-17)
 

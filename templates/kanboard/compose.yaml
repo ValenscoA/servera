@@ -1,0 +1,86 @@
+# Kanboard with its Postgres. A Servera template (templates/README.md); `docker compose up` runs it
+# too. Kanboard's first migration makes a published admin / admin account, so before nginx starts
+# this file runs the migrations and gives that account the generated KANBOARD_ADMIN_PASSWORD; the
+# published password never works on a deployed instance.
+x-servera:
+  name: Kanboard
+  description: A simple Kanban board for projects and tasks, with swimlanes, subtasks and automatic actions, on Postgres.
+  category: Productivity
+  website: https://kanboard.org
+  license: MIT
+  icon: { color: "#d40000" }
+
+services:
+  kanboard:
+    image: kanboard/kanboard:v1.2.59
+    x-servera: { name: Kanboard }
+    ports: ["80:80"]
+    environment:
+      DB_DRIVER: postgres
+      DB_HOSTNAME: postgres
+      DB_PORT: "5432"
+      DB_NAME: kanboard
+      DB_USERNAME: kanboard
+      DB_PASSWORD: ${POSTGRES_PASSWORD}
+      ADMIN_PASSWORD: ${KANBOARD_ADMIN_PASSWORD}
+      APP_URL: https://${SERVERA_PUBLIC_DOMAIN:-localhost}/
+    # Runs before the image's own entrypoint (which starts nginx and PHP). It waits for Postgres,
+    # runs Kanboard's migrations, and while the admin's password is still the published "admin"
+    # replaces it with ADMIN_PASSWORD, so a password changed in Kanboard later is kept. It also sets
+    # the Application URL (used in email links) to the domain if none is set. If any of this fails
+    # the container exits and the next start tries again.
+    entrypoint:
+      - bash
+      - -c
+      - |
+        set -u
+        cat >/tmp/setup.php <<'PHP'
+        <?php
+        require '/var/www/app/app/common.php';
+        $$password = (string) getenv('ADMIN_PASSWORD');
+        if ($$password === '' || $$password === 'admin') {
+            fwrite(STDERR, "ADMIN_PASSWORD is not set\n");
+            exit(1);
+        }
+        $$users = $$container['userModel'];
+        $$admin = $$users->getByUsername('admin');
+        if ($$admin && password_verify('admin', $$admin['password'])) {
+            $$users->update(['id' => $$admin['id'], 'password' => $$password]);
+            $$admin = $$users->getByUsername('admin');
+            if (password_verify('admin', $$admin['password'])) {
+                fwrite(STDERR, "The admin's password was not changed\n");
+                exit(1);
+            }
+            echo "The admin's password is set\n";
+        }
+        if ($$container['configModel']->get('application_url') === '') {
+            $$container['configModel']->save(['application_url' => getenv('APP_URL')]);
+        }
+        PHP
+        tries=0
+        until php /tmp/setup.php; do
+          tries=$$((tries + 1))
+          if [ "$$tries" -ge 60 ]; then echo "Kanboard could not be set up in 5 minutes" >&2; exit 1; fi
+          sleep 5
+        done
+        rm -f /tmp/setup.php
+        exec /usr/local/bin/entrypoint.sh
+    volumes:
+      - data:/var/www/app/data
+      - plugins:/var/www/app/plugins
+    depends_on: [postgres]
+
+  postgres:
+    image: postgres:18
+    x-servera: { name: Postgres }
+    environment:
+      POSTGRES_USER: kanboard
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: kanboard
+    volumes:
+      - postgres:/var/lib/postgresql
+
+volumes:
+  data:
+  plugins:
+  postgres:
