@@ -1,9 +1,9 @@
 import { Link } from '@tanstack/react-router'
 import { ChevronRight, Plus, Server } from 'lucide-react'
 import { useState } from 'react'
+import { listClass, PageHeader, Section, StatusLine } from '@/components/Pane'
 import { Button } from '@/components/ui/Button'
 import { EmptyState, ErrorState } from '@/components/ui/EmptyState'
-import { InfoTip } from '@/components/ui/InfoTip'
 import { Skeleton } from '@/components/ui/Skeleton'
 import { errorMessage } from '@/lib/api'
 import { cn } from '@/lib/cn'
@@ -13,6 +13,8 @@ import type { ClusterNode } from '@/lib/types'
 import { AddNodeDialog } from './AddNodeDialog'
 import { Meter, MeterCell } from './Meter'
 import { dotClass, meshAddress, nodeState, publicAddress, rank, usage, type Tone } from './node'
+
+const SUMMARY = 'The machines your projects run on, joined by an encrypted private network.'
 
 /**
  * Servers (experience.md, "Servers"): one line on whether every server is well, what they hold
@@ -27,10 +29,11 @@ export function NodesPage() {
   // Servers are the installation's: someone else who follows a link here is told whose they are.
   if (!isAdmin) {
     return (
-      <div className="mx-auto max-w-[1240px] px-10 pt-16">
+      <div className="mx-auto max-w-[1240px] px-10 pt-10">
+        <PageHeader title="Servers" summary={SUMMARY} />
         <EmptyState
           icon={<Server />}
-          title="Servers"
+          title="Managed by the administrator"
           description="The installation's administrator manages its servers. Your projects run on them as before."
         />
       </div>
@@ -40,7 +43,7 @@ export function NodesPage() {
   return (
     <div className="h-full overflow-y-auto">
       <div className="mx-auto max-w-[1240px] px-10 pt-10 pb-24">
-        <h1 className="sr-only">Servers</h1>
+        <PageHeader title="Servers" summary={SUMMARY} />
         {nodes.isPending ? (
           <div className="flex flex-col gap-6" role="status" aria-label="Loading servers">
             <Skeleton className="h-14 w-1/2 rounded-card" />
@@ -60,33 +63,35 @@ export function NodesPage() {
             }
           />
         ) : (
-          <div className="flex flex-col gap-12">
-            <Status list={list} onAdd={() => setAdding(true)} />
+          <div className="flex flex-col gap-10">
+            <Status list={list} />
             {list.length > 1 && <Fleet list={list} />}
-            <section className="flex flex-col gap-3" aria-labelledby="servers-title">
-              <header className="flex min-h-8 items-center gap-1.5">
-                <h2 id="servers-title" className="text-subtitle font-semibold">
-                  {list.length === 1 ? 'Server' : 'Servers'}
-                </h2>
-                <InfoTip>
-                  The servers are joined by an encrypted private network (WireGuard). A new service goes to the server with the most free memory,
-                  unless it is told where to run.
-                </InfoTip>
-              </header>
-              <div className={cn('grid items-center gap-6 px-3 text-caption text-fg-subtle', ROW)}>
-                <span className="pl-5">Name</span>
-                <span>CPU</span>
-                <span>Memory</span>
-                <span>Disk</span>
-                <span className="text-right">Services</span>
-                <span />
+            <Section
+              title="Servers"
+              count={list.length}
+              info="A new service goes to the server with the most free memory, unless it is told where to run. A row opens the server."
+              action={
+                <Button size="sm" icon={<Plus className="size-4" />} onClick={() => setAdding(true)}>
+                  Add Server
+                </Button>
+              }
+            >
+              <div>
+                <div className={cn('grid items-center gap-6 pb-2 text-caption text-fg-subtle', ROW)}>
+                  <span className="pl-5">Name</span>
+                  <span>CPU</span>
+                  <span>Memory</span>
+                  <span>Disk</span>
+                  <span className="text-right">Services</span>
+                  <span />
+                </div>
+                <ul className={listClass}>
+                  {list.map((n) => (
+                    <NodeRow key={n.id} node={n} />
+                  ))}
+                </ul>
               </div>
-              <ul className="-mt-1 flex flex-col">
-                {list.map((n) => (
-                  <NodeRow key={n.id} node={n} />
-                ))}
-              </ul>
-            </section>
+            </Section>
           </div>
         )}
       </div>
@@ -98,7 +103,7 @@ export function NodesPage() {
 const ROW = 'grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_5rem_1rem]'
 
 /** One line on the servers as a whole: the problem that matters most, or that all is well. */
-function Status({ list, onAdd }: { list: ClusterNode[]; onAdd: () => void }) {
+function Status({ list }: { list: ClusterNode[] }) {
   const by = (id: string) => list.filter((n) => nodeState(n).id === id)
   const offline = by('offline')
   const disk = by('disk')
@@ -124,20 +129,7 @@ function Status({ list, onAdd }: { list: ClusterNode[]; onAdd: () => void }) {
         ? nodeState(disk[0]).detail
         : `${services} ${services === 1 ? 'service' : 'services'} on ${live.length} ${live.length === 1 ? 'server' : 'servers'}.`
 
-  return (
-    <div className="flex items-start gap-4">
-      <div className="min-w-0 flex-1">
-        <p className="flex items-center gap-2.5 text-title font-semibold tracking-[-0.01em]">
-          <span aria-hidden className={cn('size-2.5 shrink-0 rounded-full', dotClass[tone])} />
-          {line}
-        </p>
-        <p className="mt-1.5 truncate pl-5 text-body text-fg-muted">{detail}</p>
-      </div>
-      <Button variant="primary" className="shrink-0" icon={<Plus className="size-4" />} onClick={onAdd}>
-        Add Server
-      </Button>
-    </div>
-  )
+  return <StatusLine tone={tone} line={line} detail={detail} />
 }
 
 /** What the servers hold together: CPU, memory and disk in use of their total (online servers). */
@@ -151,7 +143,8 @@ function Fleet({ list }: { list: ClusterNode[] }) {
   const disk = sum((n) => n.capacity?.diskBytes)
   const diskUsed = sum((n) => usage(n).diskUsed)
   return (
-    <dl className="grid grid-cols-3 gap-10">
+    <Section title="Capacity" info="CPU, memory and disk in use on the servers that are online, of what they have together.">
+      <dl className="grid grid-cols-3 gap-10 pt-2">
       <Total
         label="CPU"
         value={cores ? `${Math.round((cpuUsed / cores) * 100)}%` : '—'}
@@ -159,8 +152,9 @@ function Fleet({ list }: { list: ClusterNode[] }) {
         pct={cores ? (cpuUsed / cores) * 100 : undefined}
       />
       <Total label="Memory" value={bytes(memUsed)} of={`of ${bytes(mem)}`} pct={mem ? (memUsed / mem) * 100 : undefined} />
-      <Total label="Disk" value={bytes(diskUsed)} of={`of ${bytes(disk)}`} pct={disk ? (diskUsed / disk) * 100 : undefined} />
-    </dl>
+        <Total label="Disk" value={bytes(diskUsed)} of={`of ${bytes(disk)}`} pct={disk ? (diskUsed / disk) * 100 : undefined} />
+      </dl>
+    </Section>
   )
 }
 
@@ -187,7 +181,7 @@ function NodeRow({ node: n }: { node: ClusterNode }) {
       <Link
         to="/nodes/$nodeId"
         params={{ nodeId: n.id }}
-        className={cn('group grid items-center gap-6 rounded-control px-3 py-3 transition-colors hover:bg-surface-2', ROW)}
+        className={cn('group grid items-center gap-6 px-3 py-3.5 transition-colors hover:bg-surface-2/60', ROW)}
       >
         <span className="flex min-w-0 items-center gap-3">
           <span aria-hidden className={cn('size-2 shrink-0 rounded-full', dotClass[st.tone], st.id === 'pending' && 'animate-pulse')} />

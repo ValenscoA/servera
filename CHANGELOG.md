@@ -40,6 +40,10 @@ How to write an entry:
   on its first button. The light theme dims the page more behind them.
 - **Cloudflare lists the domains in use first**, each opening onto its subdomains as a tree, and
   the rest below. A delivery error from a channel shows its first line, not the HTML page it came in.
+- **Servers and Agents, in the same form as Settings**: the page's title and what it is for, a
+  status line, titled sections and rows divided by hairlines. Agents trades its landing-page opening
+  for the prompt, the setup steps, the token and the AGENTS.md in one column, and who is signed in,
+  the guardrails and what an agent can do beside them.
 - **A workspace without a logo shows its first letter** in the bar and the workspace menu.
 
 ### Fixed

@@ -16,7 +16,7 @@ import { GitServersSection } from './GitServersSection'
 import type { GitHubStatus } from '@/lib/types'
 import { GitHubAccountMark } from '@/components/GitHubAccounts'
 import { CheckboxMark } from '@/components/ui/Checkbox'
-import { Dot, Section, listClass } from './Pane'
+import { Dot, Section, listClass } from '@/components/Pane'
 
 const queryKey = ['settings', 'github'] as const
 

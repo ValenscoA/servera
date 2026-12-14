@@ -17,7 +17,7 @@ import { relativeTime } from '@/lib/format'
 import { useFlash } from '@/lib/motion'
 import { keys, meQuery } from '@/lib/queries'
 import type { AccountSecurity } from '@/lib/types'
-import { Dot, Initials, MoreRow, Section, SettingGroup, SettingRow, listClass } from './Pane'
+import { Dot, Initials, MoreRow, Section, SettingGroup, SettingRow, listClass } from '@/components/Pane'
 
 const SECURITY = ['account', 'security'] as const
 

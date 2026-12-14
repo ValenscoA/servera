@@ -15,7 +15,7 @@ import { absoluteTime, relativeTime } from '@/lib/format'
 import { useFlash } from '@/lib/motion'
 import { keys, meQuery, versionQuery } from '@/lib/queries'
 import type { UpgradeInfo, VersionInfo } from '@/lib/types'
-import { listClass, Section } from './Pane'
+import { listClass, Section } from '@/components/Pane'
 
 const isRelease = (v: string) => /^v?\d+\.\d+\.\d+/.test(v)
 const same = (a: string, b: string) => a.replace(/^v/, '') === b.replace(/^v/, '')

@@ -493,58 +493,19 @@
 }
 
 /* The AI accent (docs/design/experience.md, "Colour"): only where Servera hands work to AI agents,
-   and quietly: a light that drifts slowly behind the page's opening, a thin line of colour that
-   travels along the prompt's edge, a gradient on a few words. Never a fill, never on a state dot or
-   label, so it is never read as a state. Motion stops for reduced motion. */
+   and quietly: a thin line of colour that travels along the prompt's edge, and a small dot. Never a
+   fill, never on a state dot or label, so it is never read as a state. Motion stops for reduced
+   motion. */
 :root {
   --ai-1: #7c5cff;
   --ai-2: #c86bfa;
   --ai-3: #22b8cf;
   --ai-gradient: linear-gradient(100deg, var(--ai-1), var(--ai-2) 45%, var(--ai-3));
-  --ai-glow: 0.16;
 }
 [data-theme='dark'] {
   --ai-1: #9d8cff;
   --ai-2: #d99bff;
   --ai-3: #5fd4e6;
-  --ai-glow: 0.22;
-}
-.ai-text {
-  background: var(--ai-gradient);
-  background-size: 200% 100%;
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-  animation: ai-pan 12s ease-in-out infinite alternate;
-}
-/* The light behind the opening: two soft, blurred lights that drift, on the page's own surface. */
-.ai-aurora {
-  position: relative;
-  isolation: isolate;
-}
-.ai-aurora::before,
-.ai-aurora::after {
-  content: '';
-  position: absolute;
-  z-index: -1;
-  pointer-events: none;
-  width: 520px;
-  height: 320px;
-  border-radius: 9999px;
-  filter: blur(90px);
-  opacity: var(--ai-glow);
-}
-.ai-aurora::before {
-  top: -140px;
-  left: 8%;
-  background: var(--ai-1);
-  animation: ai-drift 22s ease-in-out infinite alternate;
-}
-.ai-aurora::after {
-  top: -120px;
-  right: 6%;
-  background: var(--ai-3);
-  animation: ai-drift 26s ease-in-out infinite alternate-reverse;
 }
 /* A thin line of colour travelling along the top edge of what the page is about. */
 .ai-edge {
@@ -568,10 +529,6 @@
   from { background-position: 0% 50%; }
   to { background-position: 100% 50%; }
 }
-@keyframes ai-drift {
-  from { transform: translate3d(0, 0, 0) scale(1); }
-  to { transform: translate3d(60px, 30px, 0) scale(1.15); }
-}
 @keyframes rise-in {
   from { opacity: 0; transform: translateY(6px); }
   to { opacity: 1; transform: none; }
@@ -580,9 +537,6 @@
   animation: rise-in 520ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 @media (prefers-reduced-motion: reduce) {
-  .ai-text,
-  .ai-aurora::before,
-  .ai-aurora::after,
   .ai-edge::before,
   .rise-in {
     animation: none;

@@ -17,7 +17,7 @@ import type { NotificationChannel, NotificationSettings } from '@/lib/types'
 import { ChannelDialog } from './notifications/ChannelDialog'
 import { ChannelMark } from './notifications/ChannelMark'
 import { SmtpDialog } from './notifications/SmtpDialog'
-import { listClass, Section, SettingGroup, SettingRow } from './Pane'
+import { listClass, Section, SettingGroup, SettingRow } from '@/components/Pane'
 
 const key = ['settings', 'notifications']
 

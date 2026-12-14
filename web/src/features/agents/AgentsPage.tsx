@@ -1,4 +1,4 @@
-import { Link } from '@tanstack/react-router'
+import { Link, useNavigate } from '@tanstack/react-router'
 import {
   Activity,
   ArrowRight,
@@ -14,6 +14,8 @@ import {
   type LucideIcon,
 } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
+import { listClass, PageHeader, Section } from '@/components/Pane'
+import { Button } from '@/components/ui/Button'
 import { CopyInline } from '@/components/ui/CopyField'
 import { InfoTip } from '@/components/ui/InfoTip'
 import { Tooltip } from '@/components/ui/Tooltip'
@@ -51,14 +53,16 @@ const GUARDRAILS: Array<{ title: string; detail: string }> = [
 ]
 
 /**
- * How to let an AI agent (Claude Code, Cursor, Codex…) deploy and operate projects here: one prompt
- * that has the agent set itself up, the same steps by hand for each agent, a token for agents
- * without a browser, and a note for the repository. Agents act through the servera CLI's MCP
- * server with the rights of whoever signs in. The page wears the AI accent, quietly.
+ * How to let an AI agent (Claude Code, Cursor, Codex…) deploy and operate projects here, in the
+ * settings' form (experience.md, "Agents"): one prompt that has the agent set itself up, the same
+ * steps by hand for each agent, a token for agents without a browser, a note for the repository;
+ * beside them who is signed in, the guardrails and what an agent can do. Agents act through the
+ * servera CLI's MCP server with the rights of whoever signs in.
  */
 export function AgentsPage() {
   const origin = window.location.origin
   const install = `curl -fsSL ${origin}/cli/install.sh | sh`
+  const navigate = useNavigate()
   const [agent, setAgent] = useState('claude')
   const prompt = [
     'Set up Servera for this project and deploy it:',
@@ -72,172 +76,105 @@ export function AgentsPage() {
 
   return (
     <div className="h-full overflow-y-auto">
-      <div className="mx-auto max-w-[1080px] px-10 pb-24">
-        <h1 className="sr-only">Agents</h1>
-
-        <section className="ai-aurora flex flex-col items-center pt-16 pb-12 text-center">
-          <span className="rise-in inline-flex h-7 items-center gap-2 rounded-full bg-surface/70 px-3 text-caption font-medium text-fg-muted shadow-[0_0_0_1px_var(--border)] backdrop-blur">
-            <span className="ai-dot size-1.5 rounded-full" />
-            MCP server · CLI · API
-          </span>
-          <h2 className="rise-in mt-5 max-w-[640px] text-hero leading-[1.08] font-semibold tracking-[-0.025em] [animation-delay:60ms]">
-            Your AI agent, <span className="ai-text">shipping on Servera</span>.
-          </h2>
-          <p className="rise-in mt-4 max-w-[520px] text-subtitle leading-relaxed text-fg-muted [animation-delay:120ms]">
-            It creates services and databases, deploys, reads the logs and fixes what failed, with your rights. Everything it does
-            shows here.
-          </p>
-          <div className="rise-in mt-7 flex items-center gap-2.5 [animation-delay:180ms]" role="list" aria-label="Works with">
-            {AGENTS.map((a) => (
-              <Tooltip key={a.id} content={a.name}>
-                <button
-                  type="button"
-                  role="listitem"
-                  aria-label={`Set up ${a.name}`}
-                  onClick={() => {
-                    setAgent(a.id)
-                    document.getElementById('set-up')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-                  }}
-                  className="rounded-control transition-transform duration-200 hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-fg"
-                >
-                  <AgentMark id={a.id} size={34} />
-                </button>
-              </Tooltip>
-            ))}
-          </div>
-        </section>
-
-        <section className="rise-in mx-auto max-w-[780px] [animation-delay:240ms]" aria-labelledby="prompt-title">
-          <div className="ai-edge overflow-hidden rounded-panel bg-surface shadow-[0_0_0_1px_var(--border),0_12px_40px_-12px_rgb(0_0_0/0.18)]">
-            <div className="flex h-12 items-center gap-3 border-b border-border pr-2 pl-5">
-              <h3 id="prompt-title" className="text-body font-semibold">
-                Paste into your agent
-              </h3>
-              <InfoTip label="What happens">
-                Your agent installs the CLI, asks you to approve its sign-in on this dashboard, connects itself to Servera and
-                deploys this project. You approve each step it asks about.
-              </InfoTip>
-              <span className="flex-1" />
-              <CopyPromptButton text={prompt} />
-            </div>
-            <pre className="px-5 py-4 font-mono text-caption leading-[1.75] whitespace-pre-wrap">
-              <Highlighted code={prompt} lang="prose" />
-            </pre>
-          </div>
-        </section>
-
-        <ul className="rise-in mt-8 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 [animation-delay:300ms]" aria-label="What it can do">
-          {CAPABILITIES.map(({ icon: Icon, title, detail }) => (
-            <Tooltip key={title} content={<span className="block max-w-60 leading-relaxed">{detail}</span>}>
-              <li
-                tabIndex={0}
-                className="flex cursor-default items-center gap-2 rounded-control text-body text-fg-muted transition-colors outline-none hover:text-fg focus-visible:text-fg"
-              >
-                <Icon className="size-4" />
-                {title}
-              </li>
-            </Tooltip>
-          ))}
-        </ul>
-
-        <div className="mt-14 grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_280px]">
-          <section id="set-up" className="scroll-mt-6 self-start rounded-panel bg-surface-2/50 p-6 shadow-[inset_0_0_0_1px_var(--border)]">
-            <div className="flex items-center gap-1.5">
-              <h2 className="text-subtitle font-semibold">Set up by hand</h2>
-              <InfoTip>Once per computer. The prompt above does the same steps for you.</InfoTip>
-            </div>
-            <div className="mt-4 flex flex-wrap gap-1" role="radiogroup" aria-label="Agent">
-              {[...AGENTS, { id: 'other', name: '' }].map((a) => {
-                const chip = (
+      <div className="mx-auto max-w-[1240px] px-10 pt-10 pb-24">
+        <PageHeader
+          title="Agents"
+          summary="Your AI agent creates services and databases, deploys, reads the logs and fixes what failed, with your rights."
+          action={
+            <div className="flex items-center gap-2" role="list" aria-label="Works with">
+              {AGENTS.map((a) => (
+                <Tooltip key={a.id} content={a.name}>
                   <button
-                    key={a.id}
                     type="button"
-                    role="radio"
-                    aria-checked={agent === a.id}
-                    aria-label={a.name || 'Another agent'}
-                    onClick={() => setAgent(a.id)}
-                    className={cn(
-                      'inline-flex h-8 items-center gap-1.5 rounded-control pl-1.5 text-caption font-medium whitespace-nowrap transition-[background-color,box-shadow,color] duration-200',
-                      a.name ? 'pr-2.5' : 'pr-1.5',
-                      agent === a.id
-                        ? 'bg-surface text-fg shadow-[0_0_0_1px_var(--border),0_1px_2px_rgb(0_0_0/0.06)]'
-                        : 'text-fg-muted hover:bg-surface/60 hover:text-fg',
-                    )}
+                    role="listitem"
+                    aria-label={`Set up ${a.name}`}
+                    onClick={() => {
+                      setAgent(a.id)
+                      document.getElementById('set-up')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+                    }}
+                    className="rounded-control transition-transform duration-200 hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-fg"
                   >
-                    <AgentMark id={a.id} size={20} />
-                    {a.name}
+                    <AgentMark id={a.id} size={28} />
                   </button>
-                )
-                return a.name ? chip : <Tooltip key={a.id} content="Another agent (MCP over stdio)">{chip}</Tooltip>
-              })}
-            </div>
-
-            <ol className="relative mt-6 flex flex-col gap-6 before:absolute before:top-3 before:bottom-3 before:left-[11px] before:w-px before:bg-border">
-              <Step n={1} title="Install the CLI" tip="It matches this installation's version and is checked against the release's checksums.">
-                <Snippet code={install} lang="shell" />
-              </Step>
-              <Step n={2} title="Sign in" tip="Opens this dashboard to approve the code it shows. The token stays on your computer.">
-                <Snippet code={`servera login ${origin}`} lang="shell" />
-              </Step>
-              <Step
-                n={3}
-                title={selected ? `Connect ${selected.name}` : 'Connect your agent'}
-                tip={selected ? selected.where : 'Any agent that starts MCP servers over stdio: add this to its MCP settings.'}
-              >
-                <div key={agent} className="rise-in [animation-duration:260ms]">
-                  {selected ? <Snippet code={selected.command} lang="shell" /> : <Snippet code={STDIO} lang="json" />}
-                </div>
-              </Step>
-            </ol>
-          </section>
-
-          <aside className="flex flex-col gap-6">
-            <SideList title="Guardrails" icon={<ShieldCheck className="size-4 text-fg-muted" />}>
-              {GUARDRAILS.map((g) => (
-                <Tooltip key={g.title} content={<span className="block max-w-60 leading-relaxed">{g.detail}</span>} side="left">
-                  <li tabIndex={0} className="flex cursor-default items-center gap-3 rounded-control py-1.5 text-body outline-none focus-visible:bg-surface-2">
-                    <Check className="size-4 text-success" />
-                    {g.title}
-                  </li>
                 </Tooltip>
               ))}
-            </SideList>
-            <SignedIn />
-          </aside>
-        </div>
+            </div>
+          }
+        />
 
-        <div className="mt-6 grid grid-cols-1 items-start gap-6 lg:grid-cols-2">
-          <section className="rounded-panel bg-surface-2/50 p-6 shadow-[inset_0_0_0_1px_var(--border)]">
-            <div className="flex items-center gap-1.5">
-              <KeyRound className="size-4 text-fg-muted" />
-              <h2 className="text-subtitle font-semibold">No browser? Use a token</h2>
-              <InfoTip>
-                For CI jobs, servers and cloud agents. Limit the token to the projects it needs, with the least role that does the job,
-                and an expiry. The MCP server and every CLI command read these variables.
-              </InfoTip>
-            </div>
-            <div className="mt-4">
-              <Snippet code={`export SERVERA_URL=${origin}\nexport SERVERA_TOKEN=srv_…`} lang="shell" />
-            </div>
-            <Link
-              to="/settings"
-              hash="tokens"
-              className="mt-3 inline-flex items-center gap-1 text-caption font-medium text-fg-muted transition-colors hover:text-fg"
+        <div className="grid grid-cols-1 gap-14 lg:grid-cols-[minmax(0,1fr)_300px]">
+          <div className="flex min-w-0 flex-col gap-10">
+            <Section
+              title="Paste into your agent"
+              info="Your agent installs the CLI, asks you to approve its sign-in on this dashboard, connects itself to Servera and deploys this project. You approve each step it asks about."
+              action={<CopyPromptButton text={prompt} />}
             >
-              Create a token <ArrowRight className="size-3.5" />
-            </Link>
-          </section>
+              <pre className="ai-edge rounded-card bg-log-bg px-5 py-4 font-mono text-caption leading-[1.75] whitespace-pre-wrap shadow-[inset_0_0_0_1px_var(--border)]">
+                <Highlighted code={prompt} lang="prose" />
+              </pre>
+            </Section>
 
-          <section className="rounded-panel bg-surface-2/50 p-6 shadow-[inset_0_0_0_1px_var(--border)]">
-            <div className="flex items-center gap-1.5">
-              <FileCode2 className="size-4 text-fg-muted" />
-              <h2 className="text-subtitle font-semibold">Tell the next agent</h2>
-              <InfoTip>
-                An AGENTS.md in the repository tells any agent how the project is deployed. servera.ts describes the services, databases,
-                variables and domains: servera config generate writes it from what runs now, servera config apply applies it.
-              </InfoTip>
-            </div>
-            <div className="mt-4">
+            <section id="set-up" className="scroll-mt-6">
+              <Section title="Set up by hand" info="Once per computer. The prompt above does the same steps for you.">
+                <div className="flex flex-wrap gap-1" role="radiogroup" aria-label="Agent">
+                  {[...AGENTS, { id: 'other', name: '' }].map((a) => {
+                    const chip = (
+                      <button
+                        key={a.id}
+                        type="button"
+                        role="radio"
+                        aria-checked={agent === a.id}
+                        aria-label={a.name || 'Another agent'}
+                        onClick={() => setAgent(a.id)}
+                        className={cn(
+                          'inline-flex h-8 items-center gap-1.5 rounded-control pl-1.5 text-caption font-medium whitespace-nowrap transition-[background-color,box-shadow,color] duration-200',
+                          a.name ? 'pr-2.5' : 'pr-1.5',
+                          agent === a.id ? 'bg-surface-2 text-fg shadow-[0_0_0_1px_var(--border-strong)]' : 'text-fg-muted hover:bg-surface-2/60 hover:text-fg',
+                        )}
+                      >
+                        <AgentMark id={a.id} size={20} />
+                        {a.name}
+                      </button>
+                    )
+                    return a.name ? chip : <Tooltip key={a.id} content="Another agent (MCP over stdio)">{chip}</Tooltip>
+                  })}
+                </div>
+                <ol className={cn(listClass, 'mt-2 border-t border-border')}>
+                  <Step n={1} title="Install the CLI" tip="It matches this installation's version and is checked against the release's checksums.">
+                    <Snippet code={install} lang="shell" />
+                  </Step>
+                  <Step n={2} title="Sign in" tip="Opens this dashboard to approve the code it shows. The token stays on your computer.">
+                    <Snippet code={`servera login ${origin}`} lang="shell" />
+                  </Step>
+                  <Step
+                    n={3}
+                    title={selected ? `Connect ${selected.name}` : 'Connect your agent'}
+                    tip={selected ? selected.where : 'Any agent that starts MCP servers over stdio: add this to its MCP settings.'}
+                  >
+                    <div key={agent} className="rise-in [animation-duration:260ms]">
+                      {selected ? <Snippet code={selected.command} lang="shell" /> : <Snippet code={STDIO} lang="json" />}
+                    </div>
+                  </Step>
+                </ol>
+              </Section>
+            </section>
+
+            <Section
+              title="Without a browser"
+              info="For CI jobs, servers and cloud agents. Limit the token to the projects it needs, with the least role that does the job, and an expiry. The MCP server and every CLI command read these variables."
+              action={
+                <Button size="sm" icon={<KeyRound className="size-4" />} onClick={() => void navigate({ to: '/settings', hash: 'tokens' })}>
+                  Create Token
+                </Button>
+              }
+            >
+              <Snippet code={`export SERVERA_URL=${origin}\nexport SERVERA_TOKEN=srv_…`} lang="shell" />
+            </Section>
+
+            <Section
+              title="Tell the next agent"
+              info="An AGENTS.md in the repository tells any agent how the project is deployed. servera.ts describes the services, databases, variables and domains: servera config generate writes it from what runs now, servera config apply applies it."
+            >
               <Snippet
                 title="AGENTS.md"
                 lang="markdown"
@@ -249,8 +186,37 @@ export function AgentsPage() {
                   '- Never print or commit secrets; variables hold them.',
                 ].join('\n')}
               />
-            </div>
-          </section>
+            </Section>
+          </div>
+
+          <aside className="flex flex-col gap-10">
+            <SignedIn />
+            <Section title="Guardrails">
+              <ul className={listClass}>
+                {GUARDRAILS.map((g) => (
+                  <li key={g.title} className="flex gap-3 px-3 py-3">
+                    <ShieldCheck className="mt-0.5 size-4 shrink-0 text-success" />
+                    <span className="min-w-0">
+                      <span className="block text-body font-medium">{g.title}</span>
+                      <span className="mt-0.5 block text-caption text-fg-muted">{g.detail}</span>
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </Section>
+            <Section title="What it can do">
+              <ul className={listClass}>
+                {CAPABILITIES.map(({ icon: Icon, title, detail }) => (
+                  <Tooltip key={title} content={<span className="block max-w-60 leading-relaxed">{detail}</span>} side="left">
+                    <li tabIndex={0} className="flex cursor-default items-center gap-3 px-3 py-2.5 text-body outline-none hover:bg-surface-2/60 focus-visible:bg-surface-2">
+                      <Icon className="size-4 text-fg-muted" />
+                      {title}
+                    </li>
+                  </Tooltip>
+                ))}
+              </ul>
+            </Section>
+          </aside>
         </div>
       </div>
     </div>
@@ -262,52 +228,45 @@ function SignedIn() {
   const tokens = useTokens()
   const list = [...(tokens.data ?? [])].sort((a, b) => (b.lastUsedAt ?? '').localeCompare(a.lastUsedAt ?? ''))
   return (
-    <SideList title="Signed in">
-      {tokens.isPending ? (
-        <li className="py-1.5 text-caption text-fg-muted">Loading…</li>
-      ) : list.length === 0 ? (
-        <li className="py-1.5 text-caption text-fg-muted">No agent or CLI yet.</li>
-      ) : (
-        list.slice(0, 3).map((t) => (
-          <li key={t.id} className="flex items-baseline justify-between gap-3 py-1 text-body">
-            <span className="min-w-0 truncate">{t.name}</span>
-            <span className="shrink-0 text-caption text-fg-muted">{t.lastUsedAt ? relativeTime(t.lastUsedAt) : 'unused'}</span>
-          </li>
-        ))
-      )}
-      <li className="pt-1.5">
+    <Section
+      title="Signed in"
+      count={tokens.data ? list.length : undefined}
+      action={
         <Link to="/settings" hash="tokens" className="inline-flex items-center gap-1 text-caption font-medium text-fg-muted transition-colors hover:text-fg">
           Manage <ArrowRight className="size-3.5" />
         </Link>
-      </li>
-    </SideList>
-  )
-}
-
-function SideList({ title, icon, children }: { title: string; icon?: ReactNode; children: ReactNode }) {
-  return (
-    <section>
-      <h2 className="mb-1.5 flex items-center gap-2 px-0.5 text-caption font-semibold tracking-[0.02em] text-fg-muted uppercase">
-        {icon}
-        {title}
-      </h2>
-      <ul className="flex flex-col">{children}</ul>
-    </section>
+      }
+    >
+      {tokens.isPending ? (
+        <p className="text-caption text-fg-muted">Loading…</p>
+      ) : list.length === 0 ? (
+        <p className="text-body text-fg-muted">No agent or CLI yet.</p>
+      ) : (
+        <ul className={listClass}>
+          {list.slice(0, 4).map((t) => (
+            <li key={t.id} className="flex items-baseline justify-between gap-3 px-3 py-2.5 text-body">
+              <span className="min-w-0 truncate font-medium">{t.name}</span>
+              <span className="shrink-0 text-caption text-fg-muted">{t.lastUsedAt ? relativeTime(t.lastUsedAt) : 'unused'}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </Section>
   )
 }
 
 function Step({ n, title, tip, children }: { n: number; title: string; tip?: string; children: ReactNode }) {
   return (
-    <li className="relative flex gap-4">
-      <span className="z-[1] flex size-6 shrink-0 items-center justify-center rounded-full bg-surface text-caption font-semibold text-fg-muted tabular-nums shadow-[0_0_0_1px_var(--border)]">
+    <li className="flex gap-4 px-3 py-5">
+      <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-surface-2 text-caption font-semibold text-fg-muted tabular-nums shadow-[inset_0_0_0_1px_var(--border)]">
         {n}
       </span>
       <div className="min-w-0 flex-1">
-        <p className="flex h-6 items-center gap-1 text-body font-medium">
+        <p className="flex h-6 items-center gap-1 text-body font-semibold">
           {title}
           {tip && <InfoTip>{tip}</InfoTip>}
         </p>
-        <div className="mt-2">{children}</div>
+        <div className="mt-2.5">{children}</div>
       </div>
     </li>
   )

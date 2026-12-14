@@ -19,7 +19,7 @@ import { absoluteTime, relativeTime } from '@/lib/format'
 import { keys, meQuery } from '@/lib/queries'
 import type { Member, Role, Workspace } from '@/lib/types'
 import { setCurrentWorkspace, useWorkspace } from '@/lib/workspace'
-import { Dot, Initials, Section, listClass } from './Pane'
+import { Dot, Initials, Section, listClass } from '@/components/Pane'
 
 const ROLES: Array<{ role: Role; label: string; hint: string }> = [
   {

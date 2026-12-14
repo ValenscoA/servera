@@ -14,7 +14,7 @@ import { keys } from '@/lib/queries'
 import type { BackupOverview, ControlPlaneBackup } from '@/lib/types'
 import { Destination } from './Destination'
 import { RecoveryKit } from './RecoveryKit'
-import { Section, listClass } from '../Pane'
+import { Section, listClass } from '@/components/Pane'
 
 /** Settings → Backups: is everything copied off this server, where to, the kit, Servera's own database. */
 export function BackupsPane() {

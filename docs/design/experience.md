@@ -211,7 +211,7 @@ Under the Settings tab, in the same centred column as the home bar: a side list 
 whose settings they are (**Workspace**: General, Members; **Installation**: Backups, Git providers,
 Cloudflare, Notifications, Updates; **Your account**: Profile & security, API Tokens), and the
 selected pane. Every pane is built from the same few parts, so the settings read as one system
-(web/src/features/settings/Pane.tsx):
+(web/src/components/Pane.tsx); Servers and Agents use them too:
 
 - **The header**: the pane's title, a line under it on what it is for, a hairline.
 - **A status line** where the pane answers a question (are backups off this server, does anyone hear
@@ -239,23 +239,36 @@ without a field takes focus itself, so no button shows a focus ring the moment i
 
 ### Servers
 
-Under the Servers tab, the settings panes' form: one status line for the servers as a whole, the
+Under the Servers tab, in the settings' form (the same header, status line, sections and rows): the
+page's title and a line on what servers are, then one status line for the servers as a whole, the
 problem that matters most or that all are healthy ("node3 is offline", "local has a disk problem",
-"All 3 servers are healthy"), with **Add Server**; with more than one server, their CPU, memory and
-disk together (value, total, a meter; no cards); then one row per server as a meter list (the dataviz
-form for several ratios, each against its own limit): its state in words when it is not simply
-online, "runs Servera" on the server Servera runs on, its address, CPU, memory and disk meters, and
-how many services run on it. Meters are neutral and turn red only past 90 %, with the figure red too.
-Problems come first (offline, waiting to join, a disk problem, not taking new services).
+"All 3 servers are healthy"); with more than one server, **Capacity**: their CPU, memory and disk
+together (value, total, a meter; no cards); then **Servers**, with **Add Server** beside the title,
+one row per server divided by hairlines, as a meter list (the dataviz form for several ratios, each
+against its own limit): its state in words when it is not simply online, "runs Servera" on the
+server Servera runs on, its address, CPU, memory and disk meters, and how many services run on it.
+Meters are neutral and turn red only past 90 %, with the figure red too. Problems come first
+(offline, waiting to join, a disk problem, not taking new services).
 
-A row opens the server's own page (`/nodes/:id`): its name, state and role, its actions (a menu, and
-**Take New Services** in view when it takes none); its facts (public and private address, system,
+A row opens the server's own page (`/nodes/:id`), in the same form: its name and role as the header,
+its actions beside it (a menu, and **Take New Services** in view when it takes none), its state as
+the status line; its details (public and private address, system,
 size, Docker, agent, joined, load); usage now and over 1 hour, 24 hours or 7 days as one chart, since
 the three share a unit; the services running on it, each with its CPU, memory and state, opening the
 service (while the server is offline they show as last reported, their state unknown); the volumes
 kept on it, which hold it until they are moved; its RAID arrays and disks. A server waiting to join
 shows a new join command instead. Adding a server shows the join command and then whether the
 machine has connected.
+
+### Agents
+
+Under the Agents tab, in the same form: the page's title, a line on what an agent does here, and the
+agents' marks beside it (each opens its setup). The main column holds **Paste into your agent** (the
+prompt that has an agent set itself up, with Copy prompt, the page's one primary action), **Set up
+by hand** (the agent to set up, then its three steps as rows divided by hairlines, each with its
+command), **Without a browser** (the token variables, with Create Token) and **Tell the next agent**
+(an AGENTS.md for the repository). Beside it: who is **Signed in**, by last use, the **Guardrails**
+and **What it can do**, each a list of rows.
 
 ## Flows
 
@@ -431,9 +444,8 @@ monochrome GitHub mark.
 The second exception is the **AI accent**, where Servera hands work to AI agents (the Agents page
 and its tab), and it stays quiet, as on the AI pages of companies people trust: a violet → fuchsia →
 cyan gradient (`--ai-1`…`--ai-3`, `--ai-gradient` in `index.css`) that is never a fill. It appears as
-two soft lights drifting slowly behind the page's opening, a thin line of colour travelling along the
-top edge of the prompt to copy, a slow gradient on a few words of the headline, and a small dot (the
-Agents tab, the page's badge). Everything else on the page is the usual neutral surfaces, and its one
+a thin line of colour travelling along the top edge of the prompt to copy and a small dot (the Agents
+tab). Everything else on the page is the usual neutral surfaces, and its one
 primary action, Copy prompt, is the ordinary black-and-white button. It is never on a state dot or a
 state word, so it is never read as a state; the motion stops for reduced motion. Agents are shown by
 their own square marks on their brand's tile (`assets/agents`). Commands and snippets are highlighted

@@ -2,6 +2,36 @@ import type { ReactNode } from 'react'
 import { InfoTip } from '@/components/ui/InfoTip'
 import { cn } from '@/lib/cn'
 
+/**
+ * A page's or a pane's header: its title, a line under it on what it is for, a hairline. Settings,
+ * Servers and Agents all open this way, so they read as one system (experience.md, "Settings").
+ */
+export function PageHeader({
+  title,
+  summary,
+  action,
+  level = 1,
+  className,
+}: {
+  title: ReactNode
+  summary?: ReactNode
+  action?: ReactNode
+  /** 2 under a page that has its own h1 (a settings pane under Settings). */
+  level?: 1 | 2
+  className?: string
+}) {
+  const H = level === 1 ? 'h1' : 'h2'
+  return (
+    <header className={cn('mb-8 flex items-end gap-6 border-b border-border pb-7', className)}>
+      <div className="min-w-0 flex-1">
+        <H className="text-display leading-tight font-bold tracking-tight">{title}</H>
+        {summary && <p className="mt-2 text-lead text-fg-muted">{summary}</p>}
+      </div>
+      {action && <div className="flex shrink-0 items-center gap-2">{action}</div>}
+    </header>
+  )
+}
+
 export type Tone = 'success' | 'warning' | 'danger' | 'neutral' | 'change'
 
 const dot: Record<Tone, string> = {

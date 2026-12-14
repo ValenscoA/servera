@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { Archive, ArrowUpCircle, Bell, Cloud, GitBranch, KeyRound, LayoutGrid, ShieldAlert, UserRound, Users } from 'lucide-react'
 import { useEffect, useState, type ReactNode } from 'react'
+import { PageHeader } from '@/components/Pane'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { cn } from '@/lib/cn'
 import { meQuery } from '@/lib/queries'
@@ -161,10 +162,7 @@ export function SettingsPage() {
         <div className="min-w-0 max-w-[780px]">
           {current ? (
             <div key={current.id} className="animate-rise">
-              <header className="mb-8 border-b border-border pb-7">
-                <h2 className="text-display leading-tight font-bold tracking-tight">{current.heading ?? current.title}</h2>
-                <p className="mt-2 text-lead text-fg-muted">{current.summary}</p>
-              </header>
+              <PageHeader level={2} title={current.heading ?? current.title} summary={current.summary} />
               <div>
                 {current.id === 'workspace' && workspace && <WorkspaceSection key={workspace.id} workspace={workspace} />}
                 {current.id === 'members' && workspace && <MembersSection key={workspace.id} workspace={workspace} />}

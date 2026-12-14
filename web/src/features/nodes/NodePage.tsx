@@ -4,9 +4,9 @@ import { ChevronLeft, ChevronRight, Server } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import { toast } from 'sonner'
 import { ServiceIcon } from '@/components/ServiceIcon'
+import { listClass, PageHeader, Section, StatusLine } from '@/components/Pane'
 import { Button } from '@/components/ui/Button'
 import { EmptyState, ErrorState } from '@/components/ui/EmptyState'
-import { InfoTip } from '@/components/ui/InfoTip'
 import { Skeleton, SkeletonRows } from '@/components/ui/Skeleton'
 import { api, errorMessage } from '@/lib/api'
 import { cn } from '@/lib/cn'
@@ -32,10 +32,10 @@ export function NodePage() {
 
   if (!isAdmin) {
     return (
-      <div className="mx-auto max-w-[1240px] px-10 pt-16">
+      <div className="mx-auto max-w-[1240px] px-10 pt-10">
         <EmptyState
           icon={<Server />}
-          title="Servers"
+          title="Managed by the administrator"
           description="The installation's administrator manages its servers. Your projects run on them as before."
         />
       </div>
@@ -81,61 +81,31 @@ function NodeView({ node: n, onRemoved }: { node: ClusterNode; onRemoved: () => 
     },
   })
   return (
-    <div className="mt-4 flex flex-col gap-12">
-      <div className="flex items-start gap-4">
-        <div className="min-w-0 flex-1">
-          <h1 className="text-display leading-tight font-bold tracking-tight">{n.name}</h1>
-          <p className="mt-2 flex items-center gap-2.5 text-lead">
-            <span aria-hidden className={cn('size-2.5 shrink-0 rounded-full', dotClass[st.tone], st.id === 'pending' && 'animate-pulse')} />
-            <span className="font-medium">{st.label}</span>
-            {st.detail && <span className="truncate text-fg-muted">· {st.detail}</span>}
-            {n.controlPlane && <span className="text-fg-muted">· runs Servera</span>}
-          </p>
-        </div>
-        <div className="flex shrink-0 items-center gap-1">
-          {st.id === 'cordoned' && (
-            <Button loading={allow.isPending} onClick={() => allow.mutate()}>
-              Take New Services
-            </Button>
-          )}
-          <NodeActions node={n} onRemoved={onRemoved} />
-        </div>
-      </div>
+    <div className="mt-4">
+      <PageHeader
+        title={n.name}
+        summary={[n.controlPlane ? 'Runs Servera and your services' : 'Runs your services', publicAddress(n) || meshAddress(n)].filter(Boolean).join(' · ')}
+        action={
+          <>
+            {st.id === 'cordoned' && (
+              <Button loading={allow.isPending} onClick={() => allow.mutate()}>
+                Take New Services
+              </Button>
+            )}
+            <NodeActions node={n} onRemoved={onRemoved} />
+          </>
+        }
+      />
+      <div className="flex flex-col gap-10">
+      <StatusLine tone={st.tone} line={st.label} detail={st.detail || undefined} />
 
       {n.status === 'pending' ? <Join node={n} /> : <Facts node={n} />}
 
       {n.status !== 'pending' && <Usage node={n} />}
       {n.status !== 'pending' && <Contents node={n} />}
       {n.capacity?.storage && <Disks storage={n.capacity.storage} />}
+      </div>
     </div>
-  )
-}
-
-function Section({
-  title,
-  count,
-  info,
-  action,
-  children,
-}: {
-  title: string
-  count?: number
-  info: ReactNode
-  action?: ReactNode
-  children: ReactNode
-}) {
-  return (
-    <section className="flex flex-col gap-3">
-      <header className="flex min-h-8 items-center gap-1.5">
-        <h2 className="text-subtitle font-semibold">
-          {title}
-          {count != null && <span className="ml-2 font-normal text-fg-subtle tabular-nums">{count}</span>}
-        </h2>
-        <InfoTip>{info}</InfoTip>
-        {action && <div className="ml-auto">{action}</div>}
-      </header>
-      {children}
-    </section>
   )
 }
 
@@ -158,7 +128,8 @@ function Facts({ node: n }: { node: ClusterNode }) {
     ['Load', c.load1 != null ? `${c.load1.toFixed(2)} (1 min)` : '—'],
   ]
   return (
-    <dl className="grid grid-cols-4 gap-x-10 gap-y-5">
+    <Section title="Details">
+    <dl className="grid grid-cols-4 gap-x-10 gap-y-5 pt-2">
       {facts.map(([k, v, mono]) => (
         <div key={k} className="min-w-0">
           <dt className="text-caption text-fg-subtle">{k}</dt>
@@ -166,6 +137,7 @@ function Facts({ node: n }: { node: ClusterNode }) {
         </div>
       ))}
     </dl>
+    </Section>
   )
 }
 
@@ -306,7 +278,7 @@ function Contents({ node: n }: { node: ClusterNode }) {
               <span className="w-36 text-right">State</span>
               <span className="w-4" />
             </div>
-            <ul className="-mx-3 flex flex-col">
+            <ul className={listClass}>
               {d.services.map((s) => (
                 <ServiceRow key={`${s.serviceId}-${s.environmentId}`} s={s} known={n.online} />
               ))}
@@ -330,7 +302,7 @@ function Contents({ node: n }: { node: ClusterNode }) {
             <span className="w-24 text-right">Size</span>
             <span className="w-4" />
           </div>
-          <ul className="-mx-3 -mt-3 flex flex-col">
+          <ul className={listClass}>
             {d.volumes.map((v) => {
               const row = (
                 <>
@@ -349,7 +321,7 @@ function Contents({ node: n }: { node: ClusterNode }) {
                   />
                 </>
               )
-              const cls = 'group flex items-center gap-4 rounded-control px-3 py-2 transition-colors hover:bg-surface-2'
+              const cls = cn('group flex items-center gap-4 px-3 py-3 transition-colors', v.serviceId && 'hover:bg-surface-2/60')
               return (
                 <li key={v.id}>
                   {v.serviceId ? (
@@ -392,7 +364,7 @@ function ServiceRow({ s, known }: { s: NodeService; known: boolean }) {
         to="/projects/$projectId"
         params={{ projectId: s.projectId }}
         search={{ env: s.environmentId, service: s.serviceId }}
-        className="group flex items-center gap-4 rounded-control px-3 py-2 transition-colors hover:bg-surface-2"
+        className="group flex items-center gap-4 px-3 py-3 transition-colors hover:bg-surface-2/60"
       >
         <ServiceIcon
           service={{
@@ -435,11 +407,11 @@ function Disks({ storage: h }: { storage: StorageHealth }) {
       title="Disks"
       info={`RAID arrays and each disk's SMART check${h.smartCheckedAt ? `, last read ${relativeTime(h.smartCheckedAt)}` : ''}. A failing disk or a degraded array is reported to the notification channels.`}
     >
-      <ul className="-mx-3 flex flex-col">
+      <ul className={listClass}>
         {arrays.map((a) => {
           const ok = a.active >= a.devices
           return (
-            <li key={a.name} className="flex items-center gap-4 rounded-control px-3 py-2">
+            <li key={a.name} className="flex items-center gap-4 px-3 py-3">
               <span className="min-w-0 flex-1 truncate text-body">
                 <span className="font-mono font-medium">{a.name}</span>
                 <span className="text-fg-muted"> · {a.level.toUpperCase().replace('RAID', 'RAID ')}</span>
@@ -458,7 +430,7 @@ function Disks({ storage: h }: { storage: StorageHealth }) {
         {disks.map((d) => {
           const ok = d.passed && !d.problem
           return (
-            <li key={d.device} className="flex items-center gap-4 rounded-control px-3 py-2">
+            <li key={d.device} className="flex items-center gap-4 px-3 py-3">
               <span className="min-w-0 flex-1 truncate text-body">
                 <span className="font-mono font-medium">{d.device}</span>
                 {d.model && <span className="text-fg-muted"> · {d.model}</span>}
