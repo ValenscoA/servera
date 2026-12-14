@@ -57,7 +57,8 @@ export function NotificationsSection() {
             {d.activeAlerts.map((a) => (
               <li key={a.key} className="flex items-center gap-3 rounded-control px-3 py-2 text-body">
                 <span aria-hidden className="size-2 shrink-0 rounded-full bg-danger" />
-                <span className="min-w-0 flex-1">{a.message}</span>
+                {/* The message starts with an emoji for chat channels; here the dot says it. */}
+                <span className="min-w-0 flex-1 whitespace-pre-line">{a.message.replace(/^\p{Extended_Pictographic}\uFE0F?\s*/u, '')}</span>
                 <time dateTime={a.since} title={absoluteTime(a.since)} className="shrink-0 text-caption text-fg-muted">
                   since {relativeTime(a.since)}
                 </time>

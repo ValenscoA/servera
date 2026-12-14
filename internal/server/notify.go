@@ -397,6 +397,9 @@ func (s *Server) checkPlatform(ctx context.Context) {
 	if err != nil {
 		return
 	}
+	// A removed server's alerts end with it (removing it deletes them; this sweeps those left by
+	// earlier versions, which did not).
+	_ = s.store.sweepRemovedNodeAlerts(ctx)
 	offlineAfter := time.Duration(envInt("SERVERA_ALERT_OFFLINE_SECONDS", 120)) * time.Second
 	diskLowPct := float64(envInt("SERVERA_ALERT_DISK_PERCENT", 10))
 	pm := s.platform
@@ -758,4 +761,11 @@ func (s *Server) putSMTP(w http.ResponseWriter, r *http.Request) {
 	}
 	s.audit(r, nil, "settings.smtp", "settings", nil, map[string]any{"host": in.Host, "port": in.Port, "from": in.From})
 	w.WriteHeader(http.StatusNoContent)
+}
+
+// sweepRemovedNodeAlerts deletes the platform alerts of servers that no longer exist.
+func (s *Store) sweepRemovedNodeAlerts(ctx context.Context) error {
+	_, err := s.db.Exec(ctx, `DELETE FROM platform_alerts a WHERE a.key LIKE 'node:%'
+		AND NOT EXISTS (SELECT 1 FROM nodes n WHERE n.id::text = split_part(a.key, ':', 2))`)
+	return err
 }

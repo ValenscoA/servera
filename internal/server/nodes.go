@@ -199,6 +199,9 @@ func (s *Server) deleteNode(w http.ResponseWriter, r *http.Request) {
 		s.fail(w, err)
 		return
 	}
+	// Its alerts (offline, lost, disks, memory) end with it: a removed server is no problem to
+	// report, and they would otherwise stay open under Settings → Notifications for good.
+	_, _ = s.store.db.Exec(r.Context(), `DELETE FROM platform_alerts WHERE key LIKE $1`, "node:"+n.ID.String()+":%")
 	s.hub.Disconnect(n.ID, "node removed")
 	s.audit(r, nil, "node.delete", "node", &n.ID, map[string]string{"name": n.Name})
 	s.hub.PushAll(r.Context())

@@ -29,6 +29,12 @@ How to write an entry:
   cards; GitHub, its installations and the other Git servers as rows that say in words whether they
   deploy on push or check every 30 seconds.
 
+### Fixed
+
+- **A removed server's alerts close with it.** Its "offline" or "lost" alert stayed open under
+  Settings → Notifications after the server was removed; removing it now deletes them, and those
+  left by earlier versions are cleared. The pane no longer shows the alert's emoji beside its dot.
+
 ## v0.1.0-rc.15 (2026-12-14)
 
 ### Added
