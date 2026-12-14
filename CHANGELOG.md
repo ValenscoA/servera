@@ -58,6 +58,8 @@ How to write an entry:
 
 ### Fixed
 
+- **The migration panel no longer breaks when a MySQL or MariaDB copy finishes.** The copy's
+  summary had no entry for MySQL's row counts, so the panel failed to show the finished copy.
 - **A registry's passing refusal no longer fails a deployment.** Pulling an image that a registry
   refused for a moment (its rate limit, an error on its side, a dropped connection) failed the
   deployment at once; the pull is now tried again for about a minute and a half, and the deploy
