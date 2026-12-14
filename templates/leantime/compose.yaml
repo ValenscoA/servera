@@ -1,0 +1,80 @@
+# Leantime with its MySQL. A Servera template (templates/README.md); `docker compose up` runs it too.
+# Leantime installs from a page that makes whoever opens it first the owner, so this file installs it
+# from Leantime's console before the web server starts: the install page is never open, and the first
+# sign-in is LEANTIME_ADMIN_EMAIL with the generated LEANTIME_ADMIN_PASSWORD.
+x-servera:
+  name: Leantime
+  description: Project management for non-project-managers, with tasks as lists, boards and timelines, goals, ideas and time tracking, on MySQL.
+  category: Productivity
+  website: https://leantime.io
+  license: AGPL-3.0
+  icon: { color: "#036c9e" }
+
+services:
+  leantime:
+    image: leantime/leantime:3.18.0
+    x-servera: { name: Leantime }
+    ports: ["8080:8080"]
+    environment:
+      LEAN_APP_URL: https://${SERVERA_PUBLIC_DOMAIN:-localhost}
+      LEAN_DB_HOST: mysql
+      LEAN_DB_PORT: "3306"
+      LEAN_DB_USER: root
+      LEAN_DB_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+      LEAN_DB_DATABASE: leantime
+      LEAN_SESSION_PASSWORD: ${LEAN_SESSION_PASSWORD}
+      LEAN_DEFAULT_TIMEZONE: ${TIMEZONE:-UTC}
+      LEAN_LOG_CHANNELS: stderr
+      LEAN_ALLOW_TELEMETRY: "false"
+      # Read by the install below, not by Leantime.
+      LEANTIME_ADMIN_EMAIL: ${LEANTIME_ADMIN_EMAIL:-admin@example.com}
+      LEANTIME_ADMIN_PASSWORD: ${LEANTIME_ADMIN_PASSWORD}
+      LEANTIME_COMPANY: ${LEANTIME_COMPANY:-My company}
+    # Waits for MySQL, then runs Leantime's db:migrate (its db:install alias is not registered in
+    # the console): while Leantime is not installed it creates the database with
+    # LEANTIME_ADMIN_EMAIL as its owner and the generated password; once installed it only runs
+    # pending migrations. If it fails the container exits and the next start tries again,
+    # so the install page is never served on the port. Then it starts Leantime as its image does.
+    entrypoint:
+      - /sbin/tini
+      - --
+      - sh
+      - -c
+      - |
+        set -u
+        tries=0
+        # With PHP's PDO, as Leantime connects: the image's MariaDB client refuses MySQL's
+        # self-signed certificate.
+        until php -r 'new PDO("mysql:host=" . getenv("LEAN_DB_HOST") . ";port=" . getenv("LEAN_DB_PORT"), getenv("LEAN_DB_USER"), getenv("LEAN_DB_PASSWORD"));' 2>/dev/null; do
+          tries=$$((tries + 1))
+          if [ "$$tries" -ge 60 ]; then echo "MySQL did not answer in 5 minutes" >&2; exit 1; fi
+          sleep 5
+        done
+        install() {
+          php bin/leantime db:migrate --no-interaction \
+            --email="$$LEANTIME_ADMIN_EMAIL" --password="$$LEANTIME_ADMIN_PASSWORD" \
+            --company-name="$$LEANTIME_COMPANY" --first-name=Admin --last-name=User
+        }
+        # Leantime 3.18 installs the database, the owner and a first project, then fails adding
+        # that project's sample milestones (its console has no signed-in user to allow it), so a
+        # second run, which finds Leantime installed and only runs the migrations, decides.
+        install || install || exit 1
+        exec /start.sh
+    volumes:
+      - userfiles:/var/www/html/userfiles
+      - public-userfiles:/var/www/html/public/userfiles
+    depends_on: [mysql]
+
+  mysql:
+    image: mysql:8.4
+    x-servera: { name: MySQL }
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+      MYSQL_DATABASE: leantime
+    volumes:
+      - mysql:/var/lib/mysql
+
+volumes:
+  userfiles:
+  public-userfiles:
+  mysql:

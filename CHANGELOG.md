@@ -37,6 +37,9 @@ How to write an entry:
 - **Navidrome template.** A music server that streams your own collection to the browser and to
   Subsonic-compatible apps, in one step: Navidrome with its music and data on volumes, and its
   first admin created with a generated password before it first serves.
+- **Leantime template.** Project management for non-project-managers, with tasks as lists, boards
+  and timelines, goals and time tracking, in one step: Leantime on MySQL, installed with its
+  owner's password generated, so its install page is never open to strangers.
 
 ## v0.1.0-rc.24 (2026-12-17)
 
