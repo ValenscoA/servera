@@ -1,6 +1,6 @@
 # Your account: two-step sign-in, password, sessions
 
-Settings → **Account** ([ADR 0034](../adr/0034-account-security.md)). The dashboard controls every
+Settings → **Profile & security** ([ADR 0034](../adr/0034-account-security.md)). The dashboard controls every
 server, database and secret of the installation, so its sign-in is worth a second step.
 
 **Profile** at the top changes your name, which the people in your workspaces see on members and

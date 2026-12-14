@@ -28,6 +28,19 @@ How to write an entry:
 - **Settings → Git and Project → Settings → General, in the new form**: titled sections without
   cards; GitHub, its installations and the other Git servers as rows that say in words whether they
   deploy on push or check every 30 seconds.
+- **Settings, as one system.** Every pane opens with its title and a line on what it is for; its
+  settings are rows (what it is on the left, its control on the right) and its lists are rows
+  divided by hairlines, without cards. General shows the logo, the name (saved as you leave the
+  field), who is in the workspace and what deleting it needs; Profile & security changes the
+  password in a dialog; long session lists and expired tokens fold under "Show more". The panes are
+  named for what they hold: Git providers, Profile & security.
+- **Dialogs, menus and palettes, one family.** A hairline and a deep shadow lift them off a dimmed,
+  blurred page; dialogs have a smaller, clearer title, a line on what they are for and a footer bar
+  for their actions, pinned when the body scrolls; one without a field no longer opens with a ring
+  on its first button. The light theme dims the page more behind them.
+- **Cloudflare lists the domains in use first**, each opening onto its subdomains as a tree, and
+  the rest below. A delivery error from a channel shows its first line, not the HTML page it came in.
+- **A workspace without a logo shows its first letter** in the bar and the workspace menu.
 
 ### Fixed
 

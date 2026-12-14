@@ -16,7 +16,7 @@ import { GitServersSection } from './GitServersSection'
 import type { GitHubStatus } from '@/lib/types'
 import { GitHubAccountMark } from '@/components/GitHubAccounts'
 import { CheckboxMark } from '@/components/ui/Checkbox'
-import { Dot, Section } from './Pane'
+import { Dot, Section, listClass } from './Pane'
 
 const queryKey = ['settings', 'github'] as const
 
@@ -121,7 +121,7 @@ export function GitHubSection() {
           </div>
         ) : (
           <div className="flex flex-col gap-4">
-            <div className="-mx-3 flex items-center gap-3.5 rounded-control px-3 py-2">
+            <div className="-mx-3 flex items-center gap-3.5 px-3 py-3">
               <Github className="size-7 shrink-0 text-fg" />
               <div className="min-w-0 flex-1">
                 <p className="truncate text-body font-medium">{st!.app?.name}</p>
@@ -153,9 +153,9 @@ export function GitHubSection() {
             ) : (
               <div>
                 <p className="pb-1 text-caption text-fg-subtle">Installed on</p>
-                <ul className="-mx-3 flex flex-col">
+                <ul className={listClass}>
                   {st!.installations?.map((i) => (
-                    <li key={i.id} className="flex items-center gap-3.5 rounded-control px-3 py-2 transition-colors hover:bg-surface-2">
+                    <li key={i.id} className="flex items-center gap-3.5 px-3 py-3 transition-colors hover:bg-surface-2/60">
                       <GitHubAvatar login={i.account} organization={i.accountType === 'Organization'} />
                       <div className="min-w-0 flex-1">
                         <p className="truncate text-body font-medium">{i.account}</p>
@@ -255,7 +255,7 @@ function GitHubAccessCard({ status }: { status: GitHubStatus }) {
                 save.mutate({ id: w.id, list: current.includes(id) ? current.filter((x) => x !== id) : [...current, id] })
               }
               return (
-                <tr key={w.id} className="transition-colors hover:bg-surface-2">
+                <tr key={w.id} className="transition-colors hover:bg-surface-2/60">
                   <td className="rounded-l-control px-3 py-1 text-body font-medium">{w.name}</td>
                   {accounts.map((a) => {
                     const on = has(a.id)

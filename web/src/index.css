@@ -107,7 +107,7 @@
   --syntax-number: #0a58b8;
   --syntax-literal: #a65200;
   --syntax-type: #6a3fc0;
-  --overlay: rgb(0 0 0 / 0.2);
+  --overlay: rgb(0 0 0 / 0.36);
   --material: rgb(246 246 248 / 0.78);
   --segment: #ffffff;
   --field: #ffffff;
@@ -152,6 +152,8 @@
   --color-overlay: var(--overlay);
   --shadow-card: var(--shadow-sm);
   --shadow-pop: var(--shadow-lg);
+  /* Everything that floats over the page (dialogs, menus, palettes): a hairline and a deep shadow. */
+  --shadow-float: 0 0 0 1px var(--border-strong), var(--shadow-lg);
   --color-material: var(--material);
   --font-sans: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Inter Variable', ui-sans-serif, system-ui, 'Segoe UI', sans-serif;
   --font-display: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Inter Variable', ui-sans-serif, system-ui, sans-serif;

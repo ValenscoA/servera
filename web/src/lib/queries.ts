@@ -16,6 +16,7 @@ export const keys = {
   nodes: ['nodes'] as const,
   nodeMetrics: (id: UUID, since: string) => ['node', id, 'metrics', since] as const,
   nodeContents: (id: UUID) => ['node', id, 'contents'] as const,
+  workspaceMembers: (id: UUID) => ['workspace', id, 'members'] as const,
   tokens: ['tokens'] as const,
   projects: ['projects'] as const,
   project: (id: UUID) => ['project', id] as const,

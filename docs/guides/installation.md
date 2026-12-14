@@ -76,12 +76,12 @@ done, Projects shows them as a short checklist.
 
 ## After installing: five things to do
 
-1. **Settings → Account:** turn on two-step sign-in, and save its recovery codes
+1. **Settings → Profile & security:** turn on two-step sign-in, and save its recovery codes
    ([your account](account-security.md)).
 2. **Back up `/opt/servera/.env` outside the server.** `SERVERA_SECRET_KEY` decrypts every variable.
 3. **Settings → Backups:** add off-site storage (a Hetzner Storage Box over SFTP, or S3-compatible
    storage). See [backups](backups.md).
-4. **Settings → Git:** create the GitHub App so private repositories build and pushes deploy
+4. **Settings → Git providers:** create the GitHub App so private repositories build and pushes deploy
    instantly ([GitHub](github.md)).
 5. **Save the recovery kit** (Settings → Backups → Download Kit). Off-site backups are encrypted with
    its key; it is the one thing you need to restore them on a brand-new server.

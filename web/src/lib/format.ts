@@ -70,3 +70,20 @@ export function shortSha(sha: string | undefined): string {
 export function pluralize(n: number, one: string, many = `${one}s`): string {
   return `${n} ${n === 1 ? one : many}`
 }
+
+/**
+ * An error a remote server sent back, readable in a line: its markup (an HTML error page) taken out,
+ * its whitespace folded, and cut at a length that fits beside a dot.
+ */
+export function plainError(text: string, max = 160): string {
+  // An HTML error page says what matters before its markup ("405 Method Not Allowed: <html>…").
+  const page = text.search(/<(!doctype|html|head|body)\b/i)
+  if (page > 0) text = text.slice(0, page).replace(/[\s:;,-]+$/, '')
+  const plain = text
+    .replace(/<(script|style)[\s\S]*?<\/\1>/gi, ' ')
+    .replace(/<[^>]*>/g, ' ')
+    .replace(/&[a-z]+;/gi, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+  return plain.length > max ? plain.slice(0, max - 1).trimEnd() + '…' : plain
+}

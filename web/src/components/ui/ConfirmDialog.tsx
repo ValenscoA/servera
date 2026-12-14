@@ -47,42 +47,47 @@ export function ConfirmDialog({
       <RD.Portal>
         <RD.Overlay className="fixed inset-0 z-50 bg-overlay backdrop-blur-[6px] animate-fade-in" />
         <RD.Content
-          className="fixed top-[22vh] left-1/2 z-50 w-[calc(100vw-2rem)] max-w-[440px] -translate-x-1/2 rounded-panel bg-surface p-6 shadow-pop animate-scale-in focus:outline-none"
+          className="fixed top-[22vh] left-1/2 z-50 w-[calc(100vw-2rem)] max-w-[440px] -translate-x-1/2 overflow-hidden rounded-panel bg-surface shadow-float animate-scale-in focus:outline-none"
           onOpenAutoFocus={(e) => {
             const field = (e.currentTarget as HTMLElement | null)?.querySelector<HTMLElement>('input')
-            if (field) {
-              e.preventDefault()
-              field.focus()
-            }
+            e.preventDefault()
+            // Without a field, the dialog itself takes focus: no ring on Cancel the moment it opens.
+            ;(field ?? (e.currentTarget as HTMLElement | null))?.focus()
           }}
+          tabIndex={-1}
         >
-          <RD.Title className="flex items-center gap-2 text-title leading-snug font-semibold">
-            {warning && <TriangleAlert className="size-[18px] shrink-0 text-danger" aria-hidden />}
-            {title}
-          </RD.Title>
-          {description ? (
-            <RD.Description className="mt-1.5 text-body leading-relaxed text-fg-muted">{description}</RD.Description>
-          ) : (
-            <RD.Description className="sr-only">{typeof title === 'string' ? title : 'Confirm'}</RD.Description>
-          )}
           <form
-            className="mt-5 space-y-4"
             onSubmit={(e) => {
               e.preventDefault()
               if (ok) onConfirm()
             }}
           >
-            {children}
-            {confirmText && (
-              <label className="block">
-                <span className="mb-1.5 block text-caption text-fg-muted">
-                  Type <span className="font-mono font-medium text-fg">{confirmText}</span> to confirm
-                </span>
-                <Input autoComplete="off" spellCheck={false} value={typed} onChange={(e) => setTyped(e.target.value)} />
-              </label>
-            )}
-            <div className="flex justify-end gap-2 pt-1">
-              <Button onClick={() => change(false)}>Cancel</Button>
+            <div className="flex flex-col gap-4 px-6 pt-6 pb-6">
+              <div>
+                <RD.Title className="flex items-center gap-2 text-title leading-snug font-semibold tracking-[-0.01em] text-fg">
+                  {warning && <TriangleAlert className="size-[18px] shrink-0 text-danger" aria-hidden />}
+                  {title}
+                </RD.Title>
+                {description ? (
+                  <RD.Description className="mt-1.5 text-body leading-relaxed text-fg-muted">{description}</RD.Description>
+                ) : (
+                  <RD.Description className="sr-only">{typeof title === 'string' ? title : 'Confirm'}</RD.Description>
+                )}
+              </div>
+              {children}
+              {confirmText && (
+                <label className="block">
+                  <span className="mb-1.5 block text-caption text-fg-muted">
+                    Type <span className="font-mono font-medium text-fg">{confirmText}</span> to confirm
+                  </span>
+                  <Input autoComplete="off" spellCheck={false} value={typed} onChange={(e) => setTyped(e.target.value)} />
+                </label>
+              )}
+            </div>
+            <div className="flex items-center justify-end gap-2 border-t border-border bg-surface-2 px-6 py-4">
+              <Button variant="ghost" onClick={() => change(false)}>
+                Cancel
+              </Button>
               <Button type="submit" variant={danger ? 'danger' : 'primary'} disabled={!ok} loading={loading}>
                 {confirmLabel}
               </Button>

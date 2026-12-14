@@ -4,9 +4,9 @@ import { useState } from 'react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/Button'
 import { api, errorMessage } from '@/lib/api'
-import { cn } from '@/lib/cn'
 import { absoluteTime } from '@/lib/format'
 import { keys } from '@/lib/queries'
+import { SettingRow } from '../Pane'
 
 const DOCS = 'https://github.com/tayfunerbilen/servera/blob/main/docs/guides/backups.md'
 
@@ -48,8 +48,7 @@ function download(text: string, filename: string) {
  * The recovery kit as one row: whether it was saved, and when; downloading it (the key's reveal is
  * audited), then saying it is kept somewhere off this server.
  */
-/** bare: inside a section already titled "Recovery kit", the row does not say it again. */
-export function RecoveryKit({ bare }: { bare?: boolean }) {
+export function RecoveryKit() {
   const qc = useQueryClient()
   const savedAt = useQuery({ queryKey: keys.backupOverview, queryFn: api.backupOverview }).data?.kitSavedAt
   const [downloaded, setDownloaded] = useState(false)
@@ -70,30 +69,31 @@ export function RecoveryKit({ bare }: { bare?: boolean }) {
   })
 
   return (
-    <div className="-mx-3 flex items-center gap-3.5 rounded-control px-3 py-2.5">
-      <KeyRound className="size-5 shrink-0 text-fg-muted" />
-      <div className="min-w-0 flex-1">
-        {!bare && <p className="text-body font-medium">Recovery kit</p>}
-        {savedAt && !downloaded ? (
-          <p className={cn('flex items-center gap-1 text-success', bare ? 'text-body' : 'text-caption')}>
+    <SettingRow
+      lead={<KeyRound className="size-5 shrink-0 text-fg-muted" />}
+      title="Recovery kit"
+      description={
+        savedAt && !downloaded ? (
+          <span className="flex items-center gap-1 text-success">
             <Check className="size-3.5" />
-            Saved {absoluteTime(savedAt).split(',')[0]}
-          </p>
+            Saved {absoluteTime(savedAt).split(',')[0]}. It decrypts the off-site copies.
+          </span>
         ) : downloaded ? (
-          <p className={cn('text-fg-muted', bare ? 'text-body' : 'text-caption')}>Keep it somewhere that is not this server.</p>
+          'Keep it somewhere that is not this server, then confirm.'
         ) : (
-          <p className={cn('text-warning', bare ? 'text-body' : 'text-caption')}>Not saved yet: without it, off-site backups cannot be read.</p>
-        )}
-      </div>
+          <span className="text-warning">Not saved yet: without it, the off-site copies cannot be read.</span>
+        )
+      }
+    >
       {downloaded ? (
-        <Button size="sm" variant="primary" loading={saved.isPending} onClick={() => saved.mutate()}>
+        <Button variant="primary" loading={saved.isPending} onClick={() => saved.mutate()}>
           I’ve Saved It
         </Button>
       ) : (
-        <Button size="sm" icon={<Download className="size-3.5" />} loading={get.isPending} onClick={() => get.mutate()}>
-          Download Kit
+        <Button icon={<Download className="size-3.5" />} loading={get.isPending} onClick={() => get.mutate()}>
+          {savedAt ? 'Download Again' : 'Download Kit'}
         </Button>
       )}
-    </div>
+    </SettingRow>
   )
 }

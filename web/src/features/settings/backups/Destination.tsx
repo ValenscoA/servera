@@ -15,6 +15,7 @@ import { useFlash } from '@/lib/motion'
 import { keys, useBackupTarget } from '@/lib/queries'
 import { REDACTED, type BackupTarget, type SFTPHostKey } from '@/lib/types'
 import { PROVIDERS, STORAGE_BOX_PORT, describeTarget, guessProvider, providerByID, s3Endpoint, storageBoxUser, type ProviderID } from './providers'
+import { SettingRow } from '../Pane'
 
 /** Where off-site copies go: one row when there is a destination, a button when there is none. */
 export function Destination() {
@@ -52,28 +53,35 @@ export function Destination() {
 
   return (
     <>
-      {current && provider ? (
-        <div className="-mx-3 flex items-center gap-3.5 rounded-control px-3 py-2.5">
-          {current.type === 'sftp' ? <HardDrive className="size-5 shrink-0 text-fg-muted" /> : <Cloud className="size-5 shrink-0 text-fg-muted" />}
-          <div className="min-w-0 flex-1">
-            <p className="text-body font-medium">{provider.name}</p>
-            <p className="truncate font-mono text-caption text-fg-muted">{describeTarget(current)}</p>
-          </div>
-          <DoneButton size="sm" variant="ghost" loading={test.isPending} done={tested} doneLabel="Works" onClick={() => test.mutate(current)}>
-            Test
-          </DoneButton>
-          <Button size="sm" onClick={() => setEditing(true)}>
-            Change
+      <SettingRow
+        lead={
+          current?.type === 'sftp' ? <HardDrive className="size-5 shrink-0 text-fg-muted" /> : <Cloud className="size-5 shrink-0 text-fg-muted" />
+        }
+        title={current && provider ? provider.name : 'Destination'}
+        description={
+          current ? (
+            <span className="font-mono text-caption">{describeTarget(current)}</span>
+          ) : (
+            'None yet: backups stay on this server only. S3-compatible storage or an SFTP server takes encrypted copies.'
+          )
+        }
+      >
+        {current ? (
+          <>
+            <DoneButton variant="ghost" loading={test.isPending} done={tested} doneLabel="Works" onClick={() => test.mutate(current)}>
+              Test
+            </DoneButton>
+            <Button variant="ghost" className="text-fg-muted" onClick={() => setRemoving(true)}>
+              Remove
+            </Button>
+            <Button onClick={() => setEditing(true)}>Change</Button>
+          </>
+        ) : (
+          <Button variant="primary" onClick={() => setEditing(true)}>
+            Add Destination
           </Button>
-          <Button size="sm" variant="ghost" className="text-fg-muted" onClick={() => setRemoving(true)}>
-            Remove
-          </Button>
-        </div>
-      ) : (
-        <Button variant="primary" className="w-fit" onClick={() => setEditing(true)}>
-          Add Destination
-        </Button>
-      )}
+        )}
+      </SettingRow>
       <DestinationDialog key={JSON.stringify(current)} open={editing} onOpenChange={setEditing} current={current} onSaved={refresh} />
       <ConfirmDialog
         open={removing}
@@ -252,7 +260,7 @@ function DestinationDialog({
                   set({ provider: p.id, port: p.id === 'hetzner' ? STORAGE_BOX_PORT : d.port === STORAGE_BOX_PORT ? 22 : d.port })
                   setStep('details')
                 }}
-                className="flex items-center gap-3 rounded-card px-3.5 py-3 text-left shadow-[inset_0_0_0_1px_var(--border)] transition-colors hover:bg-surface-2"
+                className="flex items-center gap-3 rounded-card px-3.5 py-3 text-left shadow-[inset_0_0_0_1px_var(--border)] transition-colors hover:bg-surface-2/60"
               >
                 {p.kind === 'sftp' ? <HardDrive className="size-5 shrink-0 text-fg-muted" /> : <Cloud className="size-5 shrink-0 text-fg-muted" />}
                 <span className="min-w-0">

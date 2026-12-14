@@ -6,18 +6,18 @@ import { Button } from '@/components/ui/Button'
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
 import { CopyButton } from '@/components/ui/CopyButton'
 import { DialogContent, DialogFooter, DialogRoot } from '@/components/ui/Dialog'
-import { DoneButton } from '@/components/ui/DoneButton'
 import { ErrorState } from '@/components/ui/EmptyState'
 import { Field, Input } from '@/components/ui/Input'
 import { OtpInput } from '@/components/ui/OtpInput'
 import { SkeletonRows } from '@/components/ui/Skeleton'
+import { Spinner } from '@/components/ui/Spinner'
 import { api, errorMessage } from '@/lib/api'
 import { cn } from '@/lib/cn'
 import { relativeTime } from '@/lib/format'
 import { useFlash } from '@/lib/motion'
 import { keys, meQuery } from '@/lib/queries'
 import type { AccountSecurity } from '@/lib/types'
-import { Dot, Initials, Section } from './Pane'
+import { Dot, Initials, MoreRow, Section, SettingGroup, SettingRow, listClass } from './Pane'
 
 const SECURITY = ['account', 'security'] as const
 
@@ -26,8 +26,10 @@ export function AccountSection() {
   return (
     <div className="flex flex-col gap-10">
       <Profile />
-      <TwoStepCard />
-      <PasswordCard />
+      <SettingGroup title="Security">
+        <TwoStepCard />
+        <PasswordCard />
+      </SettingGroup>
       <SessionsCard />
     </div>
   )
@@ -40,7 +42,7 @@ function Profile() {
   const user = me.data?.user
   const [name, setName] = useState<string | null>(null)
   const value = name ?? user?.name ?? ''
-  const [saved, flashSaved] = useFlash()
+  const [saved, flashSaved] = useFlash(1800)
   const save = useMutation({
     mutationFn: () => api.updateMe({ name: value.trim() }),
     meta: { silent: true },
@@ -49,31 +51,40 @@ function Profile() {
       setName(null)
       flashSaved()
     },
-    onError: (e) => toast.error(errorMessage(e)),
+    onError: (e) => {
+      toast.error(errorMessage(e))
+      setName(null)
+    },
   })
-  if (!user) return <SkeletonRows rows={1} />
-  const dirty = value.trim() !== '' && value.trim() !== user.name
+  if (!user) return <SkeletonRows rows={2} />
+  const commit = () => {
+    if (!value.trim()) return setName(null)
+    if (value.trim() !== user.name) save.mutate()
+  }
   return (
-    <Section title="Profile" info="Your name is what the people in your workspaces see, on members and invitations. You sign in with your email address.">
-      <form
-        className="flex items-end gap-4"
-        onSubmit={(e) => {
-          e.preventDefault()
-          if (dirty) save.mutate()
-        }}
+    <SettingGroup>
+      <SettingRow
+        lead={<Initials name={value || user.email} className="size-12 text-body" />}
+        title="Name"
+        description="What the people in your workspaces see, on members and invitations."
       >
-        <Initials name={value || user.email} className="mb-0.5 size-12 text-body" />
-        <Field label="Name" htmlFor="me-name" className="min-w-0 flex-1">
-          <Input id="me-name" maxLength={80} autoComplete="name" value={value} onChange={(e) => setName(e.target.value)} />
-        </Field>
-        <Field label="Email" className="min-w-0 flex-1">
-          <p className="flex h-9 items-center truncate text-body text-fg-muted">{user.email}</p>
-        </Field>
-        <DoneButton type="submit" disabled={!saved && !dirty} loading={save.isPending} done={saved} doneLabel="Saved">
-          Save
-        </DoneButton>
-      </form>
-    </Section>
+        <form
+          className="relative w-72"
+          onSubmit={(e) => {
+            e.preventDefault()
+            commit()
+          }}
+        >
+          <Input aria-label="Name" maxLength={80} autoComplete="name" value={value} onChange={(e) => setName(e.target.value)} onBlur={commit} className="pr-9" />
+          <span className="pointer-events-none absolute inset-y-0 right-3 flex items-center">
+            {save.isPending ? <Spinner className="size-3.5" /> : saved && <Check className="size-4 text-success animate-pop" aria-label="Saved" />}
+          </span>
+        </form>
+      </SettingRow>
+      <SettingRow title="Email" description="You sign in with it. Ask the installation's administrator to change it.">
+        <span className="text-body text-fg-muted">{user.email}</span>
+      </SettingRow>
+    </SettingGroup>
   )
 }
 
@@ -92,36 +103,45 @@ export function TwoStepCard() {
   }
 
   return (
-    <Section
-      title="Two-step sign-in"
-      info="After your password, a code from an authenticator app on your phone (1Password, Google Authenticator, Authy…). A stolen password alone no longer opens this installation."
-    >
+    // One setting among the account's: its row, and under it, while it is being set up, the steps.
+    <div className="border-b border-border last:border-b-0">
       {sec.isPending ? (
-        <SkeletonRows rows={2} />
+        <div className="py-6">
+          <SkeletonRows rows={1} />
+        </div>
       ) : sec.isError ? (
-        <ErrorState message={errorMessage(sec.error)} onRetry={() => void sec.refetch()} />
+        <div className="py-6">
+          <ErrorState message={errorMessage(sec.error)} onRetry={() => void sec.refetch()} />
+        </div>
       ) : codes ? (
-        <RecoveryCodes codes={codes} onDone={() => setCodes(undefined)} />
+        <div className="py-6">
+          <RecoveryCodes codes={codes} onDone={() => setCodes(undefined)} />
+        </div>
       ) : sec.data.twoStep ? (
-        <div className="flex items-center gap-4">
-          <div className="min-w-0 flex-1">
-            <p className="flex items-center gap-2.5 text-lead font-medium">
-              <Dot tone="success" />
-              On
-              {sec.data.enabledAt && <span className="font-normal text-fg-muted">since {relativeTime(sec.data.enabledAt)}</span>}
-            </p>
-            <p className={cn('mt-1 pl-4.5 text-caption', sec.data.recoveryCodesLeft <= 3 ? 'text-warning' : 'text-fg-muted')}>
+        <SettingRow
+          className="border-b-0"
+          title={
+            <span className="flex items-center gap-2.5">
+              Two-step sign-in
+              <span className="flex items-center gap-1.5 text-caption font-normal text-success">
+                <Dot tone="success" />
+                On
+              </span>
+            </span>
+          }
+          description={
+            <span className={cn(sec.data.recoveryCodesLeft <= 3 && 'text-warning')}>
+              {sec.data.enabledAt && `On since ${relativeTime(sec.data.enabledAt)} · `}
               {sec.data.recoveryCodesLeft} of 10 recovery codes left
               {sec.data.recoveryCodesLeft <= 3 && ': make new ones before they run out'}
-            </p>
-          </div>
-          <Button size="sm" onClick={() => setConfirm('codes')}>
-            New Recovery Codes
-          </Button>
-          <Button size="sm" variant="ghost" onClick={() => setConfirm('disable')}>
+            </span>
+          }
+        >
+          <Button variant="ghost" onClick={() => setConfirm('disable')}>
             Turn Off
           </Button>
-        </div>
+          <Button onClick={() => setConfirm('codes')}>New Recovery Codes</Button>
+        </SettingRow>
       ) : (
         <SetUp
           onEnabled={(c) => {
@@ -141,7 +161,7 @@ export function TwoStepCard() {
           refresh()
         }}
       />
-    </Section>
+    </div>
   )
 }
 
@@ -156,21 +176,33 @@ function SetUp({ onEnabled }: { onEnabled: (codes: string[]) => void }) {
   const s = setup.data
   if (!s) {
     return (
-      <div className="flex items-center gap-4">
-        <p className="flex min-w-0 flex-1 items-center gap-2.5 text-lead">
-          <Dot tone="warning" />
-          <span className="font-medium">Off</span>
-          <span className="text-fg-muted">· a password alone signs in</span>
-        </p>
-        <Button size="sm" variant="primary" loading={setup.isPending} onClick={() => setup.mutate()}>
+      <SettingRow
+        className="border-b-0"
+        title={
+          <span className="flex items-center gap-2.5">
+            Two-step sign-in
+            <span className="flex items-center gap-1.5 text-caption font-normal text-warning">
+              <Dot tone="warning" />
+              Off
+            </span>
+          </span>
+        }
+        description={
+          setup.error ? (
+            <span className="text-danger">{errorMessage(setup.error)}</span>
+          ) : (
+            'A password alone signs in. Add a code from an authenticator app on your phone (1Password, Google Authenticator, Authy…).'
+          )
+        }
+      >
+        <Button variant="primary" loading={setup.isPending} onClick={() => setup.mutate()}>
           Set Up
         </Button>
-        {setup.error && <p className="text-caption text-danger">{errorMessage(setup.error)}</p>}
-      </div>
+      </SettingRow>
     )
   }
   return (
-    <div className="flex gap-6">
+    <div className="flex gap-6 py-6">
       {/* The code is drawn on this server: the secret never goes to a QR service. */}
       <div className="size-[168px] shrink-0 overflow-hidden rounded-card bg-white p-1.5" role="img" aria-label="QR code for your authenticator app" dangerouslySetInnerHTML={{ __html: s.qr }} />
       <form
@@ -352,50 +384,73 @@ function ConfirmIdentity({
 
 function PasswordCard() {
   const qc = useQueryClient()
+  const [open, setOpen] = useState(false)
   const [current, setCurrent] = useState('')
   const [next, setNext] = useState('')
   const [again, setAgain] = useState('')
   const mismatch = again.length > 0 && again !== next
   const short = next.length > 0 && next.length < 12
+  const reset = () => {
+    setCurrent('')
+    setNext('')
+    setAgain('')
+    change.reset()
+  }
   const change = useMutation({
     mutationFn: () => api.changePassword({ current, new: next }),
     meta: { silent: true },
     onSuccess: () => {
-      setCurrent('')
-      setNext('')
-      setAgain('')
+      setOpen(false)
+      reset()
       toast.success('Password changed. Your other sessions were signed out.')
       void qc.invalidateQueries({ queryKey: SECURITY })
     },
   })
   return (
-    <Section title="Password" info="At least 12 characters. Changing it signs you out everywhere but here.">
-      <form
-        className="grid max-w-[640px] grid-cols-3 items-start gap-3"
-        onSubmit={(e) => {
-          e.preventDefault()
-          change.mutate()
+    <>
+      <SettingRow title="Password" description="At least 12 characters. Changing it signs you out everywhere but here.">
+        <Button onClick={() => setOpen(true)}>Change Password</Button>
+      </SettingRow>
+      <DialogRoot
+        open={open}
+        onOpenChange={(o) => {
+          setOpen(o)
+          if (!o) reset()
         }}
       >
-        {/* For password managers: the account this password belongs to. */}
-        <input type="text" name="username" autoComplete="username" value={qc.getQueryData<{ user: { email: string } }>(keys.me)?.user.email ?? ''} readOnly hidden />
-        <Field label="Current password" htmlFor="pw-current">
-          <Input id="pw-current" type="password" autoComplete="current-password" value={current} onChange={(e) => setCurrent(e.target.value)} />
-        </Field>
-        <Field label="New password" htmlFor="pw-new" error={short ? 'At least 12 characters' : undefined}>
-          <Input id="pw-new" type="password" autoComplete="new-password" value={next} onChange={(e) => setNext(e.target.value)} />
-        </Field>
-        <Field label="New password again" htmlFor="pw-again" error={mismatch ? 'Not the same' : undefined}>
-          <Input id="pw-again" type="password" autoComplete="new-password" value={again} onChange={(e) => setAgain(e.target.value)} />
-        </Field>
-        <div className="col-span-3 flex items-center gap-3">
-          <Button type="submit" variant="secondary" loading={change.isPending} disabled={!current || next.length < 12 || next !== again}>
-            Change Password
-          </Button>
-          {change.error && <p className="text-caption text-danger">{errorMessage(change.error)}</p>}
-        </div>
-      </form>
-    </Section>
+        <DialogContent title="Change your password" description="Your other sessions are signed out; this browser stays signed in.">
+          <form
+            id="password-form"
+            className="flex flex-col gap-4"
+            onSubmit={(e) => {
+              e.preventDefault()
+              change.mutate()
+            }}
+          >
+            {/* For password managers: the account this password belongs to. */}
+            <input type="text" name="username" autoComplete="username" value={qc.getQueryData<{ user: { email: string } }>(keys.me)?.user.email ?? ''} readOnly hidden />
+            <Field label="Current password" htmlFor="pw-current">
+              <Input id="pw-current" type="password" autoComplete="current-password" autoFocus value={current} onChange={(e) => setCurrent(e.target.value)} />
+            </Field>
+            <Field label="New password" htmlFor="pw-new" error={short ? 'At least 12 characters' : undefined}>
+              <Input id="pw-new" type="password" autoComplete="new-password" value={next} onChange={(e) => setNext(e.target.value)} />
+            </Field>
+            <Field label="New password again" htmlFor="pw-again" error={mismatch ? 'Not the same' : undefined}>
+              <Input id="pw-again" type="password" autoComplete="new-password" value={again} onChange={(e) => setAgain(e.target.value)} />
+            </Field>
+            {change.error && <ErrorState message={errorMessage(change.error)} />}
+          </form>
+          <DialogFooter>
+            <Button variant="ghost" onClick={() => setOpen(false)}>
+              Cancel
+            </Button>
+            <Button type="submit" form="password-form" variant="primary" loading={change.isPending} disabled={!current || next.length < 12 || next !== again}>
+              Change Password
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </DialogRoot>
+    </>
   )
 }
 
@@ -433,8 +488,13 @@ function SessionsCard() {
     },
     onError: (e) => toast.error(errorMessage(e)),
   })
-  const list = (sec.data as AccountSecurity | undefined)?.sessions ?? []
+  // This browser first, then the most recently active; a long list shows its first five.
+  const list = [...((sec.data as AccountSecurity | undefined)?.sessions ?? [])].sort(
+    (a, b) => Number(b.current) - Number(a.current) || b.lastSeenAt.localeCompare(a.lastSeenAt),
+  )
   const others = list.filter((s) => !s.current).length
+  const [all, setAll] = useState(false)
+  const shown = all ? list : list.slice(0, 5)
   return (
     <Section
       title="Sessions"
@@ -451,11 +511,11 @@ function SessionsCard() {
       {sec.isPending ? (
         <SkeletonRows rows={2} />
       ) : (
-        <ul className="-mx-3 flex flex-col">
-          {list.map((s) => {
+        <ul className={listClass}>
+          {shown.map((s) => {
             const Icon = /iPhone|Android/.test(s.userAgent) ? Smartphone : Laptop
             return (
-              <li key={s.id} className="flex items-center gap-3.5 rounded-control px-3 py-2.5 transition-colors hover:bg-surface-2">
+              <li key={s.id} className="flex items-center gap-3.5 px-3 py-3 transition-colors hover:bg-surface-2/60">
                 <Icon className="size-[18px] shrink-0 text-fg-muted" aria-hidden />
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-body font-medium" title={s.userAgent}>
@@ -479,6 +539,7 @@ function SessionsCard() {
               </li>
             )
           })}
+          {list.length > 5 && <MoreRow hidden={list.length - 5} open={all} onToggle={() => setAll((a) => !a)} />}
         </ul>
       )}
       <ConfirmDialog

@@ -16,7 +16,7 @@ import { cn } from '@/lib/cn'
 import { absoluteTime, relativeTime } from '@/lib/format'
 import { keys, useCreateToken, useProjects, useRevokeToken, useTokens } from '@/lib/queries'
 import type { APIToken } from '@/lib/types'
-import { Dot, Section, type Tone } from './Pane'
+import { Dot, MoreRow, Section, type Tone, listClass } from './Pane'
 import { ProjectAccess } from './ProjectAccess'
 
 const ACCESS = [
@@ -40,6 +40,7 @@ export function ApiTokensSection() {
   const [hostToRevoke, setHostToRevoke] = useState<{ host: string; ids: string[] } | null>(null)
   // When the list was read: how near each expiry is, measured once rather than on every render.
   const [now] = useState(() => Date.now())
+  const [showExpired, setShowExpired] = useState(false)
   const revoke = useRevokeToken()
   const qc = useQueryClient()
   const revokeHost = useMutation({
@@ -65,6 +66,7 @@ export function ApiTokensSection() {
   const made = tokens.data
     .filter((t) => !loginHost(t))
     .sort((a, b) => Number(expired(a)) - Number(expired(b)) || (b.lastUsedAt ?? '').localeCompare(a.lastUsedAt ?? ''))
+  const live = made.filter((t) => !expired(t))
   const hosts = new Map<string, APIToken[]>()
   for (const t of tokens.data) {
     const h = loginHost(t)
@@ -89,7 +91,7 @@ export function ApiTokensSection() {
           </>
         }
         action={
-          <Button variant="primary" onClick={() => setCreating(true)}>
+          <Button size="sm" variant="primary" onClick={() => setCreating(true)}>
             Create Token
           </Button>
         }
@@ -104,10 +106,13 @@ export function ApiTokensSection() {
               <span className="w-40 text-right">Last used</span>
               <span className="w-8" />
             </div>
-            <ul className="-mx-3 flex flex-col">
-              {made.map((t) => (
+            <ul className={listClass}>
+              {(showExpired ? made : live).map((t) => (
                 <TokenRow key={t.id} t={t} now={now} projectName={projectName} onRevoke={() => setToRevoke(t)} />
               ))}
+              {made.length > live.length && (
+                <MoreRow hidden={made.length - live.length} label="expired" open={showExpired} onToggle={() => setShowExpired((v) => !v)} />
+              )}
             </ul>
           </div>
         )}
@@ -124,11 +129,11 @@ export function ApiTokensSection() {
             </>
           }
         >
-          <ul className="-mx-3 flex flex-col">
+          <ul className={listClass}>
             {[...hosts.entries()].map(([host, ts]) => {
               const last = lastUse(ts)
               return (
-                <li key={host} className="group flex items-center gap-4 rounded-control px-3 py-2.5 transition-colors hover:bg-surface-2">
+                <li key={host} className="group flex items-center gap-4 px-3 py-3 transition-colors hover:bg-surface-2/60">
                   <SquareTerminal className="size-4 shrink-0 text-fg-subtle" aria-hidden />
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-body font-medium">{host}</span>
@@ -183,7 +188,7 @@ function TokenRow({ t, now, projectName, onRevoke }: { t: APIToken; now: number;
   return (
     <li
       style={{ viewTransitionName: `token-${t.id}` }}
-      className={cn('group flex items-center gap-4 rounded-control px-3 py-2.5 transition-colors hover:bg-surface-2', left != null && left <= 0 && 'opacity-55')}
+      className={cn('group flex items-center gap-4 px-3 py-3 transition-colors hover:bg-surface-2/60', left != null && left <= 0 && 'opacity-55')}
     >
       <KeyRound className="size-4 shrink-0 text-fg-subtle" aria-hidden />
       <span className="min-w-0 flex-1">

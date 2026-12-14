@@ -208,20 +208,34 @@ Discard and Save Changes, and saved settings apply on the next deploy.
 ### Settings
 
 Under the Settings tab, in the same centred column as the home bar: a side list of panes grouped by
-whose settings they are (**Installation**: Backups, GitHub, Notifications; **Your account**: API
-Tokens), and the selected pane as grouped forms. Following Apple's settings guidance (minimal text,
-a description only where the label is not enough) each pane has a title and an (i) for what it
-controls, no paragraph. Backups, Cloudflare and Notifications open with one status line that
-answers the pane's question (do backups survive the server, does anyone hear about problems), a
-coloured dot and a line of detail, then titled sections without cards: rows with a hover background,
-state in words beside a dot, and adding or changing something in a dialog. API tokens
-made by `servera login` ("CLI on …") fold under their own line, so the tokens someone made on
-purpose stay in view. A new token asks for its reach as GitHub's fine-grained tokens do: **All
-projects** (including later ones) or **Only selected**, and only then a searchable list with the
-chosen ones as chips; it cannot be created with "only selected" and nothing chosen. Forms open
-filled with what is stored (write-only secrets stay empty, with a hint that empty keeps them);
-a hint sits under the field it explains, and only when it is true (the email channel asks for an
-email server only while none is set up).
+whose settings they are (**Workspace**: General, Members; **Installation**: Backups, Git providers,
+Cloudflare, Notifications, Updates; **Your account**: Profile & security, API Tokens), and the
+selected pane. Every pane is built from the same few parts, so the settings read as one system
+(web/src/features/settings/Pane.tsx):
+
+- **The header**: the pane's title, a line under it on what it is for, a hairline.
+- **A status line** where the pane answers a question (are backups off this server, does anyone hear
+  about problems, is this installation up to date): a coloured dot, a sentence, a line of detail,
+  and the one action that fits.
+- **Sections**: a title (with a count and an (i) for what it is) over a hairline, an action on the
+  right.
+- **Setting rows** for a single setting: its title and a line on what it does on the left, its
+  control on the right (a field saved when it is left, a button that opens a dialog), hairlines
+  between rows across the pane. A logo or an icon may lead the row.
+- **Lists** for many of a kind (members, channels, tokens, sessions, servers, domains): rows divided
+  by hairlines, never a card, a soft background on hover, state in words beside a dot, the
+  most important first; a long list shows its first few and "Show N more"; a list with a hierarchy
+  (Cloudflare's domains) opens a row onto its children, drawn as a tree.
+
+Nothing sits in a card inside a card. Adding or changing something happens in a dialog; forms open
+filled with what is stored (write-only secrets stay empty, with a hint that empty keeps them), and a
+hint sits under the field it explains, only when it is true.
+
+Dialogs, confirmations, menus, popovers and the command palettes are one family too: a surface
+lifted off the dimmed, blurred page by a hairline and a deep shadow (`shadow-float`); a dialog has
+its title (18 px, semibold) and a line on what it is for, the body, and a footer bar under a
+hairline with the main action on the right, pinned to the bottom when the body scrolls. A dialog
+without a field takes focus itself, so no button shows a focus ring the moment it opens.
 
 ### Servers
 

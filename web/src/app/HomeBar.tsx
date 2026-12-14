@@ -238,10 +238,10 @@ function GlobalSearch({
   return (
     <RD.Root open={open} onOpenChange={onOpenChange}>
       <RD.Portal>
-        <RD.Overlay className="fixed inset-0 z-50 bg-overlay animate-fade-in" />
+        <RD.Overlay className="fixed inset-0 z-50 bg-overlay backdrop-blur-[6px] animate-fade-in" />
         <RD.Content
           aria-describedby={undefined}
-          className="fixed top-[14vh] left-1/2 z-50 w-[calc(100vw-2rem)] max-w-[640px] -translate-x-1/2 overflow-hidden rounded-panel bg-material shadow-pop backdrop-blur-2xl backdrop-saturate-150 animate-scale-in focus:outline-none"
+          className="fixed top-[14vh] left-1/2 z-50 w-[calc(100vw-2rem)] max-w-[640px] -translate-x-1/2 overflow-hidden rounded-panel bg-material shadow-float backdrop-blur-2xl backdrop-saturate-150 animate-scale-in focus:outline-none"
         >
           <RD.Title className="sr-only">Search</RD.Title>
           <Command filter={paletteFilter} label="Search" loop className="flex flex-col">

@@ -6,7 +6,6 @@ import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
 import { CodeBlock } from '@/components/ui/CopyField'
 import { DoneButton } from '@/components/ui/DoneButton'
 import { ErrorState } from '@/components/ui/EmptyState'
-import { InfoTip } from '@/components/ui/InfoTip'
 import { Field, Input } from '@/components/ui/Input'
 import { Markdown } from '@/components/ui/Markdown'
 import { SkeletonRows } from '@/components/ui/Skeleton'
@@ -16,6 +15,7 @@ import { absoluteTime, relativeTime } from '@/lib/format'
 import { useFlash } from '@/lib/motion'
 import { keys, meQuery, versionQuery } from '@/lib/queries'
 import type { UpgradeInfo, VersionInfo } from '@/lib/types'
+import { listClass, Section } from './Pane'
 
 const isRelease = (v: string) => /^v?\d+\.\d+\.\d+/.test(v)
 const same = (a: string, b: string) => a.replace(/^v/, '') === b.replace(/^v/, '')
@@ -94,18 +94,6 @@ export function UpdatesSection() {
   )
 }
 
-function Section({ title, info, action, children }: { title: string; info: ReactNode; action?: ReactNode; children: ReactNode }) {
-  return (
-    <section className="flex flex-col gap-3">
-      <header className="flex min-h-8 items-center gap-1.5">
-        <h3 className="text-subtitle font-semibold">{title}</h3>
-        <InfoTip>{info}</InfoTip>
-        {action && <div className="ml-auto">{action}</div>}
-      </header>
-      {children}
-    </section>
-  )
-}
 
 type Tone = 'success' | 'change' | 'warning' | 'danger' | 'neutral'
 const dot: Record<Tone, string> = {
@@ -320,7 +308,7 @@ function Servers({ v, u }: { v: VersionInfo; u: UpgradeInfo }) {
         )
       }
     >
-      <ul className="-mx-3 flex flex-col">
+      <ul className={listClass}>
         {nodes.map((n) => {
           const failed = u.nodesDone.find((o) => o.node === n.name && !o.ok)
           const working = u.nodesRunning && u.nodesCurrent === n.name
@@ -334,7 +322,7 @@ function Servers({ v, u }: { v: VersionInfo; u: UpgradeInfo }) {
                   ? ['Up to date', 'bg-success']
                   : ['Older agent', 'bg-warning']
           return (
-            <li key={n.name} className="flex items-center gap-3 rounded-control px-3 py-2 text-body transition-colors hover:bg-surface-2">
+            <li key={n.name} className="flex items-center gap-3 px-3 py-3 text-body transition-colors hover:bg-surface-2/60">
               <span className="min-w-0 flex-1 truncate font-medium">
                 {n.name}
                 {n.controlPlane && <span className="ml-2 text-caption font-normal text-fg-subtle">runs Servera</span>}
@@ -378,7 +366,7 @@ function LastUpgrade({ u, current }: { u: UpgradeInfo; current: string }) {
   const [label, tone] = u.stale || st.state === 'failed' ? ['Did not finish', 'bg-danger'] : st.state === 'rolled-back' ? ['Went back', 'bg-warning'] : ['Succeeded', 'bg-success']
   return (
     <Section title="Last upgrade" info="The database backup taken before each upgrade is kept on the server that runs Servera.">
-      <div className="-mx-3 flex items-center gap-3 rounded-control px-3 py-2 text-body">
+      <div className="-mx-3 flex items-center gap-3 px-3 py-3 text-body">
         <span className="min-w-0 flex-1 truncate">
           <span className="font-mono">{st.from || '…'}</span>
           <span className="text-fg-subtle"> → </span>

@@ -31,7 +31,11 @@ export function StatusLine({ tone, line, detail, action }: { tone: Tone; line: R
   )
 }
 
-/** A titled part of a pane: no card, the title with an (i) for what it is, an optional action. */
+/**
+ * A titled part of a pane: its title (with a count and an (i) for what it is) over a hairline, an
+ * action on the right; what follows are rows divided by hairlines, never a card. Every pane is
+ * made of these, so the settings read as one system.
+ */
 export function Section({
   title,
   count,
@@ -46,16 +50,16 @@ export function Section({
   children: ReactNode
 }) {
   return (
-    <section className="flex flex-col gap-3">
-      <header className="flex min-h-8 items-center gap-1.5">
-        <h3 className="text-subtitle font-semibold">
+    <section className="flex flex-col">
+      <header className="flex min-h-9 items-center gap-1.5 border-b border-border pb-3">
+        <h3 className="text-title font-semibold tracking-[-0.01em]">
           {title}
           {count != null && <span className="ml-2 font-normal text-fg-subtle tabular-nums">{count}</span>}
         </h3>
         {info && <InfoTip>{info}</InfoTip>}
         {action && <div className="ml-auto flex items-center gap-2">{action}</div>}
       </header>
-      {children}
+      <div className="flex flex-col gap-3 pt-3">{children}</div>
     </section>
   )
 }
@@ -74,5 +78,72 @@ export function Initials({ name, className }: { name: string; className?: string
     <span aria-hidden className={cn('flex size-9 shrink-0 items-center justify-center rounded-full bg-surface-3 text-caption font-semibold text-fg-muted', className)}>
       {text}
     </span>
+  )
+}
+
+/** A list's rows, divided by hairlines across the pane: what tells one row from the next. */
+export const listClass = '-mx-3 flex flex-col [&>*+*]:border-t [&>*+*]:border-border'
+
+/** A row of a list: full width, a soft background on hover, no corners of its own. */
+export const rowClass = 'flex items-center gap-4 px-3 py-3 transition-colors'
+
+/** A list as a block of rows divided by hairlines (the rows bring their own padding). */
+export function Group({ children, className }: { children: ReactNode; className?: string }) {
+  return <div className={cn(listClass, className)}>{children}</div>
+}
+
+/**
+ * One setting: what it is on the left (a title, and a line on what it does), its control on the
+ * right; settings are divided by hairlines across the page, as the pane's header is.
+ */
+export function SettingRow({
+  title,
+  description,
+  children,
+  lead,
+  className,
+}: {
+  title: ReactNode
+  description?: ReactNode
+  children?: ReactNode
+  /** Something that identifies the setting before its title, as a logo does. */
+  lead?: ReactNode
+  className?: string
+}) {
+  return (
+    <div className={cn('flex items-center gap-6 border-b border-border py-6 last:border-b-0', className)}>
+      {lead}
+      <div className="min-w-0 flex-1">
+        <p className="text-lead font-semibold">{title}</p>
+        {description && <p className="mt-1 text-body text-fg-muted">{description}</p>}
+      </div>
+      {children && <div className="flex shrink-0 items-center gap-3">{children}</div>}
+    </div>
+  )
+}
+
+/** Settings under a heading of their own, below the pane's first ones. */
+export function SettingGroup({ title, children }: { title?: string; children: ReactNode }) {
+  return (
+    <section className="flex flex-col">
+      {title && <h3 className="border-b border-border pb-3 text-title font-semibold tracking-[-0.01em]">{title}</h3>}
+      {children}
+    </section>
+  )
+}
+
+/** The last row of a long list: how many more there are, and the way to see them (or fewer). */
+export function MoreRow({ hidden, open, onToggle, label }: { hidden: number; open: boolean; onToggle: () => void; label?: string }) {
+  return (
+    <li>
+      <button
+        type="button"
+        onClick={onToggle}
+        aria-expanded={open}
+        className="flex w-full items-center gap-2 px-3 py-2.5 text-left text-caption font-medium text-fg-muted transition-colors hover:bg-surface-2/60 hover:text-fg"
+      >
+        {open ? 'Show fewer' : `Show ${hidden} more${label ? ` ${label}` : ''}`}
+      </button>
+    </li>
   )
 }

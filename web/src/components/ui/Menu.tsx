@@ -27,7 +27,7 @@ export function MenuContent({
         sideOffset={6}
         onCloseAutoFocus={onCloseAutoFocus}
         className={cn(
-          'z-50 min-w-48 rounded-card bg-material p-1.5 shadow-pop backdrop-blur-xl backdrop-saturate-150 animate-fade-in',
+          'z-50 min-w-48 rounded-card bg-material p-1.5 shadow-float backdrop-blur-xl backdrop-saturate-150 animate-fade-in',
           className,
         )}
       >

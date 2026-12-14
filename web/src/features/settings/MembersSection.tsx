@@ -19,7 +19,7 @@ import { absoluteTime, relativeTime } from '@/lib/format'
 import { keys, meQuery } from '@/lib/queries'
 import type { Member, Role, Workspace } from '@/lib/types'
 import { setCurrentWorkspace, useWorkspace } from '@/lib/workspace'
-import { Dot, Initials, Section } from './Pane'
+import { Dot, Initials, Section, listClass } from './Pane'
 
 const ROLES: Array<{ role: Role; label: string; hint: string }> = [
   {
@@ -56,7 +56,7 @@ export function MembersSection({ workspace }: { workspace: Workspace }) {
   const canManage = workspace.role === 'owner' || workspace.role === 'admin'
   const isOwner = workspace.role === 'owner'
   const qc = useQueryClient()
-  const key = ['workspace', workspace.id, 'members']
+  const key = keys.workspaceMembers(workspace.id)
   const data = useQuery({ queryKey: key, queryFn: () => api.members(workspace.id) })
   const reload = () => qc.invalidateQueries({ queryKey: key })
   const [inviting, setInviting] = useState(false)
@@ -115,13 +115,13 @@ export function MembersSection({ workspace }: { workspace: Workspace }) {
         }
         action={
           canManage && (
-            <Button variant="primary" onClick={() => setInviting(true)}>
+            <Button size="sm" variant="primary" onClick={() => setInviting(true)}>
               Invite People
             </Button>
           )
         }
       >
-        <ul className="-mx-3 flex flex-col">
+        <ul className={listClass}>
           {members.map((m) => (
             <MemberRow
               key={m.userId}
@@ -141,7 +141,7 @@ export function MembersSection({ workspace }: { workspace: Workspace }) {
 
       {canManage && invites.length > 0 && (
         <Section title="Invitations" count={invites.length} info="Waiting to be accepted. Each link works for 7 days, and only for its email address.">
-          <ul className="-mx-3 flex flex-col">
+          <ul className={listClass}>
             {invites.map((i) => (
               <li key={i.id} className={cn('flex items-center gap-3.5 rounded-control px-3 py-2.5', revoke.isPending && revoke.variables === i.id && 'opacity-60')}>
                 <Initials name={i.email} className="bg-transparent shadow-[inset_0_0_0_1.5px_var(--border-strong)]" />
@@ -207,7 +207,7 @@ function MemberRow({
   const choices = ROLES.filter((r) => isOwner || r.role !== 'owner')
   const who = m.name || m.email
   return (
-    <li className={cn('flex items-center gap-3.5 rounded-control px-3 py-2.5 transition-colors hover:bg-surface-2', busy && 'opacity-60')}>
+    <li className={cn('flex items-center gap-3.5 px-3 py-3 transition-colors hover:bg-surface-2/60', busy && 'opacity-60')}>
       <Initials name={who} />
       <span className="min-w-0 flex-1">
         <span className="flex items-center gap-2 text-body font-medium">

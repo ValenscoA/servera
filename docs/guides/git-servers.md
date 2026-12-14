@@ -10,7 +10,7 @@ A public repository from any host builds without a connection: paste its address
 
 ## Connect a server
 
-Settings → Git → **Add Git Server**:
+Settings → Git providers → **Add Git Server**:
 
 1. **GitLab** or **Gitea or Forgejo**. Servera tells Forgejo apart by itself.
 2. **Address**: `https://gitlab.com`, or your server's, such as `https://git.example.com`. A server
@@ -55,7 +55,7 @@ Webhooks need:
 - **The server to reach the dashboard**: the dashboard on a public domain, or the Git server on the
   same private network as the installation.
 - **The token to have write access** (repository hooks need it). Without it Servera says so beside
-  the server in Settings → Git, and finds new commits by checking every 30 seconds instead.
+  the server in Settings → Git providers, and finds new commits by checking every 30 seconds instead.
 - **Gitea and Forgejo** refuse webhooks to private addresses unless allowed. When both run on one
   network, add the dashboard's host to `[webhook] ALLOWED_HOST_LIST` in the server's `app.ini`
   (for example `ALLOWED_HOST_LIST = private` or the host name).

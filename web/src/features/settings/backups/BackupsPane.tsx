@@ -1,10 +1,9 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Cloud, CloudOff } from 'lucide-react'
-import { useState, type ReactNode } from 'react'
+import { useState } from 'react'
 import { toast } from 'sonner'
 import { DoneButton } from '@/components/ui/DoneButton'
 import { ErrorState } from '@/components/ui/EmptyState'
-import { InfoTip } from '@/components/ui/InfoTip'
 import { SkeletonRows } from '@/components/ui/Skeleton'
 import { Tooltip } from '@/components/ui/Tooltip'
 import { api, errorMessage } from '@/lib/api'
@@ -15,6 +14,7 @@ import { keys } from '@/lib/queries'
 import type { BackupOverview, ControlPlaneBackup } from '@/lib/types'
 import { Destination } from './Destination'
 import { RecoveryKit } from './RecoveryKit'
+import { Section, listClass } from '../Pane'
 
 /** Settings → Backups: is everything copied off this server, where to, the kit, Servera's own database. */
 export function BackupsPane() {
@@ -28,29 +28,20 @@ export function BackupsPane() {
       ) : (
         <Status o={overview.data} />
       )}
-      <Section title="Off-site copy" info="Every backup, the Postgres WAL and bucket contents are encrypted on this server with the recovery key, then copied here.">
-        <Destination />
-      </Section>
-      <Section title="Recovery kit" info="The key that decrypts the off-site copies, with where Servera's secret key is and how to restore. Keep it off this server: if the server is lost, it is the way back.">
-        <RecoveryKit bare />
+      <Section
+        title="Off-site copy"
+        info="Every backup, the Postgres WAL and bucket contents are encrypted on this server with the recovery key, then copied to the destination. The recovery kit holds that key, where Servera's secret key is and how to restore: keep it off this server, since if the server is lost it is the way back."
+      >
+        <div className="-mt-3 flex flex-col">
+          <Destination />
+          <RecoveryKit />
+        </div>
       </Section>
       <ServeraDatabase />
     </div>
   )
 }
 
-function Section({ title, info, action, children }: { title: string; info: ReactNode; action?: ReactNode; children: ReactNode }) {
-  return (
-    <section className="flex flex-col gap-3">
-      <header className="flex min-h-8 items-center gap-1.5">
-        <h3 className="text-subtitle font-semibold">{title}</h3>
-        <InfoTip>{info}</InfoTip>
-        {action && <div className="ml-auto">{action}</div>}
-      </header>
-      {children}
-    </section>
-  )
-}
 
 /** One line on whether the backups survive the loss of this server, and what they cover. */
 function Status({ o }: { o: BackupOverview }) {
@@ -138,11 +129,11 @@ function ServeraDatabase() {
       ) : list.data.length === 0 ? (
         <p className="text-body text-fg-muted">The first backup runs within a day.</p>
       ) : (
-        <ul className="-mx-3 flex flex-col">
+        <ul className={listClass}>
           {rows.map((b) => (
             <li
               key={b.location}
-              className={cn('flex items-center gap-3 rounded-control px-3 py-2 text-body transition-colors hover:bg-surface-2', fresh === b.location && 'animate-row-fresh')}
+              className={cn('flex items-center gap-3 px-3 py-3 text-body transition-colors hover:bg-surface-2/60', fresh === b.location && 'animate-row-fresh')}
             >
               <time dateTime={b.createdAt} title={absoluteTime(b.createdAt)} className="w-28 shrink-0">
                 {relativeTime(b.createdAt)}

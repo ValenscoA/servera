@@ -1,23 +1,23 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Ellipsis, Mail, Pause, Play, Trash2 } from 'lucide-react'
-import { useState, type ReactNode } from 'react'
+import { useState } from 'react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/Button'
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
 import { DoneButton } from '@/components/ui/DoneButton'
 import { ErrorState } from '@/components/ui/EmptyState'
 import { IconButton } from '@/components/ui/IconButton'
-import { InfoTip } from '@/components/ui/InfoTip'
 import { MenuContent, MenuItem, MenuRoot, MenuSeparator, MenuTrigger } from '@/components/ui/Menu'
 import { SkeletonRows } from '@/components/ui/Skeleton'
 import { api, errorMessage } from '@/lib/api'
 import { cn } from '@/lib/cn'
-import { absoluteTime, relativeTime } from '@/lib/format'
+import { absoluteTime, plainError, relativeTime } from '@/lib/format'
 import { useFlash, useFresh, withViewTransition } from '@/lib/motion'
 import type { NotificationChannel, NotificationSettings } from '@/lib/types'
 import { ChannelDialog } from './notifications/ChannelDialog'
 import { ChannelMark } from './notifications/ChannelMark'
 import { SmtpDialog } from './notifications/SmtpDialog'
+import { listClass, Section, SettingGroup, SettingRow } from './Pane'
 
 const key = ['settings', 'notifications']
 
@@ -53,9 +53,9 @@ export function NotificationsSection() {
 
       {d.activeAlerts.length > 0 && (
         <Section title="Happening now" info="Problems Servera sees right now. Channels were told when each began, and are told again when it clears.">
-          <ul className="-mx-3 flex flex-col">
+          <ul className={listClass}>
             {d.activeAlerts.map((a) => (
-              <li key={a.key} className="flex items-center gap-3 rounded-control px-3 py-2 text-body">
+              <li key={a.key} className="flex items-center gap-3 px-3 py-3 text-body">
                 <span aria-hidden className="size-2 shrink-0 rounded-full bg-danger" />
                 {/* The message starts with an emoji for chat channels; here the dot says it. */}
                 <span className="min-w-0 flex-1 whitespace-pre-line">{a.message.replace(/^\p{Extended_Pictographic}\uFE0F?\s*/u, '')}</span>
@@ -73,7 +73,7 @@ export function NotificationsSection() {
           title="Channels"
           info="Everything: server alerts and every project's deploys, crashes, backups and monitors. Server alerts only: servers offline, disks, memory, RAID and Servera's own backups."
         >
-          <ul className="-mx-3 flex flex-col">
+          <ul className={listClass}>
             {d.channels.map((c) => (
               <ChannelRow key={c.id} c={c} d={d} fresh={fresh === c.id} onChanged={refresh} onDelete={() => setDeleting(c)} />
             ))}
@@ -81,24 +81,26 @@ export function NotificationsSection() {
         </Section>
       )}
 
-      <Section title="Email server" info="Sends what email channels get, and invitations to new members.">
-        <div className="-mx-3 flex items-center gap-3.5 rounded-control px-3 py-2">
-          <Mail className="size-5 shrink-0 text-fg-muted" aria-hidden />
-          {d.smtp.configured ? (
-            <div className="min-w-0 flex-1">
-              <p className="truncate font-mono text-body">
-                {d.smtp.host}:{d.smtp.port}
-              </p>
-              <p className="truncate text-caption text-fg-muted">From {d.smtp.from}</p>
-            </div>
-          ) : (
-            <p className="min-w-0 flex-1 text-body text-fg-muted">Not set up: email channels and emailed invitations need it.</p>
-          )}
-          <Button size="sm" onClick={() => setSmtpOpen(true)}>
-            {d.smtp.configured ? 'Change' : 'Set Up'}
-          </Button>
-        </div>
-      </Section>
+      <SettingGroup title="Email">
+        <SettingRow
+          lead={<Mail className="size-5 shrink-0 text-fg-muted" aria-hidden />}
+          title="Email server"
+          description={
+            d.smtp.configured ? (
+              <span>
+                <span className="font-mono text-fg">
+                  {d.smtp.host}:{d.smtp.port}
+                </span>{' '}
+                · from {d.smtp.from}
+              </span>
+            ) : (
+              'Not set up. Email channels and emailed invitations need it.'
+            )
+          }
+        >
+          <Button onClick={() => setSmtpOpen(true)}>{d.smtp.configured ? 'Change' : 'Set Up'}</Button>
+        </SettingRow>
+      </SettingGroup>
 
       <ChannelDialog
         open={adding}
@@ -124,17 +126,6 @@ export function NotificationsSection() {
   )
 }
 
-function Section({ title, info, children }: { title: string; info: ReactNode; children: ReactNode }) {
-  return (
-    <section className="flex flex-col gap-3">
-      <header className="flex min-h-8 items-center gap-1.5">
-        <h3 className="text-subtitle font-semibold">{title}</h3>
-        <InfoTip>{info}</InfoTip>
-      </header>
-      {children}
-    </section>
-  )
-}
 
 /** One line on whether anyone hears about problems, and the way to add somewhere they are sent. */
 function Status({ d, onAdd }: { d: NotificationSettings; onAdd: () => void }) {
@@ -150,7 +141,7 @@ function Status({ d, onAdd }: { d: NotificationSettings; onAdd: () => void }) {
           ? [
               'warning',
               failing.length === 1 ? `${failing[0].name} could not be reached` : `${failing.length} channels could not be reached`,
-              failing.length === 1 ? failing[0].lastError : 'Send a test from each to see why.',
+              failing.length === 1 ? plainError(failing[0].lastError) : 'Send a test from each to see why.',
             ]
           : [
               'success',
@@ -202,7 +193,7 @@ function ChannelRow({
     mutationFn: () => api.testNotificationChannel(c.id),
     meta: { silent: true },
     onSuccess: (r) => {
-      if (r.error) toast.error(`${c.name}: ${r.error}`)
+      if (r.error) toast.error(`${c.name}: ${plainError(r.error)}`)
       else flashSent()
       onChanged()
     },
@@ -214,13 +205,13 @@ function ChannelRow({
     : !c.lastDeliveryAt
       ? ['Nothing sent yet', 'bg-fg-subtle', undefined]
       : c.lastError
-        ? [`Failed ${relativeTime(c.lastDeliveryAt)}`, 'bg-danger', c.lastError]
+        ? [`Failed ${relativeTime(c.lastDeliveryAt)}`, 'bg-danger', plainError(c.lastError, 400)]
         : [`Delivered ${relativeTime(c.lastDeliveryAt)}`, 'bg-success', absoluteTime(c.lastDeliveryAt)]
 
   return (
     <li
       style={{ viewTransitionName: `channel-${c.id}` }}
-      className={cn('group flex items-center gap-3.5 rounded-control px-3 py-2 transition-colors hover:bg-surface-2', fresh && 'animate-row-fresh')}
+      className={cn('group flex items-center gap-3.5 px-3 py-3 transition-colors hover:bg-surface-2/60', fresh && 'animate-row-fresh')}
     >
       <ChannelMark kind={c.kind} className={cn('size-5 shrink-0', c.enabled ? 'text-fg' : 'text-fg-subtle')} />
       <div className={cn('min-w-0 flex-1', !c.enabled && 'opacity-60')}>

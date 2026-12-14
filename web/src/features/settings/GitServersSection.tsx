@@ -15,7 +15,7 @@ import type { GitConnection } from '@/lib/types'
 import { GIT_PROVIDER_NAMES } from '@/lib/github'
 import { gitConnectionsKey } from '@/lib/githubAccounts'
 import { useWorkspace } from '@/lib/workspace'
-import { Dot, Section } from './Pane'
+import { Dot, Section, listClass } from './Pane'
 
 /**
  * GitLab, Gitea and Forgejo servers reached with an access token (ADR 0044), below GitHub's App:
@@ -50,9 +50,9 @@ export function GitServersSection() {
       {connections.isError && <ErrorState message={errorMessage(connections.error)} />}
       {connections.isSuccess && list.length === 0 && <p className="text-body text-fg-muted">None yet.</p>}
       {list.length > 0 && (
-        <ul className="-mx-3 flex flex-col">
+        <ul className={listClass}>
           {list.map((c) => (
-            <li key={c.id} className="flex items-center gap-3.5 rounded-control px-3 py-2 transition-colors hover:bg-surface-2">
+            <li key={c.id} className="flex items-center gap-3.5 px-3 py-3 transition-colors hover:bg-surface-2/60">
               <GitProviderMark provider={c.flavor ?? c.kind} className="size-6 shrink-0" />
               <div className="min-w-0 flex-1">
                 <p className="truncate text-body font-medium">{c.name}</p>
@@ -201,7 +201,7 @@ function AddGitServerForm({ onDone, onCancel }: { onDone: (c: GitConnection) => 
                     role="checkbox"
                     aria-checked={on}
                     onClick={() => setOff(on ? [...off, w.id] : off.filter((x) => x !== w.id))}
-                    className="flex w-full items-center gap-3 rounded-control px-2.5 py-2 text-left text-body transition-colors hover:bg-surface-2"
+                    className="flex w-full items-center gap-3 rounded-control px-2.5 py-2 text-left text-body transition-colors hover:bg-surface-2/60"
                   >
                     <CheckboxMark checked={on} />
                     {w.name}
