@@ -29,6 +29,9 @@ How to write an entry:
 - **Apache Answer template.** Q&A for a team or a community, with questions, answers, tags, votes
   and reputation, in one step: Apache Answer on Postgres, installed with its first admin's password
   generated, so its install wizard is never open.
+- **AnythingLLM template.** Chat with your documents and run agents on the LLM provider you
+  choose, in one step: AnythingLLM with its built-in vector database on a volume, locked with a
+  generated instance password from the first minute.
 
 ## v0.1.0-rc.26 (2026-12-18)
 

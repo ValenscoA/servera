@@ -1,0 +1,42 @@
+# AnythingLLM. A Servera template (templates/README.md); `docker compose up` runs it too.
+# AnythingLLM is open to anyone until it has a password, so it starts with one: sign in with
+# AUTH_TOKEN, then pick an LLM provider on its onboarding page. For accounts with usernames, turn on
+# multi-user mode in Settings > Security, which makes you its admin.
+x-servera:
+  name: AnythingLLM
+  description: Chat with your documents and run agents on the LLM provider you choose, with a vector database built in.
+  category: AI
+  website: https://anythingllm.com
+  license: MIT
+  icon: { color: "var(--fg)" }
+
+services:
+  anythingllm:
+    image: mintplexlabs/anythingllm:1.21
+    x-servera: { name: AnythingLLM }
+    ports: ["3001:3001"]
+    environment:
+      STORAGE_DIR: /app/server/storage
+      # With both set, every request needs a sign-in; AUTH_TOKEN is the instance password. Without
+      # them AnythingLLM lets anyone in.
+      AUTH_TOKEN: ${AUTH_TOKEN}
+      JWT_SECRET: ${JWT_SECRET}
+      DISABLE_TELEMETRY: "true"
+      # Servera does not grant SYS_ADMIN, which the web scraper's Chromium sandbox needs.
+      ANYTHINGLLM_CHROMIUM_ARGS: --no-sandbox,--disable-setuid-sandbox
+    # AnythingLLM saves what is set in its UI (the LLM provider and its key, its own encryption
+    # keys) to /app/server/.env, which its own Compose file mounts from the host. Here that file
+    # lives on the volume, so a redeploy keeps it; the variables above still win over it.
+    entrypoint:
+      - bash
+      - -c
+      - |
+        set -e
+        touch /app/server/storage/.env
+        ln -sfn /app/server/storage/.env /app/server/.env
+        exec /bin/bash /usr/local/bin/docker-entrypoint.sh
+    volumes:
+      - storage:/app/server/storage
+
+volumes:
+  storage:
