@@ -74,9 +74,9 @@ pg_restore -d "$DATABASE_URL" --clean --if-exists app.dump
 ```
 
 
-**When none is set up**, Projects shows owners, once databases run, that their backups are only on
-this server. It is a notice, not a requirement: **I keep backups another way** hides it for good
-(Settings → Backups can set a target at any time).
+**When none is set up**, Projects shows owners, once databases run, one line: "Backups stay on this
+server only", with **Add Destination** (Settings → Backups). It is a notice, not a requirement:
+**I Back Up Elsewhere** hides it for good (a destination can be added at any time).
 
 ## Point-in-time recovery (Postgres)
 

@@ -54,6 +54,9 @@ How to write an entry:
 - **A new entrance.** Signing in, two-step sign-in, the first setup, invitations and the CLI's
   sign-in are two halves: the Servera mark rising as a field of dots with one line on the left,
   the form on its own on the right; on a narrow screen the dots rise behind the form.
+- **The notices on Projects, in the new form.** "Finish setting up" lists only the steps left, with
+  the finished ones in one line; the off-site backups notice is one line, "Backups stay on this
+  server only", whose **Add Destination** opens Settings → Backups. Neither is a card any more.
 - **Servers, redesigned, and a page for each server.** The Servers tab opens with whether every
   server is well, or the problem that matters most (offline, a disk problem, waiting to join, not
   taking new services), then the servers as meter rows, problems first. A server's page shows its
