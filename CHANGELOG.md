@@ -111,6 +111,11 @@ How to write an entry:
 
 ### Fixed
 
+- **Settings the guides describe now take effect.** `SERVERA_UPDATE_CHECK`, `SERVERA_LOG_RETENTION`,
+  `SERVERA_VOLUME_GC_GRACE`, `SERVERA_IMAGE_GC_MIN_AGE`, `SERVERA_PUBLIC_IPS`, `SERVERA_DNS_RESOLVERS`,
+  `SERVERA_TCP_PROXY_DOMAIN` and `SERVERA_TCP_PROXY_PORTS` set in `/opt/servera/.env` never reached the
+  control plane: its compose file did not pass them, so it ran with the defaults. A test now keeps
+  every documented setting in the compose file.
 - **The migration panel no longer breaks when a MySQL or MariaDB copy finishes.** The copy's
   summary had no entry for MySQL's row counts, so the panel failed to show the finished copy.
 - **A registry's passing refusal no longer fails a deployment.** Pulling an image that a registry
