@@ -44,6 +44,8 @@ How to write an entry:
   installed with its superuser's password generated, so its setup wizard is never open.
 - **Baserow template.** A no-code database and Airtable alternative, in one step: Baserow on
   Postgres and Redis, with its first admin's password generated and sign-up off.
+- **Vikunja template.** Tasks and projects as lists, boards, Gantt charts and tables, in one step:
+  Vikunja on Postgres, with sign-up off until you open it.
 
 ### Changed
 
