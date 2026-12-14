@@ -134,6 +134,7 @@ belong to their owners and only name the app a template deploys.
 | Unleash | its logo from [Unleash/unleash](https://github.com/Unleash/unleash/blob/main/frontend/src/assets/img/logo.svg) (AGPL-3.0), drawn as it is |
 | Flagsmith | its logo from [Flagsmith/flagsmith](https://github.com/Flagsmith/flagsmith/blob/main/docs/static/img/logo.svg) (BSD-3-Clause), drawn as it is |
 | Kanboard | its mark from [dashboard-icons](https://github.com/homarr-labs/dashboard-icons/blob/main/svg/kanboard.svg) (Apache-2.0), drawn as a one-colour mark |
+| Planka | its mark from [dashboard-icons](https://github.com/homarr-labs/dashboard-icons/blob/main/svg/planka.svg) (Apache-2.0), drawn as one shape so it shows as a one-colour mark |
 
 ## Adding a template
 

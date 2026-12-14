@@ -74,6 +74,7 @@ and the palette offers a prompt for your AI agent that builds and deploys it her
 | Redmine | Redmine (with a volume), Postgres | GPL-2.0-or-later |
 | Trilium Notes | Trilium Notes (with a volume) | AGPL-3.0 |
 | Kanboard | Kanboard (with volumes), Postgres | MIT |
+| Planka | Planka (with a volume), Postgres | PLANKA Fair Use License |
 
 Each app gets a generated domain, its database's connection through references
 (`${{postgres.POSTGRES_PASSWORD}}`…) and new secrets of its own. Directus's first admin is
@@ -145,6 +146,7 @@ becomes the admin instead, sign up right after deploying.
 | Redmine | `admin` with `REDMINE_ADMIN_PASSWORD`. Redmine makes `admin` with the published password `admin` and no variable changes it, so the first start replaces it before Redmine serves, and also loads Redmine's default trackers, statuses and roles (in `REDMINE_LANG`), sets the domain as its host name and turns self-registration off. This happens on the first deploy only, so change the password and email (`REDMINE_ADMIN_EMAIL`) in Redmine afterwards. Add people under Administration → Users, and set Administration → Settings → Authentication → Authentication required if projects should not be visible to anyone. |
 | Trilium Notes | Trilium has one user and no account: sign in with `TRILIUM_PASSWORD`. Trilium asks whoever opens it first to create the document and set its password, and no variable does either, so the template does both before Trilium answers on its domain (with Trilium's demo notes, which you can delete), and those pages are never open. The variable is read on the first deploy only, so change the password in Trilium afterwards, under Options → Password. To sync the Trilium desktop app, choose "sync with a server" when it first starts and give it this service's URL and the same password. |
 | Kanboard | `admin` with `KANBOARD_ADMIN_PASSWORD`. Kanboard makes its first admin with the published password `admin` and no variable changes it, so the template replaces it before Kanboard first serves; it does so only while that password is still `admin`, so change it in Kanboard afterwards, not in the variables. Change the admin's email in its profile, and add people under Users. The web plugin installer stays off (`PLUGIN_INSTALLER`). |
+| Planka | `admin` or `admin@example.com` (`DEFAULT_ADMIN_USERNAME`, `DEFAULT_ADMIN_EMAIL`) with `DEFAULT_ADMIN_PASSWORD`. Planka has no sign-up page; make accounts for people in its admin settings. It applies these variables on every start, so the password is the variable: change it there and redeploy. While `DEFAULT_ADMIN_EMAIL` is set, that account cannot be edited or deleted in Planka. Its licence allows personal and internal use, not a paid service for others. |
 
 The **Template** palette groups them by category (Analytics, Security…); the menu beside its search
 shows one category, and the search covers names, categories and descriptions. The same templates are

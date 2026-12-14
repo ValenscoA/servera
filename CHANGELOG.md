@@ -29,6 +29,8 @@ How to write an entry:
 - **Kanboard template.** A simple Kanban board for projects and tasks, with swimlanes, subtasks
   and automatic actions, in one step: Kanboard on Postgres, with its published default login
   replaced with a generated password before it first serves.
+- **Planka template.** Kanban boards for projects and teams, with real-time updates, in one step:
+  Planka on Postgres, with its first admin's password generated and no sign-up page.
 
 ## v0.1.0-rc.24 (2026-12-17)
 
