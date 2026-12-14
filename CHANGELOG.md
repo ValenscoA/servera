@@ -11,7 +11,7 @@ How to write an entry:
   upgrading (a changed default, a manual step, a deprecation). Say "Nothing to do" otherwise.
 - At release time, rename **Unreleased** to the version and date: `## v0.2.0 (2027-01-15)`.
 
-## Unreleased
+## v0.1.0-rc.15 (2026-12-14)
 
 ### Added
 
@@ -134,6 +134,14 @@ How to write an entry:
   of that name (`firefly-iii` instead of `firefly`), so another service that called it by its
   Compose name could not find it. Paperless-ngx and Wiki.js are now `paperless` and `wikijs` on
   the private network. Services that already exist keep their names.
+
+### Upgrade notes
+
+- A script that starts an upgrade through the API (`POST /api/v1/system/upgrade` or
+  `/system/upgrade/nodes`) must now send `code` as well as `password` when the account has two-step
+  sign-in on: a current code from the app, or a recovery code.
+- Tokens created in the dashboard now expire after 90 days unless you choose otherwise. Existing
+  tokens, and tokens made with `servera token create`, are unchanged.
 
 ## v0.1.0-rc.14 (2026-12-13)
 
