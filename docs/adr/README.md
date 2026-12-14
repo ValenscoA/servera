@@ -54,6 +54,7 @@ record supersedes an earlier one.
 | [0046](0046-openapi-from-declared-routes.md) | The OpenAPI document, built from declared routes | Accepted |
 | [0047](0047-wal-archive-size-and-pitr-setting.md) | The WAL archive's size, and point-in-time recovery as a setting | Accepted |
 | [0048](0048-static-builder.md) | A static builder | Accepted |
+| [0049](0049-phones-and-tablets.md) | The dashboard on phones, unfolded phones and tablets | Accepted |
 
 ## Template
 

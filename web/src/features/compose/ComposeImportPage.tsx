@@ -158,8 +158,8 @@ export function ComposeImportPage() {
         {projectId && project.data && <span className="text-body text-fg-muted">into {project.data.project.name}</span>}
       </header>
 
-      <div className="flex min-h-0 flex-1">
-        <aside className="flex w-[440px] shrink-0 flex-col border-r border-border">
+      <div className="flex min-h-0 flex-1 flex-col md:flex-row">
+        <aside className="flex max-h-[55%] w-full shrink-0 flex-col overflow-y-auto border-b border-border md:max-h-none md:w-[440px] md:overflow-visible md:border-r md:border-b-0">
           <div className="px-5 pt-4">
             <TabsRoot value={source} onValueChange={(v) => setSource(v as Source)}>
               <TabsList label="Where the file comes from">
@@ -481,7 +481,7 @@ function Summary({ plan }: { plan: ComposePlan }) {
     ...(plan.notes ?? []),
   ]
   return (
-    <div className="pointer-events-none absolute top-4 left-4 flex max-w-[min(560px,calc(100%-440px))] flex-col gap-2">
+    <div className="pointer-events-none absolute top-4 left-4 flex max-w-[calc(100%-2rem)] lg:max-w-[min(560px,calc(100%-440px))] flex-col gap-2">
       <div className="pointer-events-auto flex w-fit items-center gap-2 rounded-full bg-material px-3.5 py-1.5 text-caption shadow-[0_0_0_1px_var(--border-strong),0_8px_24px_-12px_rgb(0_0_0/0.4)] backdrop-blur-xl">
         <Sparkles className="size-3.5 text-fg-muted" aria-hidden />
         {parts.join(' · ')}

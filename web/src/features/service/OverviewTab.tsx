@@ -58,7 +58,7 @@ export function OverviewTab({
 }) {
   const running = ctx.node.deployment?.status === 'active'
   return (
-    <div className="flex flex-col gap-10 px-7 pt-6 pb-16">
+    <div className="flex flex-col gap-10 px-4 sm:px-7 pt-6 pb-16">
       <StatusHero ctx={ctx} onShowLogs={onShowLogs} />
       {(ctx.node.attention?.length ?? 0) > 0 && (
         <AttentionList projectId={ctx.projectId} serviceId={ctx.node.service.id} items={ctx.node.attention} />

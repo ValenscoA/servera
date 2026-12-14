@@ -11,7 +11,7 @@ import { useProjects } from '@/lib/queries'
 import type { Environment } from '@/lib/types'
 
 const triggerClass =
-  'inline-flex h-9 items-center gap-2 rounded-control px-2.5 text-subtitle font-semibold text-fg transition-colors hover:bg-surface-2 data-[state=open]:bg-surface-2'
+  'inline-flex h-9 min-w-0 items-center gap-1.5 rounded-control px-1.5 text-subtitle sm:gap-2 sm:px-2.5 font-semibold text-fg transition-colors hover:bg-surface-2 data-[state=open]:bg-surface-2'
 
 /** A searchable list in a popover: what both pickers in the top bar are. */
 function Picker({
@@ -83,7 +83,7 @@ export function ProjectPicker({
       trigger={
         <>
           <ProjectLogo logo={current?.logo} />
-          <span className="max-w-56 truncate">{name}</span>
+          <span className="max-w-28 truncate sm:max-w-56">{name}</span>
         </>
       }
       footer={
@@ -147,12 +147,12 @@ export function EnvironmentPicker({
         placeholder="Find an environment…"
         trigger={
           current.preview ? (
-            <span className="flex max-w-56 items-center gap-1.5">
+            <span className="flex max-w-28 items-center gap-1.5 sm:max-w-56">
               <GitPullRequest className="size-4 shrink-0 text-fg-muted" aria-hidden />
               <span className="truncate">#{current.preview.number} {current.preview.title}</span>
             </span>
           ) : (
-            <span className="max-w-48 truncate">{current.name}</span>
+            <span className="max-w-24 truncate sm:max-w-48">{current.name}</span>
           )
         }
         footer={

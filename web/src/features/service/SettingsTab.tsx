@@ -85,8 +85,8 @@ export function SettingsTab({ ctx, onDeleted }: { ctx: ServicePanelContext; onDe
       />
     )
   }
-  if (config.isPending) return <div className="px-7 pt-6"><SkeletonRows rows={6} /></div>
-  if (config.isError) return <div className="px-7 pt-6"><ErrorState message={errorMessage(config.error)} onRetry={() => void config.refetch()} /></div>
+  if (config.isPending) return <div className="px-4 sm:px-7 pt-6"><SkeletonRows rows={6} /></div>
+  if (config.isError) return <div className="px-4 sm:px-7 pt-6"><ErrorState message={errorMessage(config.error)} onRetry={() => void config.refetch()} /></div>
   return <ConfigEditor key={JSON.stringify(config.data)} ctx={ctx} initial={config.data} onDeleted={onDeleted} />
 }
 

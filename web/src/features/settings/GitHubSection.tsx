@@ -121,7 +121,7 @@ export function GitHubSection() {
           </div>
         ) : (
           <div className="flex flex-col gap-4">
-            <div className="-mx-3 flex items-center gap-3.5 px-3 py-3">
+            <div className="-mx-3 flex flex-wrap items-center gap-x-3.5 gap-y-2 px-3 py-3">
               <Github className="size-7 shrink-0 text-fg" />
               <div className="min-w-0 flex-1">
                 <p className="truncate text-body font-medium">{st!.app?.name}</p>
@@ -131,6 +131,8 @@ export function GitHubSection() {
                   <span className="text-fg">{st!.app?.owner}</span>
                 </p>
               </div>
+              {/* On a phone the app's state and actions go under its name. */}
+              <div className="flex items-center gap-3.5 max-sm:w-full max-sm:pl-[42px]">
               <span className="flex shrink-0 items-center gap-2 text-caption text-fg-muted">
                 {st!.webhooks ? 'Deploys on push' : 'Checks every 30 s'}
                 <Dot tone={st!.error ? 'danger' : 'success'} />
@@ -143,9 +145,10 @@ export function GitHubSection() {
               >
                 App settings <ExternalLink className="size-3" />
               </a>
-              <Button size="sm" variant="ghost" onClick={() => setConfirmDisconnect(true)}>
+              <Button size="sm" variant="ghost" className="max-sm:ml-auto" onClick={() => setConfirmDisconnect(true)}>
                 Disconnect
               </Button>
+              </div>
             </div>
             {st!.error && <p className="text-caption text-danger">{st!.error}</p>}
             {(st!.installations ?? []).length === 0 ? (

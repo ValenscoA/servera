@@ -37,14 +37,14 @@ export function DatabaseTab({ ctx }: { ctx: ServicePanelContext }) {
 
   if (!engine) {
     return (
-      <div className="px-7 pt-8">
+      <div className="px-4 sm:px-7 pt-8">
         <EmptyState icon={<Database />} title="This database cannot be browsed here" description="Use the console instead: servera connect." />
       </div>
     )
   }
   if (deployment?.status !== 'active') {
     return (
-      <div className="px-7 pt-8">
+      <div className="px-4 sm:px-7 pt-8">
         <EmptyState icon={<Database />} title="The database is not running" description="Deploy it, and its data shows here." />
       </div>
     )
@@ -56,7 +56,7 @@ export function DatabaseTab({ ctx }: { ctx: ServicePanelContext }) {
         setView(v as View)
         sessionStorage.setItem(storeKey, v)
       }}
-      className="flex h-full min-h-0 flex-col px-7 pt-4"
+      className="flex h-full min-h-0 flex-col px-4 sm:px-7 pt-4"
     >
       <TabsList label="Database views">
         <TabsTrigger value="data">Data</TabsTrigger>

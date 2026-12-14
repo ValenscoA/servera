@@ -58,7 +58,7 @@ export function LogDetail({
             <ChevronDown />
           </button>
         </div>
-        <button type="button" aria-label={expanded ? 'Back to the list' : 'Full width'} onClick={onExpand} className={iconBtn}>
+        <button type="button" aria-label={expanded ? 'Back to the list' : 'Full width'} onClick={onExpand} className={cn(iconBtn, 'max-lg:hidden')}>
           {expanded ? <Minimize2 /> : <Expand />}
         </button>
         <div className="ml-auto flex items-center gap-2">

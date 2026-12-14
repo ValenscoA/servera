@@ -60,7 +60,7 @@ export function LogsTab({ ctx }: { ctx: ServicePanelContext }) {
   )
 
   return (
-    <div className="flex h-full flex-col px-7 pt-5 pb-5">
+    <div className="flex h-full flex-col px-4 sm:px-7 pt-5 pb-5">
       {view === 'output' ? (
         <OutputLog ctx={ctx} lead={switcher} trail={openInLogs} />
       ) : (

@@ -102,8 +102,8 @@ export function ApiTokensSection() {
           <div>
             <div className="-mx-3 flex items-center gap-4 px-3 pb-1 text-caption text-fg-subtle">
               <span className="flex-1 pl-8">Name and reach</span>
-              <span className="w-28">Access</span>
-              <span className="w-40 text-right">Last used</span>
+              <span className="hidden w-28 sm:block">Access</span>
+              <span className="text-right sm:w-40">Last used</span>
               <span className="w-8" />
             </div>
             <ul className={listClass}>
@@ -141,7 +141,7 @@ export function ApiTokensSection() {
                       {ts.length} {ts.length === 1 ? 'sign-in' : 'sign-ins'} · first {relativeTime(ts.map((t) => t.createdAt).sort()[0])}
                     </span>
                   </span>
-                  <span className="w-40 text-right text-caption text-fg-muted">{last ? `Used ${relativeTime(last)}` : 'Never used'}</span>
+                  <span className="text-right text-caption text-fg-muted sm:w-40">{last ? `Used ${relativeTime(last)}` : 'Never used'}</span>
                   <Button size="sm" variant="ghost" onClick={() => setHostToRevoke({ host, ids: ts.map((t) => t.id) })}>
                     Revoke All
                   </Button>
@@ -194,12 +194,13 @@ function TokenRow({ t, now, projectName, onRevoke }: { t: APIToken; now: number;
       <span className="min-w-0 flex-1">
         <span className="block truncate text-body font-medium">{t.name}</span>
         <span className="block truncate text-caption text-fg-muted">
-          <code className="font-mono">{t.prefix}…</code> · {t.projects ? t.projects.map(projectName).join(', ') : 'every project'}
+          <code className="font-mono">{t.prefix}…</code>
+          <span className="sm:hidden"> · {accessLabel(t.role)}</span> · {t.projects ? t.projects.map(projectName).join(', ') : 'every project'}
           {t.expiresAt && left != null && left > 7 * 86400_000 && <span title={absoluteTime(t.expiresAt)}> · expires {relativeTime(t.expiresAt)}</span>}
         </span>
       </span>
-      <span className="w-28 shrink-0 text-caption text-fg-muted">{accessLabel(t.role)}</span>
-      <span className="flex w-40 shrink-0 items-center justify-end gap-2 text-caption text-fg-muted">
+      <span className="hidden w-28 shrink-0 text-caption text-fg-muted sm:block">{accessLabel(t.role)}</span>
+      <span className="flex max-w-32 shrink-0 items-center justify-end gap-2 text-caption text-fg-muted sm:w-40 sm:max-w-none">
         <span className="truncate">{state}</span>
         <Dot tone={tone} />
       </span>
@@ -259,7 +260,7 @@ function CreateTokenDialog({ open, onOpenChange }: { open: boolean; onOpenChange
               create.mutate({ name: name.trim(), role, projects: onlySome ? scope : [], expiresInDays: Number(days) || 0 })
             }}
           >
-            <div className="grid grid-cols-[1fr_160px] gap-3">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-[1fr_160px]">
               <Field label="Name" htmlFor="tok-name">
                 <Input id="tok-name" autoFocus required placeholder="GitHub Actions" value={name} onChange={(e) => setName(e.target.value)} />
               </Field>

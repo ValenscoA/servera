@@ -144,12 +144,14 @@ export function ServicePanel({
       aria-label={`${service.name} inspector`}
       data-inspector
       className={cn(
-        'absolute top-3 right-3 bottom-3 z-40 flex flex-col overflow-hidden rounded-panel bg-surface shadow-[0_30px_80px_-20px_rgb(0_0_0/0.45),0_0_0_0.5px_var(--border-strong)] animate-slide-in transition-[width] duration-300 ease-out',
+        // A phone gives the inspector the whole screen, an unfolded phone or a small tablet all of it
+        // but a margin; from a laptop up it is a sheet beside the canvas (ADR 0049).
+        'absolute inset-0 z-40 flex flex-col overflow-hidden bg-surface animate-slide-in transition-[width] duration-300 ease-out sm:inset-3 sm:rounded-panel sm:shadow-[0_30px_80px_-20px_rgb(0_0_0/0.45),0_0_0_0.5px_var(--border-strong)] lg:left-auto',
         // Data needs room: the Database tab widens the sheet; the canvas stays in view on the left.
-        activeTab === 'database' ? 'w-[clamp(640px,74vw,1320px)]' : 'w-[clamp(560px,58vw,1040px)]',
+        activeTab === 'database' ? 'lg:w-[clamp(640px,74vw,1320px)]' : 'lg:w-[clamp(560px,58vw,1040px)]',
       )}
     >
-      <header className="flex items-center gap-3.5 px-7 pt-6 pb-4">
+      <header className="flex items-center gap-3 px-4 pt-4 pb-3 sm:gap-3.5 sm:px-7 sm:pt-6 sm:pb-4">
         <ServiceIcon service={service} source={config.source} size="lg" />
         <div className="min-w-0 flex-1">
           <h2 className="truncate text-heading leading-tight font-bold tracking-tight">{service.name}</h2>
@@ -200,14 +202,14 @@ export function ServicePanel({
         className="flex min-h-0 flex-1 flex-col"
       >
         {/* Text tabs over a hairline, the selected one underlined: the panel's one row of navigation. */}
-        <RT.List aria-label="Service sections" className="flex items-end gap-6 border-b border-border px-7">
+        <RT.List aria-label="Service sections" className="flex items-end gap-5 overflow-x-auto border-b border-border px-4 [scrollbar-width:none] sm:gap-6 sm:px-7">
           {tabs.map((t, i) => (
             <RT.Trigger
               key={t.id}
               value={t.id}
               title={`${t.label} (${i + 1})`}
               className={cn(
-                'relative flex h-11 items-center gap-1.5 text-lead font-medium text-fg-muted transition-colors hover:text-fg',
+                'relative flex h-11 shrink-0 items-center gap-1.5 text-lead font-medium text-fg-muted transition-colors hover:text-fg',
                 'after:absolute after:inset-x-0 after:-bottom-px after:h-[2px] after:rounded-full after:bg-transparent after:transition-colors',
                 'data-[state=active]:text-fg data-[state=active]:after:bg-fg',
               )}

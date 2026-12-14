@@ -29,7 +29,7 @@ export function NodesPage() {
   // Servers are the installation's: someone else who follows a link here is told whose they are.
   if (!isAdmin) {
     return (
-      <div className="mx-auto max-w-[1240px] px-10 pt-10">
+      <div className="mx-auto max-w-[1240px] px-4 sm:px-8 lg:px-10 pt-6 sm:pt-10">
         <PageHeader title="Servers" summary={SUMMARY} />
         <EmptyState
           icon={<Server />}
@@ -42,7 +42,7 @@ export function NodesPage() {
 
   return (
     <div className="h-full overflow-y-auto">
-      <div className="mx-auto max-w-[1240px] px-10 pt-10 pb-24">
+      <div className="mx-auto max-w-[1240px] px-4 sm:px-8 lg:px-10 pt-6 sm:pt-10 pb-24">
         <PageHeader title="Servers" summary={SUMMARY} />
         {nodes.isPending ? (
           <div className="flex flex-col gap-6" role="status" aria-label="Loading servers">
@@ -79,9 +79,9 @@ export function NodesPage() {
               <div>
                 <div className={cn('grid items-center gap-6 pb-2 text-caption text-fg-subtle', ROW)}>
                   <span className="pl-5">Name</span>
-                  <span>CPU</span>
-                  <span>Memory</span>
-                  <span>Disk</span>
+                  <span className="hidden sm:block">CPU</span>
+                  <span className="hidden sm:block">Memory</span>
+                  <span className="hidden sm:block">Disk</span>
                   <span className="text-right">Services</span>
                   <span />
                 </div>
@@ -100,7 +100,8 @@ export function NodesPage() {
   )
 }
 
-const ROW = 'grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_5rem_1rem]'
+// On a phone a row keeps its name and service count; its meters become a line of text (ADR 0049).
+const ROW = 'grid-cols-[minmax(0,1fr)_3rem_1rem] sm:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_5rem_1rem]'
 
 /** One line on the servers as a whole: the problem that matters most, or that all is well. */
 function Status({ list }: { list: ClusterNode[] }) {
@@ -144,7 +145,7 @@ function Fleet({ list }: { list: ClusterNode[] }) {
   const diskUsed = sum((n) => usage(n).diskUsed)
   return (
     <Section title="Capacity" info="CPU, memory and disk in use on the servers that are online, of what they have together.">
-      <dl className="grid grid-cols-3 gap-10 pt-2">
+      <dl className="grid grid-cols-3 gap-4 pt-2 sm:gap-10">
       <Total
         label="CPU"
         value={cores ? `${Math.round((cpuUsed / cores) * 100)}%` : '—'}
@@ -162,8 +163,8 @@ function Total({ label, value, of, pct }: { label: string; value: string; of: st
   return (
     <div>
       <dt className="text-body text-fg-muted">{label}</dt>
-      <dd className="mt-1 flex items-baseline gap-2">
-        <span className="text-heading leading-none font-semibold tracking-tight tabular-nums">{value}</span>
+      <dd className="mt-1 flex flex-wrap items-baseline gap-x-2">
+        <span className="text-title leading-none font-semibold tracking-tight tabular-nums sm:text-heading">{value}</span>
         <span className="truncate text-caption text-fg-subtle">{of}</span>
       </dd>
       {pct != null ? <Meter pct={pct} label={label} className="mt-3" /> : <div className="mt-3 h-1.5" />}
@@ -187,6 +188,11 @@ function NodeRow({ node: n }: { node: ClusterNode }) {
           <span aria-hidden className={cn('size-2 shrink-0 rounded-full', dotClass[st.tone], st.id === 'pending' && 'animate-pulse')} />
           <span className="min-w-0">
             <span className="block truncate text-lead font-semibold">{n.name}</span>
+            {n.online && (
+              <span className="block truncate text-caption text-fg-muted tabular-nums sm:hidden">
+                CPU {pctText(u.cpuPct)} · Memory {pctText(u.memPct)} · Disk {pctText(u.diskPct)}
+              </span>
+            )}
             <span className="block truncate text-caption text-fg-muted">
               {st.id !== 'online' && (
                 <span className={cn(st.tone === 'danger' ? 'text-danger' : st.tone === 'warning' && 'text-warning')}>{st.label}</span>
@@ -198,12 +204,12 @@ function NodeRow({ node: n }: { node: ClusterNode }) {
         </span>
         {n.online ? (
           <>
-            <MeterCell label="CPU" pct={u.cpuPct} of={c.cpus ? `${c.cpus} vCPU` : ''} />
-            <MeterCell label="Memory" pct={u.memPct} of={c.memoryBytes ? bytes(c.memoryBytes) : ''} />
-            <MeterCell label="Disk" pct={u.diskPct} of={c.diskBytes ? bytes(c.diskBytes) : ''} />
+            <MeterCell className="hidden sm:block" label="CPU" pct={u.cpuPct} of={c.cpus ? `${c.cpus} vCPU` : ''} />
+            <MeterCell className="hidden sm:block" label="Memory" pct={u.memPct} of={c.memoryBytes ? bytes(c.memoryBytes) : ''} />
+            <MeterCell className="hidden sm:block" label="Disk" pct={u.diskPct} of={c.diskBytes ? bytes(c.diskBytes) : ''} />
           </>
         ) : (
-          <span className="col-span-3 text-caption text-fg-subtle">{st.detail}</span>
+          <span className="col-span-3 hidden text-caption text-fg-subtle sm:block">{st.detail}</span>
         )}
         <span className="text-right text-lead font-medium tabular-nums">{n.online ? (n.services ?? 0) : '—'}</span>
         <ChevronRight className="size-4 text-fg-subtle opacity-0 transition-opacity group-hover:opacity-100" />
@@ -211,3 +217,5 @@ function NodeRow({ node: n }: { node: ClusterNode }) {
     </li>
   )
 }
+
+const pctText = (p?: number) => (p != null ? `${Math.round(p)}%` : '—')

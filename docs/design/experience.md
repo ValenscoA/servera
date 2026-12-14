@@ -270,6 +270,21 @@ command), **Without a browser** (the token variables, with Create Token) and **T
 (an AGENTS.md for the repository). Beside it: who is **Signed in**, by last use, the **Guardrails**
 and **What it can do**, each a list of rows.
 
+### Phones and tablets
+
+The same dashboard on every screen ([ADR 0049](../adr/0049-phones-and-tablets.md)), in three
+layouts by width: a phone (below 640 px), a tablet (from 640 px: an unfolded phone such as the
+iPhone Duo, an iPad mini, a phone turned) and the laptop (from 1024 px). The layout follows the
+width as it changes, so opening or turning a folding phone moves nothing sideways, and the canvas
+fits the project to the new screen. Nothing zooms in when a field takes focus, and nothing scrolls
+sideways.
+
+On a phone the project's rail is a tab bar at the bottom, the inspector takes the whole screen,
+sections of settings are a row that scrolls sideways, a setting's control goes under what it sets,
+tables keep their name and status columns and say the rest in a line, and dialogs sit near the
+top, as wide as the screen. On a tablet the laptop's structure stays, with the inspector over the
+canvas. Without a mouse, what a row shows on hover is always shown, and keyboard hints are not.
+
 ## Flows
 
 ### First run

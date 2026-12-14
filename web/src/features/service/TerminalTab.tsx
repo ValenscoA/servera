@@ -39,7 +39,7 @@ export function TerminalTab({ ctx }: { ctx: ServicePanelContext }) {
   const ended = state.kind === 'ended' || state.kind === 'error'
 
   return (
-    <div className="flex h-full flex-col gap-3 px-7 pt-4 pb-6">
+    <div className="flex h-full flex-col gap-3 px-4 sm:px-7 pt-4 pb-6">
       <div className="flex min-h-9 items-center gap-3">
         {isDatabase && (
           <Segmented

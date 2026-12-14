@@ -54,11 +54,11 @@ export function BucketTab({ ctx }: { ctx: ServicePanelContext }) {
     },
   })
 
-  if (bucket.isPending) return <SkeletonRows rows={5} className="px-7 py-6" />
+  if (bucket.isPending) return <SkeletonRows rows={5} className="px-4 sm:px-7 py-6" />
   if (bucket.isError) {
     if (isApiError(bucket.error) && bucket.error.status === 404) {
       return (
-        <div className="flex flex-col items-start gap-3 px-7 py-6">
+        <div className="flex flex-col items-start gap-3 px-4 sm:px-7 py-6">
           <p className="text-body text-fg-muted">This bucket is not created in {ctx.environment.name} yet.</p>
           <Button
             variant="primary"
@@ -72,7 +72,7 @@ export function BucketTab({ ctx }: { ctx: ServicePanelContext }) {
       )
     }
     return (
-      <div className="px-7 py-6">
+      <div className="px-4 sm:px-7 py-6">
         <ErrorState message={errorMessage(bucket.error)} onRetry={() => void bucket.refetch()} />
       </div>
     )
@@ -88,7 +88,7 @@ export function BucketTab({ ctx }: { ctx: ServicePanelContext }) {
   const refsBlock = ['BUCKET', 'ACCESS_KEY_ID', 'SECRET_ACCESS_KEY', 'ENDPOINT', 'REGION'].map((v) => `S3_${v}=${ref(v)}`).join('\n')
 
   return (
-    <div className="flex flex-col gap-8 px-7 pt-6 pb-24">
+    <div className="flex flex-col gap-8 px-4 sm:px-7 pt-6 pb-24">
       <section className="grid grid-cols-2 gap-3">
         <Stat label="Objects" value={b.objects !== undefined ? b.objects.toLocaleString() : '–'} />
         <Stat label="Size" value={b.sizeBytes !== undefined ? bytes(b.sizeBytes) : '–'} />

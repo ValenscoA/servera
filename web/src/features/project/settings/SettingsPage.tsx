@@ -64,8 +64,12 @@ export function SettingsPage() {
   }
 
   return (
-    <div className="flex h-full">
-      <nav aria-label="Project settings" className="flex w-56 shrink-0 flex-col gap-0.5 border-r border-border p-3 pt-6">
+    // Below a tablet's width the sections are one row that scrolls sideways, above the section (ADR 0049).
+    <div className="flex h-full flex-col md:flex-row">
+      <nav
+        aria-label="Project settings"
+        className="flex shrink-0 gap-1.5 overflow-x-auto border-b border-border px-3 py-2 [scrollbar-width:none] md:w-56 md:flex-col md:gap-0.5 md:overflow-visible md:border-r md:border-b-0 md:p-3 md:pt-6"
+      >
         {NAV.map((n) => (
           <button
             key={n.id}
@@ -75,8 +79,8 @@ export function SettingsPage() {
               void navigate({ to: '/projects/$projectId/settings', params: { projectId }, search: { env: search.env, section: n.id } })
             }
             className={cn(
-              'flex h-9 items-center gap-2.5 rounded-control px-2.5 text-left text-body transition-colors [&>svg]:size-4',
-              n.danger && 'mt-auto',
+              'flex h-9 shrink-0 items-center gap-2 rounded-full px-3.5 text-left text-body whitespace-nowrap transition-colors md:gap-2.5 md:rounded-control md:px-2.5 [&>svg]:size-4',
+              n.danger && 'md:mt-auto',
               section === n.id
                 ? n.danger
                   ? 'bg-danger-soft font-medium text-danger'
@@ -94,7 +98,7 @@ export function SettingsPage() {
       {/* The gutter is kept on every section, so a long one (Environments, Tokens) does not narrow
           the page by a scrollbar's width and move it sideways, as in Settings. */}
       <div className="h-full min-w-0 flex-1 overflow-y-auto scrollbar-gutter-stable">
-        <div key={section} className="mx-auto max-w-[820px] px-12 pt-12 pb-20 animate-rise">
+        <div key={section} className="mx-auto max-w-[820px] px-4 pt-6 pb-20 animate-rise sm:px-8 sm:pt-10 lg:px-12 lg:pt-12">
           {body}
         </div>
       </div>

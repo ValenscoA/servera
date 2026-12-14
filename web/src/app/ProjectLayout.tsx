@@ -44,30 +44,37 @@ export function ProjectLayout({
   const place: Place = rest === 'observability' || rest === 'logs' || rest === 'settings' ? rest : 'architecture'
 
   return (
-    <div className="flex h-full min-w-[960px] flex-col bg-bg-subtle">
-      <header className="flex h-14 shrink-0 items-center gap-1 pr-4 pl-3">
+    <div className="flex h-full flex-col bg-bg-subtle">
+      <header className="flex h-14 shrink-0 items-center gap-1 pr-2 pl-1.5 sm:pr-4 sm:pl-3">
         <Link
           to="/"
           aria-label="All projects"
-          className="flex size-9 items-center justify-center rounded-control hover:bg-surface-2"
+          className="flex size-9 shrink-0 items-center justify-center rounded-control hover:bg-surface-2"
         >
           <Logo withText={false} />
         </Link>
-        <span aria-hidden className="mx-2 h-5 w-px bg-border-strong" />
+        <span aria-hidden className="mx-1 h-5 w-px shrink-0 bg-border-strong sm:mx-2" />
         {name && <ProjectPicker projectId={projectId} name={name} onNewProject={onNewProject} />}
         <span aria-hidden className="mx-0.5 text-title font-light text-fg-subtle">
           /
         </span>
         {env && <EnvironmentPicker projectId={projectId} environments={environments} current={env} />}
-        <div className="ml-auto flex items-center gap-1">
+        <div className="ml-auto flex shrink-0 items-center gap-1">
           {env && <AttentionButton projectId={projectId} envId={env.id} />}
           {env && <ActivityButton projectId={projectId} envId={env.id} />}
-          <NotificationsButton projectId={projectId} envId={env?.id} />
+          {/* Only a pointer to the webhooks: a phone's bar keeps its room for the project's name. */}
+          <div className="hidden sm:block">
+            <NotificationsButton projectId={projectId} envId={env?.id} />
+          </div>
         </div>
       </header>
 
-      <div className="flex min-h-0 flex-1">
-        <nav aria-label="Project" className="flex w-[60px] shrink-0 flex-col items-center gap-1.5 pt-1 pb-3">
+      {/* On a phone the rail is a tab bar at the bottom, where a thumb reaches it (ADR 0049). */}
+      <div className="flex min-h-0 flex-1 flex-col sm:flex-row">
+        <nav
+          aria-label="Project"
+          className="order-last flex h-14 shrink-0 items-center justify-around border-t border-border px-2 sm:order-none sm:h-auto sm:w-[60px] sm:flex-col sm:justify-start sm:gap-1.5 sm:border-t-0 sm:px-0 sm:pt-1 sm:pb-3"
+        >
           <RailLink
             projectId={projectId}
             env={env?.id}
@@ -100,13 +107,13 @@ export function ProjectLayout({
             label="Settings"
             icon={<Settings />}
           />
-          <div className="mt-auto">
+          <div className="sm:mt-auto">
             <AccountMenu compact onShortcuts={onShortcuts} />
           </div>
         </nav>
         <main
           id="main"
-          className="relative mr-2 mb-2 min-w-0 flex-1 overflow-hidden rounded-card border border-border bg-bg shadow-[0_1px_0_rgb(0_0_0/0.02)]"
+          className="relative min-h-0 min-w-0 flex-1 overflow-hidden border-t border-border bg-bg sm:mr-2 sm:mb-2 sm:rounded-card sm:border sm:shadow-[0_1px_0_rgb(0_0_0/0.02)]"
         >
           <Outlet />
         </main>

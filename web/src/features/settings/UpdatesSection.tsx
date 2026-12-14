@@ -325,10 +325,10 @@ function Servers({ v, u }: { v: VersionInfo; u: UpgradeInfo }) {
             <li key={n.name} className="flex items-center gap-3 px-3 py-3 text-body transition-colors hover:bg-surface-2/60">
               <span className="min-w-0 flex-1 truncate font-medium">
                 {n.name}
-                {n.controlPlane && <span className="ml-2 text-caption font-normal text-fg-subtle">runs Servera</span>}
+                {n.controlPlane && <span className="ml-2 hidden text-caption font-normal text-fg-subtle sm:inline">runs Servera</span>}
               </span>
-              <span className="w-40 shrink-0 font-mono text-caption text-fg-muted">{n.version || 'unknown'}</span>
-              <span className="flex w-44 shrink-0 items-center justify-end gap-2 text-caption text-fg-muted">
+              <span className="w-20 shrink-0 truncate font-mono text-caption text-fg-muted sm:w-40">{n.version || 'unknown'}</span>
+              <span className="flex max-w-32 shrink-0 items-center justify-end gap-2 text-caption text-fg-muted sm:w-44 sm:max-w-none">
                 <span className="truncate">{label}</span>
                 <span aria-hidden className={cn('size-2 shrink-0 rounded-full', tone)} />
               </span>
@@ -366,8 +366,8 @@ function LastUpgrade({ u, current }: { u: UpgradeInfo; current: string }) {
   const [label, tone] = u.stale || st.state === 'failed' ? ['Did not finish', 'bg-danger'] : st.state === 'rolled-back' ? ['Went back', 'bg-warning'] : ['Succeeded', 'bg-success']
   return (
     <Section title="Last upgrade" info="The database backup taken before each upgrade is kept on the server that runs Servera.">
-      <div className="-mx-3 flex items-center gap-3 px-3 py-3 text-body">
-        <span className="min-w-0 flex-1 truncate">
+      <div className="-mx-3 flex flex-wrap items-center gap-3 px-3 py-3 text-body">
+        <span className="min-w-0 flex-1 basis-40 truncate">
           <span className="font-mono">{st.from || '…'}</span>
           <span className="text-fg-subtle"> → </span>
           <span className="font-mono">{st.version}</span>
@@ -376,7 +376,7 @@ function LastUpgrade({ u, current }: { u: UpgradeInfo; current: string }) {
         <time dateTime={st.updatedAt} title={absoluteTime(st.updatedAt)} className="shrink-0 text-caption text-fg-muted">
           {relativeTime(st.updatedAt)}
         </time>
-        <span className="flex w-32 shrink-0 items-center justify-end gap-2 text-caption text-fg-muted">
+        <span className="flex shrink-0 items-center justify-end gap-2 text-caption text-fg-muted sm:w-32">
           {label}
           <span aria-hidden className={cn('size-2 rounded-full', tone)} />
         </span>

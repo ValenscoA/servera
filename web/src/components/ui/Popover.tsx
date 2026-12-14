@@ -24,8 +24,10 @@ export function PopoverContent({
         align={align}
         side={side}
         sideOffset={8}
+        collisionPadding={8}
         className={cn(
-          'z-50 w-72 overflow-hidden rounded-card bg-material shadow-float backdrop-blur-xl backdrop-saturate-150 animate-fade-in focus:outline-none',
+          // Never wider than the screen, so a popover on a phone stays whole (ADR 0049).
+          'z-50 w-72 max-w-[calc(100vw-1rem)] overflow-hidden rounded-card bg-material shadow-float backdrop-blur-xl backdrop-saturate-150 animate-fade-in focus:outline-none',
           className,
         )}
       >

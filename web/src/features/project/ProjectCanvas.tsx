@@ -184,7 +184,7 @@ export function ProjectCanvas({
         elementsSelectable
         selectNodesOnDrag={false}
         fitView={fitOnLoad}
-        fitViewOptions={{ maxZoom: 1, padding: 0.35 }}
+        fitViewOptions={{ maxZoom: 1, padding: '12%' }}
         minZoom={0.25}
         maxZoom={1.75}
         deleteKeyCode={null}
@@ -194,6 +194,7 @@ export function ProjectCanvas({
           {services.length > 1 && <ArrangeButton projectId={projectId} environmentId={environmentId} />}
         </Controls>
         <FocusSelected selectedId={selectedId} refocus={refocus} />
+        <RefitOnResize selectedId={selectedId} />
       </ReactFlow>
       {services.length === 0 && (
         <div className="pointer-events-none absolute inset-0 flex items-center justify-center p-6">
@@ -232,7 +233,7 @@ function ArrangeButton({ projectId, environmentId }: { projectId: string; enviro
   const settle = async () => {
     glide()
     await qc.invalidateQueries({ queryKey: ['canvas', projectId] })
-    requestAnimationFrame(() => void flow.fitView({ duration: 450, maxZoom: 1, padding: 0.35 }))
+    requestAnimationFrame(() => void flow.fitView({ duration: 450, maxZoom: 1, padding: '12%' }))
   }
   const arrange = useMutation({
     mutationFn: () => api.arrangeCanvas(projectId, environmentId),
@@ -257,6 +258,47 @@ function ArrangeButton({ projectId, environmentId }: { projectId: string; enviro
       <LayoutDashboard />
     </ControlButton>
   )
+}
+
+/**
+ * When the screen changes shape (a folding phone opened or closed, a tablet turned), the project
+ * is fitted to it again, so it never sits half off the new screen (ADR 0049). Small changes, as an
+ * address bar sliding away, leave the view where it is; so does an open inspector, which centres
+ * its service itself.
+ */
+function RefitOnResize({ selectedId }: { selectedId: string | undefined }) {
+  const flow = useReactFlow<ServiceNodeType>()
+  const [{ width, height }, setSize] = useState({ width: 0, height: 0 })
+  const fitted = useRef<{ width: number; height: number } | null>(null)
+  // The size settles over a few frames after a fold: the refit waits for the last of them, and
+  // a later, smaller step does not cancel it.
+  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
+  useEffect(() => {
+    const el = document.querySelector('.react-flow')
+    if (!el) return
+    const watch = new ResizeObserver(([e]) => setSize({ width: e.contentRect.width, height: e.contentRect.height }))
+    watch.observe(el)
+    return () => {
+      watch.disconnect()
+      clearTimeout(timer.current)
+    }
+  }, [])
+  useEffect(() => {
+    if (!width || !height) return
+    const last = fitted.current
+    if (!last) {
+      fitted.current = { width, height }
+      return
+    }
+    const turned = width > height !== last.width > last.height
+    const changed = Math.abs(width - last.width) / last.width > 0.2 || Math.abs(height - last.height) / last.height > 0.2
+    if (!turned && !changed) return
+    fitted.current = { width, height }
+    if (selectedId) return
+    clearTimeout(timer.current)
+    timer.current = setTimeout(() => void flow.fitView({ duration: 300, maxZoom: 1, padding: '12%' }), 150)
+  }, [width, height, selectedId, flow])
+  return null
 }
 
 function FocusSelected({ selectedId, refocus }: { selectedId: string | undefined; refocus: number }) {
@@ -284,6 +326,11 @@ function FocusSelected({ selectedId, refocus }: { selectedId: string | undefined
       const paneRect = pane.getBoundingClientRect()
       const inspector = document.querySelector('[data-inspector]')
       const visibleRight = inspector ? inspector.getBoundingClientRect().left : paneRect.right
+      // Below a laptop's width the inspector covers the canvas: there is nothing to centre in.
+      if (visibleRight - paneRect.left < 240) {
+        done.current = selectedId
+        return
+      }
       const visibleWidth = Math.max(visibleRight - paneRect.left, 320)
       const zoom = Math.min(Math.max(flow.getZoom(), 1), 1.15)
       // Centre of the visible part, expressed as an offset from the pane's centre.

@@ -76,7 +76,7 @@ export function AgentsPage() {
 
   return (
     <div className="h-full overflow-y-auto">
-      <div className="mx-auto max-w-[1240px] px-10 pt-10 pb-24">
+      <div className="mx-auto max-w-[1240px] px-4 sm:px-8 lg:px-10 pt-6 sm:pt-10 pb-24">
         <PageHeader
           title="Agents"
           summary="Your AI agent creates services and databases, deploys, reads the logs and fixes what failed, with your rights."

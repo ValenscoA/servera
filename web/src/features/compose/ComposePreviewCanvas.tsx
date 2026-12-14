@@ -112,8 +112,8 @@ function FitOnChange({ signature, selected }: { signature: string; selected?: st
   const open = !!selected
   useEffect(() => {
     const t = setTimeout(() => {
-      if (selected) void rf.fitView({ nodes: [{ id: selected }], maxZoom: 1, minZoom: 0.6, padding: 0.6, duration: 300 })
-      else void rf.fitView({ maxZoom: 1, padding: 0.3, duration: 300 })
+      if (selected) void rf.fitView({ nodes: [{ id: selected }], maxZoom: 1, minZoom: 0.6, padding: '20%', duration: 300 })
+      else void rf.fitView({ maxZoom: 1, padding: '10%', duration: 300 })
     }, 220) // after the canvas has narrowed or widened
     return () => clearTimeout(t)
     // selected's identity matters only through open, and a different card chosen while open
@@ -195,7 +195,7 @@ export function ComposePreviewCanvas({
       nodesDraggable={false}
       elementsSelectable
       fitView
-      fitViewOptions={{ maxZoom: 1, padding: 0.3 }}
+      fitViewOptions={{ maxZoom: 1, padding: '10%' }}
       minZoom={0.25}
       maxZoom={1.5}
       deleteKeyCode={null}

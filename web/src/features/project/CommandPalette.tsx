@@ -120,7 +120,7 @@ export function CommandPalette({
       <RD.Portal>
         <RD.Overlay className="fixed inset-0 z-50 bg-overlay backdrop-blur-[6px] animate-fade-in" />
         <RD.Content
-          className="fixed top-[14vh] left-1/2 z-50 w-[calc(100vw-2rem)] max-w-[640px] -translate-x-1/2 overflow-hidden rounded-panel bg-material shadow-float backdrop-blur-2xl backdrop-saturate-150 animate-scale-in focus:outline-none"
+          className="fixed top-3 left-1/2 z-50 w-[calc(100vw-1.5rem)] max-w-[640px] sm:top-[14vh] sm:w-[calc(100vw-2rem)] -translate-x-1/2 overflow-hidden rounded-panel bg-material shadow-float backdrop-blur-2xl backdrop-saturate-150 animate-scale-in focus:outline-none"
           aria-describedby={undefined}
         >
           <RD.Title className="sr-only">Create a service</RD.Title>
@@ -133,11 +133,11 @@ export function CommandPalette({
                   value={search}
                   onValueChange={setSearch}
                   placeholder="Add an app, database or bucket, or go to a service"
-                  className="h-14 flex-1 bg-transparent text-title text-fg placeholder:text-fg-subtle focus:outline-none"
+                  className="h-14 min-w-0 flex-1 bg-transparent text-title text-fg placeholder:text-fg-subtle focus:outline-none"
                 />
-                <Kbd>Esc</Kbd>
+                <span className="hidden pointer-fine:contents"><Kbd>Esc</Kbd></span>
               </div>
-              <Command.List className="max-h-[min(60vh,440px)] overflow-y-auto p-1.5">
+              <Command.List className="max-h-[min(60dvh,440px)] overflow-y-auto p-1.5">
                 <Command.Empty className="px-3 py-8 text-center text-body text-fg-muted">No results.</Command.Empty>
                 <Group heading="Apps">
                   <Item value="git repository repo github gitlab gitea forgejo" onSelect={() => setMode('repo')}>
@@ -264,7 +264,8 @@ export function CommandPalette({
                   </Group>
                 )}
               </Command.List>
-              <div className="flex items-center gap-3 border-t border-border px-3.5 py-2 text-micro text-fg-subtle">
+              {/* Keys mean nothing without a keyboard. */}
+              <div className="hidden items-center gap-3 border-t border-border px-3.5 py-2 text-micro text-fg-subtle pointer-fine:flex">
                 <span className="flex items-center gap-1">
                   <Kbd>↑</Kbd>
                   <Kbd>↓</Kbd> navigate

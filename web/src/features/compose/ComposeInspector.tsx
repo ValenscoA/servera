@@ -27,7 +27,7 @@ export function ComposeInspector({
   return (
     <aside
       aria-label={`${s.name} in the import`}
-      className="flex max-h-full w-[400px] flex-col overflow-hidden rounded-panel bg-material shadow-[0_0_0_1px_var(--border-strong),0_24px_64px_-20px_rgb(0_0_0/0.5)] backdrop-blur-2xl backdrop-saturate-150 animate-scale-in"
+      className="flex max-h-full w-[min(400px,calc(100vw-1.5rem))] flex-col overflow-hidden rounded-panel bg-material shadow-[0_0_0_1px_var(--border-strong),0_24px_64px_-20px_rgb(0_0_0/0.5)] backdrop-blur-2xl backdrop-saturate-150 animate-scale-in"
     >
       <header className="flex items-start gap-3.5 border-b border-border px-5 pt-5 pb-4">
         <ServiceIcon

@@ -38,7 +38,7 @@ export function RangePicker({
     >
       <PopoverTrigger className="inline-flex h-10 shrink-0 items-center gap-2 rounded-card px-3.5 text-body font-medium shadow-[inset_0_0_0_1px_var(--border-strong)] transition-colors hover:bg-surface-2 data-[state=open]:bg-surface-2">
         <Clock className="size-4 text-fg-muted" />
-        <span className="max-w-[340px] truncate tabular-nums">{label}</span>
+        <span className="max-w-28 truncate tabular-nums sm:max-w-[340px]">{label}</span>
       </PopoverTrigger>
       <PopoverContent align="end" className="w-[340px] p-4">
         <p className="mb-2 text-caption font-semibold text-fg-muted">Quick range</p>

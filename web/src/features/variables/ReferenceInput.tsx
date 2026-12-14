@@ -234,10 +234,11 @@ export const ReferenceInput = forwardRef<
         <RP.Content
           align="start"
           sideOffset={6}
+          collisionPadding={8}
           onOpenAutoFocus={(e) => e.preventDefault()}
           onCloseAutoFocus={(e) => e.preventDefault()}
           onMouseDown={(e) => e.preventDefault()} // keep the caret in the field
-          className="z-50 max-h-[min(420px,var(--radix-popover-content-available-height))] w-[var(--radix-popover-trigger-width)] min-w-[320px] overflow-y-auto rounded-card bg-material p-1.5 shadow-pop backdrop-blur-xl animate-fade-in"
+          className="z-50 max-h-[min(420px,var(--radix-popover-content-available-height))] w-[var(--radix-popover-trigger-width)] min-w-[min(320px,calc(100vw-1rem))] max-w-[calc(100vw-1rem)] overflow-y-auto rounded-card bg-material p-1.5 shadow-pop backdrop-blur-xl animate-fade-in"
         >
           <ul role="listbox" aria-label="Variables to reference">
             {shown.map((m, i) => (

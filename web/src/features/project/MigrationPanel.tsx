@@ -70,7 +70,7 @@ export function MigrationPanel({
   return (
     <section
       aria-label="Moving from Railway"
-      className="pointer-events-auto flex max-h-[calc(100vh-9rem)] w-[380px] flex-col overflow-hidden rounded-panel bg-material shadow-pop backdrop-blur-xl backdrop-saturate-150 animate-rise"
+      className="pointer-events-auto flex max-h-[calc(100dvh-14rem)] w-full sm:max-h-[calc(100dvh-9rem)] sm:w-[380px] flex-col overflow-hidden rounded-panel bg-material shadow-pop backdrop-blur-xl backdrop-saturate-150 animate-rise"
     >
       <header className="flex items-start gap-3 px-5 pt-4 pb-3">
         <div className="min-w-0 flex-1">

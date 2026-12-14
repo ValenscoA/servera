@@ -94,13 +94,13 @@ export function ProjectsPage() {
 
   return (
     <div className="h-full overflow-y-auto">
-      <div className="mx-auto max-w-[1240px] px-10 pt-8 pb-24">
+      <div className="mx-auto max-w-[1240px] px-4 sm:px-8 lg:px-10 pt-8 pb-24">
         <h1 className="sr-only">Projects</h1>
         <SetupChecklist />
         <OffsiteNotice />
         {all.length > 0 && (
-          <div className="mb-8 flex items-center gap-2 text-body">
-            <div className="relative w-72">
+          <div className="mb-6 flex flex-wrap items-center gap-2 text-body sm:mb-8">
+            <div className="relative w-full sm:w-56 lg:w-72">
               <Search className="pointer-events-none absolute top-1/2 left-3 size-3.5 -translate-y-1/2 text-fg-subtle" aria-hidden />
               <input
                 ref={search}
@@ -116,7 +116,7 @@ export function ProjectsPage() {
                 }}
                 className="h-9 w-full rounded-control bg-[var(--field)] pr-9 pl-8.5 text-body shadow-[inset_0_0_0_1px_var(--border-strong)] outline-none placeholder:text-fg-subtle focus:shadow-[inset_0_0_0_1px_var(--fg-subtle),0_0_0_4px_var(--accent-soft)]"
               />
-              {!query && <Kbd className="pointer-events-none absolute top-1/2 right-2.5 -translate-y-1/2">/</Kbd>}
+              {!query && <span className="hidden pointer-fine:contents"><Kbd className="pointer-events-none absolute top-1/2 right-2.5 -translate-y-1/2">/</Kbd></span>}
             </div>
             {failing > 0 && (
               <button
@@ -177,7 +177,7 @@ export function ProjectsPage() {
         )}
 
         {projects.isPending ? (
-          <div className="mt-[68px] grid grid-cols-[repeat(auto-fill,minmax(320px,1fr))] gap-5" role="status" aria-label="Loading projects">
+          <div className="mt-[68px] grid grid-cols-[repeat(auto-fill,minmax(min(280px,100%),1fr))] lg:grid-cols-[repeat(auto-fill,minmax(320px,1fr))] gap-5" role="status" aria-label="Loading projects">
             {Array.from({ length: 6 }, (_, i) => (
               <Skeleton key={i} className="h-[268px] rounded-panel" />
             ))}
@@ -254,7 +254,7 @@ function ProjectGroup({ title, projects, view, onStar }: { title?: string; proje
     <section>
       {title && <h2 className="mb-4 px-1 text-body font-semibold text-fg-muted">{title}</h2>}
       {view === 'grid' ? (
-        <ul className="grid grid-cols-[repeat(auto-fill,minmax(320px,1fr))] gap-5">
+        <ul className="grid grid-cols-[repeat(auto-fill,minmax(min(280px,100%),1fr))] lg:grid-cols-[repeat(auto-fill,minmax(320px,1fr))] gap-5">
           {projects.map((p) => (
             // Each card keeps its name across the move between groups, so it glides there.
             <li key={p.id} style={{ viewTransitionName: `project-${p.id}` }}>

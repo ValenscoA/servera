@@ -58,16 +58,17 @@ export function WelcomePage() {
 
   return (
     <div className="h-full overflow-y-auto bg-bg">
-      <header className="mx-auto flex h-16 max-w-[1040px] items-center gap-3 px-8">
+      <header className="mx-auto flex h-16 max-w-[1040px] items-center gap-3 px-4 sm:px-8">
         <Logo withText={false} />
         <span className="text-subtitle font-semibold">Set up Servera</span>
         <Link to="/" className="ml-auto text-body font-medium text-fg-muted hover:text-fg">
           Finish Later
         </Link>
       </header>
-      <div className="mx-auto grid max-w-[1040px] grid-cols-[220px_minmax(0,1fr)] gap-12 px-8 pt-6 pb-24">
-        <nav aria-label="Setup steps" className="sticky top-6 self-start">
-          <ol className="flex flex-col gap-1">
+      {/* On a phone the steps are one row that scrolls sideways, above the step (ADR 0049). */}
+      <div className="mx-auto grid max-w-[1040px] grid-cols-1 gap-6 px-4 pt-2 pb-24 sm:px-8 sm:pt-6 md:grid-cols-[220px_minmax(0,1fr)] md:gap-12">
+        <nav aria-label="Setup steps" className="-mx-4 self-start sm:-mx-8 md:sticky md:top-6 md:mx-0">
+          <ol className="flex gap-1 overflow-x-auto px-4 [scrollbar-width:none] sm:px-8 md:flex-col md:overflow-visible md:px-0 [&>li]:shrink-0">
             {WELCOME_STEPS.map((s, i) => {
               const isDone = done(s)
               const current = s === step
@@ -78,7 +79,7 @@ export function WelcomePage() {
                     onClick={() => go(s)}
                     aria-current={current ? 'step' : undefined}
                     className={cn(
-                      'flex w-full items-center gap-3 rounded-control px-2.5 py-2 text-left text-body transition-colors',
+                      'flex w-full items-center gap-3 rounded-control px-2.5 py-2 text-left text-body transition-colors max-md:whitespace-nowrap',
                       current ? 'bg-surface-2 font-medium text-fg' : 'text-fg-muted hover:bg-surface-2/60 hover:text-fg',
                     )}
                   >
@@ -96,7 +97,7 @@ export function WelcomePage() {
               )
             })}
           </ol>
-          <p className="mt-4 px-2.5 text-caption leading-relaxed text-fg-subtle">
+          <p className="mt-4 hidden px-2.5 text-caption leading-relaxed text-fg-subtle md:block">
             Every step is optional and saved as you go. All of it stays in Settings.
           </p>
         </nav>

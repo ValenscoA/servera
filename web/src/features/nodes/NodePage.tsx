@@ -32,7 +32,7 @@ export function NodePage() {
 
   if (!isAdmin) {
     return (
-      <div className="mx-auto max-w-[1240px] px-10 pt-10">
+      <div className="mx-auto max-w-[1240px] px-4 sm:px-8 lg:px-10 pt-6 sm:pt-10">
         <EmptyState
           icon={<Server />}
           title="Managed by the administrator"
@@ -44,7 +44,7 @@ export function NodePage() {
 
   return (
     <div className="h-full overflow-y-auto">
-      <div className="mx-auto max-w-[1240px] px-10 pt-6 pb-24">
+      <div className="mx-auto max-w-[1240px] px-4 sm:px-8 lg:px-10 pt-6 pb-24">
         <Link to="/nodes" className="-ml-1 inline-flex items-center gap-1 text-body text-fg-muted transition-colors hover:text-fg">
           <ChevronLeft className="size-4" />
           Servers
@@ -129,7 +129,7 @@ function Facts({ node: n }: { node: ClusterNode }) {
   ]
   return (
     <Section title="Details">
-    <dl className="grid grid-cols-4 gap-x-10 gap-y-5 pt-2">
+    <dl className="grid grid-cols-2 gap-x-6 gap-y-5 pt-2 sm:grid-cols-4 sm:gap-x-10">
       {facts.map(([k, v, mono]) => (
         <div key={k} className="min-w-0">
           <dt className="text-caption text-fg-subtle">{k}</dt>
@@ -184,7 +184,7 @@ function Usage({ node: n }: { node: ClusterNode }) {
       }
     >
       {n.online && (
-        <div className="grid grid-cols-3 gap-10">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3 sm:gap-10">
           <Now label="CPU" pct={u.cpuPct} of={c.cpus ? `of ${c.cpus} vCPU` : ''} />
           <Now label="Memory" pct={u.memPct} of={c.memoryBytes ? `${bytes(c.memoryUsed ?? 0)} of ${bytes(c.memoryBytes)}` : ''} />
           <Now label="Disk" pct={u.diskPct} of={c.diskBytes ? `${bytes(u.diskUsed ?? 0)} of ${bytes(c.diskBytes)}` : ''} />
@@ -273,9 +273,9 @@ function Contents({ node: n }: { node: ClusterNode }) {
           <div>
             <div className="-mx-3 flex items-center gap-4 px-3 pb-1 text-caption text-fg-subtle">
               <span className="flex-1 pl-9">Project / service</span>
-              <span className="w-20 text-right">CPU</span>
-              <span className="w-20 text-right">Memory</span>
-              <span className="w-36 text-right">State</span>
+              <span className="hidden w-20 text-right sm:block">CPU</span>
+              <span className="hidden w-20 text-right sm:block">Memory</span>
+              <span className="text-right sm:w-36">State</span>
               <span className="w-4" />
             </div>
             <ul className={listClass}>
@@ -298,8 +298,8 @@ function Contents({ node: n }: { node: ClusterNode }) {
         >
           <div className="-mx-3 flex items-center gap-4 px-3 pb-1 text-caption text-fg-subtle">
             <span className="flex-1">Name and mount path</span>
-            <span className="w-64">Used by</span>
-            <span className="w-24 text-right">Size</span>
+            <span className="hidden w-64 sm:block">Used by</span>
+            <span className="w-20 text-right sm:w-24">Size</span>
             <span className="w-4" />
           </div>
           <ul className={listClass}>
@@ -310,12 +310,12 @@ function Contents({ node: n }: { node: ClusterNode }) {
                     <span className="block truncate text-body font-medium">{v.name}</span>
                     <span className="block truncate font-mono text-caption text-fg-muted">{v.mountPath}</span>
                   </span>
-                  <span className="w-64 shrink-0 truncate text-caption text-fg-muted">
+                  <span className="hidden w-64 shrink-0 truncate text-caption text-fg-muted sm:block">
                     {v.projectName}
                     {v.serviceName && ` / ${v.serviceName}`}
                     {v.environmentName !== 'production' && <span className="text-fg-subtle"> · {v.environmentName}</span>}
                   </span>
-                  <span className="w-24 shrink-0 text-right text-caption text-fg-muted tabular-nums">{bytes(v.usedBytes)}</span>
+                  <span className="w-20 shrink-0 text-right text-caption text-fg-muted tabular-nums sm:w-24">{bytes(v.usedBytes)}</span>
                   <ChevronRight
                     className={cn('size-4 shrink-0 text-fg-subtle opacity-0 transition-opacity', v.serviceId && 'group-hover:opacity-100')}
                   />
@@ -380,12 +380,12 @@ function ServiceRow({ s, known }: { s: NodeService; known: boolean }) {
           <span className="font-medium">{s.serviceName}</span>
           {s.environmentName !== 'production' && <span className="text-fg-subtle"> · {s.environmentName}</span>}
         </span>
-        <span className="w-20 shrink-0 text-right text-caption text-fg-muted tabular-nums" title="CPU, as a share of one vCPU">
+        <span className="hidden w-20 shrink-0 text-right text-caption text-fg-muted tabular-nums sm:block" title="CPU, as a share of one vCPU">
           {s.cpuPercent < 0.1 ? '0%' : `${s.cpuPercent.toFixed(1)}%`}
         </span>
-        <span className="w-20 shrink-0 text-right text-caption text-fg-muted tabular-nums">{bytes(s.memoryBytes)}</span>
+        <span className="hidden w-20 shrink-0 text-right text-caption text-fg-muted tabular-nums sm:block">{bytes(s.memoryBytes)}</span>
         <span
-          className="flex w-36 shrink-0 items-center justify-end gap-2 text-caption text-fg-muted"
+          className="flex shrink-0 items-center justify-end gap-2 text-caption text-fg-muted sm:w-36"
           title={s.restarts ? `Restarted ${s.restarts} ${s.restarts === 1 ? 'time' : 'times'}` : undefined}
         >
           {label}
@@ -416,10 +416,10 @@ function Disks({ storage: h }: { storage: StorageHealth }) {
                 <span className="font-mono font-medium">{a.name}</span>
                 <span className="text-fg-muted"> · {a.level.toUpperCase().replace('RAID', 'RAID ')}</span>
               </span>
-              <span className="w-56 shrink-0 text-right text-caption text-fg-muted">
+              <span className="hidden w-56 shrink-0 text-right text-caption text-fg-muted sm:block">
                 {a.active} of {a.devices} disks{a.sync ? ` · ${a.sync}` : ''}
               </span>
-              <span className="flex w-36 shrink-0 items-center justify-end gap-2 text-caption text-fg-muted">
+              <span className="flex shrink-0 items-center justify-end gap-2 text-caption text-fg-muted sm:w-36">
                 {ok ? 'Healthy' : 'Degraded'}
                 <span aria-hidden className={cn('size-2 rounded-full', ok ? 'bg-success' : 'bg-warning')} />
               </span>
@@ -435,8 +435,8 @@ function Disks({ storage: h }: { storage: StorageHealth }) {
                 <span className="font-mono font-medium">{d.device}</span>
                 {d.model && <span className="text-fg-muted"> · {d.model}</span>}
               </span>
-              <span className="w-56 shrink-0 text-right text-caption text-fg-muted">{d.wearPercent != null ? `${d.wearPercent}% worn` : ''}</span>
-              <span className="flex w-36 shrink-0 items-center justify-end gap-2 text-caption text-fg-muted" title={d.problem}>
+              <span className="hidden w-56 shrink-0 text-right text-caption text-fg-muted sm:block">{d.wearPercent != null ? `${d.wearPercent}% worn` : ''}</span>
+              <span className="flex max-w-40 shrink-0 items-center justify-end gap-2 text-caption text-fg-muted sm:w-36 sm:max-w-none" title={d.problem}>
                 <span className="truncate">{ok ? 'Healthy' : d.problem || 'Failing'}</span>
                 <span aria-hidden className={cn('size-2 shrink-0 rounded-full', ok ? 'bg-success' : 'bg-danger')} />
               </span>

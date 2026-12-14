@@ -254,11 +254,11 @@ export function DeploymentsTab({ ctx, onOpen }: { ctx: ServicePanelContext; onOp
   // "Today" as of when the list loaded (render must stay pure).
   const [now] = useState(() => Date.now())
 
-  if (list.isPending) return <div className="px-7 pt-6"><SkeletonRows rows={5} /></div>
-  if (list.isError) return <div className="px-7 pt-6"><ErrorState message={errorMessage(list.error)} onRetry={() => void list.refetch()} /></div>
+  if (list.isPending) return <div className="px-4 sm:px-7 pt-6"><SkeletonRows rows={5} /></div>
+  if (list.isError) return <div className="px-4 sm:px-7 pt-6"><ErrorState message={errorMessage(list.error)} onRetry={() => void list.refetch()} /></div>
   if (list.data.length === 0) {
     return (
-      <div className="px-7 pt-6">
+      <div className="px-4 sm:px-7 pt-6">
         <EmptyState
           icon={<Rocket className="size-5" />}
           title="No deployments yet"
@@ -287,7 +287,7 @@ export function DeploymentsTab({ ctx, onOpen }: { ctx: ServicePanelContext; onOp
   }
 
   return (
-    <div className="flex flex-col gap-7 px-7 pt-6 pb-10">
+    <div className="flex flex-col gap-7 px-4 sm:px-7 pt-6 pb-10">
       {(live || coming.length > 0) && (
         <ul className="-mx-2.5 flex flex-col gap-1">
           {coming.map((d) => (
@@ -396,7 +396,7 @@ function TimelineRow({
           </time>
         )}
         {/* Shown on hover, and while its menu is open, so the menu keeps its anchor; always for the live one. */}
-        <span className={cn('items-center gap-1', lead ? 'flex' : 'hidden group-focus-within:flex group-hover:flex group-has-[[data-state=open]]:flex')}>
+        <span className={cn('items-center gap-1', lead ? 'flex' : 'hidden group-focus-within:flex group-hover:flex group-has-[[data-state=open]]:flex pointer-coarse:flex')}>
           <Button size="sm" variant="ghost" onClick={onOpen}>
             {busy || live ? 'View Logs' : 'Details'}
           </Button>
@@ -515,7 +515,7 @@ export function DeploymentSheet({
         </header>
 
         <TabsRoot value={current} onValueChange={(v) => setTab(v as SheetTab)} className="flex min-h-0 flex-1 flex-col">
-          <RT.List aria-label="Deployment sections" className="flex items-end gap-6 border-b border-border px-7">
+          <RT.List aria-label="Deployment sections" className="flex items-end gap-6 border-b border-border px-4 sm:px-7">
             {(
               [
                 ['details', 'Details'],
@@ -536,7 +536,7 @@ export function DeploymentSheet({
             <TabsContent value="details" className="h-full overflow-y-auto focus:outline-none">
               {d ? <DeploymentDetails d={d} service={ctx.node.service} onLogs={() => setTab(defaultTab(d) === 'details' ? 'deploy' : defaultTab(d))} /> : <div className="p-7"><SkeletonRows rows={4} /></div>}
             </TabsContent>
-            <TabsContent value="build" className="flex h-full flex-col px-7 pt-5 pb-5 focus:outline-none">
+            <TabsContent value="build" className="flex h-full flex-col px-4 sm:px-7 pt-5 pb-5 focus:outline-none">
               <LogViewer
                 filename={`${ctx.node.service.name}-${src?.sha || 'deployment'}-build.txt`}
                 lines={build}
@@ -544,7 +544,7 @@ export function DeploymentSheet({
                 status={<LogStatus text={streamText} count={build.length} took={took(d?.buildStartedAt, d?.buildFinishedAt)} />}
               />
             </TabsContent>
-            <TabsContent value="deploy" className="flex h-full flex-col px-7 pt-5 pb-5 focus:outline-none">
+            <TabsContent value="deploy" className="flex h-full flex-col px-4 sm:px-7 pt-5 pb-5 focus:outline-none">
               <LogViewer
                 filename={`${ctx.node.service.name}-${src?.sha || 'deployment'}-deploy.txt`}
                 lines={deploy}
@@ -654,7 +654,7 @@ function DeploymentDetails({ d, service, onLogs }: { d: Deployment; service: Pic
           : { tone: 'bg-surface-2 text-fg-muted', text: d.statusDetail || info.label }
 
   return (
-    <div className="flex flex-col gap-7 px-7 pt-6 pb-10">
+    <div className="flex flex-col gap-7 px-4 sm:px-7 pt-6 pb-10">
       <div className={cn('flex items-center gap-3 rounded-card px-4 py-3 text-body font-medium', banner.tone)}>
         <span className="min-w-0 flex-1">{banner.text}</span>
         {(d.status === 'failed' || d.status === 'crashed' || isInProgress(d.status)) && (

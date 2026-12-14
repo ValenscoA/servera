@@ -15,6 +15,10 @@ How to write an entry:
 
 ### Added
 
+- **Phones and tablets.** The dashboard fits a phone, an unfolded phone and a tablet as well as a
+  laptop: no zoom when a field takes focus, nothing scrolling sideways, a tab bar at the bottom of
+  a project and a full-screen inspector on a phone, and a layout that follows a folding phone as it
+  opens, closes or turns ([ADR 0049](docs/adr/0049-phones-and-tablets.md)).
 - **Workspace management in the API reference.** Look up how to manage members, invitations, logos
   and Git access, and move projects between workspaces in `/api/v1/openapi.json`.
 - **Project logos.** Project → Settings → General takes a logo (any image, cropped to a square), shown
@@ -48,6 +52,8 @@ How to write an entry:
 
 ### Fixed
 
+- **The project canvas has its margin back**: since the canvas library's version 13 its fit padding
+  was read as pixels, and the cards touched the canvas's edges.
 - **A removed server's alerts close with it.** Its "offline" or "lost" alert stayed open under
   Settings → Notifications after the server was removed; removing it now deletes them, and those
   left by earlier versions are cleared. The pane no longer shows the alert's emoji beside its dot.

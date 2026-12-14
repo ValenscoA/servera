@@ -21,9 +21,9 @@ export function Meter({ pct, label, className }: { pct: number; label: string; c
 }
 
 /** A meter with its percentage on the left and what it is out of on the right. */
-export function MeterCell({ pct, of, label }: { pct?: number; of: string; label: string }) {
+export function MeterCell({ pct, of, label, className }: { pct?: number; of: string; label: string; className?: string }) {
   return (
-    <div className="min-w-0">
+    <div className={cn('min-w-0', className)}>
       <div className="mb-1.5 flex items-baseline justify-between gap-2 text-caption">
         <span className={cn('font-medium tabular-nums', pct != null && pct > 90 && 'text-danger')}>{pct != null ? `${Math.round(pct)}%` : '—'}</span>
         <span className="truncate text-fg-subtle">{of}</span>

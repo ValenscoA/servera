@@ -217,10 +217,11 @@ function ChannelRow({
       <div className={cn('min-w-0 flex-1', !c.enabled && 'opacity-60')}>
         <p className="truncate text-body font-medium">{c.name}</p>
         <p className="truncate font-mono text-caption text-fg-muted">{c.target}</p>
+        <p className="truncate text-caption text-fg-muted sm:hidden">{label}</p>
       </div>
-      <span className="w-32 shrink-0 text-caption text-fg-muted">{everything ? 'Everything' : 'Server alerts only'}</span>
-      <span title={title} className="flex w-44 shrink-0 items-center justify-end gap-2 text-caption text-fg-muted">
-        <span className="truncate">{label}</span>
+      <span className="hidden w-32 shrink-0 text-caption text-fg-muted sm:block">{everything ? 'Everything' : 'Server alerts only'}</span>
+      <span title={title} className="flex shrink-0 items-center justify-end gap-2 text-caption text-fg-muted sm:w-44">
+        <span className="hidden truncate sm:inline">{label}</span>
         <span aria-hidden className={cn('size-2 shrink-0 rounded-full', tone)} />
       </span>
       <DoneButton size="sm" variant="ghost" loading={test.isPending} done={sent} doneLabel="Sent" disabled={!c.enabled} onClick={() => test.mutate()}>

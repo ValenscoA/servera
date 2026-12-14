@@ -89,7 +89,7 @@ export function BackupsTab({ ctx }: { ctx: ServicePanelContext }) {
   const offsite = recovery.data?.offsite
 
   return (
-    <div className="flex flex-col gap-10 px-7 pt-6 pb-10">
+    <div className="flex flex-col gap-10 px-4 sm:px-7 pt-6 pb-10">
       {hasPitr && (
         <PitrCard
           ctx={ctx}

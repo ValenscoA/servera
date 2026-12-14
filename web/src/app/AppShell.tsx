@@ -63,7 +63,7 @@ export function AppShell() {
 
   return (
     <HeaderSlotContext.Provider value={slots}>
-      <div className="flex h-full min-w-[960px] flex-col bg-bg">
+      <div className="flex h-full flex-col bg-bg">
         <a
           href="#main"
           className="sr-only z-50 rounded-md bg-accent px-3 py-2 text-accent-fg focus:not-sr-only focus:fixed focus:top-2 focus:left-2"

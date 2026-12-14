@@ -49,7 +49,8 @@ export function WorkspaceSwitcher() {
           <DM.Content
             align="start"
             sideOffset={8}
-            className="z-50 w-[320px] rounded-panel bg-material p-2 shadow-pop backdrop-blur-2xl backdrop-saturate-150 animate-fade-in"
+            collisionPadding={8}
+            className="z-50 w-[320px] max-w-[calc(100vw-1rem)] rounded-panel bg-material p-2 shadow-pop backdrop-blur-2xl backdrop-saturate-150 animate-fade-in"
           >
             <DM.Label className="px-3 pt-2 pb-2 text-caption font-medium text-fg-subtle">Workspaces</DM.Label>
             <div className="flex max-h-[min(50vh,360px)] flex-col gap-0.5 overflow-y-auto">

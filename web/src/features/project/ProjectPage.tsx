@@ -120,7 +120,7 @@ export function ProjectPage() {
           </div>
         )}
         {/* A floating toolbar keeps the canvas full-bleed: the project is the content. */}
-        <div className="absolute top-4 right-4 z-30 flex items-center gap-1.5 rounded-card bg-material p-1.5 shadow-pop backdrop-blur-xl backdrop-saturate-150">
+        <div className="absolute top-3 right-3 z-30 flex items-center gap-1.5 rounded-card bg-material p-1.5 shadow-pop backdrop-blur-xl backdrop-saturate-150 sm:top-4 sm:right-4">
           <Button
             size="sm"
             variant="ghost"
@@ -130,7 +130,7 @@ export function ProjectPage() {
             className="text-fg-muted"
           >
             Find
-            <Kbd className="ml-1">{modKey}K</Kbd>
+            <span className="hidden pointer-fine:contents"><Kbd className="ml-1">{modKey}K</Kbd></span>
           </Button>
           <Button
             size="sm"
@@ -145,7 +145,8 @@ export function ProjectPage() {
         </div>
         {env && (
           // The left column: changes waiting for a deploy, then the move from Railway.
-          <div className="pointer-events-none absolute top-4 left-4 z-30 flex flex-col items-start gap-2">
+          // On a phone it sits under the toolbar, as wide as the screen.
+          <div className="pointer-events-none absolute top-16 right-3 left-3 z-30 flex flex-col items-stretch gap-2 sm:top-4 sm:right-auto sm:left-4 sm:items-start">
             <PendingChangesBar
               projectId={projectId}
               environmentId={env.id}

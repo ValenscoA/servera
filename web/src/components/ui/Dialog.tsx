@@ -40,13 +40,15 @@ export function DialogContent({
         className={cn(
           // One dialog for the whole app: a hairline and a deep shadow lift it off the dimmed page;
           // a header (title, a line of what it is for), the body, and a footer bar for the actions.
-          'fixed top-[12vh] left-1/2 z-50 flex max-h-[80vh] w-[calc(100vw-2rem)] -translate-x-1/2 flex-col overflow-hidden rounded-panel',
+          // On a phone it sits near the top and takes the screen's width, so the keyboard never covers
+          // the field being typed in (ADR 0049).
+          'fixed top-3 left-1/2 z-50 flex max-h-[calc(100dvh-1.5rem)] w-[calc(100vw-1.5rem)] -translate-x-1/2 flex-col overflow-hidden rounded-panel sm:top-[12vh] sm:max-h-[80dvh] sm:w-[calc(100vw-2rem)]',
           { md: 'max-w-[480px]', lg: 'max-w-[600px]', xl: 'max-w-[720px]' }[size],
           'bg-surface shadow-float animate-scale-in focus:outline-none',
           className,
         )}
       >
-        <div className="flex items-start justify-between gap-4 px-6 pt-6 pb-5">
+        <div className="flex items-start justify-between gap-4 px-5 pt-5 pb-4 sm:px-6 sm:pt-6 sm:pb-5">
           <div className="min-w-0">
             <RD.Title className="text-title leading-snug font-semibold tracking-[-0.01em] text-fg">{title}</RD.Title>
             {description ? (
@@ -64,7 +66,7 @@ export function DialogContent({
             </RD.Close>
           )}
         </div>
-        <div className="min-h-0 flex-1 overflow-y-auto px-6 pb-6">{children}</div>
+        <div className="min-h-0 flex-1 overflow-y-auto px-5 pb-5 sm:px-6 sm:pb-6">{children}</div>
       </RD.Content>
     </RD.Portal>
   )
@@ -73,7 +75,7 @@ export function DialogContent({
 /** The dialog's actions: a bar across its foot, a hairline above, the main action on the right. */
 export function DialogFooter({ children }: { children: ReactNode }) {
   return (
-    <div className="sticky -bottom-6 z-10 -mx-6 mt-6 -mb-6 flex items-center justify-end gap-2 border-t border-border bg-surface-2 px-6 py-4 [&_button]:h-9 [&_button]:px-4">
+    <div className="sticky -bottom-5 z-10 -mx-5 mt-6 -mb-5 flex flex-wrap items-center justify-end gap-2 border-t border-border bg-surface-2 px-5 py-4 sm:-bottom-6 sm:-mx-6 sm:-mb-6 sm:px-6 [&_button]:h-9 [&_button]:px-4">
       {children}
     </div>
   )

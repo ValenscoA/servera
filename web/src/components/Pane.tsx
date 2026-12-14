@@ -22,12 +22,12 @@ export function PageHeader({
 }) {
   const H = level === 1 ? 'h1' : 'h2'
   return (
-    <header className={cn('mb-8 flex items-end gap-6 border-b border-border pb-7', className)}>
+    <header className={cn('mb-6 flex flex-col gap-4 border-b border-border pb-5 sm:mb-8 sm:flex-row sm:items-end sm:gap-6 sm:pb-7', className)}>
       <div className="min-w-0 flex-1">
-        <H className="text-display leading-tight font-bold tracking-tight">{title}</H>
-        {summary && <p className="mt-2 text-lead text-fg-muted">{summary}</p>}
+        <H className="text-heading leading-tight font-bold tracking-tight sm:text-display">{title}</H>
+        {summary && <p className="mt-1.5 text-body text-fg-muted sm:mt-2 sm:text-lead">{summary}</p>}
       </div>
-      {action && <div className="flex shrink-0 items-center gap-2">{action}</div>}
+      {action && <div className="flex shrink-0 flex-wrap items-center gap-2">{action}</div>}
     </header>
   )
 }
@@ -48,15 +48,15 @@ const dot: Record<Tone, string> = {
  */
 export function StatusLine({ tone, line, detail, action }: { tone: Tone; line: ReactNode; detail?: ReactNode; action?: ReactNode }) {
   return (
-    <div className="flex items-start gap-4">
+    <div className="flex flex-col items-start gap-3 sm:flex-row sm:gap-4">
       <div className="min-w-0 flex-1">
-        <p className="flex items-center gap-2.5 text-title font-semibold tracking-[-0.01em]">
+        <p className="flex items-center gap-2.5 text-subtitle font-semibold tracking-[-0.01em] sm:text-title">
           <span aria-hidden className={cn('size-2.5 shrink-0 rounded-full', dot[tone])} />
           <span className="flex min-w-0 items-baseline gap-2">{line}</span>
         </p>
         {detail && <p className="mt-1.5 pl-5 text-body text-fg-muted">{detail}</p>}
       </div>
-      {action && <div className="flex shrink-0 items-center gap-2">{action}</div>}
+      {action && <div className="flex shrink-0 flex-wrap items-center gap-2 pl-5 sm:pl-0">{action}</div>}
     </div>
   )
 }
@@ -81,8 +81,8 @@ export function Section({
 }) {
   return (
     <section className="flex flex-col">
-      <header className="flex min-h-9 items-center gap-1.5 border-b border-border pb-3">
-        <h3 className="text-title font-semibold tracking-[-0.01em]">
+      <header className="flex min-h-9 flex-wrap items-center gap-1.5 border-b border-border pb-3">
+        <h3 className="text-subtitle font-semibold tracking-[-0.01em] sm:text-title">
           {title}
           {count != null && <span className="ml-2 font-normal text-fg-subtle tabular-nums">{count}</span>}
         </h3>
@@ -141,13 +141,14 @@ export function SettingRow({
   className?: string
 }) {
   return (
-    <div className={cn('flex items-center gap-6 border-b border-border py-6 last:border-b-0', className)}>
+    // On a phone the control goes under what it sets, full width when it is a field (ADR 0049).
+    <div className={cn('flex flex-wrap items-center gap-x-6 gap-y-3 border-b border-border py-5 last:border-b-0 sm:flex-nowrap sm:py-6', className)}>
       {lead}
-      <div className="min-w-0 flex-1">
+      <div className="min-w-0 flex-1 basis-48">
         <p className="text-lead font-semibold">{title}</p>
         {description && <p className="mt-1 text-body text-fg-muted">{description}</p>}
       </div>
-      {children && <div className="flex shrink-0 items-center gap-3">{children}</div>}
+      {children && <div className="flex max-w-full shrink-0 flex-wrap items-center gap-3 max-sm:w-full max-sm:[&>input]:w-full">{children}</div>}
     </div>
   )
 }
@@ -156,7 +157,7 @@ export function SettingRow({
 export function SettingGroup({ title, children }: { title?: string; children: ReactNode }) {
   return (
     <section className="flex flex-col">
-      {title && <h3 className="border-b border-border pb-3 text-title font-semibold tracking-[-0.01em]">{title}</h3>}
+      {title && <h3 className="border-b border-border pb-3 text-subtitle font-semibold tracking-[-0.01em] sm:text-title">{title}</h3>}
       {children}
     </section>
   )

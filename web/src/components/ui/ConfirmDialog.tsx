@@ -47,7 +47,7 @@ export function ConfirmDialog({
       <RD.Portal>
         <RD.Overlay className="fixed inset-0 z-50 bg-overlay backdrop-blur-[6px] animate-fade-in" />
         <RD.Content
-          className="fixed top-[22vh] left-1/2 z-50 w-[calc(100vw-2rem)] max-w-[440px] -translate-x-1/2 overflow-hidden rounded-panel bg-surface shadow-float animate-scale-in focus:outline-none"
+          className="fixed top-[max(0.75rem,10dvh)] left-1/2 z-50 w-[calc(100vw-1.5rem)] max-w-[440px] sm:top-[22vh] sm:w-[calc(100vw-2rem)] -translate-x-1/2 overflow-hidden rounded-panel bg-surface shadow-float animate-scale-in focus:outline-none"
           onOpenAutoFocus={(e) => {
             const field = (e.currentTarget as HTMLElement | null)?.querySelector<HTMLElement>('input')
             e.preventDefault()
@@ -62,7 +62,7 @@ export function ConfirmDialog({
               if (ok) onConfirm()
             }}
           >
-            <div className="flex flex-col gap-4 px-6 pt-6 pb-6">
+            <div className="flex flex-col gap-4 p-5 sm:p-6">
               <div>
                 <RD.Title className="flex items-center gap-2 text-title leading-snug font-semibold tracking-[-0.01em] text-fg">
                   {warning && <TriangleAlert className="size-[18px] shrink-0 text-danger" aria-hidden />}
@@ -84,7 +84,7 @@ export function ConfirmDialog({
                 </label>
               )}
             </div>
-            <div className="flex items-center justify-end gap-2 border-t border-border bg-surface-2 px-6 py-4">
+            <div className="flex items-center justify-end gap-2 border-t border-border bg-surface-2 px-5 py-4 sm:px-6">
               <Button variant="ghost" onClick={() => change(false)}>
                 Cancel
               </Button>

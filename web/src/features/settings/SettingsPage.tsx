@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { Archive, ArrowUpCircle, Bell, Cloud, GitBranch, KeyRound, LayoutGrid, ShieldAlert, UserRound, Users } from 'lucide-react'
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { PageHeader } from '@/components/Pane'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { cn } from '@/lib/cn'
@@ -128,9 +128,10 @@ export function SettingsPage() {
     // The gutter is reserved even when a pane fits, so switching to a long pane (Backups, Account)
     // does not narrow the page by a scrollbar's width and shift it sideways.
     <div className="h-full overflow-y-auto scrollbar-gutter-stable">
-      <div className="mx-auto grid max-w-[1240px] grid-cols-[210px_minmax(0,1fr)] gap-14 px-10 pt-8 pb-24">
-        <nav aria-label="Settings" className="sticky top-8 self-start">
-          <h1 className="sr-only">Settings</h1>
+      <div className="mx-auto grid max-w-[1240px] grid-cols-1 gap-6 px-4 pt-4 pb-24 sm:px-8 sm:pt-8 md:grid-cols-[190px_minmax(0,1fr)] md:gap-10 lg:grid-cols-[210px_minmax(0,1fr)] lg:gap-14 lg:px-10">
+        <h1 className="sr-only">Settings</h1>
+        <PaneStrip panes={visible} current={current?.id} />
+        <nav aria-label="Settings" className="sticky top-8 hidden self-start md:block">
           {groups.map(([title, items]) =>
             items.length === 0 ? null : (
               <div key={title} className="mb-6">
@@ -187,5 +188,39 @@ export function SettingsPage() {
         </div>
       </div>
     </div>
+  )
+}
+
+/**
+ * Below a tablet's width the side list becomes one row of the panes that scrolls sideways, the
+ * current one in view (ADR 0049): a phone keeps the whole width for the pane itself.
+ */
+function PaneStrip({ panes, current }: { panes: PaneInfo[]; current?: string }) {
+  const row = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    row.current?.querySelector('[aria-current="page"]')?.scrollIntoView({ block: 'nearest', inline: 'center' })
+  }, [current])
+  return (
+    <nav aria-label="Settings" className="sticky top-0 z-10 -mx-4 -mt-4 bg-bg/90 py-2 backdrop-blur-xl sm:-mx-8 sm:-mt-8 md:hidden">
+      <div ref={row} className="flex gap-1.5 overflow-x-auto px-4 [scrollbar-width:none] sm:px-8">
+        {panes.map((p) => {
+          const on = p.id === current
+          return (
+            <a
+              key={p.id}
+              href={`#${p.id}`}
+              aria-current={on ? 'page' : undefined}
+              className={cn(
+                'flex h-9 shrink-0 items-center gap-2 rounded-full px-3.5 text-body whitespace-nowrap transition-colors [&_svg]:size-4 [&_svg]:stroke-[1.75]',
+                on ? 'bg-fg font-medium text-bg' : 'bg-surface-2 text-fg-muted',
+              )}
+            >
+              {p.icon}
+              {p.title}
+            </a>
+          )
+        })}
+      </div>
+    </nav>
   )
 }

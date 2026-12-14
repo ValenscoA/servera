@@ -22,7 +22,7 @@ export function VariablesTab({ ctx }: { ctx: ServicePanelContext }) {
   }
 
   return (
-    <div className="flex flex-col gap-5 px-7 pt-5 pb-10">
+    <div className="flex flex-col gap-5 px-4 sm:px-7 pt-5 pb-10">
       {q.isPending ? (
         <SkeletonRows rows={4} />
       ) : q.isError ? (

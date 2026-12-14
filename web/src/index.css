@@ -319,11 +319,23 @@
 
 @layer base {
   html,
-  body,
-  #root {
+  body {
     height: 100%;
   }
+  /* The app fills the visible screen, not the one behind the browser's bars: on a phone the
+     address bar comes and goes, and a folding phone changes size while it is open, so the layout
+     follows the dynamic viewport and never scrolls sideways (ADR 0049). */
+  #root {
+    height: 100dvh;
+    overflow-x: clip;
+  }
+  html {
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+  }
   body {
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
     background: var(--bg);
     color: var(--fg);
     font-family: var(--font-sans);
@@ -334,6 +346,23 @@
     text-rendering: optimizeLegibility;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
+  }
+  /* A touch screen zooms into a field whose text is smaller than 16px when it takes focus, and the
+     page then stays zoomed: fields keep 16px there, so the page never moves (ADR 0049). */
+  @media (pointer: coarse) {
+    input:not([type='checkbox'], [type='radio'], [type='range'], [type='color'], [type='file']),
+    select,
+    textarea,
+    [contenteditable='true'] {
+      font-size: 16px !important;
+    }
+  }
+  /* Without a mouse nothing is ever hovered: what a row reveals on hover (a remove button, a
+     disclosure chevron) is simply shown on a touch screen (ADR 0049). */
+  @media (hover: none) {
+    .group-hover\:opacity-100 {
+      opacity: 1 !important;
+    }
   }
   ::selection {
     background: color-mix(in srgb, var(--fg) 18%, transparent);

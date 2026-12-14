@@ -41,7 +41,7 @@ export function SetupChecklist() {
           <X className="size-4" />
         </IconButton>
       </div>
-      <ul className="-mx-3 mt-3 grid grid-cols-3 gap-x-4">
+      <ul className="-mx-3 mt-3 grid grid-cols-1 gap-x-4 sm:grid-cols-2 lg:grid-cols-3">
         {left.map(({ id }) => {
           const item = SETUP_ITEMS[id]
           return (

@@ -68,9 +68,9 @@ export function VolumePanel({
     <aside
       aria-label={`${volume.name} volume`}
       data-inspector
-      className="absolute top-3 right-3 bottom-3 z-40 flex w-[clamp(560px,58vw,1040px)] flex-col overflow-hidden rounded-panel bg-surface shadow-[0_30px_80px_-20px_rgb(0_0_0/0.45),0_0_0_0.5px_var(--border-strong)] animate-slide-in"
+      className="absolute inset-0 z-40 flex flex-col overflow-hidden bg-surface animate-slide-in sm:inset-3 sm:rounded-panel sm:shadow-[0_30px_80px_-20px_rgb(0_0_0/0.45),0_0_0_0.5px_var(--border-strong)] lg:left-auto lg:w-[clamp(560px,58vw,1040px)]"
     >
-      <header className="flex items-center gap-3.5 px-7 pt-6 pb-4">
+      <header className="flex items-center gap-3 px-4 pt-4 pb-3 sm:gap-3.5 sm:px-7 sm:pt-6 sm:pb-4">
         <HardDrive className="size-10 shrink-0 stroke-[1.5] text-fg" aria-hidden />
         <div className="min-w-0 flex-1">
           <h2 className="truncate text-heading leading-tight font-bold tracking-tight">{volume.name}</h2>
@@ -98,7 +98,7 @@ export function VolumePanel({
         </button>
       </header>
       <TabsRoot value={tab} onValueChange={(v) => setTab(v as 'metrics' | 'backups' | 'settings')} className="flex min-h-0 flex-1 flex-col">
-        <RT.List aria-label="Volume sections" className="flex items-end gap-6 border-b border-border px-7">
+        <RT.List aria-label="Volume sections" className="flex items-end gap-6 border-b border-border px-4 sm:px-7">
           {(isDatabase ? (['metrics', 'settings'] as const) : (['metrics', 'backups', 'settings'] as const)).map((t) => (
             <RT.Trigger
               key={t}
@@ -160,7 +160,7 @@ function VolumeMetrics({
   const first = values.find((v) => v != null)
   const growth = first != null && latest != null ? latest - first : undefined
   return (
-    <div className="flex flex-col gap-5 px-7 py-6">
+    <div className="flex flex-col gap-5 px-4 sm:px-7 py-6">
       <div className="flex items-center justify-between">
         <h3 className="text-body font-semibold text-fg-muted">Usage</h3>
         <div className="inline-flex h-7 items-center rounded-control bg-surface-2 p-0.5" role="radiogroup" aria-label="Time range">

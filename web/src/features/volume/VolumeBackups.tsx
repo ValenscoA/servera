@@ -78,7 +78,7 @@ export function VolumeBackups({ environment, node, volume }: { environment: Envi
   const offsite = recovery.data?.offsite
 
   return (
-    <div className="flex flex-col gap-7 px-7 pt-6 pb-10">
+    <div className="flex flex-col gap-7 px-4 sm:px-7 pt-6 pb-10">
       {/* What protects this volume, in one card. */}
       <section
         aria-label="Backup settings"

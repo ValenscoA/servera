@@ -277,11 +277,12 @@ function LogStream({
       )}
       <div className="flex min-h-0 flex-1">
         {(!expanded || !current) && (
-          <div className={cn('relative flex min-w-0 flex-col', current ? 'w-[42%]' : 'flex-1')}>
-            <div className="grid grid-cols-[176px_140px_1fr] gap-4 border-b border-border px-5 py-2.5 text-caption font-medium text-fg-muted">
+          // Below a laptop's width the line's detail takes the place of the list, with a way back (ADR 0049).
+          <div className={cn('relative flex min-w-0 flex-col', current ? 'w-[42%] max-lg:hidden' : 'flex-1')}>
+            <div className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 border-b border-border px-4 py-2.5 text-caption font-medium text-fg-muted sm:grid-cols-[176px_140px_1fr] sm:gap-4 sm:px-5">
               <span>Time ({zoneLabel()})</span>
               <span>Service</span>
-              <span>Data</span>
+              <span className="hidden sm:block">Data</span>
             </div>
             <div
               ref={list}
@@ -342,7 +343,7 @@ function LogStream({
           </div>
         )}
         {current && (
-          <div className={cn('min-w-0', expanded ? 'flex-1' : 'w-[58%]')}>
+          <div className={cn('min-w-0', expanded ? 'flex-1' : 'w-[58%] max-lg:w-auto max-lg:flex-1')}>
             <LogDetail
               log={current}
               meta={{ projectId, environmentId: env.id }}
@@ -411,7 +412,8 @@ function LogRow({
       type="button"
       onClick={onClick}
       className={cn(
-        'relative grid w-full grid-cols-[176px_140px_1fr] gap-4 px-5 py-1.5 text-left transition-colors',
+        // On a phone the message goes under its time and service, as wide as the screen.
+        'relative grid w-full grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-0.5 px-4 py-1.5 text-left transition-colors sm:grid-cols-[176px_140px_1fr] sm:gap-4 sm:px-5',
         error ? 'bg-danger-soft/50 hover:bg-danger-soft/70' : 'hover:bg-surface-2/60',
         selected && 'bg-surface-3/70 hover:bg-surface-3/70',
         focus && 'shadow-[inset_0_0_0_1px_var(--accent)]',
@@ -422,7 +424,7 @@ function LogRow({
       <span className="truncate text-fg-muted" title={log.service}>
         {log.service}
       </span>
-      <span className={cn('min-w-0 break-all', compact ? 'truncate' : 'whitespace-pre-wrap')}>
+      <span className={cn('col-span-2 min-w-0 break-all sm:col-span-1', compact ? 'truncate' : 'whitespace-pre-wrap')}>
         {log.message}
         {attrs.map(([k, v]) => (
           <span key={k} className="ml-3">

@@ -53,32 +53,36 @@ export function HomeBar({ onShortcuts, onNewProject, onImport }: { onShortcuts: 
 
   return (
     <div className="sticky top-0 z-30 shrink-0 border-b border-border bg-bg-subtle/85 backdrop-blur-xl backdrop-saturate-150">
-      <div className="mx-auto max-w-[1240px] px-10">
+      <div className="mx-auto max-w-[1240px] px-4 sm:px-8 lg:px-10">
         <div className="flex h-14 items-center gap-1">
-          <Link to="/" aria-label="All projects" className="-ml-1.5 flex size-9 items-center justify-center rounded-control hover:bg-surface-2">
+          <Link to="/" aria-label="All projects" className="-ml-1.5 flex size-9 shrink-0 items-center justify-center rounded-control hover:bg-surface-2">
             <Logo withText={false} />
           </Link>
-          <span aria-hidden className="mx-2 h-5 w-px bg-border-strong" />
-          <WorkspaceSwitcher />
+          <span aria-hidden className="mx-1 h-5 w-px shrink-0 bg-border-strong sm:mx-2" />
+          <div className="min-w-0">
+            <WorkspaceSwitcher />
+          </div>
 
-          <div className="ml-auto flex items-center gap-2">
+          <div className="ml-auto flex shrink-0 items-center gap-1 sm:gap-2">
             <button
               type="button"
               aria-label="Search projects and services"
               aria-keyshortcuts="Meta+K Control+K"
               onClick={() => setSearchOpen(true)}
-              className="flex h-8 w-60 items-center gap-2 rounded-control bg-surface-2/70 pr-1.5 pl-3 text-body text-fg-subtle shadow-[inset_0_0_0_1px_var(--border)] transition-colors hover:bg-surface-2 hover:text-fg-muted"
+              className="flex size-9 items-center justify-center gap-2 rounded-control text-fg-muted transition-colors hover:bg-surface-2 hover:text-fg sm:h-8 sm:w-48 sm:justify-start sm:bg-surface-2/70 sm:pr-1.5 sm:pl-3 sm:text-body sm:text-fg-subtle sm:shadow-[inset_0_0_0_1px_var(--border)] sm:hover:text-fg-muted lg:w-60"
             >
-              <Search className="size-3.5" />
-              <span className="flex-1 text-left">Search</span>
-              <Kbd>{isMac ? '⌘' : 'Ctrl'}</Kbd>
-              <Kbd className="-ml-1.5">K</Kbd>
+              <Search className="size-[18px] sm:size-3.5" />
+              <span className="hidden flex-1 text-left sm:inline">Search</span>
+              <span className="hidden items-center pointer-fine:flex">
+                <Kbd>{isMac ? '⌘' : 'Ctrl'}</Kbd>
+                <Kbd className="ml-0.5">K</Kbd>
+              </span>
             </button>
             <HealthButton />
             <AccountMenu onShortcuts={onShortcuts} compact side="bottom" />
           </div>
         </div>
-        <nav aria-label="Places" className="-mb-px flex items-end gap-6">
+        <nav aria-label="Places" className="-mb-px flex items-end gap-5 overflow-x-auto [scrollbar-width:none] sm:gap-6">
           {tabs.map((t) => (
             <Link
               key={t.to}
@@ -87,7 +91,7 @@ export function HomeBar({ onShortcuts, onNewProject, onImport }: { onShortcuts: 
               title={t.note}
               aria-current={t.active ? 'page' : undefined}
               className={cn(
-                'relative flex h-11 items-center text-lead font-medium transition-colors',
+                'relative flex h-11 shrink-0 items-center text-lead font-medium transition-colors',
                 'after:absolute after:inset-x-0 after:bottom-0 after:h-[2px] after:rounded-full after:transition-colors',
                 t.active ? 'text-fg after:bg-fg' : 'text-fg-muted after:bg-transparent hover:text-fg',
               )}
@@ -127,7 +131,7 @@ function HealthButton() {
   return (
     <PopoverRoot>
       <PopoverTrigger
-        className="flex h-8 items-center gap-2 rounded-full px-3 text-body font-medium text-fg-muted transition-colors hover:bg-surface-2 hover:text-fg data-[state=open]:bg-surface-2 data-[state=open]:text-fg"
+        className="flex h-9 items-center gap-2 rounded-full px-3 text-body font-medium text-fg-muted transition-colors hover:bg-surface-2 hover:text-fg data-[state=open]:bg-surface-2 data-[state=open]:text-fg sm:h-8"
         aria-label={issues ? `${issues} issues` : 'Status: operational'}
       >
         <span
@@ -137,7 +141,10 @@ function HealthButton() {
             loading ? 'bg-fg-subtle' : issues ? 'bg-danger shadow-[0_0_0_3px_var(--danger-soft)]' : 'bg-success shadow-[0_0_0_3px_var(--success-soft)]',
           )}
         />
-        {loading ? 'Status' : issues ? `${issues} ${issues === 1 ? 'issue' : 'issues'}` : 'Operational'}
+        {/* On a phone the dot says it, with the count beside it when there are issues. */}
+        <span className={cn(!issues && 'hidden sm:inline')}>
+          {loading ? 'Status' : issues ? <>{issues}<span className="hidden sm:inline"> {issues === 1 ? 'issue' : 'issues'}</span></> : 'Operational'}
+        </span>
       </PopoverTrigger>
       <PopoverContent align="end" className="w-[340px]">
         {issues === 0 ? (
@@ -241,7 +248,7 @@ function GlobalSearch({
         <RD.Overlay className="fixed inset-0 z-50 bg-overlay backdrop-blur-[6px] animate-fade-in" />
         <RD.Content
           aria-describedby={undefined}
-          className="fixed top-[14vh] left-1/2 z-50 w-[calc(100vw-2rem)] max-w-[640px] -translate-x-1/2 overflow-hidden rounded-panel bg-material shadow-float backdrop-blur-2xl backdrop-saturate-150 animate-scale-in focus:outline-none"
+          className="fixed top-3 left-1/2 z-50 w-[calc(100vw-1.5rem)] max-w-[640px] sm:top-[14vh] sm:w-[calc(100vw-2rem)] -translate-x-1/2 overflow-hidden rounded-panel bg-material shadow-float backdrop-blur-2xl backdrop-saturate-150 animate-scale-in focus:outline-none"
         >
           <RD.Title className="sr-only">Search</RD.Title>
           <Command filter={paletteFilter} label="Search" loop className="flex flex-col">
@@ -250,11 +257,11 @@ function GlobalSearch({
               <Command.Input
                 autoFocus
                 placeholder="Go to a project or service"
-                className="h-14 flex-1 bg-transparent text-title text-fg placeholder:text-fg-subtle focus:outline-none"
+                className="h-14 min-w-0 flex-1 bg-transparent text-title text-fg placeholder:text-fg-subtle focus:outline-none"
               />
-              <Kbd>Esc</Kbd>
+              <span className="hidden pointer-fine:contents"><Kbd>Esc</Kbd></span>
             </div>
-            <Command.List ref={scrollable} className="max-h-[min(60vh,460px)] overflow-y-auto overscroll-contain p-1.5">
+            <Command.List ref={scrollable} className="max-h-[min(60dvh,460px)] overflow-y-auto overscroll-contain p-1.5">
               <Command.Empty className="px-3 py-8 text-center text-body text-fg-muted">No results.</Command.Empty>
               <SearchGroup heading="Projects">
                 {all.map((p) => (
