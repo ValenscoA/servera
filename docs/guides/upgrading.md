@@ -24,7 +24,7 @@ sudo /opt/servera/upgrade.sh --check
 ## Upgrade from the dashboard
 
 **Settings → Updates → Upgrade** ([ADR 0022](../adr/0022-one-click-upgrades.md)): confirm with your
-password, and Servera upgrades itself the way the command below does, backup and automatic
+password (and a current code, with two-step sign-in on), and Servera upgrades itself the way the command below does, backup and automatic
 rollback included.
 
 - The button starts the **upgrader** on the control plane's server: a one-off container of the new

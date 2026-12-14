@@ -54,6 +54,11 @@ How to write an entry:
 - **A new entrance.** Signing in, two-step sign-in, the first setup, invitations and the CLI's
   sign-in are two halves: the Servera mark rising as a field of dots with one line on the left,
   the form on its own on the right; on a narrow screen the dots rise behind the form.
+- **Upgrading asks for the two-step code too.** With two-step sign-in on, Upgrade and Upgrade
+  Servers ask for a current code (or a recovery code) as well as the password, as turning two-step
+  sign-in off does; wrong attempts count toward the account's limit (20 in 15 minutes) like the
+  rest. Before, a stolen session with the password was enough, and the password could be tried
+  without limit.
 - **Settings → Updates, redesigned.** One line says where the installation stands (up to date, a
   release available, upgrading, the last upgrade failed) with the action that fits: Check Now,
   Upgrade or Try Again. The release notes fold to their start; every server is listed with its

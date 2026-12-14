@@ -7,18 +7,19 @@ import { CodeBlock } from '@/components/ui/CopyField'
 import { DoneButton } from '@/components/ui/DoneButton'
 import { ErrorState } from '@/components/ui/EmptyState'
 import { InfoTip } from '@/components/ui/InfoTip'
-import { Input } from '@/components/ui/Input'
+import { Field, Input } from '@/components/ui/Input'
 import { Markdown } from '@/components/ui/Markdown'
 import { SkeletonRows } from '@/components/ui/Skeleton'
 import { api, errorMessage } from '@/lib/api'
 import { cn } from '@/lib/cn'
 import { absoluteTime, relativeTime } from '@/lib/format'
 import { useFlash } from '@/lib/motion'
-import { keys, versionQuery } from '@/lib/queries'
+import { keys, meQuery, versionQuery } from '@/lib/queries'
 import type { UpgradeInfo, VersionInfo } from '@/lib/types'
 
 const isRelease = (v: string) => /^v?\d+\.\d+\.\d+/.test(v)
 const same = (a: string, b: string) => a.replace(/^v/, '') === b.replace(/^v/, '')
+const noIdentity = { password: '', code: '' }
 const day = (iso: string) => new Date(iso).toLocaleDateString(undefined, { dateStyle: 'medium' })
 
 /**
@@ -140,13 +141,13 @@ function Status({
     },
   })
   const [confirm, setConfirm] = useState(false)
-  const [password, setPassword] = useState('')
+  const [id, setId] = useState(noIdentity)
   const start = useMutation({
-    mutationFn: () => api.startUpgrade(v.latest!.version, password),
+    mutationFn: () => api.startUpgrade(v.latest!.version, id.password, id.code),
     meta: { silent: true },
     onSuccess: () => {
       setConfirm(false)
-      setPassword('')
+      setId(noIdentity)
       onStarted()
       void qc.invalidateQueries({ queryKey: keys.upgrade })
     },
@@ -162,11 +163,21 @@ function Status({
   let action: ReactNode = null
   if (running && st) {
     tone = 'change'
-    line = `Upgrading to ${st.version}`
+    line = (
+      <>
+        Upgrading to {st.version}
+        <span className="text-lead font-normal text-fg-muted">· from {st.from || v.current}</span>
+      </>
+    )
     detail = restarting ? 'Servera is restarting on the new version; this page reconnects on its own.' : `${st.step}. Started ${relativeTime(st.startedAt)}; you can leave this page.`
   } else if (failedRecently && st) {
     tone = u.stale || st.state === 'failed' ? 'danger' : 'warning'
-    line = u.stale || st.state === 'failed' ? `The upgrade to ${st.version} did not finish` : `The upgrade to ${st.version} failed; Servera went back`
+    line = (
+      <>
+        {u.stale || st.state === 'failed' ? `The upgrade to ${st.version} did not finish` : `The upgrade to ${st.version} failed`}
+        <span className="text-lead font-normal text-fg-muted">· {st.state === 'rolled-back' ? 'back on' : 'you run'} {v.current}</span>
+      </>
+    )
     detail = u.stale ? 'It stopped reporting progress. Check the server, and the log below.' : st.detail || 'See the log below.'
     if (v.updateAvailable && u.available && !u.stale)
       action = (
@@ -240,25 +251,17 @@ function Status({
         onOpenChange={(o) => {
           if (!o) {
             setConfirm(false)
-            setPassword('')
+            setId(noIdentity)
             start.reset()
           }
         }}
         title={`Upgrade Servera to ${v.latest?.version}?`}
-        description="The dashboard reconnects after about a minute. Confirm with your password."
+        description="The dashboard reconnects after about a minute."
         confirmLabel="Upgrade"
         loading={start.isPending}
         onConfirm={() => start.mutate()}
       >
-        <Input
-          type="password"
-          autoComplete="current-password"
-          aria-label="Your password"
-          placeholder="Your password"
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-          className="h-10"
-        />
+        <Identity value={id} onChange={setId} />
         {start.error && <p className="mt-2 text-center text-caption text-danger">{errorMessage(start.error)}</p>}
       </ConfirmDialog>
     </div>
@@ -286,13 +289,13 @@ function Notes({ text }: { text: string }) {
 function Servers({ v, u }: { v: VersionInfo; u: UpgradeInfo }) {
   const qc = useQueryClient()
   const [confirm, setConfirm] = useState(false)
-  const [password, setPassword] = useState('')
+  const [id, setId] = useState(noIdentity)
   const upgrade = useMutation({
-    mutationFn: () => api.upgradeNodes(password),
+    mutationFn: () => api.upgradeNodes(id.password, id.code),
     meta: { silent: true },
     onSuccess: () => {
       setConfirm(false)
-      setPassword('')
+      setId(noIdentity)
       void qc.invalidateQueries({ queryKey: keys.upgrade })
     },
   })
@@ -350,25 +353,17 @@ function Servers({ v, u }: { v: VersionInfo; u: UpgradeInfo }) {
         onOpenChange={(o) => {
           if (!o) {
             setConfirm(false)
-            setPassword('')
+            setId(noIdentity)
             upgrade.reset()
           }
         }}
         title={`Upgrade the servers to ${v.current}?`}
-        description="Each server restarts its agent on the new version; its apps keep running. Confirm with your password."
+        description="Each server restarts its agent on the new version; its apps keep running."
         confirmLabel="Upgrade Servers"
         loading={upgrade.isPending}
         onConfirm={() => upgrade.mutate()}
       >
-        <Input
-          type="password"
-          autoComplete="current-password"
-          aria-label="Your password"
-          placeholder="Your password"
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-          className="h-10"
-        />
+        <Identity value={id} onChange={setId} />
         {upgrade.error && <p className="mt-2 text-center text-caption text-danger">{errorMessage(upgrade.error)}</p>}
       </ConfirmDialog>
     </Section>
@@ -440,5 +435,38 @@ function Terminal({ v, others }: { v: VersionInfo; others: number }) {
         />
       )}
     </Section>
+  )
+}
+
+/**
+ * What confirms an upgrade: the password, and a current code too when two-step sign-in is on (the
+ * server asks for both, as it does to turn two-step sign-in off).
+ */
+function Identity({ value, onChange }: { value: typeof noIdentity; onChange: (v: typeof noIdentity) => void }) {
+  const me = useQuery(meQuery)
+  return (
+    <div className="flex flex-col gap-3 text-left">
+      <Field label="Password" htmlFor="upgrade-password">
+        <Input
+          id="upgrade-password"
+          type="password"
+          autoComplete="current-password"
+          value={value.password}
+          onChange={(e) => onChange({ ...value, password: e.target.value })}
+        />
+      </Field>
+      {me.data?.user.twoStep && (
+        <Field label="Code from your app, or a recovery code" htmlFor="upgrade-code">
+          <Input
+            id="upgrade-code"
+            autoComplete="one-time-code"
+            spellCheck={false}
+            className="font-mono"
+            value={value.code}
+            onChange={(e) => onChange({ ...value, code: e.target.value })}
+          />
+        </Field>
+      )}
+    </div>
   )
 }
