@@ -343,6 +343,7 @@ func (s *Server) routes() http.Handler {
 			r.Post("/settings/notifications/{channelID}/test", s.testChannel)
 			r.Put("/settings/smtp", s.putSMTP)
 			r.Get("/nodes/{nodeID}/metrics", s.nodeMetrics)
+			r.Get("/nodes/{nodeID}/services", s.nodeServices)
 			r.Patch("/tcp-proxies/{proxyID}", s.updateTCPProxy)
 			r.Delete("/tcp-proxies/{proxyID}", s.deleteTCPProxy)
 			r.Post("/backups/{backupID}/restore", s.restore)
@@ -509,7 +510,12 @@ func (s *Server) listNodes(w http.ResponseWriter, r *http.Request) {
 	type nodeOut struct {
 		Node
 		Online    bool `json:"online"`
-		Workloads int  `json:"workloads"`
+		Workloads int  `json:"workloads"` // containers
+		// Services is how many services (by environment) have containers on the server; Volumes how
+		// many volumes are kept on it. ControlPlane: the server Servera itself runs on.
+		Services     int  `json:"services"`
+		Volumes      int  `json:"volumes"`
+		ControlPlane bool `json:"controlPlane"`
 	}
 	// Addresses, capacity, versions and how busy each server is (with every workspace's workloads)
 	// are the installation administrator's; others see enough to pick a server (ADR 0042).
@@ -528,10 +534,32 @@ func (s *Server) listNodes(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusOK, out)
 		return
 	}
+	ctx := r.Context()
+	volumes, err := s.store.volumesByNode(ctx)
+	if err != nil {
+		s.fail(w, err)
+		return
+	}
 	out := make([]nodeOut, 0, len(nodes))
 	for _, n := range nodes {
 		st, _ := s.hub.NodeStatus(n.ID)
-		out = append(out, nodeOut{Node: n, Online: s.hub.Online(n.ID), Workloads: len(st.Workloads)})
+		o := nodeOut{Node: n, Online: s.hub.Online(n.ID), Workloads: len(st.Workloads), Volumes: volumes[n.ID], ControlPlane: s.isControlPlaneNode(ctx, n.ID)}
+		if len(st.Workloads) > 0 {
+			ids := make([]uuid.UUID, 0, len(st.Workloads))
+			for _, wl := range st.Workloads {
+				if id, err := uuid.Parse(wl.DeploymentID); err == nil {
+					ids = append(ids, id)
+				}
+			}
+			deps, err := s.deploymentServices(ctx, ids)
+			if err != nil {
+				s.fail(w, err)
+				return
+			}
+			services, _ := groupWorkloads(st.Workloads, deps)
+			o.Services = len(services)
+		}
+		out = append(out, o)
 	}
 	writeJSON(w, http.StatusOK, out)
 }

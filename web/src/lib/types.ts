@@ -336,7 +336,56 @@ export interface ClusterNode {
   /** False when cordoned: no new services are placed on the node. */
   schedulable: boolean
   online: boolean
+  /** Containers on the server. */
   workloads: number
+  /** Services (by environment) with containers on the server, and volumes kept on it. */
+  services?: number
+  volumes?: number
+  /** The server Servera itself runs on. */
+  controlPlane?: boolean
+}
+
+/** GET /nodes/{id}/services: what runs on one server and the volumes kept on it. */
+export interface NodeContents {
+  services: NodeService[]
+  others: { name: string; state: string; cpuPercent: number; memoryBytes: number }[]
+  volumes: NodeVolume[]
+  /** False for a server that has not said what runs on it since Servera started. */
+  reported: boolean
+}
+
+export interface NodeService {
+  projectId: UUID
+  projectName: string
+  environmentId: UUID
+  environmentName: string
+  serviceId: UUID
+  serviceName: string
+  serviceKind: string
+  serviceTemplate: string
+  serviceIcon: string
+  sourceType: string
+  repo?: string
+  containers: number
+  healthy: number
+  state: 'healthy' | 'starting' | 'exited' | 'failed'
+  cpuPercent: number
+  memoryBytes: number
+  restarts: number
+  startedAt: ISODate | null
+}
+
+export interface NodeVolume {
+  id: UUID
+  name: string
+  mountPath: string
+  usedBytes: number
+  projectId: UUID
+  projectName: string
+  environmentId: UUID
+  environmentName: string
+  serviceId: UUID | null
+  serviceName: string
 }
 
 /** Response of creating a node or issuing a new join token. The token is shown once. */

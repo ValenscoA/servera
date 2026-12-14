@@ -35,6 +35,7 @@ import type {
   TCPProxy,
   ComposePreview,
   ComposeRequest,
+  NodeContents,
   NotificationChannel,
   NotificationSettings,
   MetricSeries,
@@ -457,6 +458,7 @@ export const api = {
     request<Schemas['DrillAccepted']>('POST', `/services/${id}/backups/drills`, { query: env(environmentId) }),
   serviceMetrics: (id: UUID, environmentId: UUID, since: string) =>
     request<MetricSeries>('GET', `/services/${id}/metrics`, { query: { ...env(environmentId), since } }),
+  nodeContents: (id: UUID) => request<NodeContents>('GET', `/nodes/${id}/services`),
   nodeMetrics: (id: UUID, since: string) => request<MetricSeries>('GET', `/nodes/${id}/metrics`, { query: { since } }),
   notifications: () => request<NotificationSettings>('GET', '/settings/notifications'),
   createNotificationChannel: (input: Record<string, unknown>) =>

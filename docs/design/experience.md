@@ -224,13 +224,23 @@ email server only while none is set up).
 
 ### Servers
 
-Under the Servers tab: one line for the fleet ("2 of 2 servers online"), four tiles for its CPU,
-memory, disk and workloads (value, a meter and its total), then one row per server as a meter list
-(the dataviz form for several ratios, each against its own limit): state and mesh address, CPU,
-memory and disk meters with their figures, workloads, actions. Meters are neutral and turn red only
-past 90 %, with the figure red too. Problems come first (offline, waiting to join, not taking new
-services). A row opens its details: the facts (endpoint, system, Docker, agent, load, last seen) and
-the last 24 hours of CPU, memory and disk as one chart, since they share a unit.
+Under the Servers tab, the settings panes' form: one status line for the servers as a whole, the
+problem that matters most or that all are healthy ("node3 is offline", "local has a disk problem",
+"All 3 servers are healthy"), with **Add Server**; with more than one server, their CPU, memory and
+disk together (value, total, a meter; no cards); then one row per server as a meter list (the dataviz
+form for several ratios, each against its own limit): its state in words when it is not simply
+online, "runs Servera" on the server Servera runs on, its address, CPU, memory and disk meters, and
+how many services run on it. Meters are neutral and turn red only past 90 %, with the figure red too.
+Problems come first (offline, waiting to join, a disk problem, not taking new services).
+
+A row opens the server's own page (`/nodes/:id`): its name, state and role, its actions (a menu, and
+**Take New Services** in view when it takes none); its facts (public and private address, system,
+size, Docker, agent, joined, load); usage now and over 1 hour, 24 hours or 7 days as one chart, since
+the three share a unit; the services running on it, each with its CPU, memory and state, opening the
+service (while the server is offline they show as last reported, their state unknown); the volumes
+kept on it, which hold it until they are moved; its RAID arrays and disks. A server waiting to join
+shows a new join command instead. Adding a server shows the join command and then whether the
+machine has connected.
 
 ## Flows
 

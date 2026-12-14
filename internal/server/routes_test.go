@@ -78,6 +78,7 @@ var routesNotDescribedYet = []string{
 	"PATCH /nodes/{nodeID}",
 	"POST /nodes/{nodeID}/drain",
 	"GET /nodes/{nodeID}/metrics",
+	"GET /nodes/{nodeID}/services",
 	"POST /nodes/{nodeID}/token",
 	"POST /projects/{projectID}/move",
 	"DELETE /settings/backup-target",

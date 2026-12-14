@@ -54,6 +54,14 @@ How to write an entry:
 - **A new entrance.** Signing in, two-step sign-in, the first setup, invitations and the CLI's
   sign-in are two halves: the Servera mark rising as a field of dots with one line on the left,
   the form on its own on the right; on a narrow screen the dots rise behind the form.
+- **Servers, redesigned, and a page for each server.** The Servers tab opens with whether every
+  server is well, or the problem that matters most (offline, a disk problem, waiting to join, not
+  taking new services), then the servers as meter rows, problems first. A server's page shows its
+  facts, usage over 1 hour, 24 hours or 7 days, the services running on it (each with its CPU,
+  memory and state, a link to the service), the volumes kept on it and its disks; a server waiting
+  to join gets a new join command there. Adding a server now waits with you for the machine to
+  connect. `GET /nodes/{id}/services` returns what runs on a server; `GET /nodes` adds each server's
+  services, volumes and whether Servera runs on it.
 - **Upgrading asks for the two-step code too.** With two-step sign-in on, Upgrade and Upgrade
   Servers ask for a current code (or a recovery code) as well as the password, as turning two-step
   sign-in off does; wrong attempts count toward the account's limit (20 in 15 minutes) like the
