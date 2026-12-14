@@ -23,6 +23,9 @@ How to write an entry:
 - **Snipe-IT template.** IT asset management for hardware, software licences, accessories and
   consumables, and who has them checked out, in one step: Snipe-IT on MariaDB 11.8, set up with its
   first superuser's password generated, so its setup wizard is never open.
+- **Node-RED template.** Low-code automation that wires devices, APIs and online services
+  together as flows, in one step: Node-RED with its flows on a volume and its editor behind a
+  sign-in with a generated password from the first start.
 
 ## v0.1.0-rc.26 (2026-12-18)
 

@@ -1,0 +1,67 @@
+# Node-RED. A Servera template (templates/README.md); `docker compose up` runs it too.
+# Node-RED's editor is open to anyone by default, and a flow can run code on the server. Its sign-in
+# (adminAuth) lives in settings.js, so the start command writes that file on the volume before the
+# first start: the editor asks for NODE_RED_ADMIN_USER and the generated NODE_RED_ADMIN_PASSWORD.
+x-servera:
+  name: Node-RED
+  description: Low-code automation that wires devices, APIs and online services together as flows in the browser.
+  category: Automation
+  website: https://nodered.org
+  license: Apache-2.0
+  icon: { color: "#8f0000" }
+
+services:
+  node-red:
+    image: nodered/node-red:5
+    x-servera: { name: Node-RED }
+    ports: ["1880:1880"]
+    environment:
+      NODE_RED_ADMIN_USER: ${NODE_RED_ADMIN_USER:-admin}
+      NODE_RED_ADMIN_PASSWORD: ${NODE_RED_ADMIN_PASSWORD}
+      # Encrypts the credentials the flows keep in /data/flows_cred.json; changing it loses them.
+      NODE_RED_CREDENTIAL_SECRET: ${NODE_RED_CREDENTIAL_SECRET}
+      TZ: ${TIMEZONE:-UTC}
+    # Node-RED reads /data/settings.js, and copies its default there when there is none. On the first
+    # start this writes that default with Node-RED's documented sign-in added: one account,
+    # NODE_RED_ADMIN_USER, with every permission, and the credential secret above. Its bcrypt hash
+    # is made from NODE_RED_ADMIN_PASSWORD at each start, with the bcryptjs Node-RED ships, so a
+    # changed variable takes effect on the next start and Node-RED does its own checking. An
+    # existing settings.js is left as it is, so it can be edited. Then the image's own entrypoint.
+    entrypoint:
+      - bash
+      - -c
+      - |
+        set -eu
+        if [ -z "$${NODE_RED_ADMIN_PASSWORD:-}" ]; then
+          echo "NODE_RED_ADMIN_PASSWORD is empty, so the editor would be open" >&2
+          exit 1
+        fi
+        NODE_RED_ADMIN_HASH=$$(node -e 'process.stdout.write(require("/usr/src/node-red/node_modules/bcryptjs").hashSync(process.env.NODE_RED_ADMIN_PASSWORD, 10))')
+        export NODE_RED_ADMIN_HASH
+        if [ ! -f /data/settings.js ]; then
+          cp /usr/src/node-red/node_modules/node-red/settings.js /data/settings.js.new
+          cat >> /data/settings.js.new <<'JS'
+
+        // Added by the Servera template: the editor and the admin API ask for a sign-in. The hash is
+        // made from NODE_RED_ADMIN_PASSWORD at each start.
+        if (!process.env.NODE_RED_ADMIN_HASH) throw new Error("NODE_RED_ADMIN_HASH is empty, so the editor would be open");
+        module.exports.adminAuth = {
+          type: "credentials",
+          users: [{
+            username: process.env.NODE_RED_ADMIN_USER || "admin",
+            password: process.env.NODE_RED_ADMIN_HASH,
+            permissions: "*",
+          }],
+        };
+        module.exports.credentialSecret = process.env.NODE_RED_CREDENTIAL_SECRET;
+        JS
+          mv /data/settings.js.new /data/settings.js
+          echo "Wrote /data/settings.js with a sign-in for $$NODE_RED_ADMIN_USER"
+        fi
+        cd /usr/src/node-red
+        exec ./entrypoint.sh
+    volumes:
+      - data:/data
+
+volumes:
+  data:
