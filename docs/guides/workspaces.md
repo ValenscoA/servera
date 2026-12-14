@@ -22,6 +22,11 @@ name stands alone. Any image the browser can open works: it is cropped to its ce
 256×256 PNG. The API takes a square PNG or JPEG of at most 256 KiB (`PUT
 /api/v1/workspaces/{id}/logo`), never SVG, which can carry script.
 
+A **project** can have a logo the same way: Project → Settings → General, where its admins and
+owners click the square beside the name (`PUT /api/v1/projects/{id}/logo`). It is shown next to the
+project's name everywhere: its card and row on Projects, the project switcher in the bar and search.
+Without one, the project shows the Servera mark as an outline.
+
 The dashboard remembers the workspace you chose, per browser. The projects page lists its projects,
 and a new project, a Compose import or an import from Railway goes into it. Opening a project, from
 search or a link, switches to the project's workspace. Search (⌘K) and the status in the bar cover

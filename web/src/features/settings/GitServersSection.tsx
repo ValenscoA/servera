@@ -1,9 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { ExternalLink, Plus, TriangleAlert } from 'lucide-react'
+import { ExternalLink } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { toast } from 'sonner'
 import { GitProviderMark } from '@/components/GitProviderMark'
-import { Badge } from '@/components/ui/Badge'
 import { Button } from '@/components/ui/Button'
 import { CheckboxMark } from '@/components/ui/Checkbox'
 import { Choice } from '@/components/ui/Choice'
@@ -12,11 +11,11 @@ import { DialogContent, DialogFooter, DialogRoot } from '@/components/ui/Dialog'
 import { ErrorState } from '@/components/ui/EmptyState'
 import { Field, Input } from '@/components/ui/Input'
 import { api, errorMessage } from '@/lib/api'
-import { cn } from '@/lib/cn'
 import type { GitConnection } from '@/lib/types'
 import { GIT_PROVIDER_NAMES } from '@/lib/github'
 import { gitConnectionsKey } from '@/lib/githubAccounts'
 import { useWorkspace } from '@/lib/workspace'
+import { Dot, Section } from './Pane'
 
 /**
  * GitLab, Gitea and Forgejo servers reached with an access token (ADR 0044), below GitHub's App:
@@ -38,46 +37,37 @@ export function GitServersSection() {
   })
   const list = connections.data ?? []
   return (
-    <section className="mt-10 flex flex-col gap-4">
-      <div className="flex items-end justify-between gap-4">
-        <div>
-          <h3 className="text-subtitle font-semibold tracking-tight">Other Git Servers</h3>
-          <p className="mt-1 text-body text-fg-muted">GitLab, Gitea and Forgejo, reached with an access token.</p>
-        </div>
-        <Button size="sm" icon={<Plus className="size-4" />} onClick={() => setAdding(true)}>
+    <Section
+      title="Other Git servers"
+      count={list.length || undefined}
+      info="GitLab, Gitea and Forgejo, reached with an access token: private repositories, deploys on every push and commit statuses, as with GitHub."
+      action={
+        <Button size="sm" onClick={() => setAdding(true)}>
           Add Git Server
         </Button>
-      </div>
+      }
+    >
       {connections.isError && <ErrorState message={errorMessage(connections.error)} />}
+      {connections.isSuccess && list.length === 0 && <p className="text-body text-fg-muted">None yet.</p>}
       {list.length > 0 && (
-        <ul className="divide-y divide-border overflow-hidden rounded-panel bg-surface-2/50 shadow-[inset_0_0_0_1px_var(--border)]">
+        <ul className="-mx-3 flex flex-col">
           {list.map((c) => (
-            <li key={c.id} className="flex items-start gap-3.5 px-4 py-3">
-              <span className="mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-control bg-surface-3">
-                <GitProviderMark provider={c.flavor ?? c.kind} className="size-[18px]" />
-              </span>
+            <li key={c.id} className="flex items-center gap-3.5 rounded-control px-3 py-2 transition-colors hover:bg-surface-2">
+              <GitProviderMark provider={c.flavor ?? c.kind} className="size-6 shrink-0" />
               <div className="min-w-0 flex-1">
-                <p className="flex items-center gap-2 text-lead font-medium">
-                  <span className="truncate">{c.name}</span>
-                  {c.insecure && (
-                    <Badge tone="warning" className="shrink-0">
-                      HTTP on your network
-                    </Badge>
-                  )}
-                </p>
-                <p className="mt-0.5 truncate text-caption text-fg-muted">
+                <p className="truncate text-body font-medium">{c.name}</p>
+                <p className="truncate text-caption text-fg-muted">
                   {GIT_PROVIDER_NAMES[c.flavor ?? c.kind]} · as {c.account}
+                  {c.insecure && ' · plain HTTP, on your network'}
                 </p>
-                {c.hookError && (
-                  <p className="mt-1.5 flex items-start gap-1.5 text-caption text-warning">
-                    <TriangleAlert className="mt-0.5 size-3.5 shrink-0" />
-                    <span>
-                      No webhook: {c.hookError}. Servera checks for new commits every 30 seconds instead; give the token write access to deploy at
-                      once on every push.
-                    </span>
-                  </p>
-                )}
               </div>
+              <span
+                className="flex shrink-0 items-center gap-2 text-caption text-fg-muted"
+                title={c.hookError ? `No webhook: ${c.hookError}. Give the token write access to deploy at once on every push.` : undefined}
+              >
+                {c.hookError ? 'Checks every 30 s' : 'Deploys on push'}
+                <Dot tone={c.hookError ? 'warning' : 'success'} />
+              </span>
               <Button size="sm" variant="ghost" onClick={() => setRemoving(c)}>
                 Remove
               </Button>
@@ -108,7 +98,7 @@ export function GitServersSection() {
         loading={remove.isPending}
         onConfirm={() => removing && remove.mutate(removing)}
       />
-    </section>
+    </Section>
   )
 }
 
@@ -201,7 +191,7 @@ function AddGitServerForm({ onDone, onCancel }: { onDone: (c: GitConnection) => 
       {workspaces.length > 1 && (
         <div className="flex flex-col gap-2">
           <p className="text-body font-medium">Workspaces that may use it</p>
-          <ul className="divide-y divide-border overflow-hidden rounded-card bg-surface-2/60 shadow-[inset_0_0_0_1px_var(--border)]">
+          <ul className="-mx-1 flex flex-col">
             {workspaces.map((w) => {
               const on = !off.includes(w.id)
               return (
@@ -211,7 +201,7 @@ function AddGitServerForm({ onDone, onCancel }: { onDone: (c: GitConnection) => 
                     role="checkbox"
                     aria-checked={on}
                     onClick={() => setOff(on ? [...off, w.id] : off.filter((x) => x !== w.id))}
-                    className={cn('flex w-full items-center gap-3 px-3.5 py-2.5 text-left text-body transition-colors hover:bg-surface-3/50')}
+                    className="flex w-full items-center gap-3 rounded-control px-2.5 py-2 text-left text-body transition-colors hover:bg-surface-2"
                   >
                     <CheckboxMark checked={on} />
                     {w.name}

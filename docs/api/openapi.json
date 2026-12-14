@@ -10838,6 +10838,9 @@
             "format": "uuid",
             "type": "string"
           },
+          "logo": {
+            "type": "string"
+          },
           "name": {
             "type": "string"
           },
@@ -10913,6 +10916,9 @@
           },
           "id": {
             "format": "uuid",
+            "type": "string"
+          },
+          "logo": {
             "type": "string"
           },
           "name": {

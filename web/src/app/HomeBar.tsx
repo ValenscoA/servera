@@ -4,6 +4,7 @@ import { Link, useNavigate, useRouterState } from '@tanstack/react-router'
 import { Command } from 'cmdk'
 import { ArrowRight, Bot, CircleCheck, Download, FolderKanban, Plus, Search, Server, Settings } from 'lucide-react'
 import { useEffect, useState, type ReactNode } from 'react'
+import { ProjectLogo } from '@/components/ProjectLogo'
 import { ServiceIcon } from '@/components/ServiceIcon'
 import { Kbd } from '@/components/ui/Kbd'
 import { PopoverContent, PopoverRoot, PopoverTrigger } from '@/components/ui/Popover'
@@ -262,9 +263,7 @@ function GlobalSearch({
                     value={`project ${p.name} ${p.description}`}
                     onSelect={() => go(() => void navigate({ to: '/projects/$projectId', params: { projectId: p.id }, search: {} }))}
                   >
-                    <span className="flex size-7 items-center justify-center rounded-control bg-surface-3 text-caption font-semibold">
-                      {p.name.slice(0, 1).toUpperCase()}
-                    </span>
+                    <ProjectLogo logo={p.logo} className="size-7 rounded-control" />
                     <span className="min-w-0 flex-1 truncate">{p.name}</span>
                     <span className="text-caption text-fg-subtle">{(p.preview ?? []).length} services</span>
                   </SearchItem>

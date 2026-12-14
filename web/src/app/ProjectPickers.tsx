@@ -2,6 +2,7 @@ import { useNavigate, useRouterState } from '@tanstack/react-router'
 import { Command } from 'cmdk'
 import { Check, ChevronDown, ExternalLink, GitPullRequest, Plus } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
+import { ProjectLogo } from '@/components/ProjectLogo'
 import { PopoverContent, PopoverRoot, PopoverTrigger } from '@/components/ui/Popover'
 import { NewEnvironmentDialog } from '@/features/project/EnvironmentSwitcher'
 import { cn } from '@/lib/cn'
@@ -72,6 +73,7 @@ export function ProjectPicker({
   const [open, setOpen] = useState(false)
   const navigate = useNavigate()
   const projects = useProjects()
+  const current = projects.data?.find((p) => p.id === projectId)
   return (
     <Picker
       open={open}
@@ -80,12 +82,7 @@ export function ProjectPicker({
       placeholder="Find a project…"
       trigger={
         <>
-          <span
-            aria-hidden
-            className="flex size-6 items-center justify-center rounded-xs bg-fg text-caption font-semibold text-bg"
-          >
-            {name.slice(0, 1).toUpperCase()}
-          </span>
+          <ProjectLogo logo={current?.logo} />
           <span className="max-w-56 truncate">{name}</span>
         </>
       }
@@ -113,8 +110,9 @@ export function ProjectPicker({
           }}
           className={itemClass}
         >
-          <span className="flex w-4 justify-center">{p.id === projectId && <Check className="size-4" />}</span>
-          <span className="truncate">{p.name}</span>
+          <ProjectLogo logo={p.logo} size="sm" />
+          <span className="min-w-0 flex-1 truncate">{p.name}</span>
+          {p.id === projectId && <Check className="size-4 shrink-0 text-fg-muted" aria-label="Current project" />}
         </Command.Item>
       ))}
     </Picker>
@@ -182,8 +180,8 @@ export function EnvironmentPicker({
               }}
               className={cn(itemClass)}
             >
-              <span className="flex w-4 justify-center">{e.id === current.id && <Check className="size-4" />}</span>
-              <span className="truncate">{e.name}</span>
+              <span className="min-w-0 flex-1 truncate">{e.name}</span>
+              {e.id === current.id && <Check className="size-4 shrink-0 text-fg-muted" aria-label="Current environment" />}
             </Command.Item>
           ))}
         </Command.Group>
@@ -201,11 +199,10 @@ export function EnvironmentPicker({
                   }}
                   className={cn(itemClass)}
                 >
-                  <span className="flex w-4 justify-center">
-                    {e.id === current.id ? <Check className="size-4" /> : <GitPullRequest className="size-4 text-fg-muted" />}
-                  </span>
+                  <GitPullRequest className="size-4 shrink-0 text-fg-muted" />
                   <span className="text-fg-muted">#{e.preview!.number}</span>
-                  <span className="truncate">{e.preview!.title}</span>
+                  <span className="min-w-0 flex-1 truncate">{e.preview!.title}</span>
+                  {e.id === current.id && <Check className="size-4 shrink-0 text-fg-muted" aria-label="Current environment" />}
                 </Command.Item>
               ))}
           </Command.Group>

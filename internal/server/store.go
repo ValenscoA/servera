@@ -83,8 +83,10 @@ type Project struct {
 	Name        string    `json:"name"`
 	Slug        string    `json:"slug"`
 	Description string    `json:"description"`
-	CreatedAt   time.Time `json:"createdAt"`
-	UpdatedAt   time.Time `json:"updatedAt"`
+	// Logo is the address of the project's logo, versioned by its upload; empty without one.
+	Logo      string    `json:"logo,omitempty"`
+	CreatedAt time.Time `json:"createdAt"`
+	UpdatedAt time.Time `json:"updatedAt"`
 }
 
 type Environment struct {
@@ -613,16 +615,49 @@ func (s *Store) MoveProject(ctx context.Context, projectID, workspaceID uuid.UUI
 
 // ---- projects & environments ------------------------------------------------------------
 
-const projectCols = `id,workspace_id,name,slug,description,created_at,updated_at`
+const projectCols = `id,workspace_id,name,slug,description,created_at,updated_at,logo_updated_at`
 
 func scanProject(r pgx.Row) (Project, error) {
 	var p Project
-	err := r.Scan(&p.ID, &p.WorkspaceID, &p.Name, &p.Slug, &p.Description, &p.CreatedAt, &p.UpdatedAt)
+	var logo *time.Time
+	err := r.Scan(&p.ID, &p.WorkspaceID, &p.Name, &p.Slug, &p.Description, &p.CreatedAt, &p.UpdatedAt, &logo)
+	if logo != nil {
+		p.Logo = projectLogoURL(p.ID, *logo)
+	}
 	return p, mapErr(err)
 }
 
+func projectLogoURL(id uuid.UUID, at time.Time) string {
+	return fmt.Sprintf("/api/v1/projects/%s/logo?v=%d", id, at.UnixMilli())
+}
+
+// SetProjectLogo stores the project's logo, or removes it when data is nil.
+func (s *Store) SetProjectLogo(ctx context.Context, id uuid.UUID, data []byte, contentType string) error {
+	var err error
+	if data == nil {
+		_, err = s.db.Exec(ctx, `UPDATE projects SET logo=NULL, logo_type=NULL, logo_updated_at=NULL WHERE id=$1`, id)
+	} else {
+		_, err = s.db.Exec(ctx, `UPDATE projects SET logo=$2, logo_type=$3, logo_updated_at=now() WHERE id=$1`, id, data, contentType)
+	}
+	return err
+}
+
+// ProjectLogo returns the project's logo and its content type; ErrNotFound without one.
+func (s *Store) ProjectLogo(ctx context.Context, id uuid.UUID) ([]byte, string, error) {
+	var data []byte
+	var ct *string
+	err := s.db.QueryRow(ctx, `SELECT logo,logo_type FROM projects WHERE id=$1 AND deleted_at IS NULL`, id).Scan(&data, &ct)
+	if err == nil && (data == nil || ct == nil) {
+		return nil, "", ErrNotFound
+	}
+	if err != nil {
+		return nil, "", mapErr(err)
+	}
+	return data, *ct, nil
+}
+
 func (s *Store) ListProjects(ctx context.Context, userID uuid.UUID) ([]Project, error) {
-	rows, err := s.db.Query(ctx, `SELECT p.id,p.workspace_id,p.name,p.slug,p.description,p.created_at,p.updated_at FROM projects p
+	rows, err := s.db.Query(ctx, `SELECT p.id,p.workspace_id,p.name,p.slug,p.description,p.created_at,p.updated_at,p.logo_updated_at FROM projects p
 		JOIN workspace_members m ON m.workspace_id=p.workspace_id AND m.user_id=$1
 		WHERE p.deleted_at IS NULL ORDER BY p.updated_at DESC`, userID)
 	if err != nil {

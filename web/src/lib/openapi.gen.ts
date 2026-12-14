@@ -2742,6 +2742,7 @@ export interface components {
             description: string;
             /** Format: uuid */
             id: string;
+            logo?: string;
             name: string;
             slug: string;
             /** Format: date-time */
@@ -2765,6 +2766,7 @@ export interface components {
             favorite: boolean;
             /** Format: uuid */
             id: string;
+            logo?: string;
             name: string;
             /** @description The project's services with their latest deployments. */
             preview: components["schemas"]["ServicePreview"][] | null;

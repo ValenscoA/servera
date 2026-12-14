@@ -1,14 +1,13 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { ExternalLink, Plus, Settings2, Webhook } from 'lucide-react'
+import { ExternalLink, Settings2, Webhook } from 'lucide-react'
 import { GitHubAvatar } from '@/components/GitHubAvatar'
 import { GitHubMark as Github } from '@/components/ServiceIcon'
 import { useEffect, useState } from 'react'
 import { toast } from 'sonner'
-import { Badge } from '@/components/ui/Badge'
 import { Button } from '@/components/ui/Button'
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
 import { ErrorState } from '@/components/ui/EmptyState'
-import { Input } from '@/components/ui/Input'
+import { Field, Input } from '@/components/ui/Input'
 import { Tooltip } from '@/components/ui/Tooltip'
 import { SkeletonRows } from '@/components/ui/Skeleton'
 import { api, errorMessage } from '@/lib/api'
@@ -17,6 +16,7 @@ import { GitServersSection } from './GitServersSection'
 import type { GitHubStatus } from '@/lib/types'
 import { GitHubAccountMark } from '@/components/GitHubAccounts'
 import { CheckboxMark } from '@/components/ui/Checkbox'
+import { Dot, Section } from './Pane'
 
 const queryKey = ['settings', 'github'] as const
 
@@ -70,139 +70,133 @@ export function GitHubSection() {
     },
   })
 
+  const st = status.data
   return (
-    <section aria-labelledby="settings-github-title" className="flex flex-col gap-4">
-      <div>
-        <h2 id="settings-github-title" className="text-subtitle font-semibold tracking-tight">
-          GitHub
-        </h2>
-        <p className="mt-1 text-body text-fg-muted">
-          A private GitHub App owned by you gives Servera read access to the repositories you choose, deploys on push
-          and shows deployment results next to each commit.
-        </p>
-      </div>
-
-      {status.isPending ? (
-        <SkeletonRows rows={2} />
-      ) : status.isError ? (
-        <ErrorState message={errorMessage(status.error)} onRetry={() => void status.refetch()} />
-      ) : !status.data.configured ? (
-        <div className="flex flex-col gap-5 rounded-panel bg-surface-2/70 p-6 shadow-[inset_0_0_0_1px_var(--border)]">
-          <div className="flex items-start gap-4">
-            <Github className="size-9 shrink-0 text-fg" />
-            <div className="min-w-0 flex-1">
-              <h3 className="text-subtitle font-semibold text-fg">Create a GitHub App</h3>
-              <p className="mt-1 text-body leading-relaxed text-fg/80">
-                You confirm the app on GitHub, then choose which repositories it can read. Its credentials come back to
-                Servera automatically and are stored encrypted.
-              </p>
-              {!status.data.webhooks && (
-                <p className="mt-3 flex items-start gap-2 text-caption leading-relaxed text-warning">
-                  <Webhook className="mt-0.5 size-3.5 shrink-0" />
-                  <span>
-                    {status.data.publicUrl} is not reachable from the internet, so the app is created without webhooks. New
-                    commits are still picked up within 30 seconds by polling; webhooks turn on when Servera runs on a public
-                    HTTPS domain.
-                  </span>
-                </p>
-              )}
-            </div>
-          </div>
-          {/* The field and its button share one row; the hint sits under both, so nothing moves. */}
-          <div className="grid grid-cols-[1fr_auto] gap-x-3 gap-y-2">
-            <label htmlFor="gh-org" className="col-span-2 text-body font-medium text-fg">
-              Organization <span className="font-normal text-fg-muted">(optional)</span>
-            </label>
-            <Input id="gh-org" value={org} onChange={(e) => setOrg(e.target.value)} placeholder="my-company" />
-            <Button variant="primary" icon={<Github className="size-4" />} loading={create.isPending} onClick={() => create.mutate()} className="h-9">
-              Create GitHub App
-            </Button>
-            <p className="col-span-2 text-caption text-fg-muted">Leave empty to create the app on your personal account.</p>
-          </div>
-        </div>
-      ) : (
-        <div className="flex flex-col gap-4 rounded-panel bg-surface-2/50 p-5 shadow-[inset_0_0_0_1px_var(--border)]">
-          <div className="flex items-start gap-4">
-            <Github className="size-9 shrink-0 text-fg" />
-            <div className="min-w-0 flex-1">
-              <div className="flex items-center gap-2">
-                <h3 className="truncate text-subtitle font-semibold">{status.data.app?.name}</h3>
-                <Badge tone="success">Connected</Badge>
-                <Badge tone={status.data.webhooks ? 'info' : 'neutral'}>{status.data.webhooks ? 'Webhooks' : 'Polling'}</Badge>
-              </div>
-              <p className="mt-1 flex items-center gap-1.5 text-body text-fg-muted">
-                Owned by
-                {status.data.app?.owner && <GitHubAvatar login={status.data.app.owner} px={18} />}
-                <span className="font-medium text-fg">{status.data.app?.owner}</span>
-              </p>
-            </div>
-            <a href={status.data.app?.htmlUrl} target="_blank" rel="noreferrer" className="text-xs text-fg-muted hover:text-fg">
-              <span className="inline-flex items-center gap-1">
-                App settings <ExternalLink className="size-3" />
-              </span>
+    <div className="flex flex-col gap-10">
+      <Section
+        title="GitHub"
+        info="A private GitHub App that you own gives Servera read access to the repositories you choose, deploys on every push, and shows each deployment's result next to its commit. Public repositories build without it."
+        action={
+          st?.configured && (
+            <a href={st.installUrl} className="inline-flex">
+              <Button size="sm">Install on Another Account</Button>
             </a>
-          </div>
-          {status.data.error && <p className="text-xs text-danger">{status.data.error}</p>}
-          <div className="flex flex-col gap-2">
-            <h4 className="text-xs font-medium text-fg-muted">Installed on</h4>
-            {(status.data.installations ?? []).length === 0 ? (
-              <p className="rounded-lg border border-dashed border-border px-3 py-4 text-center text-body text-fg-muted">
-                Not installed on any account yet. Install it to give Servera access to repositories.
+          )
+        }
+      >
+        {status.isPending ? (
+          <SkeletonRows rows={2} />
+        ) : status.isError ? (
+          <ErrorState message={errorMessage(status.error)} onRetry={() => void status.refetch()} />
+        ) : !st!.configured ? (
+          <div className="flex flex-col gap-4">
+            <p className="flex items-center gap-2.5 text-lead">
+              <Dot tone="neutral" />
+              <span className="font-medium">No GitHub App yet</span>
+              <span className="text-fg-muted">· public repositories only</span>
+            </p>
+            <form
+              className="flex items-end gap-2"
+              onSubmit={(e) => {
+                e.preventDefault()
+                create.mutate()
+              }}
+            >
+              <Field label="Organization" htmlFor="gh-org" hint="Leave empty to create the app on your personal account." className="max-w-sm flex-1">
+                <Input id="gh-org" value={org} onChange={(e) => setOrg(e.target.value)} placeholder="my-company" />
+              </Field>
+              <Button type="submit" variant="primary" icon={<Github className="size-4" />} loading={create.isPending} className="mb-6">
+                Create GitHub App
+              </Button>
+            </form>
+            {!st!.webhooks && (
+              <p className="flex items-start gap-2 text-caption text-fg-muted">
+                <Webhook className="mt-0.5 size-3.5 shrink-0" />
+                <span>
+                  {st!.publicUrl} is not reachable from the internet, so the app is made without webhooks: new commits are picked up within 30
+                  seconds instead. Webhooks turn on when Servera runs on a public HTTPS domain.
+                </span>
               </p>
-            ) : (
-              <ul className="divide-y divide-border overflow-hidden rounded-panel bg-surface-2/50 shadow-[inset_0_0_0_1px_var(--border)]">
-                {status.data.installations?.map((i) => (
-                  <li key={i.id} className="flex items-center gap-3.5 px-4 py-3">
-                    <GitHubAvatar login={i.account} organization={i.accountType === 'Organization'} />
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate text-lead font-medium">{i.account}</p>
-                      <p className="mt-0.5 text-caption text-fg-muted">
-                        {i.accountType === 'Organization' ? 'Organization' : 'Personal account'} ·{' '}
-                        {i.repositorySelection === 'all' ? 'all repositories' : 'selected repositories'}
-                      </p>
-                    </div>
-                    <Tooltip content="Choose repositories on GitHub">
-                      <a
-                        href={i.htmlUrl}
-                        target="_blank"
-                        rel="noreferrer"
-                        aria-label={`Configure ${i.account}'s installation on GitHub`}
-                        className="inline-flex size-9 items-center justify-center rounded-control text-fg-muted transition-colors hover:bg-surface-3 hover:text-fg"
-                      >
-                        <Settings2 className="size-[18px]" />
-                      </a>
-                    </Tooltip>
-                    <Tooltip content={`${i.account} on GitHub`}>
-                      <a
-                        href={`https://github.com/${encodeURIComponent(i.account)}`}
-                        target="_blank"
-                        rel="noreferrer"
-                        aria-label={`${i.account} on GitHub`}
-                        className="inline-flex size-9 items-center justify-center rounded-control text-fg-muted transition-colors hover:bg-surface-3 hover:text-fg"
-                      >
-                        <ExternalLink className="size-[18px]" />
-                      </a>
-                    </Tooltip>
-                  </li>
-                ))}
-              </ul>
             )}
           </div>
-          <div className="flex items-center justify-between gap-3">
-            <a href={status.data.installUrl} className="inline-flex">
-              <Button size="sm" icon={<Plus className="size-4" />}>
-                Install on Another Account
+        ) : (
+          <div className="flex flex-col gap-4">
+            <div className="-mx-3 flex items-center gap-3.5 rounded-control px-3 py-2">
+              <Github className="size-7 shrink-0 text-fg" />
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-body font-medium">{st!.app?.name}</p>
+                <p className="flex items-center gap-1.5 text-caption text-fg-muted">
+                  Owned by
+                  {st!.app?.owner && <GitHubAvatar login={st!.app.owner} px={16} />}
+                  <span className="text-fg">{st!.app?.owner}</span>
+                </p>
+              </div>
+              <span className="flex shrink-0 items-center gap-2 text-caption text-fg-muted">
+                {st!.webhooks ? 'Deploys on push' : 'Checks every 30 s'}
+                <Dot tone={st!.error ? 'danger' : 'success'} />
+              </span>
+              <a
+                href={st!.app?.htmlUrl}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex shrink-0 items-center gap-1 text-caption font-medium text-fg-muted hover:text-fg"
+              >
+                App settings <ExternalLink className="size-3" />
+              </a>
+              <Button size="sm" variant="ghost" onClick={() => setConfirmDisconnect(true)}>
+                Disconnect
               </Button>
-            </a>
-            <Button size="sm" variant="ghost" onClick={() => setConfirmDisconnect(true)}>
-              Disconnect
-            </Button>
+            </div>
+            {st!.error && <p className="text-caption text-danger">{st!.error}</p>}
+            {(st!.installations ?? []).length === 0 ? (
+              <p className="text-body text-fg-muted">Not installed on any account yet: install it to give Servera access to repositories.</p>
+            ) : (
+              <div>
+                <p className="pb-1 text-caption text-fg-subtle">Installed on</p>
+                <ul className="-mx-3 flex flex-col">
+                  {st!.installations?.map((i) => (
+                    <li key={i.id} className="flex items-center gap-3.5 rounded-control px-3 py-2 transition-colors hover:bg-surface-2">
+                      <GitHubAvatar login={i.account} organization={i.accountType === 'Organization'} />
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-body font-medium">{i.account}</p>
+                        <p className="text-caption text-fg-muted">
+                          {i.accountType === 'Organization' ? 'Organization' : 'Personal account'} ·{' '}
+                          {i.repositorySelection === 'all' ? 'all repositories' : 'selected repositories'}
+                        </p>
+                      </div>
+                      <Tooltip content="Choose repositories on GitHub">
+                        <a
+                          href={i.htmlUrl}
+                          target="_blank"
+                          rel="noreferrer"
+                          aria-label={`Configure ${i.account}'s installation on GitHub`}
+                          className="inline-flex size-8 items-center justify-center rounded-control text-fg-muted transition-colors hover:bg-surface-3 hover:text-fg"
+                        >
+                          <Settings2 className="size-4" />
+                        </a>
+                      </Tooltip>
+                      <Tooltip content={`${i.account} on GitHub`}>
+                        <a
+                          href={`https://github.com/${encodeURIComponent(i.account)}`}
+                          target="_blank"
+                          rel="noreferrer"
+                          aria-label={`${i.account} on GitHub`}
+                          className="inline-flex size-8 items-center justify-center rounded-control text-fg-muted transition-colors hover:bg-surface-3 hover:text-fg"
+                        >
+                          <ExternalLink className="size-4" />
+                        </a>
+                      </Tooltip>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
           </div>
-        </div>
-      )}
+        )}
+      </Section>
 
       <GitServersSection />
-      {status.data && <GitHubAccessCard status={status.data} />}
+      {st && <GitHubAccessCard status={st} />}
 
       <ConfirmDialog
         open={confirmDisconnect}
@@ -213,7 +207,7 @@ export function GitHubSection() {
         loading={disconnect.isPending}
         onConfirm={() => disconnect.mutate()}
       />
-    </section>
+    </div>
   )
 }
 
@@ -233,22 +227,18 @@ function GitHubAccessCard({ status }: { status: GitHubStatus }) {
   })
   if (accounts.length === 0 || !status.workspaces?.length) return null
   return (
-    <section className="mt-10 flex flex-col gap-4">
-      <div>
-        <h3 className="text-subtitle font-semibold tracking-tight">Workspaces</h3>
-        <p className="mt-1 text-body text-fg-muted">
-          Whose private repositories each workspace's members can list, build and deploy on every push. Public repositories work in every
-          workspace.
-        </p>
-      </div>
-      <div className="overflow-x-auto rounded-panel bg-surface-2/50 shadow-[inset_0_0_0_1px_var(--border)]">
+    <Section
+      title="Workspaces"
+      info="Whose private repositories each workspace's members can list, build and deploy on every push. Public repositories work in every workspace. A click saves."
+    >
+      <div className="-mx-3 overflow-x-auto">
         <table className="w-full border-collapse text-left">
           <thead>
-            <tr className="border-b border-border">
-              <th className="px-4 py-3 text-caption font-medium text-fg-subtle">Workspace</th>
+            <tr>
+              <th className="px-3 pb-1 text-caption font-normal text-fg-subtle">Workspace</th>
               {accounts.map((a) => (
-                <th key={a.id} className="px-4 py-3">
-                  <span className="flex items-center gap-2 text-body font-medium text-fg">
+                <th key={a.id} className="px-3 pb-1">
+                  <span className="flex items-center gap-2 text-caption font-normal text-fg-muted">
                     <GitHubAccountMark account={a} px={22} />
                     <span className="truncate">{a.label}</span>
                   </span>
@@ -256,7 +246,7 @@ function GitHubAccessCard({ status }: { status: GitHubStatus }) {
               ))}
             </tr>
           </thead>
-          <tbody className="divide-y divide-border">
+          <tbody>
             {status.workspaces.map((w) => {
               const all = w.accounts.includes('*')
               const has = (id: string) => all || w.accounts.includes(id)
@@ -265,12 +255,12 @@ function GitHubAccessCard({ status }: { status: GitHubStatus }) {
                 save.mutate({ id: w.id, list: current.includes(id) ? current.filter((x) => x !== id) : [...current, id] })
               }
               return (
-                <tr key={w.id}>
-                  <td className="px-4 py-3 text-lead font-medium">{w.name}</td>
+                <tr key={w.id} className="transition-colors hover:bg-surface-2">
+                  <td className="rounded-l-control px-3 py-1 text-body font-medium">{w.name}</td>
                   {accounts.map((a) => {
                     const on = has(a.id)
                     return (
-                      <td key={a.id} className="px-4 py-2">
+                      <td key={a.id} className="px-3 py-1 last:rounded-r-control">
                         <button
                           type="button"
                           role="checkbox"
@@ -291,6 +281,6 @@ function GitHubAccessCard({ status }: { status: GitHubStatus }) {
           </tbody>
         </table>
       </div>
-    </section>
+    </Section>
   )
 }

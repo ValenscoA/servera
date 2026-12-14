@@ -1,5 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
+import { LogoPicker } from '@/components/LogoPicker'
+import { ProjectLogo } from '@/components/ProjectLogo'
 import { DoneButton } from '@/components/ui/DoneButton'
 import { CopyField } from '@/components/ui/CopyField'
 import { Button } from '@/components/ui/Button'
@@ -18,42 +20,53 @@ export function GeneralSection({ project }: { project: Project }) {
   const [description, setDescription] = useState(project.description)
   const qc = useQueryClient()
   const [saved, flashSaved] = useFlash()
+  const refresh = () =>
+    Promise.all([qc.invalidateQueries({ queryKey: keys.project(project.id) }), qc.invalidateQueries({ queryKey: keys.projects })])
   const save = useMutation({
     mutationFn: () => api.updateProject(project.id, { name: name.trim(), description }),
     onSuccess: () => {
-      void qc.invalidateQueries({ queryKey: keys.project(project.id) })
-      void qc.invalidateQueries({ queryKey: keys.projects })
+      void refresh()
       flashSaved()
     },
   })
   const dirty = name.trim() !== project.name || description !== project.description
   return (
     <>
-      <SectionHeader title="General" />
-      <form
-        className="flex flex-col gap-4"
-        onSubmit={(e) => {
-          e.preventDefault()
-          save.mutate()
-        }}
-      >
-        <div className="flex flex-col gap-5 rounded-panel bg-surface-2/60 p-6">
+      <SectionHeader
+        title="General"
+        info="The logo is shown next to the project's name everywhere: the bar, the project switcher, Projects and search. Any image is cropped to a square from its centre."
+      />
+      <div className="flex items-start gap-6">
+        <LogoPicker
+          logo={project.logo}
+          label={project.name}
+          placeholder={<ProjectLogo size="xl" className="size-full" />}
+          upload={(png) => api.setProjectLogo(project.id, png).then(refresh)}
+          remove={() => api.deleteProjectLogo(project.id).then(refresh)}
+        />
+        <form
+          className="flex min-w-0 flex-1 flex-col gap-5"
+          onSubmit={(e) => {
+            e.preventDefault()
+            save.mutate()
+          }}
+        >
           <Field label="Name" htmlFor="ps-name">
             <Input id="ps-name" required maxLength={80} value={name} onChange={(e) => setName(e.target.value)} />
           </Field>
           <Field label="Description" htmlFor="ps-desc">
-            <Textarea id="ps-desc" rows={3} value={description} onChange={(e) => setDescription(e.target.value)} />
+            <Textarea id="ps-desc" rows={2} value={description} onChange={(e) => setDescription(e.target.value)} />
           </Field>
           <Field label="Project ID" htmlFor="ps-id">
             <CopyField id="ps-id" value={project.id} label="Copy project ID" />
           </Field>
-        </div>
-        <div className="flex justify-end">
-          <DoneButton type="submit" variant="primary" disabled={!saved && (!dirty || !name.trim())} loading={save.isPending} done={saved} doneLabel="Saved">
-            Save Changes
-          </DoneButton>
-        </div>
-      </form>
+          <div className="flex justify-end">
+            <DoneButton type="submit" variant="primary" disabled={!saved && (!dirty || !name.trim())} loading={save.isPending} done={saved} doneLabel="Saved">
+              Save Changes
+            </DoneButton>
+          </div>
+        </form>
+      </div>
       <MoveProject project={project} />
     </>
   )
@@ -84,9 +97,9 @@ function MoveProject({ project }: { project: Project }) {
   if (targets.length === 0) return null
   const here = workspaces.find((w) => w.id === project.workspaceId)
   return (
-    <div className="mt-8 flex flex-col gap-4">
+    <div className="mt-12 flex flex-col gap-3">
       <h3 className="text-subtitle font-semibold">Workspace</h3>
-      <div className="flex flex-col gap-4 rounded-panel bg-surface-2/60 p-6">
+      <div className="flex flex-col gap-3">
         <p className="text-body text-fg-muted">
           In <span className="font-medium text-fg">{here?.name ?? 'another workspace'}</span>. Moving it changes who can see it; its
           services, domains and data stay as they are.

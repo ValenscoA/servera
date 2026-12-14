@@ -1,5 +1,6 @@
 import { Search, X } from 'lucide-react'
 import { useMemo, useState } from 'react'
+import { ProjectLogo } from '@/components/ProjectLogo'
 import { CheckboxMark } from '@/components/ui/Checkbox'
 import { cn } from '@/lib/cn'
 import type { ProjectListItem } from '@/lib/types'
@@ -118,6 +119,7 @@ export function ProjectAccess({
                     className="flex h-9 w-full items-center gap-3 rounded-control px-2.5 text-left text-body hover:bg-surface-2"
                   >
                     <CheckboxMark checked={on} />
+                    <ProjectLogo logo={p.logo} size="sm" />
                     <span className="min-w-0 flex-1 truncate">{p.name}</span>
                     <span className="text-micro text-fg-subtle">{(p.preview ?? []).length} services</span>
                   </button>

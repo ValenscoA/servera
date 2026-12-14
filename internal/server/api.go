@@ -298,6 +298,10 @@ func (s *Server) routes() http.Handler {
 			r.Delete("/git/connections/{connectionID}", s.deleteGitConnection)
 			r.Post("/settings/control-plane-backups", s.createControlPlaneBackup)
 
+			r.Get("/projects/{projectID}/logo", s.projectLogo)
+			r.Put("/projects/{projectID}/logo", s.setProjectLogo)
+			r.Delete("/projects/{projectID}/logo", s.deleteProjectLogo)
+
 			r.Get("/stacks", s.listStacks)
 			r.Post("/compose/preview", s.previewCompose)
 

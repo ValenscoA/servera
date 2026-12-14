@@ -1,6 +1,7 @@
 import { Link, useNavigate } from '@tanstack/react-router'
 import { ArrowUpDown, Check, ChevronDown, Download, LayoutGrid, List, Plus, Search, Star } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { ProjectLogo } from '@/components/ProjectLogo'
 import { ServiceIcon } from '@/components/ServiceIcon'
 import { OffsiteNotice } from '@/features/welcome/OffsiteNotice'
 import { SetupChecklist } from '@/features/welcome/SetupChecklist'
@@ -361,7 +362,8 @@ function ProjectCard({ project: p, onStar }: { project: ProjectListItem; onStar:
     <article className="group relative flex flex-col rounded-panel bg-surface-2/50 p-2.5 shadow-[inset_0_0_0_1px_var(--border)] transition-[background-color,box-shadow,transform] duration-200 hover:-translate-y-px hover:bg-surface-2/80 hover:shadow-[inset_0_0_0_1px_var(--border-strong),0_20px_44px_-26px_rgb(0_0_0/0.55)]">
       {/* The whole card opens the project; the star and the service tiles sit above this link. */}
       <Link to="/projects/$projectId" params={{ projectId: p.id }} search={{}} aria-label={`Open ${p.name}`} className="absolute inset-0 rounded-panel" />
-      <div className="pointer-events-none flex items-start gap-2 px-3 pt-2.5 pb-3">
+      <div className="pointer-events-none flex items-center gap-3 px-3 pt-2.5 pb-3">
+        <ProjectLogo logo={p.logo} size="lg" />
         <div className="min-w-0 flex-1">
           <h3 className="truncate text-subtitle font-semibold">{p.name}</h3>
           <p className="mt-0.5 truncate text-caption text-fg-muted">{p.description || '\u00a0'}</p>
@@ -408,9 +410,12 @@ function ProjectTable({ projects, onStar }: { projects: ProjectListItem[]; onSta
             <li key={p.id} style={{ viewTransitionName: `project-${p.id}` }} className="group relative">
               <Link to="/projects/$projectId" params={{ projectId: p.id }} search={{}} aria-label={`Open ${p.name}`} className="absolute inset-0 transition-colors hover:bg-surface-3/40" />
               <div className={cn('pointer-events-none relative grid items-center gap-4 px-5 py-3.5', TABLE_COLS)}>
-                <span className="min-w-0">
-                  <span className="block truncate text-lead font-medium">{p.name}</span>
-                  {p.description && <span className="block truncate text-caption text-fg-muted">{p.description}</span>}
+                <span className="flex min-w-0 items-center gap-3">
+                  <ProjectLogo logo={p.logo} size="lg" />
+                  <span className="min-w-0">
+                    <span className="block truncate text-lead font-medium">{p.name}</span>
+                    {p.description && <span className="block truncate text-caption text-fg-muted">{p.description}</span>}
+                  </span>
                 </span>
                 <span className="pointer-events-auto flex min-w-0 items-center gap-1.5 overflow-hidden">
                   {fit.shown.map((s) => (

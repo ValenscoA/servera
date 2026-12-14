@@ -17,6 +17,17 @@ How to write an entry:
 
 - **Workspace management in the API reference.** Look up how to manage members, invitations, logos
   and Git access, and move projects between workspaces in `/api/v1/openapi.json`.
+- **Project logos.** Project → Settings → General takes a logo (any image, cropped to a square), shown
+  next to the project's name on Projects, in the project switcher and in search. A project without
+  one shows the Servera mark as an outline instead of its first letter.
+
+### Changed
+
+- **The project and environment switchers put the check on the right**, so the project's logo leads
+  each row.
+- **Settings → Git and Project → Settings → General, in the new form**: titled sections without
+  cards; GitHub, its installations and the other Git servers as rows that say in words whether they
+  deploy on push or check every 30 seconds.
 
 ## v0.1.0-rc.15 (2026-12-14)
 
