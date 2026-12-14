@@ -54,6 +54,11 @@ How to write an entry:
 - **A new entrance.** Signing in, two-step sign-in, the first setup, invitations and the CLI's
   sign-in are two halves: the Servera mark rising as a field of dots with one line on the left,
   the form on its own on the right; on a narrow screen the dots rise behind the form.
+- **Settings → Notifications, redesigned.** It opens with whether problems reach anyone (no
+  channel, every channel paused, a channel that failed, with its error). Channels are rows with
+  their mark, what they get and how their last message went; a menu pauses or resumes one, switches
+  it between everything and server alerts only, or deletes it (now asked first). Adding a channel
+  and the email server moved into dialogs; a webhook's signing secret is shown once in the dialog.
 - **Settings → Cloudflare lists where each domain is used.** Under each domain the token can edit
   are the custom domains in it, with the project and service that answer on each and where its DNS
   stands (live, set up by Servera, waiting for DNS, points elsewhere); a row opens the service.

@@ -210,8 +210,10 @@ Under the Settings tab, in the same centred column as the home bar: a side list 
 whose settings they are (**Installation**: Backups, GitHub, Notifications; **Your account**: API
 Tokens), and the selected pane as grouped forms. Following Apple's settings guidance (minimal text,
 a description only where the label is not enough) each pane has a title and an (i) for what it
-controls, no paragraph. Every group is the same card (18 px corners, hairline) with a short title
-("Add a channel", "Email server" with its state), its submit button at the bottom right. API tokens
+controls, no paragraph. Backups, Cloudflare and Notifications open with one status line that
+answers the pane's question (do backups survive the server, does anyone hear about problems), a
+coloured dot and a line of detail, then titled sections without cards: rows with a hover background,
+state in words beside a dot, and adding or changing something in a dialog. API tokens
 made by `servera login` ("CLI on …") fold under their own line, so the tokens someone made on
 purpose stay in view. A new token asks for its reach as GitHub's fine-grained tokens do: **All
 projects** (including later ones) or **Only selected**, and only then a searchable list with the
