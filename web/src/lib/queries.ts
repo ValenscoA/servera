@@ -37,6 +37,9 @@ export const keys = {
   backups: (id: UUID, envId: UUID) => ['service', id, envId, 'backups'] as const,
   recovery: (id: UUID, envId: UUID) => ['service', id, envId, 'recovery'] as const,
   backupTarget: ['settings', 'backup-target'] as const,
+  backupOverview: ['settings', 'backup-overview'] as const,
+  controlPlaneBackups: ['settings', 'control-plane-backups'] as const,
+  recoveryKey: ['settings', 'recovery-key'] as const,
   deployment: (id: UUID) => ['deployment', id] as const,
 }
 

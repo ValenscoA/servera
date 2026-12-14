@@ -54,6 +54,12 @@ How to write an entry:
 - **A new entrance.** Signing in, two-step sign-in, the first setup, invitations and the CLI's
   sign-in are two halves: the Servera mark rising as a field of dots with one line on the left,
   the form on its own on the right; on a narrow screen the dots rise behind the form.
+- **Settings → Backups, redesigned.** One line says whether backups are copied off this server,
+  when last, and what they cover. **Add Destination** starts from the provider (Hetzner Storage
+  Box, Backblaze B2, Cloudflare R2, Amazon S3, Wasabi, or any SFTP or S3-compatible storage) and asks
+  only for what it needs; for SFTP, Servera reads the host key and shows its fingerprint to trust,
+  instead of asking for `ssh-keyscan`'s output. The recovery key comes as a **recovery kit** file
+  with where `SERVERA_SECRET_KEY` is and how to restore, and the page remembers when it was saved.
 - **A one-time code is entered in six boxes**, three and three, when signing in with two-step
   sign-in and when turning it on: each digit moves to the next box, pasting fills them all, the
   phone's and the browser's code autofill work, the sixth digit signs in, and a refused code

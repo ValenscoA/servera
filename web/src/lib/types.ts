@@ -258,6 +258,25 @@ export interface BackupTarget {
 
 export type BackupTargetState = { configured: false } | { configured: true; target: BackupTarget }
 
+/** What the Backups settings say at the top (GET /settings/backups/overview). */
+export interface BackupOverview {
+  configured: boolean
+  lastOffsite?: string
+  waiting: number
+  failed: number
+  databases: number
+  volumes: number
+  buckets: number
+  kitSavedAt?: string
+}
+
+/** An SFTP server's host key, read by the server for pinning. */
+export interface SFTPHostKey {
+  hostKey: string
+  type: string
+  fingerprint: string
+}
+
 export interface RecoveryKey {
   identity: string
   recipient: string
