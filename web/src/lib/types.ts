@@ -661,6 +661,26 @@ export interface CloudflareStatus {
   connected: boolean
   zones: string[]
   error?: string
+  /** Custom domains in one of the zones, with the service each belongs to. */
+  domains?: CloudflareZoneDomain[]
+}
+
+export interface CloudflareZoneDomain {
+  zone: string
+  hostname: string
+  dnsState: string
+  setUpByServera: boolean
+  projectId: UUID
+  projectName: string
+  environmentId: UUID
+  environmentName: string
+  serviceId: UUID
+  serviceName: string
+  serviceKind: string
+  serviceTemplate: string
+  serviceIcon: string
+  sourceType: string
+  repo?: string
 }
 
 /** GET /setup/checklist: what an owner should set up, each read from the real state. */

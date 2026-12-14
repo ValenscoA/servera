@@ -54,6 +54,9 @@ How to write an entry:
 - **A new entrance.** Signing in, two-step sign-in, the first setup, invitations and the CLI's
   sign-in are two halves: the Servera mark rising as a field of dots with one line on the left,
   the form on its own on the right; on a narrow screen the dots rise behind the form.
+- **Settings → Cloudflare lists where each domain is used.** Under each domain the token can edit
+  are the custom domains in it, with the project and service that answer on each and where its DNS
+  stands (live, set up by Servera, waiting for DNS, points elsewhere); a row opens the service.
 - **Settings → Backups, redesigned.** One line says whether backups are copied off this server,
   when last, and what they cover. **Add Destination** starts from the provider (Hetzner Storage
   Box, Backblaze B2, Cloudflare R2, Amazon S3, Wasabi, or any SFTP or S3-compatible storage) and asks
