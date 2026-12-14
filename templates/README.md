@@ -139,6 +139,7 @@ belong to their owners and only name the app a template deploys.
 | Navidrome | its mark from [dashboard-icons](https://github.com/homarr-labs/dashboard-icons/blob/main/svg/navidrome.svg) (Apache-2.0), without its animation |
 | Leantime | its mark from [dashboard-icons](https://github.com/homarr-labs/dashboard-icons/blob/main/svg/leantime.svg) (Apache-2.0) |
 | Infisical | its mark from [dashboard-icons](https://github.com/homarr-labs/dashboard-icons/blob/main/svg/infisical.svg) (Apache-2.0), drawn as one shape so it shows as a one-colour mark |
+| Snipe-IT | its mascot from [dashboard-icons](https://github.com/homarr-labs/dashboard-icons/blob/main/png/snipe-it.png) (Apache-2.0), redrawn as a one-colour mark |
 
 ## Adding a template
 

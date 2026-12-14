@@ -1,0 +1,118 @@
+# Snipe-IT with its MariaDB. A Servera template (templates/README.md); `docker compose up` runs it too.
+# Snipe-IT sends every page to a setup wizard that makes whoever finishes it the superuser, so this
+# file does that setup itself before Apache starts: the wizard is never reachable, and the first
+# sign-in is SNIPEIT_ADMIN_USER with the generated SNIPEIT_ADMIN_PASSWORD.
+x-servera:
+  name: Snipe-IT
+  description: IT asset management for hardware, software licences, accessories and consumables, and who has them, on MariaDB.
+  category: Productivity
+  website: https://snipeitapp.com
+  license: AGPL-3.0
+  icon: { color: "#853693" }
+
+services:
+  snipe-it:
+    image: snipe/snipe-it:v8.8.6
+    x-servera: { name: Snipe-IT }
+    ports: ["80:80"]
+    environment:
+      APP_ENV: production
+      APP_DEBUG: "false"
+      # Laravel's key: 32 characters, as a generated value is (AES-256-CBC takes it as it is).
+      APP_KEY: ${SNIPEIT_APP_KEY}
+      APP_URL: https://${SERVERA_PUBLIC_DOMAIN:-localhost}
+      APP_TIMEZONE: ${TIMEZONE:-UTC}
+      APP_LOCALE: en-US
+      # Servera's proxy terminates HTTPS on the private network: trust its forwarded client IP and
+      # scheme, so the login lockout counts each visitor, not the proxy.
+      APP_TRUSTED_PROXIES: 10.0.0.0/8,172.16.0.0/12,192.168.0.0/16
+      APP_TRUSTED_HEADERS: HEADER_X_FORWARDED_FOR,HEADER_X_FORWARDED_PROTO
+      LOG_CHANNEL: stderr
+      DB_CONNECTION: mariadb
+      DB_HOST: mariadb
+      DB_PORT: "3306"
+      DB_DATABASE: snipeit
+      # A user of its own, not root.
+      DB_USERNAME: snipeit
+      DB_PASSWORD: ${MYSQL_PASSWORD}
+      # The first superuser, made on the first start only.
+      SNIPEIT_ADMIN_USER: ${SNIPEIT_ADMIN_USER:-admin}
+      SNIPEIT_ADMIN_EMAIL: ${SNIPEIT_ADMIN_EMAIL:-admin@example.com}
+      SNIPEIT_ADMIN_PASSWORD: ${SNIPEIT_ADMIN_PASSWORD}
+      SNIPEIT_SITE_NAME: ${SNIPEIT_SITE_NAME:-Snipe-IT}
+    # Before the image's /startup.sh (which migrates, then starts Apache), this waits for MariaDB,
+    # migrates, and while Snipe-IT has no user and no settings, makes them as its setup wizard does:
+    # a superuser with these variables and the settings row. If that fails it exits and the next
+    # start tries again, so the wizard is never served on the port. Once set up, it changes nothing.
+    command:
+      - bash
+      - -c
+      - |
+        set -eu
+        cd /var/www/html
+        tries=0
+        until php -r 'try { new mysqli(getenv("DB_HOST"), getenv("DB_USERNAME"), getenv("DB_PASSWORD"), "", (int) getenv("DB_PORT")); } catch (Throwable $$e) { exit(1); }' 2>/dev/null; do
+          tries=$$((tries + 1))
+          if [ "$$tries" -ge 60 ]; then echo "MariaDB did not answer in 5 minutes" >&2; exit 1; fi
+          sleep 5
+        done
+        # As /startup.sh does: Passport's tables come from the vendor folder.
+        cp -ax vendor/laravel/passport/database/migrations/* database/migrations/
+        php artisan config:clear >/dev/null
+        php artisan migrate --force
+        php -r '
+          require "vendor/autoload.php";
+          $$app = require "bootstrap/app.php";
+          $$app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap();
+          if (App\Models\Setting::setupCompleted()) { exit(0); }
+          Illuminate\Support\Facades\DB::transaction(function () {
+            if (App\Models\User::withTrashed()->count() === 0) {
+              $$user = new App\Models\User;
+              $$user->first_name = "Admin";
+              $$user->username = getenv("SNIPEIT_ADMIN_USER");
+              $$user->email = getenv("SNIPEIT_ADMIN_EMAIL");
+              $$user->password = bcrypt(getenv("SNIPEIT_ADMIN_PASSWORD"));
+              $$user->permissions = json_encode(["superuser" => 1]);
+              $$user->activated = 1;
+              if (! $$user->save()) { throw new RuntimeException("the admin: " . $$user->getErrors()); }
+            }
+            if (App\Models\Setting::count() === 0) {
+              $$settings = new App\Models\Setting;
+              $$settings->site_name = getenv("SNIPEIT_SITE_NAME");
+              $$settings->alert_email = getenv("SNIPEIT_ADMIN_EMAIL");
+              $$settings->alerts_enabled = 1;
+              $$settings->pwd_secure_min = 10;
+              $$settings->brand = 1;
+              $$settings->link_light_color = "#296282";
+              $$settings->link_dark_color = "#296282";
+              $$settings->nav_link_color = "#FFFFFF";
+              $$settings->locale = getenv("APP_LOCALE");
+              $$settings->default_currency = "USD";
+              $$settings->created_by = 1;
+              $$settings->next_auto_tag_base = 1;
+              $$settings->zerofill_count = 0;
+              if (! $$settings->save()) { throw new RuntimeException("the settings: " . $$settings->getErrors()); }
+            }
+          });
+          if (! App\Models\Setting::setupCompleted()) { fwrite(STDERR, "Snipe-IT is not set up\n"); exit(1); }
+          echo "Snipe-IT is set up: sign in as " . getenv("SNIPEIT_ADMIN_USER") . "\n";
+        '
+        exec /startup.sh
+    volumes:
+      - storage:/var/lib/snipeit
+    depends_on: [mariadb]
+
+  mariadb:
+    image: mariadb:11.8
+    x-servera: { name: MariaDB }
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+      MYSQL_DATABASE: snipeit
+      MYSQL_USER: snipeit
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD}
+    volumes:
+      - mariadb:/var/lib/mysql
+
+volumes:
+  storage:
+  mariadb:

@@ -20,6 +20,9 @@ How to write an entry:
 - **Infisical template.** A secrets manager for teams and their apps, with environments, versioning
   and rotation, in one step: Infisical on Postgres and Redis, set up with its super admin's
   password generated, so its setup page is never open to strangers.
+- **Snipe-IT template.** IT asset management for hardware, software licences, accessories and
+  consumables, and who has them checked out, in one step: Snipe-IT on MariaDB 11.8, set up with its
+  first superuser's password generated, so its setup wizard is never open.
 
 ## v0.1.0-rc.26 (2026-12-18)
 
