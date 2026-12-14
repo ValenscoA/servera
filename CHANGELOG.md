@@ -31,6 +31,9 @@ How to write an entry:
   replaced with a generated password before it first serves.
 - **Planka template.** Kanban boards for projects and teams, with real-time updates, in one step:
   Planka on Postgres, with its first admin's password generated and no sign-up page.
+- **DocuSeal template.** Create, fill and sign documents online, with signing links by email, in
+  one step: DocuSeal on Postgres, set up with its admin's password generated, so its setup page
+  is never open.
 
 ## v0.1.0-rc.24 (2026-12-17)
 

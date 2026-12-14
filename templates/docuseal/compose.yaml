@@ -1,0 +1,86 @@
+# DocuSeal with its Postgres. A Servera template (templates/README.md); `docker compose up` runs it
+# too. DocuSeal asks whoever opens it first to create the admin on a setup page, and no variable
+# fills it, so this file does it before DocuSeal serves: the setup page is never open, and the first
+# sign-in is DOCUSEAL_ADMIN_EMAIL with the generated DOCUSEAL_ADMIN_PASSWORD.
+x-servera:
+  name: DocuSeal
+  description: Create, fill and sign documents online, with a PDF form builder, signing links by email and an API, on Postgres.
+  category: Productivity
+  website: https://www.docuseal.com
+  license: AGPL-3.0
+  icon: { color: "#e97a42" }
+
+services:
+  docuseal:
+    image: docuseal/docuseal:3.4.3
+    x-servera: { name: DocuSeal }
+    ports: ["3000:3000"]
+    environment:
+      DATABASE_URL: postgresql://docuseal:${POSTGRES_PASSWORD}@postgres:5432/docuseal
+      SECRET_KEY_BASE: ${SECRET_KEY_BASE}
+      # Servera's proxy terminates HTTPS: DocuSeal assumes it, sets secure cookies and makes
+      # https:// links.
+      FORCE_SSL: "true"
+      # Read on the first start only, to make the account and its admin; change them in DocuSeal's
+      # settings afterwards.
+      DOCUSEAL_ADMIN_EMAIL: ${DOCUSEAL_ADMIN_EMAIL:-admin@example.com}
+      DOCUSEAL_ADMIN_PASSWORD: ${DOCUSEAL_ADMIN_PASSWORD}
+      DOCUSEAL_COMPANY_NAME: ${DOCUSEAL_COMPANY_NAME:-My company}
+      DOCUSEAL_APP_URL: https://${SERVERA_PUBLIC_DOMAIN:-localhost}
+      DOCUSEAL_TIMEZONE: ${TIMEZONE:-UTC}
+    # Once Postgres answers, a Rails runner (from /app, where DocuSeal finds its migrations; it
+    # migrates the database as it boots) makes what the setup page would while DocuSeal has no user:
+    # the account, the admin, the app URL that signing links use and the certificate documents are
+    # signed with. Then Puma starts, as the image's own command does. If the setup fails the
+    # container exits and the next start tries again, so the setup page is never served on the
+    # port. Once there is a user it changes nothing.
+    command:
+      - sh
+      - -c
+      - |
+        set -e
+        tries=0
+        until nc -z -w 2 postgres 5432; do
+          tries=$$((tries + 1))
+          if [ "$$tries" -ge 60 ]; then echo "Postgres did not answer in 5 minutes" >&2; exit 1; fi
+          sleep 5
+        done
+        cd /app
+        /app/bin/rails runner '
+          if User.exists?
+            puts "DocuSeal is set up already."
+          else
+            password = ENV["DOCUSEAL_ADMIN_PASSWORD"].to_s
+            abort "DOCUSEAL_ADMIN_PASSWORD is empty" if password.empty?
+            ActiveRecord::Base.transaction do
+              account = Account.create!(name: ENV.fetch("DOCUSEAL_COMPANY_NAME"),
+                                        timezone: Accounts.normalize_timezone(ENV.fetch("DOCUSEAL_TIMEZONE")))
+              account.users.create!(first_name: "Admin", last_name: "", email: ENV.fetch("DOCUSEAL_ADMIN_EMAIL"),
+                                    password: password)
+              account.encrypted_configs.create!([
+                { key: EncryptedConfig::APP_URL_KEY, value: ENV.fetch("DOCUSEAL_APP_URL") },
+                { key: EncryptedConfig::ESIGN_CERTS_KEY, value: GenerateCertificate.call.transform_values(&:to_pem) }
+              ])
+              account.account_configs.create!(key: :fulltext_search, value: true) if SearchEntry.table_exists?
+            end
+            puts "DocuSeal is set up: sign in as " + ENV.fetch("DOCUSEAL_ADMIN_EMAIL")
+          end
+        '
+        exec /app/bin/bundle exec puma -C /app/config/puma.rb --dir /app
+    volumes:
+      - data:/data/docuseal
+    depends_on: [postgres]
+
+  postgres:
+    image: postgres:18
+    x-servera: { name: Postgres }
+    environment:
+      POSTGRES_USER: docuseal
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: docuseal
+    volumes:
+      - postgres:/var/lib/postgresql
+
+volumes:
+  data:
+  postgres:
