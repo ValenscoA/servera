@@ -48,7 +48,7 @@ export function LoginPage() {
     )
   }
   return (
-    <AuthLayout title="Sign in to Servera" subtitle="Your apps, on your servers.">
+    <AuthLayout title="Sign in to Servera">
       <form
         className="flex flex-col gap-4"
         onSubmit={(e) => {

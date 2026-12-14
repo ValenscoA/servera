@@ -51,6 +51,9 @@ How to write an entry:
 
 ### Changed
 
+- **A new entrance.** Signing in, two-step sign-in, the first setup, invitations and the CLI's
+  sign-in are two halves: the Servera mark rising as a field of dots with one line on the left,
+  the form on its own on the right; on a narrow screen the dots rise behind the form.
 - **The dashboard's text sizes and corner radii follow one scale** (#85): nine text sizes and five
   radii instead of 21 and 17, so the same kind of text has the same size everywhere. Most screens
   look the same; secondary text that was 12.5 px is 12 px, and buttons and fields share a 10 px
