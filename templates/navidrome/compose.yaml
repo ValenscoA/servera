@@ -1,0 +1,57 @@
+# Navidrome with its music and data on volumes. A Servera template (templates/README.md);
+# `docker compose up` runs it too. Navidrome asks the first visitor to create its admin and no
+# documented variable does it, so the start command creates NAVIDROME_ADMIN_USER with the generated
+# NAVIDROME_ADMIN_PASSWORD before Navidrome answers on its port.
+x-servera:
+  name: Navidrome
+  description: Music server that streams your own collection to the browser and to Subsonic-compatible apps.
+  category: Media
+  website: https://www.navidrome.org
+  license: GPL-3.0
+  icon: { full: true }
+
+services:
+  navidrome:
+    image: navidrome/navidrome:0.65.0
+    x-servera: { name: Navidrome }
+    ports: ["4533:4533"]
+    environment:
+      ND_LOGLEVEL: ${ND_LOGLEVEL:-info}
+      NAVIDROME_ADMIN_USER: ${NAVIDROME_ADMIN_USER:-admin}
+      NAVIDROME_ADMIN_PASSWORD: ${NAVIDROME_ADMIN_PASSWORD}
+    # While Navidrome has no admin, this runs it on 127.0.0.1 only and creates the admin through the
+    # endpoint its first-visit page uses, then starts it on the port. If that fails it exits and the
+    # next start tries again, so the first-visit page is never served on the port. Once an admin
+    # exists it only starts Navidrome.
+    entrypoint:
+      - sh
+      - -c
+      - |
+        set -u
+        if ! /app/navidrome user list -f json -n 2>/dev/null | grep -Eq '"admin": ?true'; then
+          ND_ADDRESS=127.0.0.1 ND_PORT=4534 ND_SCANNER_SCANONSTARTUP=false /app/navidrome -n >/tmp/setup.log 2>&1 &
+          server=$$!
+          tries=0
+          until curl -s -o /dev/null http://127.0.0.1:4534/ping; do
+            tries=$$((tries + 1))
+            if [ "$$tries" -ge 120 ]; then echo "Navidrome did not start; its log:" >&2; cat /tmp/setup.log >&2; exit 1; fi
+            sleep 1
+          done
+          body=$$(printf '{"username":"%s","password":"%s"}' "$$NAVIDROME_ADMIN_USER" "$$NAVIDROME_ADMIN_PASSWORD")
+          status=$$(curl -s -o /dev/null -w '%{http_code}' -H 'Content-Type: application/json' -d "$$body" http://127.0.0.1:4534/auth/createAdmin)
+          kill "$$server"
+          wait "$$server" 2>/dev/null
+          case "$$status" in
+            200) echo "Navidrome admin created: sign in as $$NAVIDROME_ADMIN_USER" ;;
+            403) echo "Navidrome already has its first admin" ;;
+            *) echo "Creating the Navidrome admin failed (HTTP $$status); its log:" >&2; cat /tmp/setup.log >&2; exit 1 ;;
+          esac
+        fi
+        exec /app/navidrome
+    volumes:
+      - data:/data
+      - music:/music
+
+volumes:
+  data:
+  music:

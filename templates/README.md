@@ -136,6 +136,7 @@ belong to their owners and only name the app a template deploys.
 | Kanboard | its mark from [dashboard-icons](https://github.com/homarr-labs/dashboard-icons/blob/main/svg/kanboard.svg) (Apache-2.0), drawn as a one-colour mark |
 | Planka | its mark from [dashboard-icons](https://github.com/homarr-labs/dashboard-icons/blob/main/svg/planka.svg) (Apache-2.0), drawn as one shape so it shows as a one-colour mark |
 | DocuSeal | its mark from [docusealco/docuseal](https://github.com/docusealco/docuseal/blob/master/public/logo.svg) (AGPL-3.0) |
+| Navidrome | its mark from [dashboard-icons](https://github.com/homarr-labs/dashboard-icons/blob/main/svg/navidrome.svg) (Apache-2.0), without its animation |
 
 ## Adding a template
 

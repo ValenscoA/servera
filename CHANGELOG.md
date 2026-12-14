@@ -34,6 +34,9 @@ How to write an entry:
 - **DocuSeal template.** Create, fill and sign documents online, with signing links by email, in
   one step: DocuSeal on Postgres, set up with its admin's password generated, so its setup page
   is never open.
+- **Navidrome template.** A music server that streams your own collection to the browser and to
+  Subsonic-compatible apps, in one step: Navidrome with its music and data on volumes, and its
+  first admin created with a generated password before it first serves.
 
 ## v0.1.0-rc.24 (2026-12-17)
 
