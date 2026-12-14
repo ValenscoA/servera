@@ -1,0 +1,77 @@
+# Odoo with its Postgres. A Servera template (templates/README.md); `docker compose up` runs it too.
+# Odoo's database manager would let whoever opens the domain first create a database, and a new
+# database's admin is admin / admin, so this file turns the manager off and, before Odoo serves,
+# installs its one database and gives the admin ODOO_ADMIN_EMAIL with the generated
+# ODOO_ADMIN_PASSWORD.
+x-servera:
+  name: Odoo
+  description: Open-source business apps (CRM, sales, invoicing, inventory, projects, website) in one suite, on Postgres.
+  category: Business
+  website: https://www.odoo.com
+  license: LGPL-3.0
+  icon: { color: "#714b67" }
+
+services:
+  odoo:
+    image: odoo:20
+    x-servera: { name: Odoo }
+    ports: ["8069:8069"]
+    environment:
+      # Odoo reads the libpq variables itself; PGDATABASE is its one database.
+      PGHOST: postgres
+      PGPORT: "5432"
+      PGUSER: odoo
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+      PGDATABASE: odoo
+      # No database manager or selector on the domain, and a generated master password behind it.
+      ODOO_LIST_DB: "False"
+      ODOO_ADMIN_PASSWD: ${ODOO_MASTER_PASSWORD}
+      # Servera's proxy terminates HTTPS and sets the X-Forwarded-* headers.
+      ODOO_PROXY_MODE: "True"
+      ADMIN_EMAIL: ${ODOO_ADMIN_EMAIL:-admin@example.com}
+      ADMIN_PASSWORD: ${ODOO_ADMIN_PASSWORD}
+    # The image's entrypoint runs this as it is. Until the database has Odoo's base module it
+    # installs it (no demo data); while the admin still signs in as "admin" (the published admin /
+    # admin), it sets the admin's email login and password. Only then does Odoo serve; if either
+    # step fails the container exits and the next start tries again. Later starts only start Odoo.
+    command:
+      - bash
+      - -c
+      - |
+        set -u
+        wait-for-psql.py --timeout=300 || exit 1
+        installed() { [ "$$(psql -tAc "select state from ir_module_module where name = 'base'" 2>/dev/null)" = installed ]; }
+        admin_login() { psql -tAc "select u.login from res_users u join ir_model_data d on d.model = 'res.users' and d.res_id = u.id where d.module = 'base' and d.name = 'user_admin'"; }
+        if ! installed; then
+          echo "Installing Odoo into the $$PGDATABASE database"
+          odoo -i base --stop-after-init --no-http || exit 1
+          installed || { echo "Odoo's base module did not install" >&2; exit 1; }
+        fi
+        if [ "$$(admin_login)" = admin ]; then
+          echo "Setting the admin's sign-in to $$ADMIN_EMAIL"
+          odoo shell --no-http --log-level=warn <<'PY' || exit 1
+        import os
+        email = os.environ['ADMIN_EMAIL']
+        env.ref('base.user_admin').write({'login': email, 'email': email, 'password': os.environ['ADMIN_PASSWORD']})
+        env.cr.commit()
+        PY
+          if [ "$$(admin_login)" = admin ]; then echo "The admin's sign-in was not set" >&2; exit 1; fi
+        fi
+        exec odoo
+    volumes:
+      - data:/var/lib/odoo
+    depends_on: [postgres]
+
+  postgres:
+    image: postgres:18
+    x-servera: { name: Postgres }
+    environment:
+      POSTGRES_USER: odoo
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: odoo
+    volumes:
+      - postgres:/var/lib/postgresql
+
+volumes:
+  data:
+  postgres:

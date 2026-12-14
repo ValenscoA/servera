@@ -15,6 +15,12 @@ How to write an entry:
 
 ## Unreleased
 
+### Added
+
+- **Odoo template.** Open-source business apps, from CRM, sales and invoicing to inventory,
+  projects and a website, in one step: Odoo 20 on Postgres, installed with its admin's password
+  generated and its database manager off, so no setup page is ever open.
+
 ## v0.1.0-rc.24 (2026-12-17)
 
 A deploy started on the phone follows on its Lock Screen, and the phone approves `servera login`.
