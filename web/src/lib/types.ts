@@ -104,6 +104,11 @@ export type EnvironmentChanges = Schemas['EnvironmentChanges']
 /** Changes deployed together, with their note (ADR 0056). */
 export type ChangeSet = Schemas['ChangeSet']
 
+/** What differs between two environments, service by service (ADR 0057). */
+export type EnvComparison = Schemas['EnvComparison']
+
+export type EnvSyncRequest = Schemas['EnvSyncRequest']
+
 export type VariablesPatch = Schemas['PatchVariablesRequest']
 
 export type Volume = Schemas['Volume']

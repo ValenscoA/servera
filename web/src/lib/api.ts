@@ -375,6 +375,11 @@ export const api = {
   /** Deploys changes together, as one change set with its note. */
   deployChanges: (projectId: UUID, environmentId: UUID, body: Omit<Schemas['DeployChangesRequest'], 'environment'>) =>
     request<Schemas['DeployChangesResponse']>('POST', `/projects/${projectId}/changes/deploy`, { query: env(environmentId), body }),
+  /** What differs between two environments, to copy from one into the other (ADR 0057). */
+  compareEnvironments: (projectId: UUID, from: UUID, to: UUID) =>
+    request<Schemas['EnvComparison']>('GET', `/projects/${projectId}/environments/compare`, { query: { from, to } }),
+  syncEnvironments: (projectId: UUID, body: Schemas['EnvSyncRequest']) =>
+    request<Schemas['EnvSyncResponse']>('POST', `/projects/${projectId}/environments/sync`, { body }),
   changeSets: (projectId: UUID, environmentId: UUID) =>
     request<Schemas['ChangeSetsResponse']>('GET', `/projects/${projectId}/change-sets`, { query: env(environmentId) }),
   /** A cron job's run outside its schedule. */

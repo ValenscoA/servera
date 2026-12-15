@@ -2980,6 +2980,118 @@
         "x-servera-access": "admin"
       }
     },
+    "/projects/{projectID}/environments/compare": {
+      "get": {
+        "description": "What differs between two environments: each service's settings with both values, and variables by name.",
+        "operationId": "compareEnvironments",
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "description": "The environment to copy from.",
+            "required": true,
+            "schema": {
+              "description": "The environment to copy from.",
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "description": "The environment to copy into.",
+            "required": true,
+            "schema": {
+              "description": "The environment to copy into.",
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "projectID",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "default": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EnvComparison"
+                }
+              }
+            }
+          }
+        },
+        "x-servera-access": "viewer"
+      }
+    },
+    "/projects/{projectID}/environments/sync": {
+      "post": {
+        "description": "Copies the chosen settings and variables of one environment into another. Nothing is deployed.",
+        "operationId": "syncEnvironments",
+        "parameters": [
+          {
+            "name": "projectID",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EnvSyncRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "default": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EnvSyncResponse"
+                }
+              }
+            }
+          }
+        },
+        "x-servera-access": "member"
+      }
+    },
     "/projects/{projectID}/environments/{environmentID}": {
       "delete": {
         "description": "Returns 409 if the environment is the project's last or if a running database's final backup fails. Preview environments skip final backups.",
@@ -14611,6 +14723,67 @@
         ],
         "type": "object"
       },
+      "EnvComparison": {
+        "properties": {
+          "services": {
+            "items": {
+              "$ref": "#/components/schemas/ServiceComparison"
+            },
+            "type": "array"
+          },
+          "shared": {
+            "items": {
+              "$ref": "#/components/schemas/VariableDiff"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "services",
+          "shared"
+        ],
+        "type": "object"
+      },
+      "EnvSyncRequest": {
+        "properties": {
+          "from": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "services": {
+            "items": {
+              "$ref": "#/components/schemas/ServiceSyncItems"
+            },
+            "type": "array"
+          },
+          "shared": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "to": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "from",
+          "to"
+        ],
+        "type": "object"
+      },
+      "EnvSyncResponse": {
+        "properties": {
+          "copied": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "copied"
+        ],
+        "type": "object"
+      },
       "Environment": {
         "properties": {
           "createdAt": {
@@ -19922,6 +20095,36 @@
         ],
         "type": "object"
       },
+      "ServiceComparison": {
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "serviceId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "settings": {
+            "items": {
+              "$ref": "#/components/schemas/SettingDiff"
+            },
+            "type": "array"
+          },
+          "variables": {
+            "items": {
+              "$ref": "#/components/schemas/VariableDiff"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "serviceId",
+          "name",
+          "settings",
+          "variables"
+        ],
+        "type": "object"
+      },
       "ServiceConfig": {
         "properties": {
           "backup": {
@@ -19995,6 +20198,32 @@
           "icon",
           "sourceType",
           "status"
+        ],
+        "type": "object"
+      },
+      "ServiceSyncItems": {
+        "properties": {
+          "keys": {
+            "description": "Variables to copy, or remove when the source has none.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "paths": {
+            "description": "Settings to copy, as compare lists them.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "serviceId": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "serviceId"
         ],
         "type": "object"
       },
@@ -20108,6 +20337,29 @@
           "path",
           "from",
           "to"
+        ],
+        "type": "object"
+      },
+      "SettingDiff": {
+        "properties": {
+          "from": {
+            "description": "Its value in the environment copied from; null when not set."
+          },
+          "path": {
+            "type": "string"
+          },
+          "suggested": {
+            "type": "boolean"
+          },
+          "to": {
+            "description": "Its value in the environment copied into; null when not set."
+          }
+        },
+        "required": [
+          "path",
+          "from",
+          "to",
+          "suggested"
         ],
         "type": "object"
       },
@@ -21316,6 +21568,33 @@
         "required": [
           "key",
           "change"
+        ],
+        "type": "object"
+      },
+      "VariableDiff": {
+        "properties": {
+          "change": {
+            "enum": [
+              "added",
+              "changed",
+              "removed"
+            ],
+            "type": "string"
+          },
+          "key": {
+            "type": "string"
+          },
+          "sealed": {
+            "type": "boolean"
+          },
+          "suggested": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "key",
+          "change",
+          "suggested"
         ],
         "type": "object"
       },

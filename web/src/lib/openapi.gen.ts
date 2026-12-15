@@ -1026,6 +1026,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/projects/{projectID}/environments/compare": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description What differs between two environments: each service's settings with both values, and variables by name. */
+        get: operations["compareEnvironments"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/projects/{projectID}/environments/sync": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Copies the chosen settings and variables of one environment into another. Nothing is deployed. */
+        post: operations["syncEnvironments"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/projects/{projectID}/environments/{environmentID}": {
         parameters: {
             query?: never;
@@ -4057,6 +4091,21 @@ export interface components {
             uptimeSeconds: number;
             version: string;
         };
+        EnvComparison: {
+            services: components["schemas"]["ServiceComparison"][];
+            shared: components["schemas"]["VariableDiff"][];
+        };
+        EnvSyncRequest: {
+            /** Format: uuid */
+            from: string;
+            services?: components["schemas"]["ServiceSyncItems"][];
+            shared?: string[];
+            /** Format: uuid */
+            to: string;
+        };
+        EnvSyncResponse: {
+            copied: number;
+        };
         Environment: {
             /** Format: date-time */
             createdAt: string;
@@ -5526,6 +5575,13 @@ export interface components {
             changes: components["schemas"]["ServiceChanges"];
             service: components["schemas"]["Service"];
         };
+        ServiceComparison: {
+            name: string;
+            /** Format: uuid */
+            serviceId: string;
+            settings: components["schemas"]["SettingDiff"][];
+            variables: components["schemas"]["VariableDiff"][];
+        };
         ServiceConfig: {
             backup: components["schemas"]["BackupConfig"];
             build: components["schemas"]["BuildConfig"];
@@ -5547,6 +5603,14 @@ export interface components {
             status: string;
             template: string;
             trigger?: string;
+        };
+        ServiceSyncItems: {
+            /** @description Variables to copy, or remove when the source has none. */
+            keys?: string[];
+            /** @description Settings to copy, as compare lists them. */
+            paths?: string[];
+            /** Format: uuid */
+            serviceId: string;
         };
         ServiceVariables: {
             /** @description Names of the variables Servera provides. */
@@ -5581,6 +5645,14 @@ export interface components {
             /** @description The setting, as in the service's configuration: deploy.replicas, build.builder. */
             path: string;
             /** @description Its saved value; null when it is no longer set. */
+            to: unknown;
+        };
+        SettingDiff: {
+            /** @description Its value in the environment copied from; null when not set. */
+            from: unknown;
+            path: string;
+            suggested: boolean;
+            /** @description Its value in the environment copied into; null when not set. */
             to: unknown;
         };
         SetupRequest: {
@@ -5933,6 +6005,13 @@ export interface components {
             /** @enum {string} */
             change: "added" | "edited" | "removed";
             key: string;
+        };
+        VariableDiff: {
+            /** @enum {string} */
+            change: "added" | "changed" | "removed";
+            key: string;
+            sealed?: boolean;
+            suggested: boolean;
         };
         VersionInfo: {
             checkEnabled: boolean;
@@ -8303,6 +8382,75 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Environment"];
+                };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    compareEnvironments: {
+        parameters: {
+            query: {
+                /** @description The environment to copy from. */
+                from: string;
+                /** @description The environment to copy into. */
+                to: string;
+            };
+            header?: never;
+            path: {
+                projectID: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EnvComparison"];
+                };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    syncEnvironments: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                projectID: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EnvSyncRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EnvSyncResponse"];
                 };
             };
             default: {

@@ -15,6 +15,11 @@ How to write an entry:
 
 ### Added
 
+- **Sync one environment from another.** The environment picker's **Sync production From…** lists
+  every setting and variable that differs from another environment, suggests what to copy (not the
+  branch, scale or a different secret) and copies what you tick. Nothing is deployed: the copies wait
+  for review and deploy; sealed values are never copied ([guide](docs/guides/changes.md#sync-from-another-environment),
+  [ADR 0057](docs/adr/0057-environment-sync.md)).
 - **Review changes before deploying.** **Review**, on the canvas bar or a service's bar, lists every
   change waiting: each setting with its running and saved value, each variable by name, who made it
   and when. Put back one change, leave a service out, add a note, and deploy them together; the

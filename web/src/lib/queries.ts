@@ -2,7 +2,7 @@
 import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api, isApiError } from './api'
 import { withViewTransition } from './motion'
-import type { APIToken, Backup, Canvas, Deployment, Service, ServiceConfig, UUID, VariablesPatch } from './types'
+import type { APIToken, Backup, Canvas, Deployment, EnvSyncRequest, Service, ServiceConfig, UUID, VariablesPatch } from './types'
 
 // An `all…` or `project…` key is a prefix: invalidating it reaches every key that starts with it.
 export const keys = {
@@ -32,6 +32,7 @@ export const keys = {
   // Under the canvas's key: whatever refreshes the canvas refreshes these too.
   environmentChanges: (projectId: UUID, envId: UUID) => ['canvas', projectId, envId, 'changes'] as const,
   changeSets: (projectId: UUID, envId: UUID) => ['canvas', projectId, envId, 'change-sets'] as const,
+  environmentComparison: (projectId: UUID, from: UUID, to: UUID) => ['canvas', projectId, to, 'compare', from] as const,
   migration: (projectId: UUID) => ['project', projectId, 'migration'] as const,
   sharedVariables: (projectId: UUID, envId: UUID) => ['shared-variables', projectId, envId] as const,
   allReferences: ['references'] as const,
@@ -282,6 +283,27 @@ export function useEnvironmentChanges(projectId: UUID, envId: UUID, enabled = tr
     queryKey: keys.environmentChanges(projectId, envId),
     queryFn: () => api.environmentChanges(projectId, envId),
     enabled,
+  })
+}
+
+export function useEnvironmentComparison(projectId: UUID, from: UUID | undefined, to: UUID) {
+  return useQuery({
+    queryKey: keys.environmentComparison(projectId, from ?? '', to),
+    queryFn: () => api.compareEnvironments(projectId, from as UUID, to),
+    enabled: !!from,
+  })
+}
+
+/** Copies settings and variables into an environment; they wait there for its deploy. */
+export function useSyncEnvironments(projectId: UUID, to: UUID) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (body: Omit<EnvSyncRequest, 'to'>) => api.syncEnvironments(projectId, { ...body, to }),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: keys.canvas(projectId, to) })
+      void qc.invalidateQueries({ queryKey: keys.allServices })
+      void qc.invalidateQueries({ queryKey: keys.sharedVariables(projectId, to) })
+    },
   })
 }
 

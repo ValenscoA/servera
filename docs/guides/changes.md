@@ -33,6 +33,19 @@ The moment a deploy starts, its changes stop waiting: the card shows the new dep
 while the running one keeps serving. If the new deployment fails, its changes wait again, because
 they never ran.
 
+## Sync from another environment
+
+To bring what you tried in staging to production, open production, then the environment picker →
+**Sync production From…**, and choose staging. Every difference is listed by service: settings with
+production's value and staging's, variables by name (added, new value, removed), and shared
+variables.
+
+New settings and new variables are ticked; the branch, replicas, resources, a variable whose value
+differs (a test key and a live one) and a variable only in production are not, since they usually
+differ on purpose. Tick what you want and **Copy**. Nothing is deployed: the copies wait in
+production, to review and deploy as above. A sealed variable is never copied; it is listed so you
+remember to set it in production.
+
 ## API
 
 | Request | What it does |
@@ -41,5 +54,8 @@ they never ran.
 | `POST /services/{id}/changes/discard?environment=` `{keys, paths}` | puts back only those variables and settings; with neither, all of the service's |
 | `POST /projects/{id}/changes/deploy?environment=` `{services, message}` | deploys the listed services (every service with changes when none is listed) as one change set |
 | `GET /projects/{id}/change-sets?environment=` | the environment's change sets, newest first, 30 at a time (`before` for older) |
+| `GET /projects/{id}/environments/compare?from=&to=` | what differs between two environments, with what a sync suggests |
+| `POST /projects/{id}/environments/sync` `{from, to, services: [{serviceId, paths, keys}], shared}` | copies the chosen settings and variables into `to`; nothing is deployed |
 
-See [ADR 0056](../adr/0056-change-sets.md) for how changes are found and attributed.
+See [ADR 0056](../adr/0056-change-sets.md) for how changes are found and attributed, and
+[ADR 0057](../adr/0057-environment-sync.md) for sync.

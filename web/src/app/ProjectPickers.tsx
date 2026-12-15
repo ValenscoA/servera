@@ -1,10 +1,11 @@
 import { useNavigate, useRouterState } from '@tanstack/react-router'
 import { Command } from 'cmdk'
-import { Check, ChevronDown, ExternalLink, GitPullRequest, Plus } from 'lucide-react'
+import { ArrowDownToLine, Check, ChevronDown, ExternalLink, GitPullRequest, Plus } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import { ProjectLogo } from '@/components/ProjectLogo'
 import { PopoverContent, PopoverRoot, PopoverTrigger } from '@/components/ui/Popover'
 import { NewEnvironmentDialog } from '@/features/project/EnvironmentSwitcher'
+import { SyncEnvironmentDialog } from '@/features/project/SyncEnvironmentDialog'
 import { cn } from '@/lib/cn'
 import { paletteFilter } from '@/lib/paletteFilter'
 import { useProjects } from '@/lib/queries'
@@ -130,6 +131,7 @@ export function EnvironmentPicker({
 }) {
   const [open, setOpen] = useState(false)
   const [creating, setCreating] = useState(false)
+  const [syncing, setSyncing] = useState(false)
   const navigate = useNavigate()
   const location = useRouterState({ select: (s) => s.location })
   // Switching keeps the place (canvas, logs, settings…) and changes only the environment.
@@ -156,17 +158,32 @@ export function EnvironmentPicker({
           )
         }
         footer={
-          <Command.Item
-            value="__new"
-            onSelect={() => {
-              setOpen(false)
-              setCreating(true)
-            }}
-            className={itemClass}
-          >
-            <Plus className="size-4 text-fg-muted" />
-            New Environment
-          </Command.Item>
+          <>
+            {environments.length > 1 && (
+              <Command.Item
+                value="__sync"
+                onSelect={() => {
+                  setOpen(false)
+                  setSyncing(true)
+                }}
+                className={itemClass}
+              >
+                <ArrowDownToLine className="size-4 text-fg-muted" />
+                Sync {current.preview ? 'This Environment' : current.name} From…
+              </Command.Item>
+            )}
+            <Command.Item
+              value="__new"
+              onSelect={() => {
+                setOpen(false)
+                setCreating(true)
+              }}
+              className={itemClass}
+            >
+              <Plus className="size-4 text-fg-muted" />
+              New Environment
+            </Command.Item>
+          </>
         }
       >
         <Command.Group heading="Environments" className={groupClass}>
@@ -220,6 +237,13 @@ export function EnvironmentPicker({
           <ExternalLink className="size-4" />
         </a>
       )}
+      <SyncEnvironmentDialog
+        open={syncing}
+        onOpenChange={setSyncing}
+        projectId={projectId}
+        environments={environments}
+        target={current}
+      />
       <NewEnvironmentDialog
         open={creating}
         onOpenChange={setCreating}
