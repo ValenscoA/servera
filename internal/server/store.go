@@ -85,9 +85,12 @@ type Project struct {
 	Slug        string    `json:"slug"`
 	Description string    `json:"description"`
 	// Logo is the address of the project's logo, versioned by its upload; empty without one.
-	Logo      string    `json:"logo,omitempty"`
-	CreatedAt time.Time `json:"createdAt"`
-	UpdatedAt time.Time `json:"updatedAt"`
+	Logo string `json:"logo,omitempty"`
+	// GitHubBuildLogs shows the end of a failed build's log on GitHub, for private repositories only
+	// (ADR 0064).
+	GitHubBuildLogs bool      `json:"githubBuildLogs"`
+	CreatedAt       time.Time `json:"createdAt"`
+	UpdatedAt       time.Time `json:"updatedAt"`
 }
 
 type Environment struct {
@@ -628,12 +631,12 @@ func (s *Store) MoveProject(ctx context.Context, projectID, workspaceID uuid.UUI
 
 // ---- projects & environments ------------------------------------------------------------
 
-const projectCols = `id,workspace_id,name,slug,description,created_at,updated_at,logo_updated_at`
+const projectCols = `id,workspace_id,name,slug,description,created_at,updated_at,logo_updated_at,github_build_logs`
 
 func scanProject(r pgx.Row) (Project, error) {
 	var p Project
 	var logo *time.Time
-	err := r.Scan(&p.ID, &p.WorkspaceID, &p.Name, &p.Slug, &p.Description, &p.CreatedAt, &p.UpdatedAt, &logo)
+	err := r.Scan(&p.ID, &p.WorkspaceID, &p.Name, &p.Slug, &p.Description, &p.CreatedAt, &p.UpdatedAt, &logo, &p.GitHubBuildLogs)
 	if logo != nil {
 		p.Logo = projectLogoURL(p.ID, *logo)
 	}
@@ -670,7 +673,7 @@ func (s *Store) ProjectLogo(ctx context.Context, id uuid.UUID) ([]byte, string, 
 }
 
 func (s *Store) ListProjects(ctx context.Context, userID uuid.UUID) ([]Project, error) {
-	rows, err := s.db.Query(ctx, `SELECT p.id,p.workspace_id,p.name,p.slug,p.description,p.created_at,p.updated_at,p.logo_updated_at FROM projects p
+	rows, err := s.db.Query(ctx, `SELECT p.id,p.workspace_id,p.name,p.slug,p.description,p.created_at,p.updated_at,p.logo_updated_at,p.github_build_logs FROM projects p
 		JOIN workspace_members m ON m.workspace_id=p.workspace_id AND m.user_id=$1
 		WHERE p.deleted_at IS NULL ORDER BY p.updated_at DESC`, userID)
 	if err != nil {
@@ -853,6 +856,53 @@ func uniqueSlug(ctx context.Context, tx pgx.Tx, query string, scope uuid.UUID, b
 		slug = fmt.Sprintf("%s-%d", base, i)
 	}
 	return "", ErrConflict
+}
+
+// SetProjectGitHubBuildLogs turns showing failed builds' logs on GitHub on or off (ADR 0064).
+func (s *Store) SetProjectGitHubBuildLogs(ctx context.Context, id uuid.UUID, on bool) error {
+	_, err := s.db.Exec(ctx, `UPDATE projects SET github_build_logs=$2, updated_at=now() WHERE id=$1 AND deleted_at IS NULL`, id, on)
+	return err
+}
+
+// DeploymentGitHub is the GitHub deployment and check run a deployment reports to (ADR 0064).
+func (s *Store) DeploymentGitHub(ctx context.Context, id uuid.UUID) (deployment, checkRun int64, err error) {
+	var d, c *int64
+	err = s.db.QueryRow(ctx, `SELECT github_deployment_id, github_check_run_id FROM deployments WHERE id=$1`, id).Scan(&d, &c)
+	if d != nil {
+		deployment = *d
+	}
+	if c != nil {
+		checkRun = *c
+	}
+	return deployment, checkRun, mapErr(err)
+}
+
+// SetDeploymentGitHub records the GitHub deployment and check run of a deployment; zero keeps one.
+func (s *Store) SetDeploymentGitHub(ctx context.Context, id uuid.UUID, deployment, checkRun int64) error {
+	_, err := s.db.Exec(ctx, `UPDATE deployments SET github_deployment_id=coalesce(nullif($2,0),github_deployment_id),
+		github_check_run_id=coalesce(nullif($3,0),github_check_run_id) WHERE id=$1`, id, deployment, checkRun)
+	return err
+}
+
+// GitHubDeploymentsOf are an environment's newest deployment of each service with a GitHub
+// deployment, to mark inactive when the environment goes (ADR 0064).
+func (s *Store) GitHubDeploymentsOf(ctx context.Context, envID uuid.UUID) ([]Deployment, error) {
+	rows, err := s.db.Query(ctx, `SELECT DISTINCT ON (service_id) `+deploymentCols+` FROM deployments
+		WHERE environment_id=$1 AND github_deployment_id IS NOT NULL ORDER BY service_id, created_at DESC`, envID)
+	if err != nil {
+		return nil, err
+	}
+	return pgx.CollectRows(rows, func(r pgx.CollectableRow) (Deployment, error) { return scanDeployment(r) })
+}
+
+// LastLogLines are the last n lines of a deployment's log, oldest first.
+func (s *Store) LastLogLines(ctx context.Context, deploymentID uuid.UUID, n int) ([]string, error) {
+	rows, err := s.db.Query(ctx, `SELECT line FROM (SELECT seq,line FROM deployment_logs WHERE deployment_id=$1
+		ORDER BY seq DESC LIMIT $2) t ORDER BY seq`, deploymentID, n)
+	if err != nil {
+		return nil, err
+	}
+	return pgx.CollectRows(rows, pgx.RowTo[string])
 }
 
 func (s *Store) UpdateProject(ctx context.Context, id uuid.UUID, name, description string) error {

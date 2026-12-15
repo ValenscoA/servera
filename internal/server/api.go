@@ -611,6 +611,8 @@ type updateProjectRequest struct {
 	projectParams
 	Name        *string `json:"name,omitempty"`
 	Description *string `json:"description,omitempty"`
+	// GitHubBuildLogs shows the end of a failed build's log on GitHub (ADR 0064).
+	GitHubBuildLogs *bool `json:"githubBuildLogs,omitempty" description:"Show the last lines of a failed build's log in its GitHub check run. Private repositories only: everyone who can read the repository reads them."`
 }
 
 func (s *Server) updateProject(w http.ResponseWriter, r *http.Request) {
@@ -629,6 +631,14 @@ func (s *Server) updateProject(w http.ResponseWriter, r *http.Request) {
 	}
 	if in.Description != nil {
 		p.Description = *in.Description
+	}
+	if in.GitHubBuildLogs != nil {
+		if err := s.store.SetProjectGitHubBuildLogs(r.Context(), p.ID, *in.GitHubBuildLogs); err != nil {
+			s.fail(w, err)
+			return
+		}
+		p.GitHubBuildLogs = *in.GitHubBuildLogs
+		s.audit(r, &p.ID, "project.github_build_logs", "project", &p.ID, map[string]bool{"on": p.GitHubBuildLogs})
 	}
 	if p.Name == "" {
 		writeError(w, http.StatusUnprocessableEntity, "name is required")
@@ -1726,6 +1736,7 @@ func (s *Server) cancelDeployment(w http.ResponseWriter, r *http.Request) {
 	case d.Status == StatusWaiting || slices.Contains(inProgressStatuses(), d.Status):
 		_ = s.store.SetDeploymentStatus(r.Context(), d.ID, StatusCancelled, "cancelled by user")
 		s.deployer.cancel(d.ID)
+		s.reportStatus(d, "cancelled", "Cancelled")
 		s.hub.PushAll(r.Context())
 	case slices.Contains(currentStatuses(), d.Status):
 		// Stop the running deployment (the service goes offline).

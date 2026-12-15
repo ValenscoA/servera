@@ -195,6 +195,11 @@ func (h *githubHost) commitChecks(ctx context.Context, commit string) ([]ciCheck
 	}
 	out := make([]ciCheck, 0, len(runs.CheckRuns)+len(combined.Statuses))
 	for _, r := range runs.CheckRuns {
+		// Servera's own deployments (ADR 0064) are no CI to wait for: a service would wait for
+		// another's deploy, or never deploy after it failed.
+		if strings.HasPrefix(r.Name, "servera/") {
+			continue
+		}
 		out = append(out, ciCheck{Name: r.Name, Status: r.Status, Conclusion: r.Conclusion})
 	}
 	for _, st := range combined.Statuses {

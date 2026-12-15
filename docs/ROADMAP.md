@@ -86,7 +86,9 @@ lists what is done (✅) and what remains.
 - ✅ Installer for Ubuntu 24.04/26.04 ([installation guide](guides/installation.md)); tested on a fresh
   VM and on a real server (staging)
 - ✅ GitHub App via one-click manifest flow: private repositories, verified webhooks with watch paths,
-  commit statuses, repository listing ([GitHub guide](guides/github.md))
+  commit statuses, repository listing ([GitHub guide](guides/github.md)); ✅ check runs and GitHub
+  deployments with View deployment, opt-in failed build logs for private repositories
+  ([ADR 0064](adr/0064-github-deployments.md))
 - ✅ Starting a project from one palette: a GitHub repository (the GitHub App's, or a pasted URL), a
   database, a template, a Docker image, a bucket, an import from Railway or an empty project
   ([guide](guides/new-project.md))

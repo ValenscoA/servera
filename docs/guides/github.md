@@ -30,8 +30,9 @@ may use: its members list, build and preview only those accounts' private reposi
 |---|---|
 | Contents: read, Metadata: read | cloning repositories for builds, detecting new commits |
 | Pull requests: read & write | finding the pull requests to preview, and keeping one comment on each with its preview's links ([previews](previews.md)) |
-| Commit statuses: read & write | showing "servera/<service> (<environment>)" deploy results next to commits; reading other CI's statuses for Wait for CI |
-| Checks: read | Wait for CI: reading a commit's check runs (GitHub Actions and other apps) |
+| Commit statuses: read & write | reading other CI's statuses for Wait for CI; deploy results next to commits when the app lacks Checks: write |
+| Checks: read & write | each deployment as a check run, "servera/<service> (<environment>)", next to its commit ([On GitHub](#on-github)); Wait for CI: reading a commit's check runs (GitHub Actions and other apps) |
+| Deployments: read & write | each deployment of a service with a domain in GitHub's deployments, with View deployment on its pull request |
 
 Apps created before pull request previews ask for **Pull requests: read** only: previews work with
 it, and their links show in the commit statuses; to get the comment as well, set Pull requests to
@@ -41,6 +42,12 @@ Apps created before Servera asked for **Checks: read** do not have it. Add it on
 settings → Permissions & events → Checks: Read-only, and subscribe to the **Check suite** and
 **Status** events), then accept the new permission on the installation. Until then a service that
 waits for CI skips its pushes with a message saying the checks cannot be read.
+
+Apps created before v0.1.0-rc.17 have **Checks: read** and no **Deployments**: Settings → Git
+offers **Update Permissions**, which opens the app's permissions on GitHub. Set Checks and
+Deployments to Read and write and save; GitHub then asks each account the app is installed on to
+accept (the installation's settings, or the e-mail GitHub sends). Until then deployments show as
+commit statuses, as before.
 
 Servera requests a short-lived installation token (one hour) per account when it needs one; tokens
 are passed to the build for that clone only and are never written to disk or logs.
@@ -72,8 +79,31 @@ GitHub's mark instead.
   production and `development` in a development environment; a push deploys only the environments
   whose branch it is on. An empty branch means the repository's default branch.
 
-Commit statuses are only posted by installations reachable from the internet, so links on GitHub
+Deployments are only reported by installations reachable from the internet, so links on GitHub
 always open.
+
+## On GitHub
+
+Each deployment of a service from GitHub shows on its commit, in the pull request's checks and on
+the commit list, as **servera/<service> (<environment>)**: Building, then Live, Failed or
+Cancelled, with a summary and **Details**, which opens the deployment in Servera. The check has the
+name the commit status had, so a branch rule that requires it keeps working.
+
+A service with a domain is also a GitHub deployment, in an environment named
+**<environment> – <service>** (`production – web`): the repository's **Deployments** list shows the
+latest of each with its address, and a pull request shows **View deployment**, which opens the site
+(the preview's, for a preview). A newer deployment marks the one before it inactive, and a closed
+pull request's preview goes inactive with it. Services without a domain (workers, cron jobs,
+databases) have no address to show and only get the check.
+
+**Build logs on GitHub.** A failed build's check says what failed in one line. Project → Settings
+→ General → **Build logs on GitHub** adds the last 50 lines of the log to the check. It is off
+unless you turn it on, and works only for private repositories: everyone who can read the
+repository reads its checks, including members of the organization who cannot see the project in
+Servera. Values Servera knows to be secret are replaced by `••••`: sealed variables, variables whose
+names say they are secrets (`…PASSWORD`, `…SECRET`, `…TOKEN`, `…KEY` and the like) and connection
+strings with a password. Whatever else the build prints is shown as it is. See
+[ADR 0064](../adr/0064-github-deployments.md).
 
 ## Wait for CI
 
@@ -82,7 +112,7 @@ GitHub checks before it deploys (GitLab, Gitea and Forgejo: [their guide](git-se
 
 - The deployment appears at once as **Waiting**, with the check it waits for.
 - When every check run and commit status has passed (success, neutral or skipped), it is queued and
-  deploys as usual. Servera's own `servera/…` statuses are left out.
+  deploys as usual. Servera's own `servera/…` checks and statuses are left out.
 - When one fails (failure, error, cancelled, timed out, action required), it is **Skipped**, with the
   check that failed. The running deployment keeps running.
 - A commit with no checks at all deploys after two minutes: CI usually registers its checks seconds

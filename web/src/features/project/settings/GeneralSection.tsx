@@ -5,7 +5,7 @@ import { DoneButton } from '@/components/ui/DoneButton'
 import { CopyField } from '@/components/ui/CopyField'
 import { Button } from '@/components/ui/Button'
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
-import { Field, Input, Select, Textarea } from '@/components/ui/Input'
+import { Field, Input, Select, Switch, Textarea } from '@/components/ui/Input'
 import { toast } from 'sonner'
 import { api, errorMessage } from '@/lib/api'
 import { useFlash } from '@/lib/motion'
@@ -65,8 +65,39 @@ export function GeneralSection({ project }: { project: Project }) {
           </div>
         </form>
       </div>
+      <GitHubBuildLogs project={project} />
       <MoveProject project={project} />
     </>
+  )
+}
+
+/**
+ * A failed build's last lines in its GitHub check run (ADR 0064): off unless chosen, and only for
+ * private repositories, since everyone who reads the repository reads the check.
+ */
+function GitHubBuildLogs({ project }: { project: Project }) {
+  const qc = useQueryClient()
+  const set = useMutation({
+    mutationFn: (on: boolean) => api.updateProject(project.id, { githubBuildLogs: on }),
+    onSuccess: (p) => {
+      void qc.invalidateQueries({ queryKey: keys.project(project.id) })
+      toast.success(p.githubBuildLogs ? 'Failed builds show their log on GitHub' : 'Build logs stay in Servera')
+    },
+    onError: (e) => toast.error(errorMessage(e)),
+  })
+  return (
+    <div className="mt-12 flex flex-col gap-3">
+      <h3 className="text-subtitle font-semibold">GitHub</h3>
+      <div className="flex items-center gap-4">
+        <div className="min-w-0 flex-1">
+          <p className="text-body font-medium">Build logs on GitHub</p>
+          <p className="mt-0.5 text-body text-fg-muted">
+            A failed build's last 50 lines in its check, for everyone who can read the repository. Private repositories only.
+          </p>
+        </div>
+        <Switch label="Build logs on GitHub" checked={project.githubBuildLogs} disabled={set.isPending} onChange={(on) => set.mutate(on)} />
+      </div>
+    </div>
   )
 }
 

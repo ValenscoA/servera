@@ -877,6 +877,7 @@ func (d *deployer) watch(ctx context.Context, dep Deployment) {
 			if err := d.srv.store.ActivateDeployment(ctx, cur); err != nil {
 				if errors.Is(err, errSuperseded) {
 					d.logf(dep.ID, "deploy", "Superseded by a newer deployment")
+					d.srv.reportStatus(cur, "cancelled", "Superseded by a newer deployment")
 					d.srv.hub.PushAll(ctx)
 					return
 				}

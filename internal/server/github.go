@@ -63,7 +63,14 @@ type githubInstallation struct {
 	AccountType         string `json:"accountType"`
 	RepositorySelection string `json:"repositorySelection"`
 	HTMLURL             string `json:"htmlUrl"`
+	// MissingPermissions are the permissions Servera asks for that this installation has not
+	// accepted yet (an app created by an older release, ADR 0064).
+	MissingPermissions []string `json:"missingPermissions,omitempty"`
 }
+
+// wantedPermissions are the app permissions Servera reports deployments with (ADR 0064); without
+// them it falls back to commit statuses.
+var wantedPermissions = []string{"checks", "deployments"}
 
 type ghClient struct {
 	srv  *Server
@@ -154,7 +161,7 @@ func (g *ghClient) do(ctx context.Context, method, path, auth string, body any, 
 			Message string `json:"message"`
 		}
 		_ = json.Unmarshal(raw, &e)
-		return fmt.Errorf("github %s %s: %s %s", method, path, resp.Status, e.Message)
+		return &githubError{Status: resp.StatusCode, msg: fmt.Sprintf("github %s %s: %s %s", method, path, resp.Status, e.Message)}
 	}
 	if out != nil && len(raw) > 0 {
 		return json.Unmarshal(raw, out)
@@ -185,15 +192,22 @@ func (g *ghClient) installations(ctx context.Context, refresh bool) ([]githubIns
 			Login string `json:"login"`
 			Type  string `json:"type"`
 		} `json:"account"`
-		RepositorySelection string `json:"repository_selection"`
-		HTMLURL             string `json:"html_url"`
+		RepositorySelection string            `json:"repository_selection"`
+		HTMLURL             string            `json:"html_url"`
+		Permissions         map[string]string `json:"permissions"`
 	}
 	if err := g.do(ctx, http.MethodGet, "/app/installations?per_page=100", "Bearer "+jwt, nil, &raw); err != nil {
 		return nil, err
 	}
 	out := make([]githubInstallation, 0, len(raw))
 	for _, r := range raw {
-		out = append(out, githubInstallation{ID: r.ID, Account: r.Account.Login, AccountType: r.Account.Type, RepositorySelection: r.RepositorySelection, HTMLURL: r.HTMLURL})
+		in := githubInstallation{ID: r.ID, Account: r.Account.Login, AccountType: r.Account.Type, RepositorySelection: r.RepositorySelection, HTMLURL: r.HTMLURL}
+		for _, p := range wantedPermissions {
+			if r.Permissions[p] != "write" {
+				in.MissingPermissions = append(in.MissingPermissions, p)
+			}
+		}
+		out = append(out, in)
 	}
 	g.mu.Lock()
 	g.installs, g.installAt = out, time.Now()
@@ -299,13 +313,16 @@ func (s *Server) reachableFromInternet() bool {
 
 // ---- commit statuses ------------------------------------------------------------------------
 
-// reportStatus posts a deployment's state on its commit (best effort, asynchronous).
+// reportStatus tells the deployment's Git host how it is going: on GitHub through a check run and,
+// for a service with an address, a GitHub deployment (ADR 0064); elsewhere, and on GitHub without
+// those permissions, as a commit status. state is pending, success, failure or cancelled. Best
+// effort and asynchronous, in order for each deployment.
 func (s *Server) reportStatus(dep Deployment, state, description string) {
 	if dep.Source.Commit == "" || dep.Config.Source.Type != model.SourceRepo {
 		return
 	}
-	go func() {
-		ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
+	hostReports.run(dep.ID, func() {
+		ctx, cancel := context.WithTimeout(context.Background(), 45*time.Second)
 		defer cancel()
 		cred := s.gitCredential(ctx, s.workspaceOfService(ctx, dep.ServiceID), dep.Config.Source.Repo)
 		if cred.token == "" {
@@ -321,20 +338,23 @@ func (s *Server) reportStatus(dep Deployment, state, description string) {
 			return
 		}
 		env, _ := s.store.GetEnvironment(ctx, dep.EnvironmentID)
-		target := fmt.Sprintf("%s/projects/%s?service=%s", s.publicURL(), sv.ProjectID, sv.ID)
-		// A preview's status opens the preview itself (ADR 0041).
+		r := hostReport{dep: dep, sv: sv, env: env, state: state, description: truncate(description, 140),
+			context: fmt.Sprintf("servera/%s (%s)", sv.Slug, env.Name),
+			target:  fmt.Sprintf("%s/projects/%s?service=%s&tab=deployments", s.publicURL(), sv.ProjectID, sv.ID)}
 		var preview bool
 		_ = s.store.db.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM previews WHERE environment_id=$1)`, dep.EnvironmentID).Scan(&preview)
-		if ds, _ := s.store.ListDomains(ctx, sv.ID, dep.EnvironmentID); preview && len(ds) > 0 {
-			scheme := "https"
-			if s.tlsMode(ds[0].Hostname) == "none" {
-				scheme = "http"
-			}
-			target = scheme + "://" + ds[0].Hostname
+		r.preview = preview
+		r.address = s.serviceAddress(ctx, sv.ID, dep.EnvironmentID)
+		statusTarget := r.target
+		if preview && r.address != "" {
+			statusTarget = r.address // a preview's status opens the preview itself (ADR 0041)
 		}
-		statusContext := fmt.Sprintf("servera/%s (%s)", sv.Slug, env.Name)
+		statusState := state
+		if state == "cancelled" {
+			statusState = "error"
+		}
 		if cred.conn != nil { // GitLab, Gitea or Forgejo (ADR 0044)
-			if err := cred.conn.setStatus(ctx, cred.repo, dep.Source.Commit, state, truncate(description, 140), target, statusContext); err != nil {
+			if err := cred.conn.setStatus(ctx, cred.repo, dep.Source.Commit, statusState, r.description, statusTarget, r.context); err != nil {
 				s.log.Debug("commit status", "connection", cred.conn.Name, "err", err)
 			}
 			return
@@ -343,16 +363,15 @@ func (s *Server) reportStatus(dep Deployment, state, description string) {
 		if !ok {
 			return
 		}
-		body := map[string]string{
-			"state":       state, // pending | success | failure | error
-			"description": truncate(description, 140),
-			"context":     statusContext,
-			"target_url":  target,
+		gh := githubRepoRef{owner: owner, name: name, auth: "Bearer " + cred.token}
+		if !s.reportCheckRun(ctx, gh, r) {
+			body := map[string]string{"state": statusState, "description": r.description, "context": r.context, "target_url": statusTarget}
+			if err := s.github.do(ctx, http.MethodPost, fmt.Sprintf("/repos/%s/%s/statuses/%s", owner, name, dep.Source.Commit), gh.auth, body, nil); err != nil {
+				s.log.Debug("commit status", "err", err)
+			}
 		}
-		if err := s.github.do(ctx, http.MethodPost, fmt.Sprintf("/repos/%s/%s/statuses/%s", owner, name, dep.Source.Commit), "Bearer "+cred.token, body, nil); err != nil {
-			s.log.Debug("commit status", "err", err)
-		}
-	}()
+		s.reportGitHubDeployment(ctx, gh, r)
+	})
 }
 
 func truncate(s string, n int) string {
@@ -381,6 +400,8 @@ type githubAppSummary struct {
 	Name    string `json:"name"`
 	Owner   string `json:"owner"`
 	HTMLURL string `json:"htmlUrl"`
+	// PermissionsURL is where the app's owner changes its permissions on GitHub.
+	PermissionsURL string `json:"permissionsUrl"`
 }
 
 func (s *Server) githubStatus(w http.ResponseWriter, r *http.Request) {
@@ -404,7 +425,8 @@ func (s *Server) githubStatus(w http.ResponseWriter, r *http.Request) {
 		out.Workspaces = &access
 	}
 	if a != nil {
-		out.App = &githubAppSummary{Slug: a.Slug, Name: a.Name, Owner: a.Owner, HTMLURL: a.HTMLURL}
+		out.App = &githubAppSummary{Slug: a.Slug, Name: a.Name, Owner: a.Owner, HTMLURL: a.HTMLURL,
+			PermissionsURL: "https://github.com/settings/apps/" + a.Slug + "/permissions"}
 		out.InstallURL = "https://github.com/apps/" + a.Slug + "/installations/new"
 		insts, err := s.github.installations(r.Context(), true)
 		if err != nil {
@@ -413,6 +435,12 @@ func (s *Server) githubStatus(w http.ResponseWriter, r *http.Request) {
 		}
 		if insts == nil {
 			insts = []githubInstallation{}
+		}
+		for _, in := range insts {
+			// An app an organization owns is changed in the organization's settings.
+			if strings.EqualFold(in.Account, a.Owner) && in.AccountType == "Organization" {
+				out.App.PermissionsURL = "https://github.com/organizations/" + a.Owner + "/settings/apps/" + a.Slug + "/permissions"
+			}
 		}
 		out.Installations = &insts
 	}
@@ -469,8 +497,10 @@ func (s *Server) githubManifest(w http.ResponseWriter, r *http.Request) {
 		SetupOnUpdate: true,
 		Public:        false,
 		DefaultPermissions: map[string]string{
-			// Pull requests: write lets previews keep one comment with their links (ADR 0041).
-			"contents": "read", "metadata": "read", "statuses": "write", "pull_requests": "write", "checks": "read",
+			// Pull requests: write lets previews keep one comment with their links (ADR 0041). Checks and
+			// deployments: write report each deployment on GitHub (ADR 0064).
+			"contents": "read", "metadata": "read", "statuses": "write", "pull_requests": "write", "checks": "write",
+			"deployments": "write",
 		},
 	}
 	// GitHub rejects webhook URLs it cannot reach, even inactive ones, so local installs

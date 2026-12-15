@@ -4280,6 +4280,7 @@ export interface components {
             htmlUrl: string;
             name: string;
             owner: string;
+            permissionsUrl: string;
             slug: string;
         };
         GithubInstallation: {
@@ -4288,6 +4289,7 @@ export interface components {
             htmlUrl: string;
             /** Format: int64 */
             id: number;
+            missingPermissions?: string[];
             repositorySelection: string;
         };
         GithubManifestRequest: {
@@ -5173,6 +5175,7 @@ export interface components {
             /** Format: date-time */
             createdAt: string;
             description: string;
+            githubBuildLogs: boolean;
             /** Format: uuid */
             id: string;
             logo?: string;
@@ -5197,6 +5200,7 @@ export interface components {
             failing: number;
             /** @description Starred by the user asking. */
             favorite: boolean;
+            githubBuildLogs: boolean;
             /** Format: uuid */
             id: string;
             logo?: string;
@@ -5973,6 +5977,8 @@ export interface components {
         };
         UpdateProjectRequest: {
             description?: string;
+            /** @description Show the last lines of a failed build's log in its GitHub check run. Private repositories only: everyone who can read the repository reads them. */
+            githubBuildLogs?: boolean;
             name?: string;
         };
         UpdateRegistryRequest: {

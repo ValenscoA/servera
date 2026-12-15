@@ -69,6 +69,7 @@ record supersedes an earlier one.
 | [0061](0061-wildcard-domains.md) | Wildcard domains | Accepted |
 | [0062](0062-connection-pooling.md) | Connection pooling | Accepted |
 | [0063](0063-rate-limits-and-the-edge-image.md) | Rate limits and the edge image | Accepted |
+| [0064](0064-github-deployments.md) | Deployments on GitHub | Accepted |
 
 ## Template
 

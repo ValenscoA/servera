@@ -15440,6 +15440,9 @@
           "owner": {
             "type": "string"
           },
+          "permissionsUrl": {
+            "type": "string"
+          },
           "slug": {
             "type": "string"
           }
@@ -15448,7 +15451,8 @@
           "slug",
           "name",
           "owner",
-          "htmlUrl"
+          "htmlUrl",
+          "permissionsUrl"
         ],
         "type": "object"
       },
@@ -15466,6 +15470,12 @@
           "id": {
             "format": "int64",
             "type": "integer"
+          },
+          "missingPermissions": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
           },
           "repositorySelection": {
             "type": "string"
@@ -18683,6 +18693,9 @@
           "description": {
             "type": "string"
           },
+          "githubBuildLogs": {
+            "type": "boolean"
+          },
           "id": {
             "format": "uuid",
             "type": "string"
@@ -18711,6 +18724,7 @@
           "name",
           "slug",
           "description",
+          "githubBuildLogs",
           "createdAt",
           "updatedAt"
         ],
@@ -18763,6 +18777,9 @@
             "description": "Starred by the user asking.",
             "type": "boolean"
           },
+          "githubBuildLogs": {
+            "type": "boolean"
+          },
           "id": {
             "format": "uuid",
             "type": "string"
@@ -18807,6 +18824,7 @@
           "name",
           "slug",
           "description",
+          "githubBuildLogs",
           "createdAt",
           "updatedAt",
           "services",
@@ -21487,6 +21505,10 @@
         "properties": {
           "description": {
             "type": "string"
+          },
+          "githubBuildLogs": {
+            "description": "Show the last lines of a failed build's log in its GitHub check run. Private repositories only: everyone who can read the repository reads them.",
+            "type": "boolean"
           },
           "name": {
             "type": "string"

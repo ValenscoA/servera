@@ -151,6 +151,21 @@ export function GitHubSection() {
               </div>
             </div>
             {st!.error && <p className="text-caption text-danger">{st!.error}</p>}
+            {(st!.installations ?? []).some((i) => i.missingPermissions?.length) && (
+              // An app made by an older release lacks Checks and Deployments (ADR 0064): deployments
+              // show as commit statuses until its owner adds them and each account accepts.
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-control bg-warning-soft px-3.5 py-3">
+                <p className="min-w-0 flex-1 text-body">
+                  <span className="font-medium">GitHub can show more of each deployment.</span>{' '}
+                  <span className="text-fg-muted">Allow Checks and Deployments on the app, then accept them for each account.</span>
+                </p>
+                <a href={st!.app?.permissionsUrl} target="_blank" rel="noreferrer" className="inline-flex">
+                  <Button size="sm" icon={<ExternalLink className="size-3.5" />}>
+                    Update Permissions
+                  </Button>
+                </a>
+              </div>
+            )}
             {(st!.installations ?? []).length === 0 ? (
               <p className="text-body text-fg-muted">Not installed on any account yet: install it to give Servera access to repositories.</p>
             ) : (
@@ -165,6 +180,7 @@ export function GitHubSection() {
                         <p className="text-caption text-fg-muted">
                           {i.accountType === 'Organization' ? 'Organization' : 'Personal account'} ·{' '}
                           {i.repositorySelection === 'all' ? 'all repositories' : 'selected repositories'}
+                          {i.missingPermissions?.length ? <span className="text-warning"> · permissions to accept</span> : null}
                         </p>
                       </div>
                       <Tooltip content="Choose repositories on GitHub">
