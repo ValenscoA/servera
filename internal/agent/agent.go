@@ -592,6 +592,18 @@ func (a *Agent) handleRequest(ctx context.Context, conn *wire.Conn, id string, r
 	}
 }
 
+// hostMatches says whether a route's host covers a name: the same name, or for a wildcard
+// (*.example.com, ADR 0061) a name of exactly one more label, as Caddy's host matcher does. Each
+// such name gets a certificate of its own.
+func hostMatches(route, host string) bool {
+	route, host = strings.ToLower(route), strings.ToLower(host)
+	if rest, ok := strings.CutPrefix(route, "*."); ok {
+		label, parent, found := strings.Cut(host, ".")
+		return found && label != "" && parent == rest
+	}
+	return route == host
+}
+
 // serveAsk answers Caddy's on-demand TLS question "may I get a certificate for this
 // host?" from the locally cached desired state, so it keeps working without the
 // control plane.
@@ -612,7 +624,7 @@ func (a *Agent) serveAsk(ctx context.Context) {
 		a.desiredMu.Unlock()
 		if ds != nil {
 			for _, rt := range ds.Routes {
-				if strings.EqualFold(rt.Host, host) && rt.TLS == "acme" {
+				if rt.TLS == "acme" && hostMatches(rt.Host, host) {
 					w.WriteHeader(http.StatusOK)
 					return
 				}

@@ -150,7 +150,7 @@ export function ServicePanel({
       },
     )
 
-  const domain = domains[0]
+  const domain = domains.find((x) => !x.hostname.startsWith('*.')) // a wildcard is no address to open
 
   return (
     <aside

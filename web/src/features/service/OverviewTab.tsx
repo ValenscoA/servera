@@ -92,7 +92,9 @@ function StatusHero({ ctx, onShowLogs }: { ctx: ServicePanelContext; onShowLogs:
   const deploy = useDeploy(ctx.projectId, ctx.environment.id)
   const failed = d && (d.status === 'failed' || d.status === 'crashed')
   const oom = replicas?.some((r) => r.oomKilled)
-  const domain = domains.find((x) => x.dns?.state === 'live') ?? domains.find((x) => x.dns?.state === 'local') ?? domains[0]
+  // A wildcard (*.example.com) is no address to open (ADR 0061).
+  const openable = domains.filter((x) => !x.hostname.startsWith('*.'))
+  const domain = openable.find((x) => x.dns?.state === 'live') ?? openable.find((x) => x.dns?.state === 'local') ?? openable[0]
 
   const schedule = config.deploy.cronSchedule
   const qc = useQueryClient()
@@ -260,9 +262,13 @@ function Facts({ ctx }: { ctx: ServicePanelContext }) {
         const href = `${dm.hostname.endsWith('.localhost') ? 'http' : 'https'}://${dm.hostname}`
         return (
           <Row key={dm.id} label={i === 0 ? 'Public' : ''} copy={dm.hostname}>
-            <a href={href} target="_blank" rel="noreferrer noopener" className="truncate hover:underline">
-              {dm.hostname}
-            </a>
+            {dm.hostname.startsWith('*.') ? (
+              <span className="truncate">{dm.hostname}</span>
+            ) : (
+              <a href={href} target="_blank" rel="noreferrer noopener" className="truncate hover:underline">
+                {dm.hostname}
+              </a>
+            )}
             {!live && dm.dns?.state !== 'unchecked' && <span className="ml-2 text-warning">{domainState(dm).label}</span>}
           </Row>
         )

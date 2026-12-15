@@ -1839,7 +1839,14 @@ func (s *Server) createDomain(w http.ResponseWriter, r *http.Request) {
 		p, _ := s.store.GetProject(r.Context(), sv.ProjectID)
 		host = s.generatedHost(r.Context(), sv, p, *env, env.Slug == "production")
 	}
-	if !hostnameRe.MatchString(host) && !strings.HasSuffix(host, ".localhost") {
+	// A wildcard (ADR 0061) is "*." before a name with at least two labels of its own: *.example.com,
+	// never *.com.
+	wildcard := strings.HasPrefix(host, "*.")
+	if wildcard && (kind != "custom" || strings.Count(host, ".") < 2) {
+		writeError(w, http.StatusUnprocessableEntity, "a wildcard covers the names under a domain of your own: *.example.com")
+		return
+	}
+	if name := strings.TrimPrefix(host, "*."); !hostnameRe.MatchString(name) && !strings.HasSuffix(name, ".localhost") {
 		writeError(w, http.StatusUnprocessableEntity, "invalid hostname")
 		return
 	}

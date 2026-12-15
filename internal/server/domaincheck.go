@@ -157,6 +157,11 @@ func (c domainChecker) dnsHost(ctx context.Context, host string) string {
 }
 
 func (c domainChecker) check(ctx context.Context, host string) DomainDNS {
+	// A wildcard is checked through a name under it, which only its record can answer (ADR 0061).
+	wildcard := strings.HasPrefix(host, "*.")
+	if wildcard {
+		host = "servera-check." + strings.TrimPrefix(host, "*.")
+	}
 	now := c.now()
 	res := DomainDNS{State: DNSUnchecked, Found: []string{}, CheckedAt: &now}
 	if c.local(host) {
@@ -230,6 +235,13 @@ func (c domainChecker) check(ctx context.Context, host string) DomainDNS {
 		return res
 	}
 
+	if wildcard {
+		// Each name under it gets its certificate on its first HTTPS visit: probing one would spend
+		// a certificate on a name nobody uses.
+		res.State = DNSLive
+		res.Detail = "Points here. Each name under it gets its own certificate on its first HTTPS visit."
+		return res
+	}
 	expires, err := c.probe(ctx, host)
 	if err != nil {
 		res.State = DNSReady

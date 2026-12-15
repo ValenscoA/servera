@@ -63,6 +63,8 @@ func TestDomainCheckStates(t *testing.T) {
 			"here.example.com":  {"203.0.113.7"},
 			"live.example.com":  {"203.0.113.7"},
 			"named.example.com": {"198.51.100.9"},
+			// A wildcard record answers any name under it.
+			"servera-check.wild.example.com": {"203.0.113.7"},
 		},
 	}
 	c := domainChecker{
@@ -88,6 +90,9 @@ func TestDomainCheckStates(t *testing.T) {
 		{"here.example.com", DNSReady, "", "first HTTPS visit"},
 		{"named.example.com", DNSReady, "", ""}, // a CNAME into the base domain points here by name
 		{"live.example.com", DNSLive, "", ""},
+		// A wildcard: checked through a name under it, live without spending a certificate on it.
+		{"*.wild.example.com", DNSLive, "", "its own certificate"},
+		{"*.none.example.com", DNSMissing, "", ""},
 	}
 	for _, tc := range cases {
 		got := c.check(context.Background(), tc.host)

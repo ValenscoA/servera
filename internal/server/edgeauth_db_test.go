@@ -144,3 +144,43 @@ func TestProtectedDomain(t *testing.T) {
 		t.Errorf("safePath kept %s", got)
 	}
 }
+
+// A name under a wildcard is served by the wildcard, unless it has a domain of its own (ADR 0061).
+func TestDomainByHostWildcard(t *testing.T) {
+	t.Parallel()
+	store := newTestStore(t)
+	ctx := t.Context()
+	_, workspace, err := store.CreateOwner(ctx, "owner@example.com", "Owner", "unused-password-hash")
+	if err != nil {
+		t.Fatal(err)
+	}
+	p, env, err := store.CreateProject(ctx, workspace.ID, "Shop", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	sv, err := store.CreateService(ctx, NewService{ProjectID: p.ID, Name: "web", Kind: "app"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	wild, err := store.CreateDomain(ctx, sv.ID, env.ID, "*.tenants.example.com", "custom", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	own, err := store.CreateDomain(ctx, sv.ID, env.ID, "admin.tenants.example.com", "custom", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for host, want := range map[string]uuid.UUID{
+		"acme.tenants.example.com":  wild.ID,
+		"admin.tenants.example.com": own.ID,
+	} {
+		if d, err := store.DomainByHost(ctx, host); err != nil || d.ID != want {
+			t.Errorf("%s: %v %v", host, d.Hostname, err)
+		}
+	}
+	for _, host := range []string{"tenants.example.com", "a.b.tenants.example.com", "com"} {
+		if _, err := store.DomainByHost(ctx, host); err == nil {
+			t.Errorf("%s was served by a domain", host)
+		}
+	}
+}

@@ -15,6 +15,9 @@ How to write an entry:
 
 ### Added
 
+- **Wildcard domains.** A custom domain can be `*.example.com`: every name one label under it reaches
+  the service, each with its own certificate on its first visit, for a product that gives each
+  customer an address ([guide](docs/guides/domains.md#wildcards), [ADR 0061](docs/adr/0061-wildcard-domains.md)).
 - **Previews for pull requests from forks, once approved.** A project admin reads a fork's pull
   request and runs its preview with **Run Preview…**: it builds exactly that commit, a newer one
   waits for **Run New Commit…**, and pushes to the fork deploy nothing by themselves
@@ -145,6 +148,8 @@ How to write an entry:
 - A domain made Team only is served only by servers whose agent is of this release: on a server
   still running an older agent it answers 404 rather than open to anyone, until that agent is
   upgraded too (Settings → Updates lists each server's agent version).
+- Likewise, the names under a wildcard domain get their certificates only from servers whose agent
+  is of this release.
 
 ## v0.1.0-rc.15 (2026-12-14)
 

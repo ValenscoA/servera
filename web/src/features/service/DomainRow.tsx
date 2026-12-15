@@ -65,9 +65,14 @@ export function DomainRow({ d, serviceId, envId, onRemove }: { d: Domain; servic
       <div className="flex items-center gap-3 py-2.5 pr-2 pl-4">
         <StateIcon d={d} />
         <div className="min-w-0 flex-1">
-          <a href={href} target="_blank" rel="noreferrer noopener" className="block truncate text-lead hover:underline">
-            {d.hostname}
-          </a>
+          {d.hostname.startsWith('*.') ? (
+            // A wildcard is no address to open: every name under it is (ADR 0061).
+            <span className="block truncate text-lead">{d.hostname}</span>
+          ) : (
+            <a href={href} target="_blank" rel="noreferrer noopener" className="block truncate text-lead hover:underline">
+              {d.hostname}
+            </a>
+          )}
           <span className="text-caption text-fg-muted">
             {meta}
             {d.protected && (

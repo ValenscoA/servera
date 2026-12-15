@@ -275,8 +275,16 @@ func (s *Server) edgeAuthURL(ctx context.Context, nodeID uuid.UUID) string {
 	return s.publicURL() + "/api/edge/check"
 }
 
+// DomainByHost is the domain a host is served by: its own, else the wildcard of its parent
+// (ADR 0061).
 func (s *Store) DomainByHost(ctx context.Context, host string) (Domain, error) {
-	return scanDomain(s.db.QueryRow(ctx, `SELECT `+domainCols+` FROM domains WHERE hostname=lower($1)`, host))
+	d, err := scanDomain(s.db.QueryRow(ctx, `SELECT `+domainCols+` FROM domains WHERE hostname=lower($1)`, host))
+	if errors.Is(err, ErrNotFound) {
+		if _, parent, ok := strings.Cut(host, "."); ok && strings.Contains(parent, ".") {
+			return scanDomain(s.db.QueryRow(ctx, `SELECT `+domainCols+` FROM domains WHERE hostname=lower($1)`, "*."+parent))
+		}
+	}
+	return d, err
 }
 
 func (s *Store) SetDomainProtected(ctx context.Context, id uuid.UUID, on bool) error {

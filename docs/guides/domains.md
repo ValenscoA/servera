@@ -104,6 +104,20 @@ domain, one at a time:
 Remove the domain on Railway only at the end: Railway stops serving it as soon as it is removed
 there.
 
+## Wildcards
+
+A custom domain can be `*.example.com`: every name one label under it (`acme.example.com`,
+`globex.example.com`) reaches the service, for a product that gives each customer an address.
+`a.b.example.com` and `example.com` itself are not covered, and a name with a domain of its own wins.
+
+- Create one record, `*` (an `A` to this server, or a `CNAME` to the service's generated name).
+  The check looks up a name under it and says Live once it points here.
+- Each name gets its own certificate on its first HTTPS visit. Let's Encrypt issues at most 50 a week
+  per registered domain, so a product with more new names than that a week is not served well yet.
+- Team only (below) covers every name under it.
+
+See [ADR 0061](../adr/0061-wildcard-domains.md).
+
 ## Only the team
 
 A pull request's preview, a staging site or an internal tool does not have to be open to the

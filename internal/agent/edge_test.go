@@ -115,3 +115,21 @@ func TestEdgeHidesAccessCookie(t *testing.T) {
 		t.Errorf("the access cookie is stripped on %d routes, want only the protected one", n)
 	}
 }
+
+func TestHostMatches(t *testing.T) {
+	for _, c := range []struct {
+		route, host string
+		want        bool
+	}{
+		{"app.example.com", "APP.example.com", true},
+		{"*.example.com", "a.example.com", true},
+		{"*.example.com", "example.com", false},
+		{"*.example.com", "a.b.example.com", false},
+		{"*.example.com", ".example.com", false},
+		{"*.example.com", "a.example.org", false},
+	} {
+		if got := hostMatches(c.route, c.host); got != c.want {
+			t.Errorf("hostMatches(%q, %q) = %v", c.route, c.host, got)
+		}
+	}
+}
