@@ -2,12 +2,14 @@ package server
 
 import (
 	"encoding/json"
+	"errors"
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
 	"strings"
 	"testing"
 
+	"github.com/google/uuid"
 	"github.com/tayfunerbilen/servera/internal/codebundle"
 	"github.com/tayfunerbilen/servera/internal/model"
 )
@@ -135,5 +137,48 @@ func TestFunctionCode(t *testing.T) {
 	}
 	if c := fetch("nobody"); c != http.StatusUnauthorized {
 		t.Fatalf("no token: %d", c)
+	}
+}
+
+// A push to the branch of a function whose files are a folder of a repository deploys it, as it
+// does a repository's service; one whose files are its own is not followed (ADR 0067).
+func TestPushDeploysRepositoryFunction(t *testing.T) {
+	t.Parallel()
+	store := newTestStore(t)
+	ctx := t.Context()
+	_, workspace, err := store.CreateOwner(ctx, "owner@example.com", "Owner", "unused-password-hash")
+	if err != nil {
+		t.Fatal(err)
+	}
+	p, env, err := store.CreateProject(ctx, workspace.ID, "Shop", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	srv := &Server{store: store, log: slog.New(slog.DiscardHandler)}
+	for _, tc := range []struct {
+		name string
+		src  model.SourceConfig
+		want error
+	}{
+		{"hooks", model.SourceConfig{Type: model.SourceCode, Runtime: "bun", Repo: "acme/fns", Branch: "main", RootDir: "hooks", AutoDeploy: true}, nil},
+		{"inline", model.SourceConfig{Type: model.SourceCode, Runtime: "bun", Bundle: "abc", AutoDeploy: true}, errStalePush},
+	} {
+		sv, err := store.CreateService(ctx, NewService{ProjectID: p.ID, Name: tc.name, Kind: "app"})
+		if err != nil {
+			t.Fatal(err)
+		}
+		cfg := model.ServiceConfig{Source: tc.src}
+		if err := store.UpdateInstanceConfig(ctx, sv.ID, env.ID, cfg); err != nil {
+			t.Fatal(err)
+		}
+		d := Deployment{ServiceID: sv.ID, EnvironmentID: env.ID, Trigger: "push",
+			Config: model.ServiceConfig{Source: model.SourceConfig{Repo: "acme/fns", Branch: "main"}},
+			Source: DeploymentSource{Repo: "acme/fns", Branch: "main", Commit: "4f3c418511b7c3f2fa0569d105c9e28933115612"}}
+		if err := srv.createPushDeployment(ctx, &d); !errors.Is(err, tc.want) {
+			t.Errorf("%s: %v, want %v", tc.name, err, tc.want)
+		}
+		if tc.want == nil && (d.ID == uuid.Nil || d.Config.Source.RootDir != "hooks") {
+			t.Errorf("%s: deployment %+v", tc.name, d)
+		}
 	}
 }

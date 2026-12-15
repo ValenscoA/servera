@@ -8,8 +8,6 @@ import (
 	"time"
 
 	"github.com/google/uuid"
-
-	"github.com/tayfunerbilen/servera/internal/model"
 )
 
 // Wait for CI: a push to a service that waits for CI makes a 'waiting' deployment. The waiter reads
@@ -197,11 +195,12 @@ func (s *Server) createPushDeployment(ctx context.Context, d *Deployment) error 
 		return err
 	}
 	cur := inst.Config.Source
-	if cur.Type != model.SourceRepo || !cur.AutoDeploy || !sameRepo(cur.Repo, d.Config.Source.Repo) || cur.Branch != d.Config.Source.Branch {
+	// A repository's service, or a function whose files are a folder of one (ADR 0067).
+	if !cur.FromRepo() || !cur.AutoDeploy || !sameRepo(cur.Repo, d.Config.Source.Repo) || cur.Branch != d.Config.Source.Branch {
 		return errStalePush
 	}
 	d.Config = inst.Config
-	if d.Config.Source.WaitForCI && d.Config.Source.Type == model.SourceRepo {
+	if d.Config.Source.WaitForCI && d.Config.Source.FromRepo() {
 		if _, err := s.hostOf(ctx, s.workspaceOfService(ctx, d.ServiceID), d.Config.Source.Repo, true); err == nil {
 			d.Status, d.StatusDetail = StatusWaiting, "Waiting for CI"
 		}

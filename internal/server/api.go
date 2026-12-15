@@ -1656,7 +1656,7 @@ func (s *Server) deploy(w http.ResponseWriter, r *http.Request) {
 			s.fail(w, err)
 			return
 		}
-		if inst.Config.Source.Type != model.SourceRepo {
+		if !inst.Config.Source.FromRepo() {
 			writeError(w, http.StatusUnprocessableEntity, "the service is not connected to a repository")
 			return
 		}
