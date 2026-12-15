@@ -41,12 +41,18 @@ How to write an entry:
 
 ### Changed
 
+- **Railway's names only in projects imported from Railway.** New projects no longer get the
+  `RAILWAY_*` variables and `<name>.railway.internal` private names; only `SERVERA_*` and
+  `.servera.internal`. Projects imported from Railway keep them (ADR 0068).
 - **Deploys go live sooner.** A new container's health is checked every 100 ms for its first
   10 seconds rather than every 2, and the agent reports it at once: a function's save is live in
   about 2 seconds instead of 6, and every service's deploy finishes a few seconds earlier.
 
 ### Upgrade notes
 
+- A project that was not imported from Railway loses the `RAILWAY_*` variables at each service's
+  next deploy, and the `.railway.internal` names at once. An app moved by hand that reads them must
+  use `SERVERA_*` and `.servera.internal`, which hold the same values.
 - Functions run only on servers whose agent is of this release, and go to one when there is one:
   with none, a function's deployment fails and says to upgrade them (Settings → Updates). A function
   scales to zero only on such a server; elsewhere it runs all the time.

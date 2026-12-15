@@ -612,6 +612,11 @@ func (s *Server) applyImport(ctx context.Context, workspaceID uuid.UUID, plan *I
 	if err != nil {
 		return nil, err
 	}
+	// Its apps keep the RAILWAY_* variables and .railway.internal names they use (ADR 0068).
+	if err := s.store.SetProjectRailwayCompat(ctx, p.ID, true); err != nil {
+		return nil, err
+	}
+	p.RailwayCompat = true
 	if plan.Environments[0].Name != main.Name {
 		if main, err = s.store.RenameEnvironment(ctx, main.ID, plan.Environments[0].Name, true); err != nil {
 			return nil, err

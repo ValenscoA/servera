@@ -205,8 +205,8 @@ A generated domain outside the main environment gets the environment's name:
 | Build, start and pre-deploy commands | same (multiple pre-deploy commands are joined with `&&`) |
 | Health check path and timeout, restart policy and retries, replicas, cron, draining and overlap seconds | same |
 | Variables and shared variables | same, references kept: `${{Postgres.DATABASE_URL}}`, `${{shared.X}}`, `${{VAR}}` |
-| `RAILWAY_PRIVATE_DOMAIN`, `RAILWAY_PUBLIC_DOMAIN`, IDs and names | provided by Servera under the same names (plus `SERVERA_*`) |
-| `<service>.railway.internal` private hostnames | resolve on Servera's private network; a Railway private name that differs from the service name (`precious-elegance`, `acmeapi`) is kept as an alias (`networking.aliases`) |
+| `RAILWAY_PRIVATE_DOMAIN`, `RAILWAY_PUBLIC_DOMAIN`, IDs and names | provided by Servera under the same names (plus `SERVERA_*`), in imported projects only |
+| `<service>.railway.internal` private hostnames | resolve on Servera's private network, in imported projects only; a Railway private name that differs from the service name (`precious-elegance`, `acmeapi`) is kept as an alias (`networking.aliases`) |
 | Custom domains (+ target port) | custom domains |
 | `*.up.railway.app` domains | a generated `<service>-<project>.<base domain>` domain |
 | Volume mount paths | volumes |

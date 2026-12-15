@@ -33,7 +33,8 @@ If you reinstall a node's server, use **New join token** in its menu and run the
 ## Services on different nodes
 
 Services of an environment keep finding each other by their private names
-(`postgres`, `postgres.servera.internal`, `postgres.railway.internal`) wherever they run. Between
+(`postgres`, `postgres.servera.internal`, and `postgres.railway.internal` in a project imported
+from Railway) wherever they run. Between
 nodes, traffic goes through the WireGuard mesh. On every node, each service's address holder owns its
 names and forwards to its replicas wherever they run ([ADR 0028](../adr/0028-stable-service-addresses.md)),
 so moving a service to another node changes nothing for its clients: same name, same address. TCP

@@ -107,8 +107,9 @@ Railpack. See [builds](builds.md#dockerfile-notes) for cache mounts and the `# s
 
 Railpack and `railway.json` / `railway.toml` behave the same, so most apps need no change. Check:
 
-- variables that pointed at Railway's internal hostnames: `*.railway.internal` names resolve on
-  Servera too, and `${{Postgres.DATABASE_URL}}` style references work unchanged;
+- with the [importer](import-from-railway.md), `*.railway.internal` names and `RAILWAY_*`
+  variables keep working; a project moved by hand uses `*.servera.internal` and `SERVERA_*`, with
+  the same values. `${{Postgres.DATABASE_URL}}` style references work unchanged either way;
 - object storage: Railway buckets become Servera [buckets](buckets.md) with the same variable
   names;
 - the [import guide](import-from-railway.md) moves projects, services, variables and data.

@@ -25,9 +25,20 @@ func refScope(raw string) string {
 	return s
 }
 
+// railwayAliases are the RAILWAY_* variables a project with Railway compatibility gets, each the
+// value of the SERVERA_* one it names (ADR 0068).
+var railwayAliases = map[string]string{
+	"RAILWAY_SERVICE_ID": "SERVERA_SERVICE_ID", "RAILWAY_SERVICE_NAME": "SERVERA_SERVICE_NAME",
+	"RAILWAY_PROJECT_ID": "SERVERA_PROJECT_ID", "RAILWAY_PROJECT_NAME": "SERVERA_PROJECT_NAME",
+	"RAILWAY_ENVIRONMENT_ID": "SERVERA_ENVIRONMENT_ID", "RAILWAY_ENVIRONMENT_NAME": "SERVERA_ENVIRONMENT_NAME",
+	"RAILWAY_ENVIRONMENT": "SERVERA_ENVIRONMENT_NAME", "RAILWAY_PUBLIC_DOMAIN": "SERVERA_PUBLIC_DOMAIN",
+	"RAILWAY_TCP_PROXY_DOMAIN": "SERVERA_TCP_PROXY_DOMAIN", "RAILWAY_TCP_PROXY_PORT": "SERVERA_TCP_PROXY_PORT",
+	"RAILWAY_TCP_APPLICATION_PORT": "SERVERA_TCP_APPLICATION_PORT",
+}
+
 // ResolvedEnv computes the final environment of a service in an environment:
 //
-//  1. Servera-provided variables (PORT, SERVERA_*, and RAILWAY_* aliases for imported apps)
+//  1. Servera-provided variables (PORT, SERVERA_*, and with Railway compatibility RAILWAY_*)
 //  2. shared variables of the environment
 //  3. the service's own variables (win over shared ones)
 //
@@ -151,20 +162,15 @@ func (s *Server) envResolverSealed(ctx context.Context, projectID, envID uuid.UU
 				}
 			}
 		}
-		// Compatibility for apps imported from Railway.
-		for k, v := range map[string]string{
-			"RAILWAY_SERVICE_ID": "SERVERA_SERVICE_ID", "RAILWAY_SERVICE_NAME": "SERVERA_SERVICE_NAME",
-			"RAILWAY_PROJECT_ID": "SERVERA_PROJECT_ID", "RAILWAY_PROJECT_NAME": "SERVERA_PROJECT_NAME",
-			"RAILWAY_ENVIRONMENT_ID": "SERVERA_ENVIRONMENT_ID", "RAILWAY_ENVIRONMENT_NAME": "SERVERA_ENVIRONMENT_NAME",
-			"RAILWAY_ENVIRONMENT": "SERVERA_ENVIRONMENT_NAME", "RAILWAY_PUBLIC_DOMAIN": "SERVERA_PUBLIC_DOMAIN",
-			"RAILWAY_TCP_PROXY_DOMAIN": "SERVERA_TCP_PROXY_DOMAIN", "RAILWAY_TCP_PROXY_PORT": "SERVERA_TCP_PROXY_PORT",
-			"RAILWAY_TCP_APPLICATION_PORT": "SERVERA_TCP_APPLICATION_PORT",
-		} {
-			if val, ok := m[v]; ok {
-				m[k] = val
+		// Compatibility for apps moved from Railway (ADR 0068).
+		if project.RailwayCompat {
+			for k, v := range railwayAliases {
+				if val, ok := m[v]; ok {
+					m[k] = val
+				}
 			}
+			m["RAILWAY_PRIVATE_DOMAIN"] = sv.Slug + ".railway.internal"
 		}
-		m["RAILWAY_PRIVATE_DOMAIN"] = sv.Slug + ".railway.internal"
 		// A Postgres database with its pooler on (ADR 0062).
 		if pooled[[2]uuid.UUID{sv.ID, envID}].PoolOn() && engineOf(sv.Template) == "postgres" {
 			m["DATABASE_POOL_URL"] = poolURL(sv.Slug)
@@ -244,7 +250,9 @@ func (s *Server) envResolverSealed(ctx context.Context, projectID, envID uuid.UU
 		out := provided(self)
 		if deploymentID != nil {
 			out["SERVERA_DEPLOYMENT_ID"] = deploymentID.String()
-			out["RAILWAY_DEPLOYMENT_ID"] = deploymentID.String()
+			if project.RailwayCompat {
+				out["RAILWAY_DEPLOYMENT_ID"] = deploymentID.String()
+			}
 		}
 		for k, v := range shared {
 			out[k] = v

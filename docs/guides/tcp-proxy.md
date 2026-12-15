@@ -27,9 +27,9 @@ the installation, so a proxy keeps its port when the service moves to another no
 
 | Variable (on the proxied service) | Value |
 |---|---|
-| `SERVERA_TCP_PROXY_DOMAIN` (`RAILWAY_TCP_PROXY_DOMAIN`) | host to connect to |
-| `SERVERA_TCP_PROXY_PORT` (`RAILWAY_TCP_PROXY_PORT`) | public port |
-| `SERVERA_TCP_APPLICATION_PORT` (`RAILWAY_TCP_APPLICATION_PORT`) | port inside the service |
+| `SERVERA_TCP_PROXY_DOMAIN` | host to connect to |
+| `SERVERA_TCP_PROXY_PORT` | public port |
+| `SERVERA_TCP_APPLICATION_PORT` | port inside the service |
 
 The host is `SERVERA_TCP_PROXY_DOMAIN` of the server configuration (default `tcp.<base domain>`,
 which the wildcard DNS record already covers) when the service runs on the control-plane node, and
@@ -40,7 +40,8 @@ ending in `?sslmode=require`), `MYSQL_PUBLIC_URL`, `REDIS_PUBLIC_URL` (`rediss:/
 reference these variables pick up changes on their next deployment.
 
 Railway projects imported with their TCP proxies get new proxies automatically; their
-`DATABASE_PUBLIC_URL` keeps working because the `RAILWAY_TCP_PROXY_*` names resolve. Clients
+`DATABASE_PUBLIC_URL` keeps working because an imported project also gets the
+`RAILWAY_TCP_PROXY_*` names. Clients
 outside Servera must switch to the new host and port.
 
 ## TLS for databases

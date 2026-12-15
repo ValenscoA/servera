@@ -88,9 +88,12 @@ type Project struct {
 	Logo string `json:"logo,omitempty"`
 	// GitHubBuildLogs shows the end of a failed build's log on GitHub, for private repositories only
 	// (ADR 0064).
-	GitHubBuildLogs bool      `json:"githubBuildLogs"`
-	CreatedAt       time.Time `json:"createdAt"`
-	UpdatedAt       time.Time `json:"updatedAt"`
+	GitHubBuildLogs bool `json:"githubBuildLogs"`
+	// RailwayCompat gives its services the RAILWAY_* variables and .railway.internal names: set
+	// when it is imported from Railway, and never otherwise (ADR 0068).
+	RailwayCompat bool      `json:"-"`
+	CreatedAt     time.Time `json:"createdAt"`
+	UpdatedAt     time.Time `json:"updatedAt"`
 }
 
 type Environment struct {
@@ -636,12 +639,12 @@ func (s *Store) MoveProject(ctx context.Context, projectID, workspaceID uuid.UUI
 
 // ---- projects & environments ------------------------------------------------------------
 
-const projectCols = `id,workspace_id,name,slug,description,created_at,updated_at,logo_updated_at,github_build_logs`
+const projectCols = `id,workspace_id,name,slug,description,created_at,updated_at,logo_updated_at,github_build_logs,railway_compat`
 
 func scanProject(r pgx.Row) (Project, error) {
 	var p Project
 	var logo *time.Time
-	err := r.Scan(&p.ID, &p.WorkspaceID, &p.Name, &p.Slug, &p.Description, &p.CreatedAt, &p.UpdatedAt, &logo, &p.GitHubBuildLogs)
+	err := r.Scan(&p.ID, &p.WorkspaceID, &p.Name, &p.Slug, &p.Description, &p.CreatedAt, &p.UpdatedAt, &logo, &p.GitHubBuildLogs, &p.RailwayCompat)
 	if logo != nil {
 		p.Logo = projectLogoURL(p.ID, *logo)
 	}
@@ -678,7 +681,7 @@ func (s *Store) ProjectLogo(ctx context.Context, id uuid.UUID) ([]byte, string, 
 }
 
 func (s *Store) ListProjects(ctx context.Context, userID uuid.UUID) ([]Project, error) {
-	rows, err := s.db.Query(ctx, `SELECT p.id,p.workspace_id,p.name,p.slug,p.description,p.created_at,p.updated_at,p.logo_updated_at,p.github_build_logs FROM projects p
+	rows, err := s.db.Query(ctx, `SELECT p.id,p.workspace_id,p.name,p.slug,p.description,p.created_at,p.updated_at,p.logo_updated_at,p.github_build_logs,p.railway_compat FROM projects p
 		JOIN workspace_members m ON m.workspace_id=p.workspace_id AND m.user_id=$1
 		WHERE p.deleted_at IS NULL ORDER BY p.updated_at DESC`, userID)
 	if err != nil {
@@ -861,6 +864,30 @@ func uniqueSlug(ctx context.Context, tx pgx.Tx, query string, scope uuid.UUID, b
 		slug = fmt.Sprintf("%s-%d", base, i)
 	}
 	return "", ErrConflict
+}
+
+// SetProjectRailwayCompat gives a project Railway's names, when it is imported from Railway (ADR 0068).
+func (s *Store) SetProjectRailwayCompat(ctx context.Context, id uuid.UUID, on bool) error {
+	_, err := s.db.Exec(ctx, `UPDATE projects SET railway_compat=$2, updated_at=now() WHERE id=$1 AND deleted_at IS NULL`, id, on)
+	return err
+}
+
+// RailwayCompatProjects are the projects with Railway compatibility on (ADR 0068).
+func (s *Store) RailwayCompatProjects(ctx context.Context) (map[uuid.UUID]bool, error) {
+	rows, err := s.db.Query(ctx, `SELECT id FROM projects WHERE railway_compat AND deleted_at IS NULL`)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := map[uuid.UUID]bool{}
+	for rows.Next() {
+		var id uuid.UUID
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		out[id] = true
+	}
+	return out, rows.Err()
 }
 
 // SetProjectGitHubBuildLogs turns showing failed builds' logs on GitHub on or off (ADR 0064).

@@ -73,6 +73,7 @@ record supersedes an earlier one.
 | [0065](0065-sign-in-with-an-identity-provider.md) | Sign in with an identity provider | Accepted |
 | [0066](0066-sleeping-previews.md) | Sleeping previews | Accepted |
 | [0067](0067-functions.md) | Functions | Accepted |
+| [0068](0068-railway-names-for-imports-only.md) | Railway's names for imported projects only | Accepted |
 
 ## Template
 

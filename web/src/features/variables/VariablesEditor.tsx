@@ -574,8 +574,8 @@ function ProvidedVariables({ names, values, filter, slug }: { names: string[]; v
         </button>
         <InfoTip>
           Set on every deploy. Reference one as {'${{NAME}}'} here
-          {slug ? <>, or as {`\${{${slug}.NAME}}`} from another service</> : null}. The RAILWAY_ names are the same values, so
-          apps imported from Railway keep working.
+          {slug ? <>, or as {`\${{${slug}.NAME}}`} from another service</> : null}.
+          {names.some((n) => n.startsWith('RAILWAY_')) ? ' The RAILWAY_ names are the same values, for apps imported from Railway.' : null}
         </InfoTip>
       </div>
       {expanded && (

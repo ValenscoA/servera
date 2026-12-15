@@ -52,7 +52,7 @@ func TestMapRailwayServicePrivateNameAlias(t *testing.T) {
 	}
 	want := []string{"acme-mcp", "acme-mcp.servera.internal", "acme-mcp.railway.internal",
 		"precious-elegance", "precious-elegance.servera.internal", "precious-elegance.railway.internal"}
-	if got := serviceAliases("acme-mcp", sp.Config.Networking.Aliases); strings.Join(got, ",") != strings.Join(want, ",") {
+	if got := serviceAliases("acme-mcp", sp.Config.Networking.Aliases, true); strings.Join(got, ",") != strings.Join(want, ",") {
 		t.Fatalf("serviceAliases = %v", got)
 	}
 }

@@ -101,8 +101,9 @@ and ends as `skipped` when one fails or a newer push replaces it (guides/github.
 
 - One Docker bridge network per environment per node: `servera-env-<environment id>`.
   Services of different projects/environments cannot reach each other.
-- Private DNS names on that network: `<service>`, `<service>.servera.internal` and
-  `<service>.railway.internal` (so apps imported from Railway keep working).
+- Private DNS names on that network: `<service>` and `<service>.servera.internal`, plus
+  `<service>.railway.internal` in projects imported from Railway
+  ([ADR 0068](../adr/0068-railway-names-for-imports-only.md)).
 - The names belong to the service's **address holder** ([ADR 0028](../adr/0028-stable-service-addresses.md)),
   not to its containers: a small container per service and node with an address pinned for its
   life, which forwards every TCP and UDP port in the kernel to the replicas that serve now (on this

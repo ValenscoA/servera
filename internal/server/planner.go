@@ -45,7 +45,7 @@ func addressName(slug string, envID uuid.UUID) string {
 
 // planProxies gives a node whose agent predates address holders the services of its environments
 // that run on other nodes, through proxies holding their names.
-func (s *Server) planProxies(ctx context.Context, ds *protocol.DesiredState, nodeID uuid.UUID, plan []planDeployment,
+func (s *Server) planProxies(ctx context.Context, ds *protocol.DesiredState, nodeID uuid.UUID, plan []planDeployment, railway map[uuid.UUID]bool,
 	localEnvs map[uuid.UUID]bool, localServices map[string]bool, replicaIPs func(uuid.UUID) []string) error {
 	for _, d := range plan {
 		if *d.NodeID == nodeID || !localEnvs[d.EnvironmentID] || localServices[d.ServiceID.String()+"/"+d.EnvironmentID.String()] {
@@ -68,7 +68,7 @@ func (s *Server) planProxies(ctx context.Context, ds *protocol.DesiredState, nod
 		ds.Proxies = append(ds.Proxies, protocol.Proxy{
 			Name:    fmt.Sprintf("srv-proxy-%s-%s", strings.Trim(slug, "-"), compactID(d.EnvironmentID)),
 			Network: networkName(d.EnvironmentID),
-			Aliases: serviceAliases(d.service.Slug, d.Config.Networking.Aliases),
+			Aliases: serviceAliases(d.service.Slug, d.Config.Networking.Aliases, railway[d.service.ProjectID]),
 			Port:    d.port,
 			Target:  ips[0] + ":" + strconv.Itoa(d.port),
 		})
@@ -77,8 +77,9 @@ func (s *Server) planProxies(ctx context.Context, ds *protocol.DesiredState, nod
 }
 
 // serviceAliases are the private hostnames of a service: its slug and any extra aliases (such as
-// its Railway private name), each bare and under .servera.internal and .railway.internal.
-func serviceAliases(slug string, extra []string) []string {
+// its Railway private name), each bare and under .servera.internal, and with Railway
+// compatibility (ADR 0068) under .railway.internal too.
+func serviceAliases(slug string, extra []string, railway bool) []string {
 	var out []string
 	seen := map[string]bool{}
 	for _, name := range append([]string{slug}, extra...) {
@@ -86,7 +87,10 @@ func serviceAliases(slug string, extra []string) []string {
 			continue
 		}
 		seen[name] = true
-		out = append(out, name, name+".servera.internal", name+".railway.internal")
+		out = append(out, name, name+".servera.internal")
+		if railway {
+			out = append(out, name+".railway.internal")
+		}
 	}
 	return out
 }
@@ -115,6 +119,8 @@ type clusterSnapshot struct {
 	asleep      map[[2]uuid.UUID]time.Time
 	haPrimaries map[[2]uuid.UUID]bool
 	takeovers   *takeoverPlan
+	// railway are the projects with Railway compatibility on (ADR 0068).
+	railway map[uuid.UUID]bool
 }
 
 func (s *Server) loadClusterSnapshot(ctx context.Context) (*clusterSnapshot, error) {
@@ -201,6 +207,10 @@ func (s *Server) loadClusterSnapshot(ctx context.Context) (*clusterSnapshot, err
 	if err != nil {
 		return nil, err
 	}
+	railway, err := s.store.RailwayCompatProjects(ctx)
+	if err != nil {
+		return nil, err
+	}
 	if takeovers != nil {
 		for k := range takeovers.byDB {
 			haPrimaries[k] = true
@@ -216,6 +226,7 @@ func (s *Server) loadClusterSnapshot(ctx context.Context) (*clusterSnapshot, err
 		takeovers:    takeovers,
 		pooled:       pooled,
 		asleep:       asleep,
+		railway:      railway,
 	}, nil
 }
 
@@ -372,7 +383,7 @@ func (s *Server) desiredStateWithSnapshot(ctx context.Context, nodeID uuid.UUID,
 				PullAuth:      d.pullAuth,
 				Env:           d.env,
 				Network:       net.Name,
-				Aliases:       serviceAliases(d.service.Slug, cfg.Networking.Aliases),
+				Aliases:       serviceAliases(d.service.Slug, cfg.Networking.Aliases, snap.railway[d.service.ProjectID]),
 				Mounts:        mounts,
 				Port:          d.port,
 				Restart:       cfg.Deploy.RestartPolicy,
@@ -489,7 +500,7 @@ func (s *Server) desiredStateWithSnapshot(ctx context.Context, nodeID uuid.UUID,
 	// the live deployment's, or a deploying one's when nothing is live (a service with a volume
 	// stops its previous deployment before the next one starts).
 	if !holders {
-		if err := s.planProxies(ctx, &ds, nodeID, plan, localEnvs, localServices, replicaIPs); err != nil {
+		if err := s.planProxies(ctx, &ds, nodeID, plan, snap.railway, localEnvs, localServices, replicaIPs); err != nil {
 			return ds, err
 		}
 	}
@@ -524,7 +535,7 @@ func (s *Server) desiredStateWithSnapshot(ctx context.Context, nodeID uuid.UUID,
 			Name:      addressName(a.Slug, a.EnvironmentID),
 			Network:   networkName(a.EnvironmentID),
 			ServiceID: a.ID.String(),
-			Aliases:   serviceAliases(a.Slug, a.Aliases),
+			Aliases:   serviceAliases(a.Slug, a.Aliases, snap.railway[a.ProjectID]),
 			Local:     []string{},
 			Remote:    []string{},
 		}

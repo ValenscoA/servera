@@ -63,6 +63,7 @@ one that points at nothing in the environment is marked in amber.
 Every service also receives, without defining them: `SERVERA_SERVICE_ID` and `_NAME`,
 `SERVERA_PROJECT_ID` and `_NAME`, `SERVERA_ENVIRONMENT_ID` and `_NAME`, `SERVERA_PRIVATE_DOMAIN`
 (its name on the private network), `SERVERA_PUBLIC_DOMAIN` once it has a domain, the TCP proxy's
-address once it has one, a bucket's credentials, and Railway's names for all of these, so apps
-imported from Railway keep working. They are listed under the variables as **provided by Servera**,
+address once it has one, and a bucket's credentials. A project imported from Railway also gets
+Railway's names for these (`RAILWAY_*`), so its apps keep working
+([ADR 0068](../adr/0068-railway-names-for-imports-only.md)). They are listed under the variables as **provided by Servera**,
 and can be referenced like any other (`${{api.SERVERA_PRIVATE_DOMAIN}}`).
