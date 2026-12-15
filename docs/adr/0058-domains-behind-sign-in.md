@@ -1,0 +1,51 @@
+# 0058. Domains behind sign-in
+
+- **Status:** Accepted
+- **Date:** 2026-12-15
+
+## Context
+
+Every domain was open to the internet. A pull request's preview, a staging site or an internal tool
+could be found by anyone who guessed or saw its address, and an app had to bring its own login to
+keep strangers out. Railway offers this only on its Enterprise plan.
+
+## Decision
+
+1. **A domain can be protected**: only people who can see its project in Servera (any role) get
+   through, after signing in to Servera. A switch on the domain turns it on and off at once, without
+   a deploy.
+2. **The edge asks the control plane about every request** (forward auth): `GET /api/edge/check`
+   with the request's host, path and method and the visitor's cookies. A 2xx lets the request on to
+   the service; any other answer goes back to the visitor as it is. The control plane's own node asks
+   its upstream directly; other nodes ask its public address.
+3. **Sign-in crosses domains by a one-time grant.** The dashboard's cookie never reaches a protected
+   host, and the host's never reaches the dashboard. A visitor without a valid cookie for the host is
+   sent to `/api/edge/signin` on the dashboard; signed in (or after signing in) and able to see the
+   project, they are sent back with a grant that works once and for a minute, which the check turns
+   into the host's own cookie (`servera_access`, HttpOnly, Secure over HTTPS, seven days). Grants and
+   cookies are sealed with the installation's key and bound to their host.
+4. **Access is checked on every request**, with each yes reused for a minute: someone removed from
+   the workspace is shut out within a minute, whatever their cookie says.
+5. **The service never sees the access cookie**: the edge removes it before the request reaches the
+   service, so the service's logs cannot leak it.
+6. **A request that is not a page** (not a GET or HEAD, or asking for JSON) gets 401 instead of a
+   redirect to a sign-in page it cannot show.
+7. **Fail closed.** An agent that does not know forward auth (`FeatureEdgeAuth`) gets no route for a
+   protected domain, rather than one that serves it to anyone; nor does a route whose auth address
+   cannot be used. A host the control plane does not know is never let through.
+
+## Alternatives considered
+
+- **HTTP basic auth with a shared password.** Simple, but a password passed around a team is not
+  revoked when someone leaves, and it says nothing of who came in.
+- **An identity-aware proxy as another service** (oauth2-proxy). Another moving part to deploy and
+  configure for each domain; Servera already knows who can see a project.
+
+## Consequences
+
+- Each request to a protected domain costs a round trip to the control plane; on another node, one
+  over the internet. Protection is meant for previews, staging and internal tools, not for a busy
+  public site.
+- If the control plane is down, protected domains answer with an error; open domains are unaffected.
+- A visitor's identity is not passed to the service yet; a protected app that wants to know who is
+  calling still needs its own sign-in.

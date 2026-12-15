@@ -202,6 +202,9 @@ func (s *Server) routes() http.Handler {
 	})
 	r.Get("/api/agent/connect", s.hub.handleConnect)
 	r.Post("/api/github/webhook", s.githubWebhook)
+	// Domains behind sign-in (ADR 0058): asked by the edges, and the way back from signing in.
+	r.Get("/api/edge/check", s.edgeCheck)
+	r.Get("/api/edge/signin", s.edgeSignin)
 	r.Get("/api/agent/uploads/{uploadID}", s.agentDownloadUpload)
 	r.Get("/install.sh", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "text/x-shellscript; charset=utf-8")

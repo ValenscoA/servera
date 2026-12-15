@@ -132,9 +132,17 @@ func (e *Edge) render(routes []protocol.Route, certs ...CertHost) obj {
 		for _, u := range r.Upstreams {
 			ups = append(ups, obj{"dial": u})
 		}
+		handlers := []obj{}
+		if r.AuthURL != "" {
+			auth, ok := forwardAuth(r.AuthURL)
+			if !ok {
+				continue // never serve a protected host unprotected
+			}
+			handlers = append(handlers, auth)
+		}
 		route := obj{
 			"match": []obj{{"host": []string{r.Host}}},
-			"handle": []obj{{
+			"handle": append(handlers, obj{
 				"handler":   "reverse_proxy",
 				"upstreams": ups,
 				// Retry other replicas briefly instead of failing the request during a rollout, each try
@@ -151,8 +159,15 @@ func (e *Edge) render(routes []protocol.Route, certs ...CertHost) obj {
 					}},
 					"response": obj{"set": obj{"X-Request-Id": []string{"{http.request.uuid}"}}},
 				},
-			}},
+			}),
 			"terminal": true,
+		}
+		if r.AuthURL != "" {
+			// The access cookie is the edge's: the service never sees it, so its logs cannot leak it.
+			proxy := route["handle"].([]obj)[len(route["handle"].([]obj))-1]
+			proxy["headers"].(obj)["request"].(obj)["replace"] = obj{
+				"Cookie": []obj{{"search_regexp": `(^|;\s*)` + edgeAccessCookie + `=[^;]*;?\s*`, "replace": "$1"}},
+			}
 		}
 		switch r.TLS {
 		case "acme":
@@ -260,6 +275,47 @@ func (e *Edge) render(routes []protocol.Route, certs ...CertHost) obj {
 // arrive within 15 seconds (a client trickling them in, slowloris, cannot tie up connections),
 // and an idle keep-alive connection closes after two minutes. Bodies and responses have no limit:
 // uploads, server-sent events and WebSockets run as long as they need.
+// edgeAccessCookie is the control plane's cookie for a protected host (server/edgeauth.go).
+const edgeAccessCookie = "servera_access"
+
+// forwardAuth asks authURL whether a request may pass (ADR 0058), as Caddy's forward_auth does: the
+// request goes there as a GET with its host, path and cookies; a 2xx answer lets it on to the
+// service, anything else (a redirect to sign in, the cookie that ends it) goes back to the client.
+func forwardAuth(authURL string) (obj, bool) {
+	u, err := url.Parse(authURL)
+	if err != nil || u.Host == "" || (u.Scheme != "http" && u.Scheme != "https") {
+		return nil, false
+	}
+	dial := u.Host
+	if u.Port() == "" {
+		dial += map[string]string{"http": ":80", "https": ":443"}[u.Scheme]
+	}
+	transport := obj{"protocol": "http", "dial_timeout": "3s"}
+	if u.Scheme == "https" {
+		transport["tls"] = obj{"server_name": u.Hostname()}
+	}
+	path := u.EscapedPath()
+	if path == "" {
+		path = "/"
+	}
+	return obj{
+		"handler":   "reverse_proxy",
+		"upstreams": []obj{{"dial": dial}},
+		"transport": transport,
+		"rewrite":   obj{"method": "GET", "uri": path},
+		"headers": obj{"request": obj{"set": obj{
+			// The control plane is reached by its own name, not the protected host's.
+			"Host":             []string{u.Host},
+			"X-Servera-Host":   []string{"{http.request.host}"},
+			"X-Servera-Uri":    []string{"{http.request.uri}"},
+			"X-Servera-Proto":  []string{"{http.request.scheme}"},
+			"X-Servera-Method": []string{"{http.request.method}"},
+		}}},
+		// A 2xx is an empty handle_response route: the request goes on to the service.
+		"handle_response": []obj{{"match": obj{"status_code": []int{2}}, "routes": []obj{}}},
+	}, true
+}
+
 func withEdgeTimeouts(server obj) obj {
 	server["read_header_timeout"] = "15s"
 	server["idle_timeout"] = "2m"

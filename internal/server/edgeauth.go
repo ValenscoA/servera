@@ -1,0 +1,285 @@
+package server
+
+import (
+	"context"
+	"encoding/base64"
+	"encoding/json"
+	"errors"
+	"net/http"
+	"net/url"
+	"strings"
+	"sync"
+	"time"
+
+	"github.com/google/uuid"
+)
+
+// Domains behind sign-in (ADR 0058). The edge asks /api/edge/check about every request to a
+// protected domain (forward auth). A visitor without a valid access cookie for that host is sent
+// to the dashboard, which, once they are signed in and can see the project, sends them back with a
+// one-minute grant; the check turns the grant into the host's own cookie. Cookies of the dashboard
+// never reach the protected host, nor the other way round.
+
+const (
+	edgeCookie      = "servera_access"
+	edgeAuthPath    = "/.servera/auth"
+	edgeGrantTTL    = time.Minute
+	edgeAccessTTL   = 7 * 24 * time.Hour
+	edgeAccessCache = time.Minute // how long a yes about a person's access is reused
+)
+
+// edgeToken is the sealed content of a grant or an access cookie.
+type edgeToken struct {
+	Kind   string    `json:"k"` // "grant" or "access"
+	Host   string    `json:"h"`
+	User   uuid.UUID `json:"u"`
+	Expiry int64     `json:"e"`
+	Path   string    `json:"p,omitempty"` // grant: where to go back to
+}
+
+func edgeAAD(kind string) []byte { return []byte("edge-" + kind) }
+
+func (s *Server) sealEdgeToken(t edgeToken) string {
+	raw, _ := json.Marshal(t)
+	return base64.RawURLEncoding.EncodeToString(s.store.box.Seal(raw, edgeAAD(t.Kind)))
+}
+
+func (s *Server) openEdgeToken(kind, host, value string) (edgeToken, bool) {
+	enc, err := base64.RawURLEncoding.DecodeString(value)
+	if err != nil {
+		return edgeToken{}, false
+	}
+	raw, err := s.store.box.Open(enc, edgeAAD(kind))
+	if err != nil {
+		return edgeToken{}, false
+	}
+	var t edgeToken
+	if json.Unmarshal(raw, &t) != nil || t.Kind != kind || t.Host != host || time.Now().Unix() > t.Expiry {
+		return edgeToken{}, false
+	}
+	return t, true
+}
+
+// edgeAccess remembers recent answers to "may this person see this host's project".
+type edgeAccess struct {
+	mu   sync.Mutex
+	seen map[string]time.Time
+}
+
+var edgeAccessCacheMap = edgeAccess{seen: map[string]time.Time{}}
+
+// usedGrants are grants already turned into a cookie, until they expire: a grant works once, so a
+// sign-in link copied from someone's address bar or history opens nothing.
+var usedGrants = struct {
+	mu   sync.Mutex
+	seen map[string]time.Time
+}{seen: map[string]time.Time{}}
+
+func useGrant(value string) bool {
+	usedGrants.mu.Lock()
+	defer usedGrants.mu.Unlock()
+	now := time.Now()
+	for k, exp := range usedGrants.seen {
+		if now.After(exp) {
+			delete(usedGrants.seen, k)
+		}
+	}
+	if _, used := usedGrants.seen[value]; used {
+		return false
+	}
+	usedGrants.seen[value] = now.Add(edgeGrantTTL + time.Second)
+	return true
+}
+
+// mayPass says whether the user can see the project of the protected domain.
+func (s *Server) mayPass(ctx context.Context, user uuid.UUID, d Domain) bool {
+	key := user.String() + "|" + d.ID.String()
+	edgeAccessCacheMap.mu.Lock()
+	at, ok := edgeAccessCacheMap.seen[key]
+	edgeAccessCacheMap.mu.Unlock()
+	if ok && time.Since(at) < edgeAccessCache {
+		return true
+	}
+	sv, err := s.store.GetService(ctx, d.ServiceID)
+	if err != nil {
+		return false
+	}
+	role, err := s.store.ProjectRole(ctx, user, sv.ProjectID)
+	if err != nil || !can(role, "viewer") {
+		return false
+	}
+	edgeAccessCacheMap.mu.Lock()
+	if len(edgeAccessCacheMap.seen) > 10000 {
+		edgeAccessCacheMap.seen = map[string]time.Time{}
+	}
+	edgeAccessCacheMap.seen[key] = time.Now()
+	edgeAccessCacheMap.mu.Unlock()
+	return true
+}
+
+// safePath keeps a path on the host it came from: "/x?y", never "//elsewhere" or a full URL.
+func safePath(p string) string {
+	if !strings.HasPrefix(p, "/") || strings.HasPrefix(p, "//") || strings.HasPrefix(p, "/\\") {
+		return "/"
+	}
+	return p
+}
+
+// edgeCheck answers the edge: 204 lets the request through; anything else goes to the visitor.
+func (s *Server) edgeCheck(w http.ResponseWriter, r *http.Request) {
+	host := strings.ToLower(r.Header.Get("X-Servera-Host"))
+	if i := strings.LastIndexByte(host, ':'); i > 0 && !strings.Contains(host[i:], "]") {
+		host = host[:i]
+	}
+	uri := safePath(r.Header.Get("X-Servera-Uri"))
+	d, err := s.store.DomainByHost(r.Context(), host)
+	if err != nil {
+		// Not a domain of ours: never let it through on a guess.
+		http.Error(w, "Not found.\n", http.StatusNotFound)
+		return
+	}
+	if !d.Protected {
+		w.WriteHeader(http.StatusNoContent) // turned off since the edge was configured
+		return
+	}
+	w.Header().Set("Cache-Control", "no-store")
+	secure := r.Header.Get("X-Servera-Proto") != "http"
+
+	// Back from the dashboard with a grant: it becomes this host's cookie.
+	if u, err := url.Parse(uri); err == nil && u.Path == edgeAuthPath {
+		token := u.Query().Get("token")
+		g, ok := s.openEdgeToken("grant", host, token)
+		if !ok || !s.mayPass(r.Context(), g.User, d) || !useGrant(token) {
+			http.Error(w, "This sign-in link has expired. Open the address again.\n", http.StatusForbidden)
+			return
+		}
+		access := s.sealEdgeToken(edgeToken{Kind: "access", Host: host, User: g.User, Expiry: time.Now().Add(edgeAccessTTL).Unix()})
+		http.SetCookie(w, &http.Cookie{Name: edgeCookie, Value: access, Path: "/", HttpOnly: true, Secure: secure,
+			SameSite: http.SameSiteLaxMode, MaxAge: int(edgeAccessTTL.Seconds())})
+		http.Redirect(w, r, safePath(g.Path), http.StatusFound)
+		return
+	}
+	if c, err := r.Cookie(edgeCookie); err == nil {
+		if t, ok := s.openEdgeToken("access", host, c.Value); ok && s.mayPass(r.Context(), t.User, d) {
+			w.WriteHeader(http.StatusNoContent)
+			return
+		}
+	}
+	// Not signed in for this host: to the dashboard, which sends the visitor back. A request that
+	// is not a page (an API call, a POST) is refused instead: a redirect would only confuse it.
+	signin := s.publicURL() + "/api/edge/signin?" + url.Values{"host": {host}, "path": {uri}}.Encode()
+	method := r.Header.Get("X-Servera-Method")
+	if (method == "" || method == http.MethodGet || method == http.MethodHead) && !strings.Contains(r.Header.Get("Accept"), "application/json") {
+		http.Redirect(w, r, signin, http.StatusFound)
+		return
+	}
+	w.Header().Set("WWW-Authenticate", `Servera realm="`+host+`"`)
+	http.Error(w, "Sign in to Servera to open this address: "+signin+"\n", http.StatusUnauthorized)
+}
+
+// edgeSignin runs on the dashboard: a signed-in person who can see the project goes back to the
+// protected host with a grant; anyone else signs in first.
+func (s *Server) edgeSignin(w http.ResponseWriter, r *http.Request) {
+	host := strings.ToLower(r.URL.Query().Get("host"))
+	path := safePath(r.URL.Query().Get("path"))
+	d, err := s.store.DomainByHost(r.Context(), host)
+	if err != nil || !d.Protected {
+		http.Error(w, "This address is not protected by Servera.\n", http.StatusNotFound)
+		return
+	}
+	p, err := s.authenticate(r)
+	if err != nil || p.Kind != "session" {
+		next := "/api/edge/signin?" + url.Values{"host": {host}, "path": {path}}.Encode()
+		http.Redirect(w, r, "/login?"+url.Values{"redirect": {next}}.Encode(), http.StatusFound)
+		return
+	}
+	if !s.mayPass(r.Context(), p.UserID, d) {
+		w.Header().Set("Content-Type", "text/plain; charset=utf-8")
+		w.WriteHeader(http.StatusForbidden)
+		_, _ = w.Write([]byte(host + " is open only to people who can see its project in Servera. Ask an admin of the project to invite you.\n"))
+		return
+	}
+	scheme := "https://"
+	if s.tlsMode(host) == "none" {
+		scheme = "http://"
+	}
+	grant := s.sealEdgeToken(edgeToken{Kind: "grant", Host: host, User: p.UserID, Expiry: time.Now().Add(edgeGrantTTL).Unix(), Path: path})
+	w.Header().Set("Cache-Control", "no-store")
+	http.Redirect(w, r, scheme+host+edgeAuthPath+"?"+url.Values{"token": {grant}}.Encode(), http.StatusFound)
+}
+
+var domainRoutes = []route{
+	{Method: http.MethodPatch, Path: "/domains/{domainID}", Access: accessMember,
+		Description: "Changes a domain: protected puts it behind sign-in, open only to people who can see its project.",
+		Request:     patchDomainRequest{}, Response: Domain{}, Handler: (*Server).patchDomain},
+}
+
+type patchDomainRequest struct {
+	DomainID  uuid.UUID `path:"domainID" json:"-"`
+	Protected *bool     `json:"protected,omitempty" description:"Only people who can see the project get through, after signing in to Servera."`
+}
+
+// domainFromURL loads the domain in the URL and its service, for someone with at least role min.
+func (s *Server) domainFromURL(r *http.Request, min string) (Domain, Service, error) {
+	id, err := uuidParam(r, "domainID")
+	if err != nil {
+		return Domain{}, Service{}, err
+	}
+	d, err := s.store.GetDomain(r.Context(), id)
+	if err != nil {
+		return d, Service{}, err
+	}
+	sv, err := s.store.GetService(r.Context(), d.ServiceID)
+	if err != nil {
+		return d, sv, err
+	}
+	return d, sv, s.authorizeProject(r, sv.ProjectID, min)
+}
+
+// patchDomain turns sign-in protection on or off (ADR 0058).
+func (s *Server) patchDomain(w http.ResponseWriter, r *http.Request) {
+	d, sv, err := s.domainFromURL(r, routeAccess(r))
+	if err != nil {
+		s.fail(w, err)
+		return
+	}
+	var in patchDomainRequest
+	if err := decode(r, &in); err != nil {
+		s.fail(w, err)
+		return
+	}
+	if in.Protected == nil {
+		s.fail(w, validationError{errors.New("nothing to change")})
+		return
+	}
+	if err := s.store.SetDomainProtected(r.Context(), d.ID, *in.Protected); err != nil {
+		s.fail(w, err)
+		return
+	}
+	d.Protected = *in.Protected
+	s.audit(r, &sv.ProjectID, "domain.protect", "domain", &d.ID, map[string]any{"hostname": d.Hostname, "protected": d.Protected})
+	s.hub.PushAll(r.Context()) // the edges change at once
+	writeJSON(w, http.StatusOK, d)
+}
+
+// edgeAuthURL is where a node's edge asks about protected requests: the dashboard's upstream on
+// the control plane's own node, its public address elsewhere. Empty: no way to ask, so protected
+// domains are not routed there.
+func (s *Server) edgeAuthURL(ctx context.Context, nodeID uuid.UUID) string {
+	if s.cfg.PanelUpstream != "" && s.isControlPlaneNode(ctx, nodeID) {
+		return "http://" + s.cfg.PanelUpstream + "/api/edge/check"
+	}
+	if s.cfg.PanelDomain == "" && s.cfg.PublicURL == "" {
+		return ""
+	}
+	return s.publicURL() + "/api/edge/check"
+}
+
+func (s *Store) DomainByHost(ctx context.Context, host string) (Domain, error) {
+	return scanDomain(s.db.QueryRow(ctx, `SELECT `+domainCols+` FROM domains WHERE hostname=lower($1)`, host))
+}
+
+func (s *Store) SetDomainProtected(ctx context.Context, id uuid.UUID, on bool) error {
+	_, err := s.db.Exec(ctx, `UPDATE domains SET protected=$2 WHERE id=$1`, id, on)
+	return err
+}

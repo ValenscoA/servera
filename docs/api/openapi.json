@@ -527,6 +527,54 @@
           }
         },
         "x-servera-access": "member"
+      },
+      "patch": {
+        "description": "Changes a domain: protected puts it behind sign-in, open only to people who can see its project.",
+        "operationId": "patchDomain",
+        "parameters": [
+          {
+            "name": "domainID",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PatchDomainRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "default": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Domain"
+                }
+              }
+            }
+          }
+        },
+        "x-servera-access": "member"
       }
     },
     "/domains/{domainID}/check": {
@@ -14477,6 +14525,9 @@
             ],
             "type": "string"
           },
+          "protected": {
+            "type": "boolean"
+          },
           "records": {
             "items": {
               "$ref": "#/components/schemas/DNSRecord"
@@ -14515,7 +14566,8 @@
           "status",
           "statusDetail",
           "createdAt",
-          "dns"
+          "dns",
+          "protected"
         ],
         "type": "object"
       },
@@ -18010,6 +18062,15 @@
           "updatedVariables",
           "startedAt"
         ],
+        "type": "object"
+      },
+      "PatchDomainRequest": {
+        "properties": {
+          "protected": {
+            "description": "Only people who can see the project get through, after signing in to Servera.",
+            "type": "boolean"
+          }
+        },
         "type": "object"
       },
       "PatchSharedVariablesRequest": {

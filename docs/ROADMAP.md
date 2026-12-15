@@ -131,6 +131,8 @@ lists what is done (✅) and what remains.
   and deployed together with a note kept in Activity, in the order their references need ([guide](guides/changes.md), [ADR 0056](adr/0056-change-sets.md))
 - ✅ Environment sync: copy the chosen settings and variables of one environment into another, to
   review and deploy there ([guide](guides/changes.md#sync-from-another-environment), [ADR 0057](adr/0057-environment-sync.md))
+- ✅ Domains for the team only: a domain behind Servera's sign-in, open only to people who can see
+  its project ([guide](guides/domains.md#only-the-team), [ADR 0058](adr/0058-domains-behind-sign-in.md))
 - ✅ An audit log for workspace admins, with the installation's own entries for its administrator
   ([workspaces guide](guides/workspaces.md#audit-log), [ADR 0054](adr/0054-audit-log.md))
 - ✅ Automatic image updates in a window, once per image ([images guide](guides/images.md#update-automatically),

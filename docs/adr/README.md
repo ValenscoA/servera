@@ -63,6 +63,7 @@ record supersedes an earlier one.
 | [0055](0055-cron-runs.md) | Cron run history | Accepted |
 | [0056](0056-change-sets.md) | Change sets | Accepted |
 | [0057](0057-environment-sync.md) | Environment sync | Accepted |
+| [0058](0058-domains-behind-sign-in.md) | Domains behind sign-in | Accepted |
 
 ## Template
 

@@ -333,6 +333,10 @@ type Route struct {
 	// dashboard's own route).
 	ServiceID     string `json:"serviceId,omitempty"`
 	EnvironmentID string `json:"environmentId,omitempty"`
+	// AuthURL, when set, is asked about every request first (forward auth, ADR 0058): a 2xx lets
+	// it through, any other answer (a redirect to sign in) goes back to the client as it is. Sent
+	// only to agents with FeatureEdgeAuth.
+	AuthURL string `json:"authUrl,omitempty"`
 }
 
 // NodeStatus reports what is actually running.
@@ -1006,6 +1010,10 @@ const FeatureTakeover = "takeover"
 // FeatureStaticBuild: the agent knows the static builder and its settings (ADR 0048). An older
 // agent would build such a service with plain Railpack and ignore the folder to serve.
 const FeatureStaticBuild = "static-build"
+
+// FeatureEdgeAuth: the agent's edge asks Route.AuthURL before passing a request (ADR 0058). An
+// older agent would ignore it and serve a protected domain to anyone, so it gets no such route.
+const FeatureEdgeAuth = "edge-auth"
 
 // VolumeBackupRequest archives an app's volume into the node's backup directory (ADR 0035).
 type VolumeBackupRequest struct {

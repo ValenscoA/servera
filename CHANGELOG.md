@@ -15,6 +15,10 @@ How to write an entry:
 
 ### Added
 
+- **Domains for the team only.** The lock beside a domain puts it behind Servera's sign-in: only
+  people who can see the project get through, which suits previews, staging and internal tools. It
+  applies at once, and people removed from the workspace are shut out within a minute
+  ([guide](docs/guides/domains.md#only-the-team), [ADR 0058](docs/adr/0058-domains-behind-sign-in.md)).
 - **Sync one environment from another.** The environment picker's **Sync production From…** lists
   every setting and variable that differs from another environment, suggests what to copy (not the
   branch, scale or a different secret) and copies what you tick. Nothing is deployed: the copies wait
@@ -125,6 +129,12 @@ How to write an entry:
 - **A removed server's alerts close with it.** Its "offline" or "lost" alert stayed open under
   Settings → Notifications after the server was removed; removing it now deletes them, and those
   left by earlier versions are cleared. The pane no longer shows the alert's emoji beside its dot.
+
+### Upgrade notes
+
+- A domain made Team only is served only by servers whose agent is of this release: on a server
+  still running an older agent it answers 404 rather than open to anyone, until that agent is
+  upgraded too (Settings → Updates lists each server's agent version).
 
 ## v0.1.0-rc.15 (2026-12-14)
 

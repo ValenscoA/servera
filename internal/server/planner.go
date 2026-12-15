@@ -584,8 +584,16 @@ func (s *Server) desiredStateWithSnapshot(ctx context.Context, nodeID uuid.UUID,
 			if dom.Hostname == s.cfg.PanelDomain || (s.storageEnabled() && dom.Hostname == s.storageHost()) {
 				continue // Servera's own hosts never go to a service (the API refuses them too)
 			}
-			ds.Routes = append(ds.Routes, protocol.Route{Host: dom.Hostname, Upstreams: ups, TLS: s.tlsMode(dom.Hostname),
-				ServiceID: dom.ServiceID.String(), EnvironmentID: dom.EnvironmentID.String()})
+			route := protocol.Route{Host: dom.Hostname, Upstreams: ups, TLS: s.tlsMode(dom.Hostname),
+				ServiceID: dom.ServiceID.String(), EnvironmentID: dom.EnvironmentID.String()}
+			if dom.Protected {
+				// An edge that cannot ask would serve it to anyone: it gets no route at all (ADR 0058).
+				route.AuthURL = s.edgeAuthURL(ctx, nodeID)
+				if route.AuthURL == "" || !s.hub.hasFeature(nodeID, protocol.FeatureEdgeAuth) {
+					continue
+				}
+			}
+			ds.Routes = append(ds.Routes, route)
 		}
 	}
 	if s.cfg.PanelDomain != "" && s.cfg.PanelUpstream != "" && s.isControlPlaneNode(ctx, nodeID) {

@@ -347,6 +347,9 @@ type Domain struct {
 	// CloudflareZone is the Cloudflare zone that holds the domain, when the configured token can
 	// edit it: the domain can be set up from the dashboard. Filled in by the API.
 	CloudflareZone string `json:"cloudflareZone,omitempty"`
+	// Protected: only people who can see the project get through, after signing in to Servera
+	// (ADR 0058).
+	Protected bool `json:"protected"`
 }
 
 type Node struct {
@@ -1420,12 +1423,12 @@ func (s *Store) SetVolumeNode(ctx context.Context, id, nodeID uuid.UUID) error {
 // ---- domains ------------------------------------------------------------------------
 
 const domainCols = `id,service_id,environment_id,hostname,kind,target_port,status,status_detail,created_at,
-	dns_state,dns_detail,dns_found,dns_provider,dns_checked_at,cert_expires_at,cf_state`
+	dns_state,dns_detail,dns_found,dns_provider,dns_checked_at,cert_expires_at,cf_state,protected`
 
 func scanDomain(r pgx.Row) (Domain, error) {
 	var d Domain
 	err := r.Scan(&d.ID, &d.ServiceID, &d.EnvironmentID, &d.Hostname, &d.Kind, &d.TargetPort, &d.Status, &d.StatusDetail, &d.CreatedAt,
-		&d.DNS.State, &d.DNS.Detail, &d.DNS.Found, &d.DNS.Provider, &d.DNS.CheckedAt, &d.DNS.CertExpiresAt, &d.Cloudflare)
+		&d.DNS.State, &d.DNS.Detail, &d.DNS.Found, &d.DNS.Provider, &d.DNS.CheckedAt, &d.DNS.CertExpiresAt, &d.Cloudflare, &d.Protected)
 	if d.DNS.Found == nil {
 		d.DNS.Found = []string{}
 	}

@@ -104,6 +104,24 @@ domain, one at a time:
 Remove the domain on Railway only at the end: Railway stops serving it as soon as it is removed
 there.
 
+## Only the team
+
+A pull request's preview, a staging site or an internal tool does not have to be open to the
+internet. The lock beside a domain makes it **Team only**: a visitor signs in to Servera first, and
+only people who can see the project (any role) get through. It applies at once, with no deploy, and
+the lock again opens it to everyone.
+
+- A visitor who is not signed in is sent to Servera's sign-in page, then back to the page they asked
+  for. Signing in lasts seven days on that domain; someone removed from the workspace is shut out
+  within a minute.
+- Requests that are not pages (an API call, a form post) without a sign-in get `401` instead of a
+  redirect.
+- The app sees no Servera cookie and still needs its own login if it must know who is calling.
+- Every request is checked with the control plane: meant for previews, staging and internal tools,
+  not a busy public site. If the control plane is down, protected domains are too.
+
+See [ADR 0058](../adr/0058-domains-behind-sign-in.md).
+
 ## Why a domain can only be tested for real on a public server
 
 A certificate authority checks that the domain reaches the server that asks for the certificate.

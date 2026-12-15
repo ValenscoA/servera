@@ -75,3 +75,43 @@ func TestRenderTCPCertHosts(t *testing.T) {
 		t.Fatalf("development uses the edge's own CA: %v", iss)
 	}
 }
+
+// A protected route asks the control plane first, by its own name; one whose address cannot be used
+// is left out rather than served open (ADR 0058).
+func TestEdgeForwardAuth(t *testing.T) {
+	e := NewEdge("unix:///run/servera-edge/admin.sock", "", "")
+	cfg := e.render([]protocol.Route{
+		{Host: "preview.example.com", Upstreams: []string{"srv-web-x-0:3000"}, TLS: "acme", AuthURL: "https://panel.example.com/api/edge/check"},
+		{Host: "local.example.com", Upstreams: []string{"srv-web-y-0:3000"}, TLS: "acme", AuthURL: "http://servera-server:8080/api/edge/check"},
+		{Host: "broken.example.com", Upstreams: []string{"srv-web-z-0:3000"}, TLS: "acme", AuthURL: "panel/check"},
+	})
+	raw, _ := json.Marshal(cfg)
+	s := string(raw)
+	for _, want := range []string{
+		`"dial":"panel.example.com:443"`,
+		`"server_name":"panel.example.com"`,
+		`"Host":["panel.example.com"]`,
+		`"dial":"servera-server:8080"`,
+		`"uri":"/api/edge/check"`,
+		`"X-Servera-Host":["{http.request.host}"]`,
+		`"handle_response":[{"match":{"status_code":[2]},"routes":[]}]`,
+	} {
+		if !strings.Contains(s, want) {
+			t.Errorf("rendered config missing %s", want)
+		}
+	}
+	if strings.Contains(s, "broken.example.com") {
+		t.Error("a protected route with an unusable auth address was served")
+	}
+}
+
+func TestEdgeHidesAccessCookie(t *testing.T) {
+	e := NewEdge("unix:///run/servera-edge/admin.sock", "", "")
+	raw, _ := json.Marshal(e.render([]protocol.Route{
+		{Host: "preview.example.com", Upstreams: []string{"srv-web-x-0:3000"}, TLS: "acme", AuthURL: "https://panel.example.com/api/edge/check"},
+		{Host: "open.example.com", Upstreams: []string{"srv-web-y-0:3000"}, TLS: "acme"},
+	}))
+	if n := strings.Count(string(raw), `servera_access=[^;]*`); n != 1 {
+		t.Errorf("the access cookie is stripped on %d routes, want only the protected one", n)
+	}
+}

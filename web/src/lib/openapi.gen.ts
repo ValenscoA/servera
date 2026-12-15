@@ -233,7 +233,8 @@ export interface paths {
         delete: operations["deleteDomain"];
         options?: never;
         head?: never;
-        patch?: never;
+        /** @description Changes a domain: protected puts it behind sign-in, open only to people who can see its project. */
+        patch: operations["patchDomain"];
         trace?: never;
     };
     "/domains/{domainID}/check": {
@@ -4036,6 +4037,7 @@ export interface components {
             id: string;
             /** @enum {string} */
             kind: "generated" | "custom";
+            protected: boolean;
             records?: components["schemas"]["DNSRecord"][];
             /** Format: uuid */
             serviceId: string;
@@ -4991,6 +4993,10 @@ export interface components {
             status: "running" | "succeeded" | "failed";
             steps: string[] | null;
             updatedVariables: string[] | null;
+        };
+        PatchDomainRequest: {
+            /** @description Only people who can see the project get through, after signing in to Servera. */
+            protected?: boolean;
         };
         PatchSharedVariablesRequest: {
             remove?: string[];
@@ -6555,6 +6561,40 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    patchDomain: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                domainID: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PatchDomainRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Domain"];
+                };
             };
             default: {
                 headers: {

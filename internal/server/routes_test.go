@@ -124,7 +124,8 @@ func TestDeclaredHandlersTakeTheirRole(t *testing.T) {
 		"obsContext": true, "logScope": true,
 		"actorRole": true, "workspaceFromURL": true,
 		"githubWorkspace": true, "cloudflareDomain": true, "monitorFromURL": true, "webhookFromURL": true,
-		"projectEnv": true,
+		"projectEnv":    true,
+		"domainFromURL": true,
 	}
 	bodies := map[string]*ast.BlockStmt{}
 	files, _ := filepath.Glob("*.go")

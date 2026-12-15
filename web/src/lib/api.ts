@@ -400,6 +400,8 @@ export const api = {
   createDomain: (id: UUID, environmentId: UUID, input: Schemas['CreateDomainRequest']) =>
     request<Domain>('POST', `/services/${id}/domains`, { query: env(environmentId), body: input }),
   deleteDomain: (domainId: UUID) => request<void>('DELETE', `/domains/${domainId}`),
+  /** Puts a domain behind sign-in, or opens it again (ADR 0058). */
+  setDomainProtected: (domainId: UUID, on: boolean) => request<Domain>('PATCH', `/domains/${domainId}`, { body: { protected: on } }),
   version: () => request<VersionInfo>('GET', '/system/version'),
   checkVersion: () => request<VersionInfo>('POST', '/system/version/check'),
   upgradeInfo: () => request<UpgradeInfo>('GET', '/system/upgrade'),

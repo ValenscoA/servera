@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { ChevronRight, CircleCheck, CircleDashed, Clock, Globe, RefreshCw, Trash2, TriangleAlert } from 'lucide-react'
+import { ChevronRight, CircleCheck, CircleDashed, Clock, Globe, LockKeyhole, LockKeyholeOpen, RefreshCw, Trash2, TriangleAlert } from 'lucide-react'
 import { useState } from 'react'
+import { toast } from 'sonner'
 import { CopyButton } from '@/components/ui/CopyButton'
 import { CopyInline } from '@/components/ui/CopyField'
 import { DrawnCheck } from '@/components/ui/DoneButton'
@@ -47,6 +48,15 @@ export function DomainRow({ d, serviceId, envId, onRemove }: { d: Domain; servic
       flashChecked()
     },
   })
+  // Behind sign-in (ADR 0058): only people who can see the project get through.
+  const protect = useMutation({
+    mutationFn: (on: boolean) => api.setDomainProtected(d.id, on),
+    onSuccess: (fresh) => {
+      replace(fresh)
+      toast.success(fresh.protected ? `${d.hostname} is open only to this project's team` : `${d.hostname} is open to everyone`)
+    },
+    onError: (e) => toast.error(errorMessage(e)),
+  })
   const href = `${d.hostname.endsWith('.localhost') ? 'http' : 'https'}://${d.hostname}`
   const meta = [d.kind === 'generated' ? 'Generated' : 'Custom', d.targetPort ? `port ${d.targetPort}` : ''].filter(Boolean).join(' · ')
 
@@ -60,6 +70,12 @@ export function DomainRow({ d, serviceId, envId, onRemove }: { d: Domain; servic
           </a>
           <span className="text-caption text-fg-muted">
             {meta}
+            {d.protected && (
+              <span className="text-fg">
+                {' · '}
+                <LockKeyhole className="mb-0.5 inline size-3" aria-hidden /> Team only
+              </span>
+            )}
             {d.dns?.state !== 'local' && <span className={toneText[state.tone]}> · {state.label}</span>}
             {d.dns?.state === 'live' && d.dns.certExpiresAt && (
               <span className="text-fg-subtle"> · certificate until {new Date(d.dns.certExpiresAt).toLocaleDateString()}</span>
@@ -79,6 +95,14 @@ export function DomainRow({ d, serviceId, envId, onRemove }: { d: Domain; servic
         )}
         <span className="flex items-center opacity-60 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100">
           <CopyButton value={d.hostname} label={`Copy ${d.hostname}`} />
+          <IconButton
+            size="sm"
+            label={d.protected ? 'Open to Everyone' : 'Only This Project’s Team'}
+            disabled={protect.isPending}
+            onClick={() => protect.mutate(!d.protected)}
+          >
+            {d.protected ? <LockKeyholeOpen className="size-3.5" /> : <LockKeyhole className="size-3.5" />}
+          </IconButton>
           <IconButton size="sm" label={`Remove ${d.hostname}`} onClick={onRemove}>
             <Trash2 className="size-3.5" />
           </IconButton>

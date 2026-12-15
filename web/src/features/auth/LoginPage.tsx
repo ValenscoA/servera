@@ -21,6 +21,11 @@ export function LoginPage() {
   const signedIn = async () => {
     qc.clear()
     await qc.fetchQuery({ queryKey: keys.me, queryFn: api.me })
+    // Signing in for a protected domain (ADR 0058) goes on through the server, not the dashboard.
+    if (search.redirect?.startsWith('/api/edge/')) {
+      window.location.assign(search.redirect)
+      return
+    }
     await navigate({ to: search.redirect ?? '/' })
   }
   const login = useMutation({
