@@ -90,6 +90,10 @@ func (s *Server) envResolverSealed(ctx context.Context, projectID, envID uuid.UU
 	if err != nil {
 		return nil, err
 	}
+	pooled, err := s.store.PooledInstances(ctx)
+	if err != nil {
+		return nil, err
+	}
 
 	byID := map[uuid.UUID]Service{}
 	bySlugOrName := map[string]Service{}
@@ -161,6 +165,10 @@ func (s *Server) envResolverSealed(ctx context.Context, projectID, envID uuid.UU
 			}
 		}
 		m["RAILWAY_PRIVATE_DOMAIN"] = sv.Slug + ".railway.internal"
+		// A Postgres database with its pooler on (ADR 0062).
+		if pooled[[2]uuid.UUID{sv.ID, envID}].PoolOn() && engineOf(sv.Template) == "postgres" {
+			m["DATABASE_POOL_URL"] = poolURL(sv.Slug)
+		}
 		if b, ok := buckets[sv.ID]; ok {
 			for k, v := range s.bucketVariables(b) {
 				m[k] = v

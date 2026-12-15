@@ -448,7 +448,12 @@ if [ "$BUILD" -eq 1 ]; then
       die "cannot build the PostgreSQL $major image"
   done
   POSTGRES_IMAGE='servera/postgres:<major>-<version>'
+  # The edge (ADR 0063), versioned on its own.
+  EDGE_IMAGE="servera/edge:$(cat "$SRC/images/edge/VERSION")"
+  log "Building the edge"
+  docker build -q -t "$EDGE_IMAGE" "$SRC/images/edge" >/dev/null || die "cannot build the edge image"
 else
+  EDGE_IMAGE="" # the compose file's own, from the registry
   POSTGRES_IMAGE="$REGISTRY-postgres:<major>-<version>"
   VERSION=$VERSION_TAG
   NEW_SERVER=$REGISTRY-server:$VERSION_TAG
@@ -505,6 +510,8 @@ if [ -z "$JOIN_URL" ]; then
   sed -i '/^SERVERA_POSTGRES_IMAGE=/d' "$SERVERA_DIR/.env"
   echo "SERVERA_POSTGRES_IMAGE='$POSTGRES_IMAGE'" >> "$SERVERA_DIR/.env"
 fi
+sed -i '/^SERVERA_EDGE_IMAGE=/d' "$SERVERA_DIR/.env"
+[ -z "$EDGE_IMAGE" ] || echo "SERVERA_EDGE_IMAGE=$EDGE_IMAGE" >> "$SERVERA_DIR/.env"
 if [ "$UPGRADE" -eq 1 ] && [ -z "$JOIN_URL" ] && docker inspect servera-server >/dev/null 2>&1; then
   log "Upgrading to $VERSION (database backup first, automatic rollback if unhealthy)"
   SERVERA_UPGRADE_HANDOFF=1 SERVERA_UPGRADE_STACK="$SHARE" bash "$SHARE/upgrade.sh" \

@@ -1,7 +1,8 @@
 # Servera's PostgreSQL image (ADR 0027): the official Debian-based image, unchanged, with the
 # extensions people reach for, from PostgreSQL's own apt repository (apt.postgresql.org), which the
-# official image already trusts. The entrypoint, environment variables and data layout are the
-# official image's, so anything that works with postgres:<major> works here.
+# official image already trusts. PgBouncer, from the same repository, runs as a database's
+# connection pooler in a container of its own (ADR 0062). The entrypoint, environment variables and
+# data layout are the official image's, so anything that works with postgres:<major> works here.
 #
 #   docker build --build-arg PG_MAJOR=18 -t servera-postgres:18 images/postgres
 ARG PG_MAJOR=18
@@ -30,7 +31,8 @@ RUN set -eux; \
       postgresql-${PG_MAJOR}-tdigest postgresql-${PG_MAJOR}-hll postgresql-${PG_MAJOR}-set-user \
       postgresql-${PG_MAJOR}-pgtap postgresql-${PG_MAJOR}-pg-uuidv7 \
       postgresql-${PG_MAJOR}-mysql-fdw postgresql-${PG_MAJOR}-tds-fdw postgresql-${PG_MAJOR}-ogr-fdw \
-      postgresql-plpython3-${PG_MAJOR} postgresql-plperl-${PG_MAJOR}; \
+      postgresql-plpython3-${PG_MAJOR} postgresql-plperl-${PG_MAJOR} \
+      pgbouncer; \
     rm -rf /var/lib/apt/lists/*
 
 LABEL org.opencontainers.image.title="Servera PostgreSQL ${PG_MAJOR}" \

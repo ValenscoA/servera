@@ -30,6 +30,27 @@ type DatabaseConfig struct {
 	// Extensions are the PostgreSQL extensions the database must have. Those that load at start
 	// are added to its start command; after each deploy Servera creates the ones that are missing.
 	Extensions []string `json:"extensions,omitempty"`
+	// Pooling runs PgBouncer beside a Postgres database (ADR 0062). It is read as saved: turning it
+	// on or off needs no deploy and leaves the database running.
+	Pooling *PoolingConfig `json:"pooling,omitempty"`
+}
+
+// PoolingConfig is a Postgres database's connection pooler (ADR 0062).
+type PoolingConfig struct {
+	Enabled bool `json:"enabled"`
+	// PoolSize is how many server connections each user and database pair may hold. 0 = 20.
+	PoolSize int `json:"poolSize,omitempty"`
+}
+
+// PoolOn reports whether the database has a connection pooler.
+func (d *DatabaseConfig) PoolOn() bool { return d != nil && d.Pooling != nil && d.Pooling.Enabled }
+
+// PoolSize is the pooler's server connections per user and database pair.
+func (d *DatabaseConfig) PoolSize() int {
+	if d == nil || d.Pooling == nil || d.Pooling.PoolSize == 0 {
+		return 20
+	}
+	return d.Pooling.PoolSize
 }
 
 // Source types.
@@ -246,6 +267,9 @@ func (c ServiceConfig) Validate() error {
 			if !extensionName.MatchString(e) {
 				errs = append(errs, fmt.Errorf("database.extensions: %q is not an extension name", e))
 			}
+		}
+		if p := c.Database.Pooling; p != nil && (p.PoolSize < 0 || p.PoolSize > 1000) {
+			errs = append(errs, errors.New("database.pooling.poolSize must be between 1 and 1000"))
 		}
 	}
 	switch c.Source.Type {

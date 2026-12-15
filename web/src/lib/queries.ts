@@ -2,7 +2,7 @@
 import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api, isApiError } from './api'
 import { withViewTransition } from './motion'
-import type { APIToken, Backup, Canvas, Deployment, EnvSyncRequest, Service, ServiceConfig, UUID, VariablesPatch } from './types'
+import type { APIToken, Backup, Canvas, Deployment, EnvSyncRequest, PoolingConfig, Service, ServiceConfig, UUID, VariablesPatch } from './types'
 
 // An `all…` or `project…` key is a prefix: invalidating it reaches every key that starts with it.
 export const keys = {
@@ -366,6 +366,18 @@ export function usePutConfig(projectId: UUID, serviceId: UUID, envId: UUID) {
       qc.setQueryData(keys.config(serviceId, envId), cfg)
       void qc.invalidateQueries({ queryKey: keys.canvas(projectId, envId) })
       void qc.invalidateQueries({ queryKey: keys.changes(serviceId, envId) })
+    },
+  })
+}
+
+/** Turns a database's connection pooler on or off, or resizes it (ADR 0062). Nothing to deploy. */
+export function usePutPooling(serviceId: UUID, envId: UUID) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (p: PoolingConfig) => api.putPooling(serviceId, envId, p),
+    onSuccess: (p) => {
+      qc.setQueryData<ServiceConfig>(keys.config(serviceId, envId), (c) => (c ? { ...c, database: { ...c.database, pooling: p } } : c))
+      void qc.invalidateQueries({ queryKey: keys.variables(serviceId, envId) })
     },
   })
 }

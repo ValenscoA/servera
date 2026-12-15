@@ -12,6 +12,8 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+
+	"github.com/tayfunerbilen/servera/internal/protocol"
 )
 
 // Domains behind sign-in (ADR 0058). The edge asks /api/edge/check about every request to a
@@ -210,13 +212,14 @@ func (s *Server) edgeSignin(w http.ResponseWriter, r *http.Request) {
 
 var domainRoutes = []route{
 	{Method: http.MethodPatch, Path: "/domains/{domainID}", Access: accessMember,
-		Description: "Changes a domain: protected puts it behind sign-in, open only to people who can see its project.",
+		Description: "Changes a domain: protected puts it behind sign-in, open only to people who can see its project; rateLimit caps each client address's requests, and requests 0 removes the cap.",
 		Request:     patchDomainRequest{}, Response: Domain{}, Handler: (*Server).patchDomain},
 }
 
 type patchDomainRequest struct {
-	DomainID  uuid.UUID `path:"domainID" json:"-"`
-	Protected *bool     `json:"protected,omitempty" description:"Only people who can see the project get through, after signing in to Servera."`
+	DomainID  uuid.UUID           `path:"domainID" json:"-"`
+	Protected *bool               `json:"protected,omitempty" description:"Only people who can see the project get through, after signing in to Servera."`
+	RateLimit *protocol.RateLimit `json:"rateLimit,omitempty" description:"Requests one client address may make per window; beyond it the edge answers 429. Requests 0 removes the limit."`
 }
 
 // domainFromURL loads the domain in the URL and its service, for someone with at least role min.
@@ -248,16 +251,35 @@ func (s *Server) patchDomain(w http.ResponseWriter, r *http.Request) {
 		s.fail(w, err)
 		return
 	}
-	if in.Protected == nil {
+	if in.Protected == nil && in.RateLimit == nil {
 		s.fail(w, validationError{errors.New("nothing to change")})
 		return
 	}
-	if err := s.store.SetDomainProtected(r.Context(), d.ID, *in.Protected); err != nil {
-		s.fail(w, err)
+	if rl := in.RateLimit; rl != nil && rl.Requests != 0 &&
+		(rl.Requests < 1 || rl.Requests > 1_000_000 || rl.WindowSeconds < 1 || rl.WindowSeconds > 3600) {
+		s.fail(w, validationError{errors.New("rateLimit: requests must be between 1 and 1000000, windowSeconds between 1 and 3600")})
 		return
 	}
-	d.Protected = *in.Protected
-	s.audit(r, &sv.ProjectID, "domain.protect", "domain", &d.ID, map[string]any{"hostname": d.Hostname, "protected": d.Protected})
+	if in.Protected != nil {
+		if err := s.store.SetDomainProtected(r.Context(), d.ID, *in.Protected); err != nil {
+			s.fail(w, err)
+			return
+		}
+		d.Protected = *in.Protected
+		s.audit(r, &sv.ProjectID, "domain.protect", "domain", &d.ID, map[string]any{"hostname": d.Hostname, "protected": d.Protected})
+	}
+	if in.RateLimit != nil {
+		rl := in.RateLimit
+		if rl.Requests == 0 {
+			rl = nil
+		}
+		if err := s.store.SetDomainRateLimit(r.Context(), d.ID, rl); err != nil {
+			s.fail(w, err)
+			return
+		}
+		d.RateLimit = rl
+		s.audit(r, &sv.ProjectID, "domain.rate_limit", "domain", &d.ID, map[string]any{"hostname": d.Hostname, "rateLimit": rl})
+	}
 	s.hub.PushAll(r.Context()) // the edges change at once
 	writeJSON(w, http.StatusOK, d)
 }
@@ -289,5 +311,11 @@ func (s *Store) DomainByHost(ctx context.Context, host string) (Domain, error) {
 
 func (s *Store) SetDomainProtected(ctx context.Context, id uuid.UUID, on bool) error {
 	_, err := s.db.Exec(ctx, `UPDATE domains SET protected=$2 WHERE id=$1`, id, on)
+	return err
+}
+
+// SetDomainRateLimit sets a domain's rate limit (ADR 0063); nil removes it.
+func (s *Store) SetDomainRateLimit(ctx context.Context, id uuid.UUID, rl *protocol.RateLimit) error {
+	_, err := s.db.Exec(ctx, `UPDATE domains SET rate_limit=$2 WHERE id=$1`, id, rl)
 	return err
 }

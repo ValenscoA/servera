@@ -57,7 +57,7 @@ import { keys, useDomains, useNodes, usePutConfig, useServiceConfig, useTCPProxi
 import type { Builder, RestartPolicy, ServiceConfig } from '@/lib/types'
 import { DomainRow } from './DomainRow'
 import { normalize } from './normalize'
-import { ConnectionSetting, ExtensionsSetting } from '../database/DatabaseSection'
+import { ConnectionSetting, ExtensionsSetting, PoolingSetting } from '../database/DatabaseSection'
 import { HighAvailabilitySetting } from '../database/HighAvailability'
 import { MySQLVersionSetting } from '../database/MySQLVersionSetting'
 import { RedisVersionSetting } from '../database/RedisVersionSetting'
@@ -329,6 +329,7 @@ function ConfigEditor({ ctx, initial, onDeleted }: { ctx: ServicePanelContext; i
                 {(ctx.node.service.template === 'mysql' || ctx.node.service.template === 'mariadb') && <MySQLVersionSetting ctx={ctx} />}
                 <ImageUpdate ctx={ctx} />
                 <AutoUpdateSetting isDatabase value={draft.c.source.autoUpdate} onChange={(w) => draft.set('source', { autoUpdate: w })} />
+                {ctx.node.service.template === 'postgres' && <PoolingSetting ctx={ctx} />}
                 {ctx.node.service.template === 'postgres' && <ExtensionsSetting ctx={ctx} />}
               </>
             ),

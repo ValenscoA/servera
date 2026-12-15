@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { ChevronRight, CircleCheck, CircleDashed, Clock, Globe, LockKeyhole, LockKeyholeOpen, RefreshCw, Trash2, TriangleAlert } from 'lucide-react'
+import { ChevronRight, CircleCheck, CircleDashed, Clock, Gauge, Globe, LockKeyhole, LockKeyholeOpen, RefreshCw, Trash2, TriangleAlert } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
 import { CopyButton } from '@/components/ui/CopyButton'
@@ -10,9 +10,11 @@ import { api, errorMessage } from '@/lib/api'
 import { cn } from '@/lib/cn'
 import { domainState } from '@/lib/domainState'
 import { relativeTime } from '@/lib/format'
+import { rateLimitLabel } from '@/lib/rateLimit'
 import { useFlash } from '@/lib/motion'
 import { keys, useIsAdmin } from '@/lib/queries'
 import { CloudflareDomain, ConnectCloudflareHint } from './CloudflareDomain'
+import { RateLimitDialog } from './RateLimitDialog'
 import type { Domain } from '@/lib/types'
 
 const toneText = { success: 'text-success', warning: 'text-warning', danger: 'text-danger', neutral: 'text-fg-muted', info: 'text-fg-muted' }
@@ -38,6 +40,7 @@ export function DomainRow({ d, serviceId, envId, onRemove }: { d: Domain; servic
   const cloudflare = useQuery({ queryKey: keys.cloudflare, queryFn: api.cloudflare, enabled: isOwner && d.kind === 'custom', staleTime: 5 * 60_000 })
   const showCloudflare = isOwner && (!!d.cloudflare || (needsWork && !!d.cloudflareZone))
   const [open, setOpen] = useState(false)
+  const [limiting, setLimiting] = useState(false)
   const [checked, flashChecked] = useFlash()
   const replace = (fresh: Domain) =>
     qc.setQueryData<Domain[]>(keys.domains(serviceId, envId), (list) => list?.map((x) => (x.id === fresh.id ? fresh : x)))
@@ -81,6 +84,12 @@ export function DomainRow({ d, serviceId, envId, onRemove }: { d: Domain; servic
                 <LockKeyhole className="mb-0.5 inline size-3" aria-hidden /> Team only
               </span>
             )}
+            {d.rateLimit && (
+              <span className="text-fg">
+                {' · '}
+                <Gauge className="mb-0.5 inline size-3" aria-hidden /> {rateLimitLabel(d.rateLimit)}
+              </span>
+            )}
             {d.dns?.state !== 'local' && <span className={toneText[state.tone]}> · {state.label}</span>}
             {d.dns?.state === 'live' && d.dns.certExpiresAt && (
               <span className="text-fg-subtle"> · certificate until {new Date(d.dns.certExpiresAt).toLocaleDateString()}</span>
@@ -108,11 +117,16 @@ export function DomainRow({ d, serviceId, envId, onRemove }: { d: Domain; servic
           >
             {d.protected ? <LockKeyholeOpen className="size-3.5" /> : <LockKeyhole className="size-3.5" />}
           </IconButton>
+          <IconButton size="sm" label="Rate Limit…" onClick={() => setLimiting(true)}>
+            <Gauge className="size-3.5" />
+          </IconButton>
           <IconButton size="sm" label={`Remove ${d.hostname}`} onClick={onRemove}>
             <Trash2 className="size-3.5" />
           </IconButton>
         </span>
       </div>
+
+      <RateLimitDialog d={d} open={limiting} onOpenChange={setLimiting} onDomain={replace} />
 
       {open && !needsWork && showCloudflare && (
         <div className="mx-3 mb-3 animate-expand">

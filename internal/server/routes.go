@@ -62,7 +62,7 @@ func (rt route) status() int {
 
 var declaredRoutes = slices.Concat(serviceRoutes, projectRoutes, projectToolRoutes, observabilityRoutes, workspaceRoutes,
 	registryRoutes, auditRoutes, cronRoutes, accountRoutes, systemRoutes, settingsRoutes, integrationRoutes, resourceRoutes,
-	changeSetRoutes, envSyncRoutes, domainRoutes)
+	changeSetRoutes, envSyncRoutes, domainRoutes, poolingRoutes)
 
 var serviceRoutes = []route{
 	{Method: http.MethodGet, Path: "/openapi.json", Access: accessPublic,

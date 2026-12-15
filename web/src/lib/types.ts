@@ -68,6 +68,7 @@ export type NetworkingConfig = Schemas['NetworkingConfig']
 export type BackupConfig = Schemas['BackupConfig']
 export type DatabaseConfig = Schemas['DatabaseConfig']
 export type ServiceConfig = Schemas['ServiceConfig']
+export type PoolingConfig = Schemas['PoolingConfig']
 
 // ---- deployments ----
 

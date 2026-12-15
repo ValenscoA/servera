@@ -92,7 +92,9 @@ services:
 
   servera-edge:
     <<: [*restart, *logging]
-    image: caddy:2.11-alpine
+    # Servera's edge image (ADR 0063): Caddy with the rate limit module. Versioned on its own, so an
+    # upgrade replaces the edge only when the edge changed.
+    image: ${SERVERA_EDGE_IMAGE:-ghcr.io/tayfunerbilen/servera-edge:2.11.9-1}
     container_name: servera-edge
     command: ["caddy", "run", "--config", "/etc/servera/caddy.json", "--resume"]
     volumes:

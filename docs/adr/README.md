@@ -67,6 +67,8 @@ record supersedes an earlier one.
 | [0059](0059-approving-pull-requests-from-forks.md) | Approving pull requests from forks | Accepted |
 | [0060](0060-overlap-and-draining.md) | Overlap and draining | Accepted |
 | [0061](0061-wildcard-domains.md) | Wildcard domains | Accepted |
+| [0062](0062-connection-pooling.md) | Connection pooling | Accepted |
+| [0063](0063-rate-limits-and-the-edge-image.md) | Rate limits and the edge image | Accepted |
 
 ## Template
 

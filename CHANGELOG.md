@@ -15,6 +15,14 @@ How to write an entry:
 
 ### Added
 
+- **Connection pooling for Postgres.** Settings → Database → **Connection Pooling** puts PgBouncer in
+  front of the database at once, without a deploy or a restart. Apps that use `DATABASE_POOL_URL`
+  share a few PostgreSQL connections among thousands of clients; prepared statements work
+  ([guide](docs/guides/databases.md#connection-pooling), [ADR 0062](docs/adr/0062-connection-pooling.md)).
+- **Rate limits per domain.** The gauge beside a domain sets how many requests one visitor may make
+  per second, minute or hour; beyond it the edge answers `429`. Behind Cloudflare's proxy each
+  visitor is counted by their own address ([guide](docs/guides/domains.md#rate-limits),
+  [ADR 0063](docs/adr/0063-rate-limits-and-the-edge-image.md)).
 - **Wildcard domains.** A custom domain can be `*.example.com`: every name one label under it reaches
   the service, each with its own certificate on its first visit, for a product that gives each
   customer an address ([guide](docs/guides/domains.md#wildcards), [ADR 0061](docs/adr/0061-wildcard-domains.md)).
@@ -150,6 +158,11 @@ How to write an entry:
   upgraded too (Settings → Updates lists each server's agent version).
 - Likewise, the names under a wildcard domain get their certificates only from servers whose agent
   is of this release.
+- The edge is now Servera's own image (Caddy with the rate limit module), so this upgrade restarts it
+  once on each server: open connections drop for a few seconds. Later upgrades restart it only when
+  the edge itself changes. An installation that builds from source builds it too.
+- The access logs of a domain behind Cloudflare's proxy now show the visitor's address instead of
+  Cloudflare's.
 
 ## v0.1.0-rc.15 (2026-12-14)
 

@@ -388,6 +388,9 @@ export const api = {
   /** A cron job's run outside its schedule. */
   runCron: (id: UUID, environmentId: UUID) => request<Schemas['RunCronResponse']>('POST', `/services/${id}/cron/run`, { query: env(environmentId) }),
   cronRuns: (id: UUID, environmentId: UUID) => request<Schemas['CronRunsResponse']>('GET', `/services/${id}/cron-runs`, { query: env(environmentId) }),
+  /** A Postgres database's connection pooler (ADR 0062): applied at once, no deploy. */
+  putPooling: (id: UUID, environmentId: UUID, pooling: Schemas['PoolingConfig']) =>
+    request<Schemas['PoolingConfig']>('PUT', `/services/${id}/pooling`, { query: env(environmentId), body: pooling }),
   putConfig: (id: UUID, environmentId: UUID, config: Schemas['PutConfigRequest']) =>
     request<ServiceConfig>('PUT', `/services/${id}/config`, { query: env(environmentId), body: config }),
   variables: (id: UUID, environmentId: UUID) =>
@@ -405,6 +408,9 @@ export const api = {
   deleteDomain: (domainId: UUID) => request<void>('DELETE', `/domains/${domainId}`),
   /** Puts a domain behind sign-in, or opens it again (ADR 0058). */
   setDomainProtected: (domainId: UUID, on: boolean) => request<Domain>('PATCH', `/domains/${domainId}`, { body: { protected: on } }),
+  /** Requests 0 removes the limit (ADR 0063). */
+  setDomainRateLimit: (domainId: UUID, rateLimit: { requests: number; windowSeconds: number }) =>
+    request<Domain>('PATCH', `/domains/${domainId}`, { body: { rateLimit } }),
   version: () => request<VersionInfo>('GET', '/system/version'),
   checkVersion: () => request<VersionInfo>('POST', '/system/version/check'),
   upgradeInfo: () => request<UpgradeInfo>('GET', '/system/upgrade'),

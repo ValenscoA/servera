@@ -119,12 +119,68 @@ jobs:
       - name: Sign the image
         run: cosign sign --yes "${{ env.REGISTRY }}/servera-postgres@${{ steps.build.outputs.digest }}"
 
+  edge:
+    # Servera's edge image (ADR 0063), versioned on its own (images/edge/VERSION): published once
+    # per version, tested first, and never pushed again, so a release that leaves the edge alone
+    # leaves every server's edge running.
+    needs: [test]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-qemu-action@v3
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - id: version
+        name: Is this edge version published?
+        run: |
+          v=$(cat images/edge/VERSION)
+          echo "version=$v" >> "$GITHUB_OUTPUT"
+          if docker buildx imagetools inspect "$REGISTRY/servera-edge:$v" >/dev/null 2>&1; then
+            echo "published=true" >> "$GITHUB_OUTPUT"; echo "servera-edge:$v is published already"
+          fi
+          grep -q "servera-edge:$v}" deploy/production/compose.yaml deploy/production/node-compose.yaml ||
+            { echo "::error::the compose files do not run servera-edge:$v"; exit 1; }
+      - name: Build for the test (amd64)
+        if: steps.version.outputs.published != 'true'
+        uses: docker/build-push-action@v6
+        with:
+          context: images/edge
+          load: true
+          tags: servera-edge-test
+          cache-from: type=gha,scope=edge
+          cache-to: type=gha,mode=max,scope=edge
+      - name: Test the image
+        if: steps.version.outputs.published != 'true'
+        run: scripts/edge-image-test.sh servera-edge-test
+      - id: build
+        if: steps.version.outputs.published != 'true'
+        uses: docker/build-push-action@v6
+        with:
+          context: images/edge
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: ${{ env.REGISTRY }}/servera-edge:${{ steps.version.outputs.version }}
+          labels: org.opencontainers.image.version=${{ steps.version.outputs.version }}
+          sbom: true
+          provenance: mode=max
+          cache-from: type=gha,scope=edge
+      - uses: sigstore/cosign-installer@v3
+        if: steps.version.outputs.published != 'true'
+      - name: Sign the image
+        if: steps.version.outputs.published != 'true'
+        run: cosign sign --yes "${{ env.REGISTRY }}/servera-edge@${{ steps.build.outputs.digest }}"
+
   verify:
     # Pull the published images like a fresh server would, on both architectures, check the
     # signature and that they report the released version.
-    needs: [images, postgres]
+    needs: [images, postgres, edge]
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v4
       - uses: docker/setup-qemu-action@v3
       - uses: docker/login-action@v3
         with:
@@ -140,6 +196,11 @@ jobs:
               --certificate-oidc-issuer https://token.actions.githubusercontent.com > /dev/null
             echo "signature ok: servera-postgres:$m"
           done
+          edge=$(cat images/edge/VERSION)
+          cosign verify "$REGISTRY/servera-edge:$edge" \
+            --certificate-identity-regexp "^https://github.com/${GITHUB_REPOSITORY}/" \
+            --certificate-oidc-issuer https://token.actions.githubusercontent.com > /dev/null
+          echo "signature ok: servera-edge:$edge"
           for t in server agent; do
             cosign verify "$REGISTRY/servera-$t:$GITHUB_REF_NAME" \
               --certificate-identity-regexp "^https://github.com/${GITHUB_REPOSITORY}/" \

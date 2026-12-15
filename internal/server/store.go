@@ -16,6 +16,7 @@ import (
 
 	"github.com/tayfunerbilen/servera/internal/ids"
 	"github.com/tayfunerbilen/servera/internal/model"
+	"github.com/tayfunerbilen/servera/internal/protocol"
 	"github.com/tayfunerbilen/servera/internal/secretbox"
 )
 
@@ -350,6 +351,8 @@ type Domain struct {
 	// Protected: only people who can see the project get through, after signing in to Servera
 	// (ADR 0058).
 	Protected bool `json:"protected"`
+	// RateLimit turns away a client address's requests beyond it with 429, at the edge (ADR 0063).
+	RateLimit *protocol.RateLimit `json:"rateLimit,omitempty"`
 }
 
 type Node struct {
@@ -1423,12 +1426,12 @@ func (s *Store) SetVolumeNode(ctx context.Context, id, nodeID uuid.UUID) error {
 // ---- domains ------------------------------------------------------------------------
 
 const domainCols = `id,service_id,environment_id,hostname,kind,target_port,status,status_detail,created_at,
-	dns_state,dns_detail,dns_found,dns_provider,dns_checked_at,cert_expires_at,cf_state,protected`
+	dns_state,dns_detail,dns_found,dns_provider,dns_checked_at,cert_expires_at,cf_state,protected,rate_limit`
 
 func scanDomain(r pgx.Row) (Domain, error) {
 	var d Domain
 	err := r.Scan(&d.ID, &d.ServiceID, &d.EnvironmentID, &d.Hostname, &d.Kind, &d.TargetPort, &d.Status, &d.StatusDetail, &d.CreatedAt,
-		&d.DNS.State, &d.DNS.Detail, &d.DNS.Found, &d.DNS.Provider, &d.DNS.CheckedAt, &d.DNS.CertExpiresAt, &d.Cloudflare, &d.Protected)
+		&d.DNS.State, &d.DNS.Detail, &d.DNS.Found, &d.DNS.Provider, &d.DNS.CheckedAt, &d.DNS.CertExpiresAt, &d.Cloudflare, &d.Protected, &d.RateLimit)
 	if d.DNS.Found == nil {
 		d.DNS.Found = []string{}
 	}
@@ -1827,6 +1830,31 @@ func (s *Store) DeploymentsByStatus(ctx context.Context, statuses ...string) ([]
 func (s *Store) ActiveDeployment(ctx context.Context, serviceID, envID uuid.UUID) (Deployment, error) {
 	return scanDeployment(s.db.QueryRow(ctx, `SELECT `+deploymentCols+` FROM deployments WHERE service_id=$1 AND environment_id=$2
 		AND status = ANY($3) ORDER BY created_at DESC LIMIT 1`, serviceID, envID, currentStatuses()))
+}
+
+// PooledInstances are the databases with a connection pooler on (ADR 0062), by service and
+// environment: read from their settings as saved, since turning it on needs no deploy.
+func (s *Store) PooledInstances(ctx context.Context) (map[[2]uuid.UUID]*model.DatabaseConfig, error) {
+	rows, err := s.db.Query(ctx, `SELECT service_id,environment_id,config->'database' FROM service_instances
+		WHERE (config->'database'->'pooling'->>'enabled')::boolean`)
+	if err != nil {
+		return nil, err
+	}
+	out := map[[2]uuid.UUID]*model.DatabaseConfig{}
+	_, err = pgx.CollectRows(rows, func(r pgx.CollectableRow) (struct{}, error) {
+		var sid, eid uuid.UUID
+		var raw []byte
+		if err := r.Scan(&sid, &eid, &raw); err != nil {
+			return struct{}{}, err
+		}
+		var d model.DatabaseConfig
+		if err := json.Unmarshal(raw, &d); err != nil {
+			return struct{}{}, err
+		}
+		out[[2]uuid.UUID{sid, eid}] = &d
+		return struct{}{}, nil
+	})
+	return out, err
 }
 
 // ServiceInstancesWithSchedules returns instances that have a backup or cron schedule.

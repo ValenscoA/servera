@@ -529,7 +529,7 @@
         "x-servera-access": "member"
       },
       "patch": {
-        "description": "Changes a domain: protected puts it behind sign-in, open only to people who can see its project.",
+        "description": "Changes a domain: protected puts it behind sign-in, open only to people who can see its project; rateLimit caps each client address's requests, and requests 0 removes the cap.",
         "operationId": "patchDomain",
         "parameters": [
           {
@@ -8007,6 +8007,65 @@
         "x-servera-access": "admin"
       }
     },
+    "/services/{serviceID}/pooling": {
+      "put": {
+        "description": "Turns a Postgres database's connection pooler (PgBouncer) on or off. Takes effect at once; the database keeps running.",
+        "operationId": "putPooling",
+        "parameters": [
+          {
+            "name": "environment",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "serviceID",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PutPoolingRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "default": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PoolingConfig"
+                }
+              }
+            }
+          }
+        },
+        "x-servera-access": "member"
+      }
+    },
     "/services/{serviceID}/recovery": {
       "get": {
         "description": "",
@@ -13887,6 +13946,9 @@
               "type": "string"
             },
             "type": "array"
+          },
+          "pooling": {
+            "$ref": "#/components/schemas/PoolingConfig"
           }
         },
         "type": "object"
@@ -14603,6 +14665,9 @@
           },
           "protected": {
             "type": "boolean"
+          },
+          "rateLimit": {
+            "$ref": "#/components/schemas/RateLimit"
           },
           "records": {
             "items": {
@@ -18145,6 +18210,10 @@
           "protected": {
             "description": "Only people who can see the project get through, after signing in to Servera.",
             "type": "boolean"
+          },
+          "rateLimit": {
+            "$ref": "#/components/schemas/RateLimit",
+            "description": "Requests one client address may make per window; beyond it the edge answers 429. Requests 0 removes the limit."
           }
         },
         "type": "object"
@@ -18355,6 +18424,20 @@
           "key",
           "message",
           "since"
+        ],
+        "type": "object"
+      },
+      "PoolingConfig": {
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          },
+          "poolSize": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "enabled"
         ],
         "type": "object"
       },
@@ -18833,6 +18916,20 @@
         },
         "type": "object"
       },
+      "PutPoolingRequest": {
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          },
+          "poolSize": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "enabled"
+        ],
+        "type": "object"
+      },
       "PutPreviewsRequest": {
         "properties": {
           "baseEnvironmentId": {
@@ -18983,6 +19080,25 @@
         },
         "required": [
           "token"
+        ],
+        "type": "object"
+      },
+      "RateLimit": {
+        "properties": {
+          "requests": {
+            "maximum": 1000000,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "windowSeconds": {
+            "maximum": 3600,
+            "minimum": 1,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "requests",
+          "windowSeconds"
         ],
         "type": "object"
       },

@@ -62,7 +62,8 @@ lists what is done (✅) and what remains.
   ([guide](guides/import-from-railway.md))
 - ✅ Database tab: browse and edit Postgres, MySQL and MariaDB tables, MongoDB documents and Redis
   keys, read-only queries by default, health findings with fixes, Postgres extensions
-  ([guide](guides/databases.md), [ADR 0026](adr/0026-database-browser.md)); ○ PgBouncer connection pooling;
+  ([guide](guides/databases.md), [ADR 0026](adr/0026-database-browser.md)); ✅ PgBouncer connection pooling
+  ([ADR 0062](adr/0062-connection-pooling.md));
   🚧 high availability: Postgres with a standby and automatic takeover (beta), MySQL and MongoDB next
   (M12.5)
 - 🚧 Database images ([ADR 0027](adr/0027-database-images.md)): ✅ Servera's PostgreSQL 16/17/18
@@ -286,8 +287,9 @@ change only in ways that keep working, and anything to remove is deprecated for 
 - Cross-node encrypted mesh
 - ✅ TCP proxies for databases and non-HTTP services ([guide](guides/tcp-proxy.md))
 - ✅ HTTP access logs and request metrics ([guide](guides/http-logs.md))
-- 🚧 Abuse protection at the edge: ✅ header and idle timeouts against slow clients
-  ([guide](guides/domains.md#limits-at-the-edge)); ○ per-address request limits
+- ✅ Abuse protection at the edge: ✅ header and idle timeouts against slow clients
+  ([guide](guides/domains.md#limits-at-the-edge)); ✅ per-address request limits per domain, on
+  Servera's own edge image ([guide](guides/domains.md#rate-limits), [ADR 0063](adr/0063-rate-limits-and-the-edge-image.md))
 
 **Exit:** a service is reachable on a custom domain with valid TLS and talks privately to its database on another node.
 

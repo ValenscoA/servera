@@ -233,7 +233,7 @@ export interface paths {
         delete: operations["deleteDomain"];
         options?: never;
         head?: never;
-        /** @description Changes a domain: protected puts it behind sign-in, open only to people who can see its project. */
+        /** @description Changes a domain: protected puts it behind sign-in, open only to people who can see its project; rateLimit caps each client address's requests, and requests 0 removes the cap. */
         patch: operations["patchDomain"];
         trace?: never;
     };
@@ -2165,6 +2165,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/services/{serviceID}/pooling": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** @description Turns a Postgres database's connection pooler (PgBouncer) on or off. Takes effect at once; the database keeps running. */
+        put: operations["putPooling"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/services/{serviceID}/recovery": {
         parameters: {
             query?: never;
@@ -3855,6 +3872,7 @@ export interface components {
         };
         DatabaseConfig: {
             extensions?: string[];
+            pooling?: components["schemas"]["PoolingConfig"];
         };
         DbActionRequest: {
             action: string;
@@ -4060,6 +4078,7 @@ export interface components {
             /** @enum {string} */
             kind: "generated" | "custom";
             protected: boolean;
+            rateLimit?: components["schemas"]["RateLimit"];
             records?: components["schemas"]["DNSRecord"][];
             /** Format: uuid */
             serviceId: string;
@@ -5019,6 +5038,8 @@ export interface components {
         PatchDomainRequest: {
             /** @description Only people who can see the project get through, after signing in to Servera. */
             protected?: boolean;
+            /** @description Requests one client address may make per window; beyond it the edge answers 429. Requests 0 removes the limit. */
+            rateLimit?: components["schemas"]["RateLimit"];
         };
         PatchSharedVariablesRequest: {
             remove?: string[];
@@ -5077,6 +5098,10 @@ export interface components {
             message: string;
             /** Format: date-time */
             since: string;
+        };
+        PoolingConfig: {
+            enabled: boolean;
+            poolSize?: number;
         };
         Preview: {
             approvedBy?: string;
@@ -5213,6 +5238,10 @@ export interface components {
             /** @description Omitting blocks or setting it to null clears the dashboard. */
             blocks?: components["schemas"]["Block"][] | null;
         };
+        PutPoolingRequest: {
+            enabled: boolean;
+            poolSize?: number;
+        };
         PutPreviewsRequest: {
             /** Format: uuid */
             baseEnvironmentId?: string;
@@ -5257,6 +5286,10 @@ export interface components {
             token: string;
             /** Format: uuid */
             workspaceId?: string;
+        };
+        RateLimit: {
+            requests: number;
+            windowSeconds: number;
         };
         Rebuild: {
             /** Format: date-time */
@@ -11489,6 +11522,42 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Service"];
+                };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    putPooling: {
+        parameters: {
+            query: {
+                environment: string;
+            };
+            header?: never;
+            path: {
+                serviceID: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PutPoolingRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PoolingConfig"];
                 };
             };
             default: {

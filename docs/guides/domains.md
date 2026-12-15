@@ -143,6 +143,22 @@ A local installation is not reachable from the internet, so custom domains on it
 points but never become Live. Test the switch on a public server with a domain you can afford to
 break for a few minutes.
 
+## Rate limits
+
+The gauge beside a domain sets how many requests one visitor may make per second, minute or hour.
+Beyond it, the edge answers `429 Too Many Requests` before the request reaches the service (or the
+sign-in of a Team only domain). It applies at once, with no deploy; **Remove Limit** takes it off.
+
+- A visitor is an address. Behind Cloudflare's proxy (orange cloud), it is the visitor's own
+  address, which Cloudflare passes on, not Cloudflare's; Servera believes that only from Cloudflare's
+  published addresses.
+- The window slides: 100 a minute is 100 in any 60 seconds, not per clock minute.
+- Each server counts on its own. A service served from several servers lets a visitor make up to the
+  limit on each.
+- People behind one address (an office, a mobile carrier) share its limit: leave room for them.
+
+See [ADR 0063](../adr/0063-rate-limits-and-the-edge-image.md).
+
 ## Limits at the edge
 
 The edge (Caddy, on every server) bounds what a client can hold open without making a request: a
@@ -150,7 +166,3 @@ request's headers must arrive within 15 seconds, so a client that trickles them 
 connections (slowloris) is cut off, and an idle keep-alive connection closes after two minutes.
 Request bodies and responses have no time limit, so uploads, server-sent events and WebSockets run as
 long as they need.
-
-There is no per-address request limit at the edge yet. For a service that needs one today, put
-Cloudflare's proxy (orange cloud) in front of its domain and use Cloudflare's rate limiting rules, or
-limit requests in the app.

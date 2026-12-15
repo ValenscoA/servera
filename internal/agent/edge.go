@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net"
@@ -37,6 +38,9 @@ type Edge struct {
 	http        *http.Client
 	adminListen string
 	lastHash    string
+	// degraded says what the edge could not do with the last config it took (its image has no rate
+	// limit module): reported with every apply until the config changes.
+	degraded string
 }
 
 // NewEdge creates an edge client. adminURL may be http://host:port or unix:///path/to.sock;
@@ -66,15 +70,40 @@ type CertHost struct{ Host, TLS string }
 // Apply loads the routes into Caddy if they changed since the last successful load, with
 // certificates kept for certs as well.
 func (e *Edge) Apply(ctx context.Context, routes []protocol.Route, certs ...CertHost) error {
-	cfg := e.render(routes, certs...)
-	body, err := json.Marshal(cfg)
+	body, err := json.Marshal(e.render(routes, certs...))
 	if err != nil {
 		return err
 	}
 	hash := fmt.Sprintf("%x", body)
 	if hash == e.lastHash {
+		if e.degraded != "" {
+			return errors.New(e.degraded)
+		}
 		return nil
 	}
+	err = e.load(ctx, body)
+	if err != nil && strings.Contains(err.Error(), "rate_limit") && hasRateLimits(routes) {
+		// An edge image without the rate limit module (stock Caddy) refuses the whole config: it
+		// serves the routes without their limits rather than not at all (ADR 0063).
+		plain, merr := json.Marshal(e.renderWith(routes, false, certs...))
+		if merr != nil {
+			return merr
+		}
+		if err = e.load(ctx, plain); err == nil {
+			e.lastHash = hash
+			e.degraded = "edge has no rate limit module: domains are served without their rate limits until the edge runs Servera's edge image"
+			return errors.New(e.degraded)
+		}
+	}
+	if err != nil {
+		return err
+	}
+	e.lastHash, e.degraded = hash, ""
+	return nil
+}
+
+// load replaces Caddy's whole configuration; Caddy keeps the old one if it refuses the new one.
+func (e *Edge) load(ctx context.Context, body []byte) error {
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, e.AdminURL+"/load", bytes.NewReader(body))
 	if err != nil {
 		return err
@@ -92,8 +121,26 @@ func (e *Edge) Apply(ctx context.Context, routes []protocol.Route, certs ...Cert
 		msg, _ := io.ReadAll(io.LimitReader(resp.Body, 4096))
 		return fmt.Errorf("edge rejected config: %s: %s", resp.Status, msg)
 	}
-	e.lastHash = hash
 	return nil
+}
+
+func hasRateLimits(routes []protocol.Route) bool {
+	return slices.ContainsFunc(routes, func(r protocol.Route) bool { return r.RateLimit != nil })
+}
+
+// rateLimit is the edge handler that turns away a client address's requests beyond the route's
+// limit with 429 (caddy-ratelimit, in Servera's edge image; ADR 0063). The window slides, and the
+// client is who Caddy takes it to be: the connection's address, or Cloudflare's word for it when the
+// connection comes from Cloudflare (see trustedProxies).
+func rateLimit(host string, rl protocol.RateLimit) obj {
+	return obj{
+		"handler": "rate_limit",
+		"rate_limits": obj{host: obj{
+			"key":        "{http.vars.client_ip}",
+			"window":     fmt.Sprintf("%ds", rl.WindowSeconds),
+			"max_events": rl.Requests,
+		}},
+	}
 }
 
 type obj = map[string]any
@@ -118,7 +165,13 @@ func sortRoutes(routes []protocol.Route) {
 	})
 }
 
+// render is Caddy's configuration for the routes.
 func (e *Edge) render(routes []protocol.Route, certs ...CertHost) obj {
+	return e.renderWith(routes, true, certs...)
+}
+
+// renderWith is render; limits false leaves out the routes' rate limits.
+func (e *Edge) renderWith(routes []protocol.Route, limits bool, certs ...CertHost) obj {
 	sorted := append([]protocol.Route(nil), routes...)
 	sortRoutes(sorted)
 
@@ -133,6 +186,10 @@ func (e *Edge) render(routes []protocol.Route, certs ...CertHost) obj {
 			ups = append(ups, obj{"dial": u})
 		}
 		handlers := []obj{}
+		// Before sign-in too: a client hammering a protected host is turned away here.
+		if limits && r.RateLimit != nil && r.RateLimit.Requests > 0 && r.RateLimit.WindowSeconds > 0 {
+			handlers = append(handlers, rateLimit(r.Host, *r.RateLimit))
+		}
 		if r.AuthURL != "" {
 			auth, ok := forwardAuth(r.AuthURL)
 			if !ok {
@@ -319,5 +376,19 @@ func forwardAuth(authURL string) (obj, bool) {
 func withEdgeTimeouts(server obj) obj {
 	server["read_header_timeout"] = "15s"
 	server["idle_timeout"] = "2m"
+	// A request through Cloudflare's proxy (a domain with the orange cloud) comes from Cloudflare:
+	// the client is the address Cloudflare names. Only Cloudflare's own addresses are believed, so
+	// a client that connects directly cannot claim to be someone else (ADR 0063).
+	server["trusted_proxies"] = obj{"source": "static", "ranges": cloudflareRanges}
+	server["client_ip_headers"] = []string{"Cf-Connecting-Ip"}
 	return server
+}
+
+// cloudflareRanges are Cloudflare's addresses, as published at https://www.cloudflare.com/ips/.
+var cloudflareRanges = []string{
+	"173.245.48.0/20", "103.21.244.0/22", "103.22.200.0/22", "103.31.4.0/22", "141.101.64.0/18",
+	"108.162.192.0/18", "190.93.240.0/20", "188.114.96.0/20", "197.234.240.0/22", "198.41.128.0/17",
+	"162.158.0.0/15", "104.16.0.0/13", "104.24.0.0/14", "172.64.0.0/13", "131.0.72.0/22",
+	"2400:cb00::/32", "2606:4700::/32", "2803:f800::/32", "2405:b500::/32", "2405:8100::/32",
+	"2a06:98c0::/29", "2c0f:f248::/32",
 }

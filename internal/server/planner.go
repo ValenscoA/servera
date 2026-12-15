@@ -13,6 +13,7 @@ import (
 
 	"github.com/google/uuid"
 
+	"github.com/tayfunerbilen/servera/internal/model"
 	"github.com/tayfunerbilen/servera/internal/protocol"
 )
 
@@ -108,8 +109,10 @@ type clusterSnapshot struct {
 	domainsByEnv map[uuid.UUID][]Domain
 	withDomain   map[string]bool
 	volumesBySvc map[[2]uuid.UUID][]Volume
-	haPrimaries  map[[2]uuid.UUID]bool
-	takeovers    *takeoverPlan
+	// pooled are the Postgres databases with a connection pooler on, as saved (ADR 0062).
+	pooled      map[[2]uuid.UUID]*model.DatabaseConfig
+	haPrimaries map[[2]uuid.UUID]bool
+	takeovers   *takeoverPlan
 }
 
 func (s *Server) loadClusterSnapshot(ctx context.Context) (*clusterSnapshot, error) {
@@ -188,6 +191,10 @@ func (s *Server) loadClusterSnapshot(ctx context.Context) (*clusterSnapshot, err
 	if err != nil {
 		return nil, err
 	}
+	pooled, err := s.store.PooledInstances(ctx)
+	if err != nil {
+		return nil, err
+	}
 	if takeovers != nil {
 		for k := range takeovers.byDB {
 			haPrimaries[k] = true
@@ -201,6 +208,7 @@ func (s *Server) loadClusterSnapshot(ctx context.Context) (*clusterSnapshot, err
 		volumesBySvc: volumesBySvc,
 		haPrimaries:  haPrimaries,
 		takeovers:    takeovers,
+		pooled:       pooled,
 	}, nil
 }
 
@@ -298,6 +306,13 @@ func (s *Server) desiredStateWithSnapshot(ctx context.Context, nodeID uuid.UUID,
 
 	// Workloads on this node.
 	localServices := map[string]bool{} // serviceID/envID with a local deployment
+	// The pooler of each pooled database lives beside its newest deployment's container here: during
+	// a deploy the new one is the one that runs (ADR 0062).
+	type poolTarget struct {
+		d    planDeployment
+		name string
+	}
+	poolTargets := map[[2]uuid.UUID]poolTarget{}
 	for _, d := range plan {
 		if *d.NodeID != nodeID && len(d.ReplicaNodes) == 0 {
 			continue
@@ -377,6 +392,11 @@ func (s *Server) desiredStateWithSnapshot(ctx context.Context, nodeID uuid.UUID,
 			}
 			if holders {
 				w.Aliases = nil
+			}
+			if db := snap.pooled[dbKey]; db.PoolOn() && i == 0 && engineOf(d.service.Template) == "postgres" {
+				if cur, ok := poolTargets[dbKey]; !ok || d.CreatedAt.After(cur.d.CreatedAt) {
+					poolTargets[dbKey] = poolTarget{d: d, name: w.Name}
+				}
 			}
 			ds.Workloads = append(ds.Workloads, w)
 		}
@@ -585,7 +605,7 @@ func (s *Server) desiredStateWithSnapshot(ctx context.Context, nodeID uuid.UUID,
 				continue // Servera's own hosts never go to a service (the API refuses them too)
 			}
 			route := protocol.Route{Host: dom.Hostname, Upstreams: ups, TLS: s.tlsMode(dom.Hostname),
-				ServiceID: dom.ServiceID.String(), EnvironmentID: dom.EnvironmentID.String()}
+				ServiceID: dom.ServiceID.String(), EnvironmentID: dom.EnvironmentID.String(), RateLimit: dom.RateLimit}
 			if dom.Protected {
 				// An edge that cannot ask would serve it to anyone: it gets no route at all (ADR 0058).
 				route.AuthURL = s.edgeAuthURL(ctx, nodeID)
@@ -664,6 +684,14 @@ func (s *Server) desiredStateWithSnapshot(ctx context.Context, nodeID uuid.UUID,
 	}
 	ds.Proxies = append(ds.Proxies, tcp...)
 	sort.Slice(ds.Proxies, func(i, j int) bool { return ds.Proxies[i].Name < ds.Proxies[j].Name })
+	if s.hub.hasFeature(nodeID, protocol.FeaturePooler) {
+		for key, t := range poolTargets {
+			if p, ok := s.poolerFor(t.name, t.d.service.Slug, key[1], t.d.env, snap.pooled[key]); ok {
+				ds.Poolers = append(ds.Poolers, p)
+			}
+		}
+		sort.Slice(ds.Poolers, func(i, j int) bool { return ds.Poolers[i].Name < ds.Poolers[j].Name })
+	}
 	ds.Takeover = takeovers.forNode(nodeID, guarded)
 	return ds, nil
 }

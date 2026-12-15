@@ -135,6 +135,9 @@ type DesiredState struct {
 	Routes    []Route    `json:"routes"`
 	// Proxies give services that run on other nodes their usual names on this node.
 	Proxies []Proxy `json:"proxies,omitempty"`
+	// Poolers run beside database workloads, in their network namespace (ADR 0062). Sent only to
+	// agents with FeaturePooler.
+	Poolers []Pooler `json:"poolers,omitempty"`
 	// Mesh is the node's WireGuard mesh configuration; nil on single-node installs.
 	Mesh *Mesh `json:"mesh,omitempty"`
 	// Takeover is what the node needs to vote on the registers of databases with automatic
@@ -264,6 +267,21 @@ type Proxy struct {
 	RequireTLS bool   `json:"requireTls,omitempty"`
 }
 
+// Pooler is a connection pooler that shares a database container's network namespace (ADR 0062):
+// it listens on the database's own address, so the service's name reaches it on its port from
+// every node, and it reaches the database on localhost. It is created again whenever the database
+// container is, or restarts.
+type Pooler struct {
+	Name     string `json:"name"`     // container name
+	Workload string `json:"workload"` // the database container whose network it shares
+	Image    string `json:"image"`
+	// Command is run with sh -c; Env carries its configuration (files it writes before starting).
+	Command  string            `json:"command"`
+	Env      map[string]string `json:"env"`
+	User     string            `json:"user,omitempty"`
+	MemoryMB int               `json:"memoryMB,omitempty"`
+}
+
 type Volume struct {
 	Name string `json:"name"` // docker volume name, e.g. servera-vol-<volume id>
 }
@@ -337,6 +355,15 @@ type Route struct {
 	// it through, any other answer (a redirect to sign in) goes back to the client as it is. Sent
 	// only to agents with FeatureEdgeAuth.
 	AuthURL string `json:"authUrl,omitempty"`
+	// RateLimit, when set, turns away a client address's requests beyond it with 429 (ADR 0063).
+	// An edge without the rate limit module serves the route without it.
+	RateLimit *RateLimit `json:"rateLimit,omitempty"`
+}
+
+// RateLimit is how many requests one client address may make in a sliding window (ADR 0063).
+type RateLimit struct {
+	Requests      int `json:"requests" minimum:"1" maximum:"1000000"`
+	WindowSeconds int `json:"windowSeconds" minimum:"1" maximum:"3600"`
 }
 
 // NodeStatus reports what is actually running.
@@ -1014,6 +1041,9 @@ const FeatureStaticBuild = "static-build"
 // FeatureEdgeAuth: the agent's edge asks Route.AuthURL before passing a request (ADR 0058). An
 // older agent would ignore it and serve a protected domain to anyone, so it gets no such route.
 const FeatureEdgeAuth = "edge-auth"
+
+// FeaturePooler: the agent runs DesiredState.Poolers (ADR 0062).
+const FeaturePooler = "pooler"
 
 // VolumeBackupRequest archives an app's volume into the node's backup directory (ADR 0035).
 type VolumeBackupRequest struct {

@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Check, Download, Eye, EyeOff, Plus, Search, Trash2 } from 'lucide-react'
-import { useState, useSyncExternalStore } from 'react'
+import { useEffect, useState, useSyncExternalStore } from 'react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/Button'
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
@@ -11,9 +11,9 @@ import { IconButton } from '@/components/ui/IconButton'
 import { SkeletonRows } from '@/components/ui/Skeleton'
 import { api, errorMessage } from '@/lib/api'
 import { cn } from '@/lib/cn'
-import { useIsAdmin, useVariables } from '@/lib/queries'
+import { useIsAdmin, usePutPooling, useServiceConfig, useVariables } from '@/lib/queries'
 import type { DBExtension } from '@/lib/types'
-import { Setting } from '../service/settings/primitives'
+import { Setting, Slider, ToggleSetting } from '../service/settings/primitives'
 import type { ServicePanelContext } from '../service/ServicePanel'
 
 const CREDENTIALS: Record<string, { user?: string; userDefault?: string; password: string; database?: string }> = {
@@ -58,6 +58,57 @@ export function ConnectionSetting({ ctx }: { ctx: ServicePanelContext }) {
         {database !== undefined && field('Database', database)}
       </div>
     </Setting>
+  )
+}
+
+/**
+ * PgBouncer beside a Postgres database (ADR 0062). It takes effect as it is switched, without a
+ * deploy, and the database keeps running; apps opt in by using DATABASE_POOL_URL.
+ */
+export function PoolingSetting({ ctx }: { ctx: ServicePanelContext }) {
+  const { service } = ctx.node
+  const envId = ctx.environment.id
+  const config = useServiceConfig(service.id, envId)
+  const put = usePutPooling(service.id, envId)
+  const { mutate } = put
+  const pooling = config.data?.database?.pooling
+  const on = pooling?.enabled ?? false
+  const saved = pooling?.poolSize || 20
+  const [size, setSize] = useState<number>()
+  const shown = size ?? saved
+  // A dragged slider settles before it is saved: one request, not one per step.
+  useEffect(() => {
+    if (size === undefined || size === saved) return
+    const t = setTimeout(() => mutate({ enabled: true, poolSize: size }, { onSuccess: () => toast.success(`Pool size set to ${size}`) }), 600)
+    return () => clearTimeout(t)
+  }, [size, saved, mutate])
+  if (!config.data) return null
+  const reference = `\${{${service.name}.DATABASE_POOL_URL}}`
+  return (
+    <ToggleSetting
+      title="Connection Pooling"
+      description="PgBouncer in front of the database. Apps that use DATABASE_POOL_URL share its connections."
+      keywords="pgbouncer pool pooler connections max_connections"
+      checked={on}
+      disabled={put.isPending}
+      onChange={(enabled) =>
+        put.mutate(
+          { enabled, poolSize: pooling?.poolSize },
+          { onSuccess: () => toast.success(enabled ? 'Connection pooling is on' : 'Connection pooling is off') },
+        )
+      }
+    >
+      <div className="flex flex-col gap-4">
+        <Slider label="Pool size" value={shown} onChange={setSize} min={5} max={200} step={5} format={(v) => `${v} connections`} />
+        <div>
+          <p className="mb-1 text-caption text-fg-muted">Reference</p>
+          <div className="flex h-9 items-center gap-1 rounded-control bg-surface-2 pr-1 pl-3">
+            <span className="min-w-0 flex-1 truncate font-mono text-body">{reference}</span>
+            <CopyButton value={reference} label="Copy the reference" />
+          </div>
+        </div>
+      </div>
+    </ToggleSetting>
   )
 }
 

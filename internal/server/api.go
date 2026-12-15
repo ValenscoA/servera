@@ -1293,9 +1293,19 @@ func (s *Server) putConfig(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 	}
+	// The pooler is read as saved (ADR 0062): a change to it is pushed now, not deployed.
+	cur, _ := s.store.GetInstance(r.Context(), sv.ID, env.ID)
+	pooling := cfg.Database.PoolOn() != cur.Config.Database.PoolOn() || cfg.Database.PoolSize() != cur.Config.Database.PoolSize()
+	if cfg.Database.PoolOn() && (engineOf(sv.Template) != "postgres" || sv.StandbyOf != nil) {
+		writeError(w, http.StatusUnprocessableEntity, "connection pooling is for Postgres databases")
+		return
+	}
 	if err := s.store.UpdateInstanceConfig(r.Context(), sv.ID, env.ID, cfg); err != nil {
 		s.fail(w, err)
 		return
+	}
+	if pooling {
+		s.hub.PushAll(r.Context())
 	}
 	if cfg.Source.Type == model.SourceRepo {
 		s.kickGitHooks() // a repository followed or not any more: its webhook (ADR 0044)

@@ -36,9 +36,11 @@ sets `SERVERA_POSTGRES_IMAGE` accordingly, and a mirror can be named there.
 ### Servers without internet access or a public address
 
 - **Offline install:** on a machine with access, `docker save -o servera.tar
-  ghcr.io/tayfunerbilen/servera-server:v0.4.0 ghcr.io/tayfunerbilen/servera-agent:v0.4.0`, copy the
-  file over, and run the installer with `--version v0.4.0 --images servera.tar`. Upgrades work the
-  same way: `docker load -i …` then `upgrade.sh --version … --no-pull`.
+  ghcr.io/tayfunerbilen/servera-server:v0.4.0 ghcr.io/tayfunerbilen/servera-agent:v0.4.0` plus the
+  edge image the release's `compose.yaml` names (`ghcr.io/tayfunerbilen/servera-edge:<edge version>`,
+  [ADR 0063](../adr/0063-rate-limits-and-the-edge-image.md)), copy the file over, and run the installer
+  with `--version v0.4.0 --images servera.tar`. Upgrades work the same way: `docker load -i …` then
+  `upgrade.sh --version … --no-pull`.
 - **TLS:** `--tls acme` (default) gets Let's Encrypt certificates and needs the domains to point at
   the server from the internet. `--tls internal` issues certificates from Caddy's own CA, for a LAN or
   a lab where Let's Encrypt cannot reach the server (browsers ask to trust it once). `--tls none`

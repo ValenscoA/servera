@@ -103,6 +103,23 @@ jobs:
       - if: steps.changed.outputs.image == 'true'
         run: scripts/pg-image-test.sh servera-postgres-test:18 18
 
+  edge-image:
+    # Servera's edge (ADR 0063): built and tested on every change to it.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dorny/paths-filter@v3
+        id: changed
+        with:
+          filters: |
+            image:
+              - images/edge/**
+              - scripts/edge-image-test.sh
+      - if: steps.changed.outputs.image == 'true'
+        run: docker build -t servera-edge-test images/edge
+      - if: steps.changed.outputs.image == 'true'
+        run: scripts/edge-image-test.sh servera-edge-test
+
   web:
     runs-on: ubuntu-latest
     defaults:

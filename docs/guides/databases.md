@@ -111,6 +111,25 @@ restored or recreated database gets them back.
 Extensions the image does not ship (Citus, PGroonga, pg_net, pgmq) need a custom image that has
 them: see [Custom images](#custom-images) above.
 
+## Connection pooling
+
+PostgreSQL allows 100 connections by default, each a process of its own. Apps that open many (a pool
+per replica, serverless functions, many workers) run out long before the database is busy.
+Settings → Database → **Connection Pooling** puts PgBouncer in front of the database:
+
+- It applies at once, with no deploy, and the database keeps running. Turning it off removes
+  PgBouncer the same way.
+- Apps opt in by using `DATABASE_POOL_URL` (`${{Postgres.DATABASE_POOL_URL}}`): the same user,
+  password and database as `DATABASE_URL`, on port 6432 of the database's private name. Every role
+  of the database can sign in through it with its own password.
+- **Pool size** is how many PostgreSQL connections each user and database pair may use (20 by
+  default); thousands of clients share them.
+- PgBouncer runs in transaction mode: a connection is the client's only for a transaction. Prepared
+  statements work. `LISTEN`/`NOTIFY`, session advisory locks and `SET` (other than `SET LOCAL`) do
+  not: keep `DATABASE_URL` for them, and for migrations.
+
+See [ADR 0062](../adr/0062-connection-pooling.md).
+
 
 Every database service (Postgres, MySQL, MariaDB, MongoDB, Redis and Valkey) has a **Database** tab
 next to Overview. It works inside the

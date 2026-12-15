@@ -9,6 +9,8 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+
+	"github.com/tayfunerbilen/servera/internal/protocol"
 )
 
 // A protected domain lets through only someone who signed in to Servera and can see its project,
@@ -39,6 +41,19 @@ func TestProtectedDomain(t *testing.T) {
 	}
 	if err := store.SetDomainProtected(ctx, dom.ID, true); err != nil {
 		t.Fatal(err)
+	}
+	// A rate limit (ADR 0063) is stored with the domain and read back; nil removes it.
+	if err := store.SetDomainRateLimit(ctx, dom.ID, &protocol.RateLimit{Requests: 100, WindowSeconds: 60}); err != nil {
+		t.Fatal(err)
+	}
+	if got, err := store.DomainByHost(ctx, dom.Hostname); err != nil || got.RateLimit == nil || *got.RateLimit != (protocol.RateLimit{Requests: 100, WindowSeconds: 60}) || !got.Protected {
+		t.Fatalf("rate limit: %+v %v", got.RateLimit, err)
+	}
+	if err := store.SetDomainRateLimit(ctx, dom.ID, nil); err != nil {
+		t.Fatal(err)
+	}
+	if got, _ := store.DomainByHost(ctx, dom.Hostname); got.RateLimit != nil {
+		t.Fatalf("rate limit not removed: %+v", got.RateLimit)
 	}
 	outsider := uuid.New()
 	if _, err := store.db.Exec(ctx, `INSERT INTO users (id,email,name,password_hash) VALUES ($1,'outsider@example.com','Outsider','x')`, outsider); err != nil {

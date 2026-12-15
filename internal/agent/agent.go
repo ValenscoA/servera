@@ -186,7 +186,7 @@ func (a *Agent) session(ctx context.Context) error {
 		WGPublicKey:     a.meshPublic,
 		MeshEndpoint:    a.cfg.MeshEndpoint,
 		Witness:         a.cfg.Witness,
-		Features:        []string{protocol.FeatureAddresses, protocol.FeatureUpgrader, protocol.FeatureImageCopy, protocol.FeatureImageGC, protocol.FeatureVolumeGC, protocol.FeatureSupervised, protocol.FeatureNetworkPrune, protocol.FeatureTakeover, protocol.FeatureStaticBuild, protocol.FeatureEdgeAuth},
+		Features:        []string{protocol.FeatureAddresses, protocol.FeatureUpgrader, protocol.FeatureImageCopy, protocol.FeatureImageGC, protocol.FeatureVolumeGC, protocol.FeatureSupervised, protocol.FeatureNetworkPrune, protocol.FeatureTakeover, protocol.FeatureStaticBuild, protocol.FeatureEdgeAuth, protocol.FeaturePooler},
 	}); err != nil {
 		return err
 	}
@@ -312,6 +312,9 @@ func (a *Agent) reconcileLoop(ctx context.Context) {
 		}
 		if perr := a.runtime.applyProxies(actx, a.cfg.AgentImage, a.cfg.DataDir, ds.Proxies); perr != nil {
 			err = errors.Join(err, perr)
+		}
+		if perr := a.runtime.applyPoolers(actx, ds.Poolers); perr != nil {
+			err = errors.Join(err, fmt.Errorf("poolers: %w", perr))
 		}
 		if terr := a.takeover.Apply(actx, ds.Takeover); terr != nil {
 			err = errors.Join(err, terr)
