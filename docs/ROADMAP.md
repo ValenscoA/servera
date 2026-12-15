@@ -199,6 +199,9 @@ loses data. The release candidates move toward it on four tracks; 1.0 ships when
 - ✅ GitHub organizations: the one-click app can be made for other accounts, an existing one made
   public from Settings → Git, and an account that installs it by itself waits for approval
   ([guide](guides/github.md#set-up-one-click), [ADR 0042](adr/0042-workspaces.md))
+- 🚧 Functions: code as a service's source, in Bun, Node, Python, Deno, Go and PHP, scaling to zero
+  and out with requests ([ADR 0067](adr/0067-functions.md)): ○ phase 1, functions; ○ phase 2,
+  serverless; ○ phase 3, more runtimes; ○ phase 4, measured against its targets
 - ✅ Contributors' pull requests reviewed and tested end to end ([CONTRIBUTING.md](../CONTRIBUTING.md))
 - ✅ Good first issues open for newcomers: twelve templates; ○ guides
 - ○ GitHub Discussions for questions

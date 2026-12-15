@@ -72,6 +72,7 @@ record supersedes an earlier one.
 | [0064](0064-github-deployments.md) | Deployments on GitHub | Accepted |
 | [0065](0065-sign-in-with-an-identity-provider.md) | Sign in with an identity provider | Accepted |
 | [0066](0066-sleeping-previews.md) | Sleeping previews | Accepted |
+| [0067](0067-functions.md) | Functions | Accepted |
 
 ## Template
 
