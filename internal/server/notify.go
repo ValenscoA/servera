@@ -1,7 +1,6 @@
 package server
 
 import (
-	"bytes"
 	"context"
 	"crypto/tls"
 	"encoding/json"
@@ -22,7 +21,6 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/tayfunerbilen/servera/internal/ids"
-	"github.com/tayfunerbilen/servera/internal/netguard"
 	"github.com/tayfunerbilen/servera/internal/protocol"
 )
 
@@ -60,21 +58,26 @@ type channelConfig struct {
 	Secret   string `json:"secret,omitempty"`   // webhook signing secret
 	BotToken string `json:"botToken,omitempty"` // telegram
 	ChatID   string `json:"chatId,omitempty"`   // telegram
+	ChatName string `json:"chatName,omitempty"` // telegram: the chat's title when it was picked from the list
 	Email    string `json:"email,omitempty"`    // email
 }
 
 type NotificationChannel struct {
-	ID             uuid.UUID   `json:"id"`
-	Name           string      `json:"name"`
-	Kind           string      `json:"kind"`
-	Target         string      `json:"target"` // what it points at, without secrets
-	Events         []string    `json:"events"`
-	Projects       []uuid.UUID `json:"projects"`
-	Enabled        bool        `json:"enabled"`
-	LastStatus     string      `json:"lastStatus"`
-	LastError      string      `json:"lastError"`
-	LastDeliveryAt *time.Time  `json:"lastDeliveryAt"`
-	CreatedAt      time.Time   `json:"createdAt"`
+	ID             uuid.UUID       `json:"id"`
+	Name           string          `json:"name"`
+	Kind           string          `json:"kind"`
+	Target         string          `json:"target"` // what it points at, without secrets
+	Events         []string        `json:"events"`
+	Projects       []uuid.UUID     `json:"projects"`
+	Enabled        bool            `json:"enabled"`
+	LastStatus     string          `json:"lastStatus"`
+	LastError      string          `json:"lastError"`
+	LastProblem    *channelProblem `json:"lastProblem,omitempty"` // lastError said plainly
+	LastDeliveryAt *time.Time      `json:"lastDeliveryAt"`
+	CreatedAt      time.Time       `json:"createdAt"`
+	// What Edit shows of the settings; secrets (URLs with tokens, bot tokens) are never sent back.
+	ChatID   string `json:"chatId,omitempty"`
+	ChatName string `json:"chatName,omitempty"`
 
 	cfg channelConfig
 }
@@ -97,11 +100,16 @@ func (s *Store) scanChannel(r pgx.Row) (NotificationChannel, error) {
 	switch c.Kind {
 	case "telegram":
 		c.Target = "chat " + c.cfg.ChatID
+		if c.cfg.ChatName != "" {
+			c.Target = c.cfg.ChatName
+		}
+		c.ChatID, c.ChatName = c.cfg.ChatID, c.cfg.ChatName
 	case "email":
 		c.Target = c.cfg.Email
 	default:
 		c.Target = urlHint(c.cfg.URL)
 	}
+	c.LastProblem = explainChannelError(c.Kind, c.LastError)
 	return c, nil
 }
 
@@ -290,27 +298,7 @@ func (s *Server) sendChannel(ctx context.Context, c NotificationChannel, ev *Eve
 		}
 		return nil
 	case "telegram":
-		base := os.Getenv("SERVERA_TELEGRAM_API") // tests point this at a fake server
-		if base == "" {
-			base = telegramAPIDefault
-		}
-		body, _ := json.Marshal(map[string]any{"chat_id": c.cfg.ChatID, "text": truncate(text, 4000), "disable_web_page_preview": true})
-		req, err := http.NewRequestWithContext(ctx, http.MethodPost, strings.TrimSuffix(base, "/")+"/bot"+c.cfg.BotToken+"/sendMessage", bytes.NewReader(body))
-		if err != nil {
-			return err
-		}
-		req.Header.Set("Content-Type", "application/json")
-		resp, err := s.outbound.Do(req)
-		if err != nil {
-			// The URL contains the bot token: never let it reach logs.
-			return errors.New("telegram: " + strings.ReplaceAll(netguard.Redact(err), c.cfg.BotToken, "<token>"))
-		}
-		defer resp.Body.Close()
-		if resp.StatusCode != http.StatusOK {
-			raw, _ := io.ReadAll(io.LimitReader(resp.Body, 300))
-			return fmt.Errorf("telegram: %s: %s", resp.Status, strings.TrimSpace(string(raw)))
-		}
-		return nil
+		return s.sendTelegram(ctx, &c, text)
 	case "email":
 		var st smtpSettings
 		ok, err := s.loadSealed(ctx, settingSMTP, &st)
@@ -515,10 +503,14 @@ type channelInput struct {
 	URL      string   `json:"url"`
 	BotToken string   `json:"botToken"`
 	ChatID   string   `json:"chatId"`
+	ChatName string   `json:"chatName"`
 	Email    string   `json:"email"`
 	Events   []string `json:"events"`
 	Projects []string `json:"projects"`
 	Enabled  *bool    `json:"enabled"`
+	// Checked: these settings just passed POST /settings/notifications/check, so the channel starts
+	// out as delivered rather than as never sent.
+	Checked bool `json:"checked"`
 }
 
 func (s *Server) listChannels(w http.ResponseWriter, r *http.Request) {
@@ -578,7 +570,14 @@ func (s *Server) applyChannelInput(r *http.Request, c *NotificationChannel, in c
 			c.cfg.BotToken = strings.TrimSpace(in.BotToken)
 		}
 		if in.ChatID != "" {
-			c.cfg.ChatID = strings.TrimSpace(in.ChatID)
+			id := strings.TrimSpace(in.ChatID)
+			if err := checkTelegramChatID(id); err != nil {
+				return err
+			}
+			if id != c.cfg.ChatID || in.ChatName != "" {
+				c.cfg.ChatName = strings.TrimSpace(in.ChatName)
+			}
+			c.cfg.ChatID = id
 		}
 		if c.cfg.BotToken == "" || c.cfg.ChatID == "" || strings.ContainsAny(c.cfg.BotToken, "/?# ") {
 			return errors.New("telegram needs botToken (from @BotFather) and chatId")
@@ -650,6 +649,10 @@ func (s *Server) createChannel(w http.ResponseWriter, r *http.Request) {
 		s.fail(w, err)
 		return
 	}
+	if in.Checked {
+		s.store.recordChannelDelivery(r.Context(), c.ID, "")
+		c, _ = s.store.GetChannel(r.Context(), c.ID)
+	}
 	s.audit(r, nil, "notification_channel.create", "notification_channel", &c.ID, map[string]any{"kind": c.Kind, "target": c.Target})
 	out := map[string]any{"channel": c}
 	if c.Kind == "webhook" {
@@ -686,6 +689,10 @@ func (s *Server) updateChannel(w http.ResponseWriter, r *http.Request) {
 	if c, err = s.store.SaveChannel(r.Context(), c); err != nil {
 		s.fail(w, err)
 		return
+	}
+	if in.Checked {
+		s.store.recordChannelDelivery(r.Context(), c.ID, "")
+		c, _ = s.store.GetChannel(r.Context(), c.ID)
 	}
 	s.audit(r, nil, "notification_channel.update", "notification_channel", &c.ID, map[string]any{"events": c.Events, "enabled": c.Enabled})
 	writeJSON(w, http.StatusOK, c)
@@ -732,7 +739,53 @@ func (s *Server) testChannel(w http.ResponseWriter, r *http.Request) {
 		msg = err.Error()
 	}
 	s.store.recordChannelDelivery(r.Context(), c.ID, msg)
-	writeJSON(w, http.StatusOK, map[string]any{"error": msg, "durationMs": time.Since(start).Milliseconds()})
+	writeJSON(w, http.StatusOK, map[string]any{"error": msg, "problem": explainChannelError(c.Kind, msg), "durationMs": time.Since(start).Milliseconds()})
+}
+
+// checkChannel sends a test message with settings that are not saved yet: what a new channel would
+// be, or an existing one with the changes from Edit. The dialog saves only once it went through,
+// so a channel that cannot be reached is not added by mistake.
+//
+//	POST /settings/notifications/check  {kind, url, botToken, chatId, email, channelId?}
+func (s *Server) checkChannel(w http.ResponseWriter, r *http.Request) {
+	if !s.isInstanceAdmin(r) {
+		s.fail(w, errForbidden)
+		return
+	}
+	var in struct {
+		channelInput
+		ChannelID string `json:"channelId"`
+	}
+	if err := decode(r, &in); err != nil {
+		s.fail(w, err)
+		return
+	}
+	c := NotificationChannel{Enabled: true}
+	if in.ChannelID != "" {
+		id, err := uuid.Parse(in.ChannelID)
+		if err != nil {
+			writeError(w, http.StatusUnprocessableEntity, "invalid channelId")
+			return
+		}
+		if c, err = s.store.GetChannel(r.Context(), id); err != nil {
+			s.fail(w, err)
+			return
+		}
+		in.Kind = ""
+	}
+	if err := s.applyChannelInput(r, &c, in.channelInput); err != nil {
+		writeError(w, http.StatusUnprocessableEntity, err.Error())
+		return
+	}
+	c.ID = uuid.Nil // a check never writes to the saved channel
+	ev := &Event{ID: ids.New(), Type: EventTest, Timestamp: time.Now().UTC(), Message: "Servera is connected. Alerts for " + c.Name + " arrive here.", URL: s.publicURL()}
+	ctx, cancel := context.WithTimeout(r.Context(), 30*time.Second)
+	defer cancel()
+	msg := ""
+	if err := s.sendChannel(ctx, c, ev); err != nil {
+		msg = err.Error()
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"error": msg, "problem": explainChannelError(c.Kind, msg)})
 }
 
 func (s *Server) putSMTP(w http.ResponseWriter, r *http.Request) {

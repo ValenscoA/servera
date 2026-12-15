@@ -1,6 +1,12 @@
 package server
 
 import (
+	"context"
+	"io"
+	"net/http"
+	"net/http/httptest"
+	"slices"
+	"strings"
 	"testing"
 
 	"github.com/google/uuid"
@@ -43,5 +49,109 @@ func TestSMTPValidate(t *testing.T) {
 		if bad.validate() == nil {
 			t.Errorf("%+v accepted", bad)
 		}
+	}
+}
+
+func TestExplainChannelError(t *testing.T) {
+	cases := []struct{ kind, raw, want string }{
+		{"telegram", `telegram: 400 Bad Request: {"ok":false,"error_code":400,"description":"Bad Request: chat not found"}`, "The bot cannot see this chat"},
+		{"telegram", `telegram: 401 Unauthorized: {"ok":false,"error_code":401,"description":"Unauthorized"}`, "Telegram did not accept the bot token"},
+		{"telegram", `telegram: 403 Forbidden: {"ok":false,"error_code":403,"description":"Forbidden: bot was kicked from the supergroup chat"}`, "The bot is no longer in this chat"},
+		{"telegram", `telegram: 400 Bad Request: {"ok":false,"description":"Bad Request: something new"}`, "The receiver refused the message (HTTP 400): something new"},
+		{"slack", `404 Not Found: no_service`, "This Slack webhook no longer exists"},
+		{"discord", `404 Not Found: {"message": "Unknown Webhook", "code": 10015}`, "This Discord webhook was deleted"},
+		{"email", `535 5.7.8 Username and Password not accepted`, "The email server refused the sign-in"},
+		{"webhook", `Post example.com: dial tcp: lookup example.com: no such host`, "The address does not exist"},
+		{"webhook", `503 Service Unavailable: down`, "The receiver failed while taking the message"},
+		{"webhook", `something odd happened`, "Something odd happened"},
+	}
+	for _, tc := range cases {
+		got := explainChannelError(tc.kind, tc.raw)
+		if got == nil || got.Summary != tc.want {
+			t.Errorf("%s %q: got %+v, want %q", tc.kind, tc.raw, got, tc.want)
+		}
+	}
+	if explainChannelError("slack", "") != nil {
+		t.Error("no error explained as a problem")
+	}
+}
+
+func TestCheckTelegramChatID(t *testing.T) {
+	for _, ok := range []string{"-1001234567890", "123456789", "@servera_alerts"} {
+		if err := checkTelegramChatID(ok); err != nil {
+			t.Errorf("%s rejected: %v", ok, err)
+		}
+	}
+	for _, bad := range []string{"Sgft_jhz96BkNTVk", "https://t.me/+Sgft_jhz96BkNTVk", "+Sgft_jhz96BkNTVk", "@ab", "chat id"} {
+		if checkTelegramChatID(bad) == nil {
+			t.Errorf("%s accepted", bad)
+		}
+	}
+	for _, invite := range []string{"t.me/+abc", "Sgft_jhz96BkNTVk"} { // both say what an invite code is
+		if err := checkTelegramChatID(invite); err == nil || !strings.Contains(err.Error(), "invite link") {
+			t.Errorf("%s: invite link not named: %v", invite, err)
+		}
+	}
+}
+
+// A fake Bot API: one bot, a person who wrote to it, a group it was added to and one it left.
+func fakeTelegram(t *testing.T, sent *[]string) *httptest.Server {
+	t.Helper()
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		body, _ := io.ReadAll(r.Body)
+		switch {
+		case strings.HasSuffix(r.URL.Path, "/getMe"):
+			_, _ = io.WriteString(w, `{"ok":true,"result":{"id":1,"is_bot":true,"first_name":"Ops","username":"ops_bot"}}`)
+		case strings.HasSuffix(r.URL.Path, "/getUpdates"):
+			_, _ = io.WriteString(w, `{"ok":true,"result":[
+				{"update_id":1,"message":{"chat":{"id":42,"type":"private","first_name":"Ada","last_name":"L"}}},
+				{"update_id":2,"my_chat_member":{"chat":{"id":-100777,"type":"supergroup","title":"Ops"},"new_chat_member":{"status":"member"}}},
+				{"update_id":3,"my_chat_member":{"chat":{"id":-100888,"type":"group","title":"Old"},"new_chat_member":{"status":"member"}}},
+				{"update_id":4,"my_chat_member":{"chat":{"id":-100888,"type":"group","title":"Old"},"new_chat_member":{"status":"left"}}}]}`)
+		case strings.HasSuffix(r.URL.Path, "/sendMessage"):
+			*sent = append(*sent, string(body))
+			if strings.Contains(string(body), `"chat_id":"-5"`) {
+				w.WriteHeader(http.StatusBadRequest)
+				_, _ = io.WriteString(w, `{"ok":false,"error_code":400,"description":"Bad Request: group chat was upgraded to a supergroup chat","parameters":{"migrate_to_chat_id":-1005}}`)
+				return
+			}
+			_, _ = io.WriteString(w, `{"ok":true,"result":{}}`)
+		default:
+			w.WriteHeader(http.StatusNotFound)
+		}
+	}))
+	t.Cleanup(srv.Close)
+	t.Setenv("SERVERA_TELEGRAM_API", srv.URL)
+	return srv
+}
+
+func TestLookupTelegram(t *testing.T) {
+	var sent []string
+	srv := fakeTelegram(t, &sent)
+	s := &Server{outbound: srv.Client()}
+	out := s.lookupTelegram(context.Background(), "123456:AAHabcdefghijklmnopqrstuvwxyz")
+	if b, _ := out["bot"].(map[string]string); b["username"] != "ops_bot" {
+		t.Fatalf("bot: %+v", out)
+	}
+	chats, _ := out["chats"].([]telegramChat)
+	want := []telegramChat{{ID: "-100777", Title: "Ops", Type: "supergroup"}, {ID: "42", Title: "Ada L", Type: "private"}}
+	if !slices.Equal(chats, want) {
+		t.Fatalf("chats: got %+v, want %+v", chats, want)
+	}
+	if out := s.lookupTelegram(context.Background(), "not a token"); out["problem"] == nil || out["bot"] != nil {
+		t.Errorf("a malformed token was looked up: %+v", out)
+	}
+}
+
+func TestSendTelegramFollowsSupergroup(t *testing.T) {
+	var sent []string
+	srv := fakeTelegram(t, &sent)
+	s := &Server{outbound: srv.Client()}
+	c := NotificationChannel{Kind: "telegram", cfg: channelConfig{BotToken: "123456:AAH", ChatID: "-5"}}
+	if err := s.sendTelegram(context.Background(), &c, "hello"); err != nil {
+		t.Fatal(err)
+	}
+	if c.cfg.ChatID != "-1005" || len(sent) != 2 || !strings.Contains(sent[1], `"chat_id":"-1005"`) {
+		t.Fatalf("chat %s, sent %v", c.cfg.ChatID, sent)
 	}
 }

@@ -15,6 +15,13 @@ How to write an entry:
 
 ### Added
 
+- **Telegram without looking up a chat ID.** Paste the bot's token and Servera shows which bot it is
+  and the chats it is in; message the bot or add it to a group, and pick the chat. A group that
+  becomes a supergroup keeps getting alerts.
+- **Edit a notification channel.** Its menu has Edit: change the URL, bot token, chat, address, name
+  or what it gets. A URL or token left empty keeps the saved one.
+- **Setup steps for each kind of channel**, with links to where Slack, Discord and Telegram hand out
+  their URL or token.
 - **Phones and tablets.** The dashboard fits a phone, an unfolded phone and a tablet as well as a
   laptop: no zoom when a field takes focus, nothing scrolling sideways, a tab bar at the bottom of
   a project and a full-screen inspector on a phone, and a layout that follows a folding phone as it
@@ -27,6 +34,11 @@ How to write an entry:
 
 ### Changed
 
+- **Adding or editing a channel sends a test message first.** A channel that cannot be reached is
+  not saved by mistake; the dialog says why, and Save Anyway keeps it regardless.
+- **Failed notifications say what went wrong in plain words**, with what to do (the bot cannot see
+  the chat, the webhook was deleted, the email server refused the sign-in…), instead of the
+  receiver's raw reply. The reply is still there under *What it answered*.
 - **The project and environment switchers put the check on the right**, so the project's logo leads
   each row.
 - **Settings → Git and Project → Settings → General, in the new form**: titled sections without

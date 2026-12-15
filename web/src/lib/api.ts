@@ -34,8 +34,10 @@ import type {
   ComposePreview,
   ComposeRequest,
   NodeContents,
+  ChannelProblem,
   NotificationChannel,
   NotificationSettings,
+  TelegramLookup,
   MetricSeries,
   RestoreDrill,
   APIToken,
@@ -471,7 +473,12 @@ export const api = {
   updateNotificationChannel: (id: UUID, input: Record<string, unknown>) =>
     request<NotificationChannel>('PATCH', `/settings/notifications/${id}`, { body: input }),
   deleteNotificationChannel: (id: UUID) => request<void>('DELETE', `/settings/notifications/${id}`),
-  testNotificationChannel: (id: UUID) => request<{ error: string; durationMs: number }>('POST', `/settings/notifications/${id}/test`),
+  testNotificationChannel: (id: UUID) =>
+    request<{ error: string; problem?: ChannelProblem; durationMs: number }>('POST', `/settings/notifications/${id}/test`),
+  /** Sends a test with settings not saved yet (a new channel, or Edit's changes to channelId). */
+  checkNotificationChannel: (input: Record<string, unknown>) =>
+    request<{ error: string; problem?: ChannelProblem }>('POST', '/settings/notifications/check', { body: input }),
+  telegramLookup: (input: { botToken?: string; channelId?: UUID }) => request<TelegramLookup>('POST', '/settings/notifications/telegram', { body: input }),
   putSMTP: (input: Record<string, unknown>) => request<void>('PUT', '/settings/smtp', { body: input }),
   tcpProxies: (id: UUID, environmentId: UUID) =>
     request<TCPProxy[]>('GET', `/services/${id}/tcp-proxies`, { query: env(environmentId) }),

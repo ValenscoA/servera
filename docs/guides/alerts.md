@@ -12,15 +12,44 @@ Servera tells you when something needs attention:
 ## Notification channels and platform alerts
 
 Set up once, in the dashboard (Settings → Notifications) or through the API
-(`/api/v1/settings/notifications`, `/api/v1/settings/smtp`):
+(`/api/v1/settings/notifications`, `/api/v1/settings/smtp`; `POST …/notifications/check` sends a test
+with settings not saved yet, `POST …/notifications/telegram` lists a bot's chats):
 
 | Kind | Needs |
 |---|---|
-| Slack | an incoming webhook URL |
-| Discord | a channel webhook URL |
-| Telegram | a bot token from @BotFather and the chat ID (your user ID, a group ID or `@channel`) |
+| Slack | an incoming webhook URL (a Slack app → Incoming Webhooks → Add New Webhook) |
+| Discord | a channel webhook URL (the channel's settings → Integrations → Webhooks) |
+| Telegram | a bot token from @BotFather; Servera lists the chats the bot is in and you pick one |
 | Email | an address, plus SMTP settings (STARTTLS on 587, TLS on 465, or none for a local relay) |
 | Webhook | a URL; receives the signed JSON described below, with its own signing secret |
+
+The add dialog shows, for each kind, the few steps to get its URL or token. Saving sends a test
+message first, with the settings as typed: a channel that cannot be reached is not added, and the
+dialog says why and what to do (**Save Anyway** keeps it regardless). **Edit** in a channel's menu
+changes any of it; a URL or bot token left empty keeps the saved one.
+
+### Telegram
+
+1. In Telegram, open [@BotFather](https://t.me/BotFather), send `/newbot` and pick a name. It replies
+   with the bot's token (`123456789:AAH…`).
+2. Paste the token. Servera shows which bot it is (`@your_bot`) and the chats it can write to.
+3. Message the bot for alerts to yourself (no group needed), or add it to a group for the team. The
+   chat shows up in the list within seconds; pick it.
+
+Servera finds the chats with the Bot API's `getUpdates` without confirming them, so a bot another
+program also reads is left as it was. Telegram keeps those updates for 24 hours: for a chat older
+than that, send the bot a message again. A bot that has a webhook set elsewhere cannot be listed;
+type the chat's ID instead: a number such as `-1001234567890`, or a public channel's `@name` (in a
+channel, the bot must be an administrator). The code at the end of an invite link (`t.me/+…`) is not
+a chat ID. When a group becomes a supergroup it gets a new ID; Servera follows it and saves the new
+one.
+
+### When a message does not arrive
+
+A channel whose last message failed says why in plain words, with what to do: the bot cannot see the
+chat, the token was revoked, the Slack or Discord webhook was deleted, the email server refused the
+sign-in, the address does not exist, and so on. The receiver's own answer stays under *What it
+answered* in the dialog, and in `lastError` through the API (`lastProblem` has the plain version).
 
 Each channel gets platform alerts and, by default, every project's events: **Everything**, or
 **Server alerts only** (its menu switches between the two; limiting it to some projects is done

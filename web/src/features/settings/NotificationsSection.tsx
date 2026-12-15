@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Ellipsis, Mail, Pause, Play, Trash2 } from 'lucide-react'
+import { Ellipsis, Mail, Pause, Pencil, Play, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/Button'
@@ -13,13 +13,14 @@ import { api, errorMessage } from '@/lib/api'
 import { cn } from '@/lib/cn'
 import { absoluteTime, plainError, relativeTime } from '@/lib/format'
 import { useFlash, useFresh, withViewTransition } from '@/lib/motion'
+import { keys } from '@/lib/queries'
 import type { NotificationChannel, NotificationSettings } from '@/lib/types'
 import { ChannelDialog } from './notifications/ChannelDialog'
 import { ChannelMark } from './notifications/ChannelMark'
 import { SmtpDialog } from './notifications/SmtpDialog'
 import { listClass, Section, SettingGroup, SettingRow } from '@/components/Pane'
 
-const key = ['settings', 'notifications']
+const key = keys.notifications
 
 /**
  * Settings → Notifications (owners): whether anyone hears about problems, the problems open now, the
@@ -29,7 +30,9 @@ export function NotificationsSection() {
   const qc = useQueryClient()
   const data = useQuery({ queryKey: key, queryFn: api.notifications, refetchInterval: 60_000 })
   const refresh = () => void qc.invalidateQueries({ queryKey: key })
-  const [adding, setAdding] = useState(false)
+  // The dialog: closed, adding (null) or changing a channel. Each opening mounts a fresh one.
+  const [dialog, setDialog] = useState<{ open: boolean; channel: NotificationChannel | null; n: number }>({ open: false, channel: null, n: 0 })
+  const openDialog = (channel: NotificationChannel | null) => setDialog((x) => ({ open: true, channel, n: x.n + 1 }))
   const [smtpOpen, setSmtpOpen] = useState(false)
   const [deleting, setDeleting] = useState<NotificationChannel | null>(null)
   const [fresh, markFresh] = useFresh(2400)
@@ -49,7 +52,7 @@ export function NotificationsSection() {
 
   return (
     <div className="flex flex-col gap-10">
-      <Status d={d} onAdd={() => setAdding(true)} />
+      <Status d={d} onAdd={() => openDialog(null)} />
 
       {d.activeAlerts.length > 0 && (
         <Section title="Happening now" info="Problems Servera sees right now. Channels were told when each began, and are told again when it clears.">
@@ -75,7 +78,7 @@ export function NotificationsSection() {
         >
           <ul className={listClass}>
             {d.channels.map((c) => (
-              <ChannelRow key={c.id} c={c} d={d} fresh={fresh === c.id} onChanged={refresh} onDelete={() => setDeleting(c)} />
+              <ChannelRow key={c.id} c={c} d={d} fresh={fresh === c.id} onChanged={refresh} onEdit={() => openDialog(c)} onDelete={() => setDeleting(c)} />
             ))}
           </ul>
         </Section>
@@ -103,11 +106,14 @@ export function NotificationsSection() {
       </SettingGroup>
 
       <ChannelDialog
-        open={adding}
-        onOpenChange={setAdding}
+        key={dialog.n}
+        open={dialog.open}
+        onOpenChange={(open) => setDialog((x) => ({ ...x, open }))}
+        channel={dialog.channel}
+        eventCount={d.events.length}
         platformEvents={d.platformEvents}
         smtpReady={d.smtp.configured}
-        onAdded={(c) => {
+        onSaved={(c) => {
           markFresh(c.id)
           refresh()
         }}
@@ -141,7 +147,7 @@ function Status({ d, onAdd }: { d: NotificationSettings; onAdd: () => void }) {
           ? [
               'warning',
               failing.length === 1 ? `${failing[0].name} could not be reached` : `${failing.length} channels could not be reached`,
-              failing.length === 1 ? plainError(failing[0].lastError) : 'Send a test from each to see why.',
+              failing.length === 1 ? problemLine(failing[0]) : 'Each one says why below.',
             ]
           : [
               'success',
@@ -173,12 +179,14 @@ function ChannelRow({
   d,
   fresh,
   onChanged,
+  onEdit,
   onDelete,
 }: {
   c: NotificationChannel
   d: NotificationSettings
   fresh: boolean
   onChanged: () => void
+  onEdit: () => void
   onDelete: () => void
 }) {
   const everything = c.events.length >= d.events.length
@@ -193,7 +201,7 @@ function ChannelRow({
     mutationFn: () => api.testNotificationChannel(c.id),
     meta: { silent: true },
     onSuccess: (r) => {
-      if (r.error) toast.error(`${c.name}: ${plainError(r.error)}`)
+      if (r.error) toast.error(`${c.name}: ${r.problem?.summary ?? plainError(r.error)}`, { description: r.problem?.fix })
       else flashSent()
       onChanged()
     },
@@ -205,7 +213,7 @@ function ChannelRow({
     : !c.lastDeliveryAt
       ? ['Nothing sent yet', 'bg-fg-subtle', undefined]
       : c.lastError
-        ? [`Failed ${relativeTime(c.lastDeliveryAt)}`, 'bg-danger', plainError(c.lastError, 400)]
+        ? [`Failed ${relativeTime(c.lastDeliveryAt)}`, 'bg-danger', problemLine(c)]
         : [`Delivered ${relativeTime(c.lastDeliveryAt)}`, 'bg-success', absoluteTime(c.lastDeliveryAt)]
 
   return (
@@ -217,6 +225,11 @@ function ChannelRow({
       <div className={cn('min-w-0 flex-1', !c.enabled && 'opacity-60')}>
         <p className="truncate text-body font-medium">{c.name}</p>
         <p className="truncate font-mono text-caption text-fg-muted">{c.target}</p>
+        {c.enabled && c.lastProblem && (
+          <p title={problemLine(c)} className="truncate text-caption text-danger">
+            {c.lastProblem.summary}
+          </p>
+        )}
         <p className="truncate text-caption text-fg-muted sm:hidden">{label}</p>
       </div>
       <span className="hidden w-32 shrink-0 text-caption text-fg-muted sm:block">{everything ? 'Everything' : 'Server alerts only'}</span>
@@ -234,6 +247,9 @@ function ChannelRow({
           </IconButton>
         </MenuTrigger>
         <MenuContent align="end">
+          <MenuItem icon={<Pencil />} onSelect={onEdit}>
+            Edit
+          </MenuItem>
           <MenuItem icon={c.enabled ? <Pause /> : <Play />} onSelect={() => update.mutate({ enabled: !c.enabled })}>
             {c.enabled ? 'Pause' : 'Resume'}
           </MenuItem>
@@ -251,4 +267,10 @@ function ChannelRow({
       </MenuRoot>
     </li>
   )
+}
+
+/** A failing channel's problem in one line: what went wrong, then what to do. */
+function problemLine(c: NotificationChannel): string {
+  if (!c.lastProblem) return plainError(c.lastError)
+  return c.lastProblem.fix ? `${c.lastProblem.summary}. ${c.lastProblem.fix}` : c.lastProblem.summary
 }

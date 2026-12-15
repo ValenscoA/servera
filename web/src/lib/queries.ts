@@ -43,6 +43,9 @@ export const keys = {
   backupOverview: ['settings', 'backup-overview'] as const,
   controlPlaneBackups: ['settings', 'control-plane-backups'] as const,
   recoveryKey: ['settings', 'recovery-key'] as const,
+  notifications: ['settings', 'notifications'] as const,
+  /** Who a Telegram bot is and the chats it can write to: by a pasted token, or a saved channel's. */
+  telegramLookup: (botToken: string, channelId?: UUID) => ['settings', 'notifications', 'telegram', botToken, channelId ?? ''] as const,
   deployment: (id: UUID) => ['deployment', id] as const,
 }
 

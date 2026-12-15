@@ -168,8 +168,32 @@ export interface NotificationChannel {
   enabled: boolean
   lastStatus: string
   lastError: string
+  /** lastError said plainly, with what to do about it. */
+  lastProblem?: ChannelProblem
   lastDeliveryAt: ISODate | null
   createdAt: ISODate
+  /** Telegram: the chat, for Edit (secrets are never sent back). */
+  chatId?: string
+  chatName?: string
+}
+
+export interface ChannelProblem {
+  summary: string
+  fix?: string
+}
+
+export interface TelegramChat {
+  id: string
+  title: string
+  type: 'private' | 'group' | 'supergroup' | 'channel'
+}
+
+export interface TelegramLookup {
+  bot: { username: string; name: string } | null
+  chats: TelegramChat[]
+  problem?: ChannelProblem
+  /** The bot has a webhook set elsewhere, so its chats cannot be listed. */
+  listUnavailable?: boolean
 }
 
 export interface NotificationSettings {

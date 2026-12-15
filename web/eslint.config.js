@@ -69,7 +69,6 @@ export default tseslint.config(
       'src/features/settings/GitHubSection.tsx',
       'src/features/settings/GitServersSection.tsx',
       'src/features/settings/MembersSection.tsx',
-      'src/features/settings/NotificationsSection.tsx',
       'src/features/settings/RecoveryKeyCard.tsx',
       'src/features/settings/UpgradePanel.tsx',
       'src/features/volume/VolumePanel.tsx',

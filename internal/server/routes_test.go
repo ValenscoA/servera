@@ -97,6 +97,8 @@ var routesNotDescribedYet = []string{
 	"POST /settings/control-plane-backups",
 	"GET /settings/notifications",
 	"POST /settings/notifications",
+	"POST /settings/notifications/check",
+	"POST /settings/notifications/telegram",
 	"DELETE /settings/notifications/{channelID}",
 	"PATCH /settings/notifications/{channelID}",
 	"POST /settings/notifications/{channelID}/test",

@@ -328,6 +328,8 @@ func (s *Server) routes() http.Handler {
 			r.Delete("/monitors/{monitorID}", s.deleteMonitor)
 			r.Get("/settings/notifications", s.listChannels)
 			r.Post("/settings/notifications", s.createChannel)
+			r.Post("/settings/notifications/check", s.checkChannel)
+			r.Post("/settings/notifications/telegram", s.telegramChats)
 			r.Patch("/settings/notifications/{channelID}", s.updateChannel)
 			r.Delete("/settings/notifications/{channelID}", s.deleteChannel)
 			r.Post("/settings/notifications/{channelID}/test", s.testChannel)
