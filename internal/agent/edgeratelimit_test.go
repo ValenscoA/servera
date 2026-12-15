@@ -82,3 +82,21 @@ func TestEdgeWithoutRateLimitModule(t *testing.T) {
 		t.Fatalf("plain: err %v, loaded %d", err, len(loaded))
 	}
 }
+
+// A route that sleeps goes to the agent, after the domain's limit and sign-in, with its service
+// named for the agent to wake (ADR 0066).
+func TestEdgeAsleepRoute(t *testing.T) {
+	e := NewEdge("unix:///run/servera-edge/admin.sock", "", "http://servera-agent:9090/ask")
+	cfg := e.render([]protocol.Route{{Host: "pr-7.example.com", TLS: "acme", ServiceID: "s1", EnvironmentID: "e1", Asleep: true,
+		AuthURL: "http://servera-server:8080/api/edge/check", RateLimit: &protocol.RateLimit{Requests: 10, WindowSeconds: 1}}})
+	raw, _ := json.Marshal(cfg)
+	s := string(raw)
+	for _, want := range []string{`"dial":"servera-agent:9090"`, `"X-Servera-Wake":["s1/e1"]`, `"handler":"rate_limit"`, `"X-Servera-Host"`, `"on_demand":true`} {
+		if !strings.Contains(s, want) {
+			t.Errorf("asleep route lacks %s", want)
+		}
+	}
+	if strings.Index(s, `"handler":"rate_limit"`) > strings.Index(s, `"X-Servera-Wake"`) {
+		t.Error("the wake proxy must come after the limit and sign-in")
+	}
+}

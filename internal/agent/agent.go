@@ -17,6 +17,7 @@ import (
 	"runtime"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"syscall"
 	"time"
 
@@ -54,14 +55,17 @@ type Config struct {
 }
 
 type Agent struct {
-	cfg     Config
-	log     *slog.Logger
-	docker  *client.Client
-	runtime *Runtime
-	shipper *logShipper
-	edge    *Edge
-	builder *Builder
-	access  *AccessLog
+	// edgeRoutes are the routes the edge last took (ADR 0066).
+	edgeRoutes atomic.Pointer[[]protocol.Route]
+	wakes      wakeLimiter
+	cfg        Config
+	log        *slog.Logger
+	docker     *client.Client
+	runtime    *Runtime
+	shipper    *logShipper
+	edge       *Edge
+	builder    *Builder
+	access     *AccessLog
 
 	desiredMu sync.Mutex
 	desired   *protocol.DesiredState
@@ -186,7 +190,7 @@ func (a *Agent) session(ctx context.Context) error {
 		WGPublicKey:     a.meshPublic,
 		MeshEndpoint:    a.cfg.MeshEndpoint,
 		Witness:         a.cfg.Witness,
-		Features:        []string{protocol.FeatureAddresses, protocol.FeatureUpgrader, protocol.FeatureImageCopy, protocol.FeatureImageGC, protocol.FeatureVolumeGC, protocol.FeatureSupervised, protocol.FeatureNetworkPrune, protocol.FeatureTakeover, protocol.FeatureStaticBuild, protocol.FeatureEdgeAuth, protocol.FeaturePooler},
+		Features:        []string{protocol.FeatureAddresses, protocol.FeatureUpgrader, protocol.FeatureImageCopy, protocol.FeatureImageGC, protocol.FeatureVolumeGC, protocol.FeatureSupervised, protocol.FeatureNetworkPrune, protocol.FeatureTakeover, protocol.FeatureStaticBuild, protocol.FeatureEdgeAuth, protocol.FeaturePooler, protocol.FeatureSleep},
 	}); err != nil {
 		return err
 	}
@@ -323,6 +327,8 @@ func (a *Agent) reconcileLoop(ctx context.Context) {
 		certs := tcpCertHosts(ds.Proxies)
 		if eerr := a.edge.Apply(actx, ds.Routes, certs...); eerr != nil {
 			err = errors.Join(err, eerr)
+		} else {
+			a.edgeRoutes.Store(&ds.Routes) // what the edge serves now: a waking request waits for it (ADR 0066)
 		}
 		if cerr := a.runtime.syncTCPCerts(actx, a.cfg.DataDir, certs); cerr != nil {
 			err = errors.Join(err, fmt.Errorf("tcp proxy certificates: %w", cerr))
@@ -346,7 +352,8 @@ func (a *Agent) statusLoop(ctx context.Context, conn *wire.Conn) {
 		ws, err := a.runtime.Status(ctx)
 		if err == nil {
 			a.desiredMu.Lock()
-			st := protocol.NodeStatus{Revision: a.applied, Error: a.applyErr, Workloads: ws, Capacity: a.capacity(ctx), VolumeSize: a.runtime.VolumeSizes(), EnvNetworks: a.runtime.EnvNetworks(), Takeover: a.takeover.Status()}
+			st := protocol.NodeStatus{Revision: a.applied, Error: a.applyErr, Workloads: ws, Capacity: a.capacity(ctx), VolumeSize: a.runtime.VolumeSizes(), EnvNetworks: a.runtime.EnvNetworks(), Takeover: a.takeover.Status(),
+				LastRequests: a.access.LastRequests()}
 			a.desiredMu.Unlock()
 			if err := conn.Send(ctx, protocol.TypeNodeStatus, "", st); err != nil {
 				return
@@ -636,7 +643,15 @@ func (a *Agent) serveAsk(ctx context.Context) {
 		http.Error(w, "unknown host", http.StatusNotFound)
 	})
 	mux.HandleFunc("/healthz", func(w http.ResponseWriter, r *http.Request) { w.WriteHeader(http.StatusOK) })
-	srv := &http.Server{Addr: a.cfg.AskListen, Handler: mux, ReadHeaderTimeout: 5 * time.Second}
+	// A request for a service that sleeps comes from the edge with its target (ADR 0066), at any path.
+	handler := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Header.Get(wakeHeader) != "" {
+			a.serveWake(w, r)
+			return
+		}
+		mux.ServeHTTP(w, r)
+	})
+	srv := &http.Server{Addr: a.cfg.AskListen, Handler: handler, ReadHeaderTimeout: 5 * time.Second}
 	go func() {
 		<-ctx.Done()
 		_ = srv.Close()

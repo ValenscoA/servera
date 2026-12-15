@@ -838,6 +838,8 @@ type canvasService struct {
 	Changes          int                       `json:"changes" description:"The number of changes waiting for the next deploy: each setting and variable, shared ones included."`
 	SettingsChanged  bool                      `json:"settingsChanged" description:"Whether settings differ from those deployed, including libraries loaded at startup."`
 	Attention        []Attention               `json:"attention" nullable:"false" description:"What works but needs a person, such as a domain that does not resolve."`
+	// Asleep: a preview's app that nobody asked for in a while; its first request wakes it (ADR 0066).
+	Asleep bool `json:"asleep"`
 }
 
 type canvas struct {
@@ -922,8 +924,10 @@ func (s *Server) canvas(w http.ResponseWriter, r *http.Request) {
 			updates[u.ServiceID] = u
 		}
 	}
+	asleep, _ := s.store.AsleepInstances(r.Context())
 	for _, sv := range svcs {
 		n := canvasService{Service: sv, Domains: []Domain{}, Volumes: []Volume{}, Replicas: []protocol.WorkloadStatus{}}
+		_, n.Asleep = asleep[[2]uuid.UUID{sv.ID, envID}]
 		inst, err := s.store.GetInstance(r.Context(), sv.ID, envID)
 		if errors.Is(err, ErrNotFound) {
 			continue // the service does not exist in this environment

@@ -110,7 +110,9 @@ type clusterSnapshot struct {
 	withDomain   map[string]bool
 	volumesBySvc map[[2]uuid.UUID][]Volume
 	// pooled are the Postgres databases with a connection pooler on, as saved (ADR 0062).
-	pooled      map[[2]uuid.UUID]*model.DatabaseConfig
+	pooled map[[2]uuid.UUID]*model.DatabaseConfig
+	// asleep are the services that sleep (ADR 0066): no containers, and their domains wake them.
+	asleep      map[[2]uuid.UUID]time.Time
 	haPrimaries map[[2]uuid.UUID]bool
 	takeovers   *takeoverPlan
 }
@@ -195,6 +197,10 @@ func (s *Server) loadClusterSnapshot(ctx context.Context) (*clusterSnapshot, err
 	if err != nil {
 		return nil, err
 	}
+	asleep, err := s.store.AsleepInstances(ctx)
+	if err != nil {
+		return nil, err
+	}
 	if takeovers != nil {
 		for k := range takeovers.byDB {
 			haPrimaries[k] = true
@@ -209,6 +215,7 @@ func (s *Server) loadClusterSnapshot(ctx context.Context) (*clusterSnapshot, err
 		haPrimaries:  haPrimaries,
 		takeovers:    takeovers,
 		pooled:       pooled,
+		asleep:       asleep,
 	}, nil
 }
 
@@ -316,6 +323,9 @@ func (s *Server) desiredStateWithSnapshot(ctx context.Context, nodeID uuid.UUID,
 	for _, d := range plan {
 		if *d.NodeID != nodeID && len(d.ReplicaNodes) == 0 {
 			continue
+		}
+		if _, ok := snap.asleep[[2]uuid.UUID{d.ServiceID, d.EnvironmentID}]; ok {
+			continue // its containers go while it sleeps (ADR 0066)
 		}
 		cfg := d.Config.Defaults()
 		vols := snap.volumesBySvc[[2]uuid.UUID{d.ServiceID, d.EnvironmentID}]
@@ -598,14 +608,18 @@ func (s *Server) desiredStateWithSnapshot(ctx context.Context, nodeID uuid.UUID,
 					ups[i] = u[:strings.LastIndexByte(u, ':')+1] + strconv.Itoa(*dom.TargetPort)
 				}
 			}
-			if len(ups) == 0 {
+			_, asleep := snap.asleep[[2]uuid.UUID{dom.ServiceID, dom.EnvironmentID}]
+			if asleep {
+				ups = nil // the agent wakes it (ADR 0066)
+			}
+			if len(ups) == 0 && !asleep {
 				continue
 			}
 			if dom.Hostname == s.cfg.PanelDomain || (s.storageEnabled() && dom.Hostname == s.storageHost()) {
 				continue // Servera's own hosts never go to a service (the API refuses them too)
 			}
 			route := protocol.Route{Host: dom.Hostname, Upstreams: ups, TLS: s.tlsMode(dom.Hostname),
-				ServiceID: dom.ServiceID.String(), EnvironmentID: dom.EnvironmentID.String(), RateLimit: dom.RateLimit}
+				ServiceID: dom.ServiceID.String(), EnvironmentID: dom.EnvironmentID.String(), RateLimit: dom.RateLimit, Asleep: asleep}
 			if dom.Protected {
 				// An edge that cannot ask would serve it to anyone: it gets no route at all (ADR 0058).
 				route.AuthURL = s.edgeAuthURL(ctx, nodeID)

@@ -9047,6 +9047,48 @@
         "x-servera-access": "admin"
       }
     },
+    "/services/{serviceID}/wake": {
+      "post": {
+        "description": "Wakes a preview's app that sleeps; its first request would too.",
+        "operationId": "wakeService",
+        "parameters": [
+          {
+            "name": "environment",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "serviceID",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "default": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "No Content"
+          }
+        },
+        "x-servera-access": "member"
+      }
+    },
     "/settings/backup-target": {
       "get": {
         "description": "Shows the off-site backup target with its secrets redacted.",
@@ -12280,6 +12322,9 @@
       },
       "CanvasService": {
         "properties": {
+          "asleep": {
+            "type": "boolean"
+          },
           "attention": {
             "description": "What works but needs a person, such as a domain that does not resolve.",
             "items": {
@@ -12357,7 +12402,8 @@
           "variablesChanged",
           "changes",
           "settingsChanged",
-          "attention"
+          "attention",
+          "asleep"
         ],
         "type": "object"
       },
@@ -19053,6 +19099,11 @@
           },
           "limit": {
             "type": "integer"
+          },
+          "sleepMinutes": {
+            "maximum": 1440,
+            "minimum": -1,
+            "type": "integer"
           }
         },
         "required": [
@@ -19456,6 +19507,11 @@
             "type": "boolean"
           },
           "limit": {
+            "type": "integer"
+          },
+          "sleepMinutes": {
+            "maximum": 1440,
+            "minimum": -1,
             "type": "integer"
           }
         },

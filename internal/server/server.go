@@ -118,6 +118,8 @@ type Server struct {
 	platform     *platformMonitor
 	web          http.Handler
 	loginLimiter *limiter
+	// lastReqs is when each service was last asked for, from the agents (ADR 0066).
+	lastReqs lastRequests
 	// accountLimiter caps failed sign-ins per account, whatever address they come from.
 	accountLimiter *limiter
 	// inviteLimiter bounds invitations per user, which can send mail through the installation's SMTP.
@@ -220,6 +222,7 @@ func (s *Server) Run(ctx context.Context) error {
 	go s.runImageGCLoop(ctx)
 	go s.runVolumeGCLoop(ctx)
 	go s.runPreviews(ctx)
+	go s.runSleep(ctx)
 	go func() {
 		select {
 		case <-ctx.Done():

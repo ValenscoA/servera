@@ -2417,6 +2417,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/services/{serviceID}/wake": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Wakes a preview's app that sleeps; its first request would too. */
+        post: operations["wakeService"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/settings/backup-target": {
         parameters: {
             query?: never;
@@ -3424,6 +3441,7 @@ export interface components {
             y: number;
         };
         CanvasService: {
+            asleep: boolean;
             /** @description What works but needs a person, such as a domain that does not resolve. */
             attention: components["schemas"]["Attention"][];
             /** @description The number of changes waiting for the next deploy: each setting and variable, shared ones included. */
@@ -5320,6 +5338,7 @@ export interface components {
             baseEnvironmentId?: string;
             enabled: boolean;
             limit?: number;
+            sleepMinutes?: number;
         };
         PreviewsOut: {
             apps: components["schemas"]["PreviewApp"][];
@@ -5435,6 +5454,7 @@ export interface components {
             baseEnvironmentId?: string;
             enabled: boolean;
             limit?: number;
+            sleepMinutes?: number;
         };
         PutSMTPRequest: {
             from: string;
@@ -12436,6 +12456,36 @@ export interface operations {
             path: {
                 serviceID: string;
                 volumeID: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    wakeService: {
+        parameters: {
+            query: {
+                environment: string;
+            };
+            header?: never;
+            path: {
+                serviceID: string;
             };
             cookie?: never;
         };

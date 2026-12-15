@@ -178,12 +178,20 @@ func (e *Edge) renderWith(routes []protocol.Route, limits bool, certs ...CertHos
 	var httpRoutes, httpsRoutes []obj
 	var acmeHosts, internalHosts []string
 	for _, r := range sorted {
-		if len(r.Upstreams) == 0 {
-			continue
-		}
 		ups := make([]obj, 0, len(r.Upstreams))
 		for _, u := range r.Upstreams {
 			ups = append(ups, obj{"dial": u})
+		}
+		if r.Asleep {
+			// A service that sleeps is woken by the agent, which sends the client back (ADR 0066).
+			wake, ok := e.wakeUpstream()
+			if !ok {
+				continue
+			}
+			ups = []obj{{"dial": wake}}
+		}
+		if len(ups) == 0 {
+			continue
 		}
 		handlers := []obj{}
 		// Before sign-in too: a client hammering a protected host is turned away here.
@@ -196,6 +204,26 @@ func (e *Edge) renderWith(routes []protocol.Route, limits bool, certs ...CertHos
 				continue // never serve a protected host unprotected
 			}
 			handlers = append(handlers, auth)
+		}
+		if r.Asleep {
+			proxy := route0(ups)
+			proxy["headers"] = obj{"request": obj{"set": obj{
+				wakeHeader:          []string{r.ServiceID + "/" + r.EnvironmentID},
+				"X-Forwarded-Proto": []string{"{http.request.scheme}"},
+			}}}
+			handlers = append(handlers, proxy)
+			route := obj{"match": []obj{{"host": []string{r.Host}}}, "handle": handlers, "terminal": true}
+			switch r.TLS {
+			case "acme":
+				acmeHosts = append(acmeHosts, r.Host)
+				httpsRoutes = append(httpsRoutes, route)
+			case "internal":
+				internalHosts = append(internalHosts, r.Host)
+				httpsRoutes = append(httpsRoutes, route)
+			default:
+				httpRoutes = append(httpRoutes, route)
+			}
+			continue
 		}
 		route := obj{
 			"match": []obj{{"host": []string{r.Host}}},
@@ -326,6 +354,24 @@ func (e *Edge) renderWith(routes []protocol.Route, limits bool, certs ...CertHos
 		}}
 	}
 	return cfg
+}
+
+// wakeUpstream is the agent's own endpoint, which wakes sleeping services: the host of AskURL.
+func (e *Edge) wakeUpstream() (string, bool) {
+	u, err := url.Parse(e.AskURL)
+	if err != nil || u.Host == "" {
+		return "", false
+	}
+	if u.Port() == "" {
+		return u.Host + ":80", true
+	}
+	return u.Host, true
+}
+
+// route0 is a plain reverse proxy to ups, long enough to wait for a service that wakes.
+func route0(ups []obj) obj {
+	return obj{"handler": "reverse_proxy", "upstreams": ups,
+		"transport": obj{"protocol": "http", "dial_timeout": "3s", "response_header_timeout": "120s"}}
 }
 
 // withEdgeTimeouts bounds what a client can hold open without sending a request: its headers must

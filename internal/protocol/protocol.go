@@ -358,6 +358,10 @@ type Route struct {
 	// RateLimit, when set, turns away a client address's requests beyond it with 429 (ADR 0063).
 	// An edge without the rate limit module serves the route without it.
 	RateLimit *RateLimit `json:"rateLimit,omitempty"`
+	// Asleep: the service sleeps (ADR 0066). The edge sends its requests to the agent, which wakes it,
+	// waits for it and sends the client back. Upstreams are empty. Sent only to agents with
+	// FeatureSleep.
+	Asleep bool `json:"asleep,omitempty"`
 }
 
 // RateLimit is how many requests one client address may make in a sliding window (ADR 0063).
@@ -378,6 +382,9 @@ type NodeStatus struct {
 	EnvNetworks []string `json:"envNetworks"`
 	// Takeover is the node's part in automatic takeover (FeatureTakeover); nil when it has none.
 	Takeover *TakeoverStatus `json:"takeover,omitempty"`
+	// LastRequests is when the edge last served each service, by "<service id>/<environment id>",
+	// in Unix seconds (FeatureSleep).
+	LastRequests map[string]int64 `json:"lastRequests,omitempty"`
 }
 
 // Workload states.
@@ -1041,6 +1048,12 @@ const FeatureStaticBuild = "static-build"
 // FeatureEdgeAuth: the agent's edge asks Route.AuthURL before passing a request (ADR 0058). An
 // older agent would ignore it and serve a protected domain to anyone, so it gets no such route.
 const FeatureEdgeAuth = "edge-auth"
+
+// FeatureSleep: the agent reports LastRequests and wakes asleep routes (ADR 0066).
+const FeatureSleep = "sleep"
+
+// EventWake, from the agent: a request reached a service that sleeps; Name is "<service id>/<environment id>".
+const EventWake = "wake"
 
 // FeaturePooler: the agent runs DesiredState.Poolers (ADR 0062).
 const FeaturePooler = "pooler"

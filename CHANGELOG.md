@@ -15,6 +15,11 @@ How to write an entry:
 
 ### Added
 
+- **Previews sleep while nobody looks at them.** A preview's app with a domain that had no visit for
+  30 minutes stops and frees its memory; the next visit wakes it in seconds and lands where it was
+  going. Project → Settings → Previews → **Sleep after** chooses how long, or never
+  ([guide](docs/guides/previews.md#sleeping), [ADR 0066](docs/adr/0066-sleeping-previews.md)).
+
 - **Sign in with your identity provider.** Settings → Sign-in adds Google, Microsoft Entra, Okta,
   Keycloak or any OpenID Connect provider, and GitHub through the installation's app. People with an
   invitation, or of a domain you allow, sign in with the account they already have; such a session
@@ -54,6 +59,8 @@ How to write an entry:
 - A GitHub App created by an earlier release keeps reporting commit statuses until it may create
   checks and deployments: Settings → Git → **Update Permissions** opens its permissions on GitHub;
   set Checks and Deployments to Read and write, then accept them for each account it is installed on.
+- Previews' apps now sleep after 30 minutes without a visit. To keep them running, set Project →
+  Settings → Previews → Sleep after to Never.
 - Sign-in with GitHub through an app created by an earlier release needs, in the app's settings on
   GitHub, the callback URL Settings → Sign-in shows and **Email addresses: Read-only**.
 

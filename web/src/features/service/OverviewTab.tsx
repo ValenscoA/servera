@@ -87,7 +87,16 @@ function Heading({ children, aside }: { children: ReactNode; aside?: ReactNode }
 
 function StatusHero({ ctx, onShowLogs }: { ctx: ServicePanelContext; onShowLogs: () => void }) {
   const { service, deployment: d, domains, config, replicas } = ctx.node
-  const info = serviceStatusInfo(ctx.node.next ?? d, !!config.deploy.cronSchedule)
+  const qc = useQueryClient()
+  const asleep = ctx.node.asleep && !ctx.node.next
+  const info = serviceStatusInfo(ctx.node.next ?? d, !!config.deploy.cronSchedule, asleep)
+  const wake = useMutation({
+    mutationFn: () => api.wakeService(service.id, ctx.environment.id),
+    onSuccess: () => {
+      toast.success(`${service.name} is waking up`)
+      void qc.invalidateQueries({ queryKey: keys.canvas(ctx.projectId, ctx.environment.id) })
+    },
+  })
   const redeploy = useRedeploy(ctx.projectId, ctx.environment.id)
   const deploy = useDeploy(ctx.projectId, ctx.environment.id)
   const failed = d && (d.status === 'failed' || d.status === 'crashed')
@@ -97,7 +106,6 @@ function StatusHero({ ctx, onShowLogs }: { ctx: ServicePanelContext; onShowLogs:
   const domain = openable.find((x) => x.dns?.state === 'live') ?? openable.find((x) => x.dns?.state === 'local') ?? openable[0]
 
   const schedule = config.deploy.cronSchedule
-  const qc = useQueryClient()
   const runNow = useMutation({
     mutationFn: () => api.runCron(service.id, ctx.environment.id),
     onSuccess: () => {
@@ -108,7 +116,9 @@ function StatusHero({ ctx, onShowLogs }: { ctx: ServicePanelContext; onShowLogs:
   })
   // One line: what runs and since when. Where it runs, its disk and restarts are rows below.
   let summary = ''
-  if (d?.status === 'active') {
+  if (asleep) {
+    summary = 'Wakes on its first request'
+  } else if (d?.status === 'active') {
     const what = sourceOf(d).title
     summary = schedule ? `${what} · runs ${describeSchedule(schedule)} (UTC)` : `${what} · ${relativeTime(d.liveAt ?? d.startedAt ?? d.updatedAt)}`
   } else if (d && isInProgress(d.status)) {
@@ -169,7 +179,7 @@ function StatusHero({ ctx, onShowLogs }: { ctx: ServicePanelContext; onShowLogs:
       <div className="min-w-0 flex-1">
         <div className="flex items-center gap-2.5">
           <span className={cn('size-2.5 shrink-0 rounded-full', dotTone[info.tone], info.busy && 'animate-pulse-dot')} aria-hidden />
-          <h3 className="text-heading leading-tight font-semibold tracking-tight">{d?.status === 'active' ? (schedule ? 'Scheduled' : 'Online') : info.label}</h3>
+          <h3 className="text-heading leading-tight font-semibold tracking-tight">{asleep ? 'Asleep' : d?.status === 'active' ? (schedule ? 'Scheduled' : 'Online') : info.label}</h3>
         </div>
         {summary && <p className="mt-0.5 truncate text-body text-fg-muted">{summary}</p>}
       </div>
@@ -177,6 +187,11 @@ function StatusHero({ ctx, onShowLogs }: { ctx: ServicePanelContext; onShowLogs:
         {!d && config.source.type && (
           <Button variant="primary" size="sm" loading={deploy.isPending} onClick={() => deploy.mutate(service.id)}>
             Deploy Now
+          </Button>
+        )}
+        {asleep && (
+          <Button size="sm" variant="primary" loading={wake.isPending} onClick={() => wake.mutate()}>
+            Wake Up
           </Button>
         )}
         {schedule && d?.status === 'active' && (

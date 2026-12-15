@@ -16,6 +16,15 @@ import { useIsProjectAdmin } from '@/lib/workspace'
 import type { Environment, PreviewSettings, ProjectPreviews, PullRequestPreview } from '@/lib/types'
 import { SectionHeader } from './SettingsPage'
 
+/** How long a preview's app stays awake unasked (ADR 0066): 0 is the default, 30 minutes. */
+const SLEEP = [
+  { value: 15, label: '15 minutes' },
+  { value: 0, label: '30 minutes' },
+  { value: 60, label: '1 hour' },
+  { value: 240, label: '4 hours' },
+  { value: -1, label: 'Never' },
+]
+
 const LIMITS = [1, 2, 3, 5, 10, 20]
 
 /**
@@ -126,6 +135,21 @@ export function PreviewsSection({ projectId, environments }: { projectId: string
                     ))}
                   </Select>
                   <span className="text-xs text-fg-subtle">Each runs every service of the project.</span>
+                </label>
+                <label className="flex flex-col gap-2">
+                  <span className="text-body font-medium">Sleep after</span>
+                  <Select
+                    value={String(settings.sleepMinutes ?? 0)}
+                    disabled={save.isPending}
+                    onChange={(e) => change({ sleepMinutes: Number(e.target.value) })}
+                  >
+                    {SLEEP.map((o) => (
+                      <option key={o.value} value={o.value}>
+                        {o.label}
+                      </option>
+                    ))}
+                  </Select>
+                  <span className="text-xs text-fg-subtle">Apps with a domain, unasked for that long. The next visit wakes them.</span>
                 </label>
               </div>
             )}

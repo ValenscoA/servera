@@ -399,6 +399,8 @@ export const api = {
   runCron: (id: UUID, environmentId: UUID) => request<Schemas['RunCronResponse']>('POST', `/services/${id}/cron/run`, { query: env(environmentId) }),
   cronRuns: (id: UUID, environmentId: UUID) => request<Schemas['CronRunsResponse']>('GET', `/services/${id}/cron-runs`, { query: env(environmentId) }),
   /** A Postgres database's connection pooler (ADR 0062): applied at once, no deploy. */
+  /** Wakes a preview's app that sleeps (ADR 0066). */
+  wakeService: (id: UUID, environmentId: UUID) => request<void>('POST', `/services/${id}/wake`, { query: env(environmentId) }),
   putPooling: (id: UUID, environmentId: UUID, pooling: Schemas['PoolingConfig']) =>
     request<Schemas['PoolingConfig']>('PUT', `/services/${id}/pooling`, { query: env(environmentId), body: pooling }),
   putConfig: (id: UUID, environmentId: UUID, config: Schemas['PutConfigRequest']) =>

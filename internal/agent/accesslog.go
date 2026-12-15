@@ -30,9 +30,22 @@ type AccessLog struct {
 	wildcards []wildcardRoute // sorted most-specific first (most dots, then lexicographically)
 	recent    map[accessTarget]*entryRing
 	buckets   map[accessTarget]map[int64]*protocol.HTTPMetricBucket
+	// last is when each service was last asked for, in Unix seconds (ADR 0066).
+	last map[accessTarget]int64
 }
 
 type accessTarget struct{ service, env string }
+
+// LastRequests is when the edge last served each service: "<service>/<environment>" → Unix seconds.
+func (a *AccessLog) LastRequests() map[string]int64 {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	out := make(map[string]int64, len(a.last))
+	for t, u := range a.last {
+		out[t.service+"/"+t.env] = u
+	}
+	return out
+}
 
 type wildcardRoute struct {
 	suffix string // e.g. ".example.com" for "*.example.com"
@@ -171,6 +184,12 @@ func (a *AccessLog) ingest(line []byte) {
 	t, ok := a.matchTargetLocked(host)
 	if !ok {
 		return
+	}
+	if a.last == nil {
+		a.last = map[accessTarget]int64{}
+	}
+	if u := entry.TS.Unix(); u > a.last[t] {
+		a.last[t] = u
 	}
 	ring := a.recent[t]
 	if ring == nil {

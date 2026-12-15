@@ -71,6 +71,7 @@ record supersedes an earlier one.
 | [0063](0063-rate-limits-and-the-edge-image.md) | Rate limits and the edge image | Accepted |
 | [0064](0064-github-deployments.md) | Deployments on GitHub | Accepted |
 | [0065](0065-sign-in-with-an-identity-provider.md) | Sign in with an identity provider | Accepted |
+| [0066](0066-sleeping-previews.md) | Sleeping previews | Accepted |
 
 ## Template
 

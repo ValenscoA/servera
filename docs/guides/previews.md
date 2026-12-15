@@ -68,6 +68,22 @@ When the pull request is closed or merged, its preview is deleted with its data 
 the volumes' data is removed a day later). Deleting a preview's environment by hand keeps that pull
 request from getting another until it is reopened. Turning previews off deletes the open ones.
 
+## Sleeping
+
+A preview mostly waits for someone to look at it. Its apps with a domain sleep once nobody asked for
+them for **30 minutes** (Project → Settings → Previews → **Sleep after**: 15 minutes, 30 minutes,
+1 hour, 4 hours or Never): their containers stop and their memory is free. The domain stays.
+
+- The next visit wakes it: the page loads while the app starts, usually in seconds, then the visitor
+  lands where they were going (the edge answers `307` to the same address; browsers and most HTTP
+  clients follow it on their own). An app that takes longer than 90 seconds gets a page that reloads.
+- **Wake Up** on the service's Overview, or a new deployment, wakes it too.
+- Databases, workers and cron jobs never sleep: nothing reaches them through a domain to wake them.
+  Calls from another service over the private network do not wake a sleeping app either.
+- The canvas shows a sleeping app as **Asleep**.
+
+See [ADR 0066](../adr/0066-sleeping-previews.md).
+
 ## On the pull request
 
 Every deployment reports a commit status, `servera/<service> (pr-42)`, on the pull request's

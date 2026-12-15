@@ -912,6 +912,7 @@ func (d *deployer) watch(ctx context.Context, dep Deployment) {
 // containers stopped is marked crashed (and back to active when it recovers).
 func (s *Server) onNodeStatus(nodeID uuid.UUID, st protocol.NodeStatus) {
 	ctx := context.Background()
+	s.lastReqs.note(st.LastRequests)
 	byDep := map[string][]protocol.WorkloadStatus{}
 	for _, w := range st.Workloads {
 		byDep[w.DeploymentID] = append(byDep[w.DeploymentID], w)

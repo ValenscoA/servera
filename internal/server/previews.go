@@ -28,6 +28,8 @@ type PreviewSettings struct {
 	Enabled           bool       `json:"enabled"`
 	BaseEnvironmentID *uuid.UUID `json:"baseEnvironmentId,omitempty"`
 	Limit             int        `json:"limit,omitempty"`
+	// SleepMinutes is how long a preview's app stays awake unasked (ADR 0066): 0 is 30 minutes, -1 never.
+	SleepMinutes int `json:"sleepMinutes,omitempty" minimum:"-1" maximum:"1440"`
 }
 
 const (
@@ -696,6 +698,10 @@ func (s *Server) putPreviews(w http.ResponseWriter, r *http.Request) {
 	}
 	if in.Limit < 0 || in.Limit > maxPreviewLimit {
 		writeError(w, http.StatusUnprocessableEntity, fmt.Sprintf("the limit is 1 to %d previews", maxPreviewLimit))
+		return
+	}
+	if in.SleepMinutes < -1 || in.SleepMinutes > 1440 {
+		writeError(w, http.StatusUnprocessableEntity, "sleepMinutes is -1 (never) or up to 1440")
 		return
 	}
 	if in.BaseEnvironmentID != nil {

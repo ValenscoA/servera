@@ -374,6 +374,10 @@ func (h *Hub) handleConnect(w http.ResponseWriter, r *http.Request) {
 		case protocol.TypeEvent:
 			var ev protocol.Event
 			if json.Unmarshal(env.Data, &ev) == nil {
+				if ev.Kind == protocol.EventWake {
+					go h.srv.onWakeEvent(ev.Name) // a request waits for a service that sleeps (ADR 0066)
+					continue
+				}
 				h.srv.log.Info("node event", "node", node.Name, "kind", ev.Kind, "name", ev.Name, "detail", ev.Detail)
 			}
 		}
