@@ -86,7 +86,7 @@ docker run -d --name "$NAME-pool" --network "container:$NAME" --user postgres --
   --cap-drop ALL --security-opt no-new-privileges:true -e PGBOUNCER_INI="$INI" -e 'PGBOUNCER_USERS="postgres" "pw"' \
   --entrypoint sh "$IMAGE" -c 'umask 077 && mkdir -p /tmp/pgbouncer && printf "%s\n" "$PGBOUNCER_INI" > /tmp/pgbouncer/pgbouncer.ini && printf "%s\n" "$PGBOUNCER_USERS" > /tmp/pgbouncer/users.txt && unset PGBOUNCER_INI PGBOUNCER_USERS && exec pgbouncer /tmp/pgbouncer/pgbouncer.ini' >/dev/null
 pooled() { docker exec -e PGPASSWORD="$2" "$NAME" psql -h 127.0.0.1 -p 6432 -U "$1" -d app -qAt -c "$3"; }
-for i in $(seq 1 30); do pooled postgres pw "select 1" >/dev/null 2>&1 && break; sleep 1; done
+for _ in $(seq 1 30); do pooled postgres pw "select 1" >/dev/null 2>&1 && break; sleep 1; done
 [ "$(pooled postgres pw "select current_user")" = "postgres" ] || fail "pooler: superuser cannot connect: $(docker logs "$NAME-pool" 2>&1 | tail -3)"
 [ "$(pooled pooled pooled-pw "select current_user")" = "pooled" ] || fail "pooler: a role cannot connect with its own password"
 pooled pooled wrong "select 1" >/dev/null 2>&1 && fail "pooler: a wrong password got in"

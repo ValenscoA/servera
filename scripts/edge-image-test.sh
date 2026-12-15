@@ -13,7 +13,7 @@ cleanup() { docker rm -f "$NAME" >/dev/null 2>&1 || true; }
 trap cleanup EXIT
 cleanup
 
-docker run --rm "$IMAGE" caddy list-modules | grep -qx "http.handlers.rate_limit" || fail "no rate limit module"
+grep -qx "http.handlers.rate_limit" <<<"$(docker run --rm "$IMAGE" caddy list-modules)" || fail "no rate limit module"
 ok "$(docker run --rm "$IMAGE" caddy version | cut -d' ' -f1) with http.handlers.rate_limit"
 
 docker run -d --name "$NAME" "$IMAGE" caddy run >/dev/null
