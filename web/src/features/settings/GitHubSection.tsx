@@ -14,11 +14,12 @@ import { api, errorMessage } from '@/lib/api'
 import { gitConnectionsKey, githubAccounts } from '@/lib/githubAccounts'
 import { GitServersSection } from './GitServersSection'
 import type { GitHubStatus } from '@/lib/types'
+import { keys } from '@/lib/queries'
 import { GitHubAccountMark } from '@/components/GitHubAccounts'
 import { CheckboxMark } from '@/components/ui/Checkbox'
 import { Dot, Section, listClass } from '@/components/Pane'
 
-const queryKey = ['settings', 'github'] as const
+const queryKey = keys.github
 
 /** Submits the app manifest to GitHub with a real form POST (GitHub's manifest flow). */
 function postManifest(url: string, manifest: Record<string, unknown>) {

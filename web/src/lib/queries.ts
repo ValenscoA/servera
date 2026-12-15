@@ -13,6 +13,7 @@ export const keys = {
   version: ['system', 'version'] as const,
   upgrade: ['system', 'upgrade'] as const,
   cloudflare: ['settings', 'cloudflare'] as const,
+  github: ['settings', 'github'] as const,
   checklist: ['setup', 'checklist'] as const,
   templates: ['templates'] as const,
   nodes: ['nodes'] as const,

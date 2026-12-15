@@ -7,14 +7,59 @@ installation's administrators see this page.
 
 ## Adding a provider
 
-1. Register Servera with the provider as a web application. It asks for a **redirect URI**: copy
-   it from Settings → Sign-in (`https://<your panel>/api/v1/auth/sso/callback`). The provider gives
-   you a **client ID** and a **client secret**.
-2. Settings → Sign-in → **Add Provider**: the name on the button ("Google"), the provider's
-   **issuer** (`https://accounts.google.com`, `https://login.microsoftonline.com/<tenant>/v2.0`,
-   `https://<keycloak>/realms/<realm>`), the client ID and the secret. Servera asks the provider for
-   its configuration before it saves, so a mistyped issuer is caught here.
-3. The sign-in page now offers **Continue with <name>**.
+Settings → Sign-in → **Add Provider**, then pick the provider. The dialog shows where to register
+Servera there and copies the **redirect URI** for you
+(`https://<your panel>/api/v1/auth/sso/callback`); the provider gives back a **client ID** and a
+**client secret**. Servera asks the provider for its configuration before it saves, so a mistyped
+address is caught there. The sign-in page then offers **Continue with <name>**.
+
+### Google
+
+1. In Google Cloud, open [Credentials](https://console.cloud.google.com/apis/credentials). In a new
+   project Google first asks for the **OAuth consent screen** (Google Auth Platform): an app name
+   and a support address are enough. Choose **Internal** for a Google Workspace where only your
+   organization signs in, **External** otherwise.
+2. **Create credentials → OAuth client ID**, application type **Web application**.
+3. Under **Authorized redirect URIs**, add the redirect URI.
+4. Paste the client ID and secret into Servera. Nothing else: the issuer is Google's.
+
+### Microsoft Entra ID
+
+1. In the Microsoft Entra admin center, open
+   [App registrations](https://entra.microsoft.com/#view/Microsoft_AAD_RegisteredApps/ApplicationsListBlade)
+   → **New registration**. Supported account types: this organizational directory only.
+2. Redirect URI: platform **Web**, the redirect URI.
+3. From the app's **Overview**, copy the **Directory (tenant) ID** and the **Application (client)
+   ID**. Under **Certificates & secrets → New client secret**, copy the secret's **Value**.
+4. In Servera, give the tenant ID (or your tenant's domain), the client ID and the secret. A shared
+   tenant (`common`, `organizations`) is refused: anyone with a Microsoft account could sign in.
+
+Entra never says whether an address was checked, so Servera trusts the addresses of the one tenant
+you named; only add a tenant whose accounts you control.
+
+### Okta
+
+1. In the Okta Admin Console: **Applications → Create App Integration → OIDC - OpenID Connect**,
+   **Web Application**.
+2. **Sign-in redirect URIs**: the redirect URI.
+3. Under **Assignments**, give the app to the people or groups who may sign in.
+4. In Servera, give your Okta domain (`example.okta.com`), the client ID and the secret.
+
+### Keycloak
+
+1. In your realm: **Clients → Create client**, type OpenID Connect, with **Client authentication**
+   on.
+2. **Valid redirect URIs**: the redirect URI.
+3. Copy the secret from the client's **Credentials** tab.
+4. In Servera, give Keycloak's address (`https://auth.example.com`), the realm, the client ID and
+   the secret.
+
+### Another OpenID Connect provider
+
+Authentik, GitLab, Auth0, Zitadel and the rest: register Servera as a web application (sometimes
+called a confidential client) with the redirect URI, and give Servera its **issuer**: the address
+that comes before `/.well-known/openid-configuration` in the provider's discovery URL, such as
+`https://gitlab.com` or `https://auth.example.com/application/o/servera/`.
 
 The secret is stored encrypted and never shown again; leave it empty when you edit the provider to
 keep it.
@@ -31,8 +76,9 @@ keep it.
   signs in with an address of those domains gets an account in that workspace.
 - **E-mail domains** alone limit who may sign in with that provider at all.
 - An address the provider does not say it checked is refused: anyone could put someone else's
-  address on an account. Microsoft Entra does not say so at all; for it, tick **Trust its e-mail
-  addresses**, which only makes sense when you control who has an account in the tenant.
+  address on an account. Microsoft Entra does not say so at all, so a Microsoft provider trusts its
+  tenant's addresses. For another provider that does not say so, tick **Trust its e-mail
+  addresses**, which only makes sense when you control who has an account there.
 
 Two-step sign-in is the provider's job here: Servera does not ask for its own code after a provider.
 

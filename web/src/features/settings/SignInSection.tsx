@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { KeyRound, Pencil, Trash2 } from 'lucide-react'
-import { type FormEvent, useState } from 'react'
+import { type FormEvent, type ReactNode, useState } from 'react'
 import { toast } from 'sonner'
 import { Dot, Section, listClass } from '@/components/Pane'
 import { GitHubMark } from '@/components/ServiceIcon'
@@ -13,6 +13,7 @@ import { ErrorState } from '@/components/ui/EmptyState'
 import { IconButton } from '@/components/ui/IconButton'
 import { Field, Input, Select, Switch } from '@/components/ui/Input'
 import { SkeletonRows } from '@/components/ui/Skeleton'
+import { Ext, Steps } from '@/components/ui/Steps'
 import { api, errorMessage } from '@/lib/api'
 import { keys } from '@/lib/queries'
 import type { SaveSignInProviderRequest, SignInProvider } from '@/lib/types'
@@ -124,10 +125,10 @@ export function SignInSection() {
           <DialogContent
             size="lg"
             title={editing === 'new' ? 'Add an identity provider' : `Edit ${editing.name}`}
-            description="Register Servera with the provider first, with the redirect URI, to get its client ID and secret."
           >
             <ProviderForm
               provider={editing === 'new' ? undefined : editing}
+              redirectUri={s?.redirectUri ?? ''}
               onCancel={() => setEditing(undefined)}
               onSaved={(p) => {
                 setEditing(undefined)
@@ -159,30 +160,92 @@ function hostOf(issuer?: string) {
   }
 }
 
-function ProviderForm({ provider, onCancel, onSaved }: { provider?: Provider; onCancel: () => void; onSaved: (p: Provider) => void }) {
+/**
+ * The providers the form knows by name: each fills the issuer from what that provider calls it (a
+ * tenant, an Okta domain, a Keycloak realm) and says where Servera is registered there. Anything
+ * else is a plain OpenID Connect issuer.
+ */
+type Preset = 'google' | 'microsoft' | 'okta' | 'keycloak' | 'oidc' | 'github'
+
+const presetNames: Record<Preset, string> = {
+  google: 'Google',
+  microsoft: 'Microsoft',
+  okta: 'Okta',
+  keycloak: 'Keycloak',
+  oidc: '',
+  github: 'GitHub',
+}
+
+const GUIDE = 'https://github.com/tayfunerbilen/servera/blob/main/docs/guides/sign-in.md'
+const GOOGLE_ISSUER = 'https://accounts.google.com'
+const MICROSOFT = /^https:\/\/login\.microsoftonline\.com\/([^/]+)\/v2\.0\/?$/
+const KEYCLOAK = /^(https?:\/\/.+)\/realms\/([^/]+)\/?$/
+const OKTA = /^https:\/\/([^/]+\.(?:okta|oktapreview|okta-emea)\.com)\/?$/
+
+/** What a saved provider was made as, read back from its issuer. */
+function presetOf(p?: Provider): { preset: Preset; tenant: string; oktaDomain: string; kcBase: string; realm: string } {
+  const none = { tenant: '', oktaDomain: '', kcBase: '', realm: '' }
+  if (!p) return { preset: 'google', ...none }
+  if (p.kind === 'github') return { preset: 'github', ...none }
+  const issuer = p.issuer ?? ''
+  if (issuer.replace(/\/$/, '') === GOOGLE_ISSUER) return { preset: 'google', ...none }
+  let m = MICROSOFT.exec(issuer)
+  if (m) return { preset: 'microsoft', ...none, tenant: m[1] }
+  m = OKTA.exec(issuer)
+  if (m) return { preset: 'okta', ...none, oktaDomain: m[1] }
+  m = KEYCLOAK.exec(issuer)
+  if (m) return { preset: 'keycloak', ...none, kcBase: m[1], realm: m[2] }
+  return { preset: 'oidc', ...none }
+}
+
+/** A host typed with or without its scheme and trailing slash. */
+function bareHost(v: string) {
+  return v.trim().replace(/^https?:\/\//, '').replace(/\/+$/, '')
+}
+
+function ProviderForm({
+  provider,
+  redirectUri,
+  onCancel,
+  onSaved,
+}: {
+  provider?: Provider
+  redirectUri: string
+  onCancel: () => void
+  onSaved: (p: Provider) => void
+}) {
   const { workspaces } = useWorkspace()
-  const [kind, setKind] = useState<'oidc' | 'github'>(provider?.kind ?? 'oidc')
-  const [name, setName] = useState(provider?.name ?? '')
+  const initial = presetOf(provider)
+  const [preset, setPreset] = useState<Preset>(initial.preset)
+  const [name, setName] = useState(provider?.name ?? presetNames[initial.preset])
   const [issuer, setIssuer] = useState(provider?.issuer ?? '')
+  const [tenant, setTenant] = useState(initial.tenant)
+  const [oktaDomain, setOktaDomain] = useState(initial.oktaDomain)
+  const [kcBase, setKcBase] = useState(initial.kcBase)
+  const [realm, setRealm] = useState(initial.realm)
   const [clientId, setClientId] = useState(provider?.clientId ?? '')
   const [secret, setSecret] = useState('')
   const [domains, setDomains] = useState((provider?.allowedDomains ?? []).join(', '))
   const [trust, setTrust] = useState(provider?.trustEmail ?? false)
   const [join, setJoin] = useState(provider?.joinWorkspaceId ?? '')
   const [role, setRole] = useState<'viewer' | 'member' | 'admin'>(provider?.joinRole ?? 'member')
+  const [problem, setProblem] = useState('')
+  const github = useQuery({ queryKey: keys.github, queryFn: api.github, enabled: preset === 'github' && !provider })
+  const kind = preset === 'github' ? 'github' : 'oidc'
   const save = useMutation({
-    mutationFn: () => {
+    mutationFn: (iss: string) => {
       const input: SaveSignInProviderRequest = {
         kind,
         name: name.trim(),
-        issuer: kind === 'oidc' ? issuer.trim() : undefined,
+        issuer: kind === 'oidc' ? iss : undefined,
         clientId: kind === 'oidc' ? clientId.trim() : undefined,
         clientSecret: kind === 'oidc' && secret ? secret : undefined,
         allowedDomains: domains
           .split(/[\s,]+/)
           .map((d) => d.trim())
           .filter(Boolean),
-        trustEmail: kind === 'oidc' && trust,
+        // Entra never says an address was checked; a single tenant's addresses are the tenant's own.
+        trustEmail: preset === 'microsoft' || (preset === 'oidc' && trust),
         joinWorkspaceId: join || undefined,
         joinRole: role,
       }
@@ -192,52 +255,103 @@ function ProviderForm({ provider, onCancel, onSaved }: { provider?: Provider; on
   })
   const go = (e: FormEvent) => {
     e.preventDefault()
-    save.mutate()
+    setProblem('')
+    let iss = issuer.trim()
+    if (preset === 'google') iss = GOOGLE_ISSUER
+    if (preset === 'microsoft') {
+      const t = tenant.trim()
+      if (['common', 'organizations', 'consumers'].includes(t.toLowerCase())) {
+        setProblem('Use your own tenant: its Directory (tenant) ID or domain, not "' + t + '".')
+        document.getElementById('sso-tenant')?.focus()
+        return
+      }
+      iss = `https://login.microsoftonline.com/${t}/v2.0`
+    }
+    if (preset === 'okta') iss = `https://${bareHost(oktaDomain)}`
+    if (preset === 'keycloak') {
+      const base = kcBase.trim().replace(/\/+$/, '')
+      iss = `${/^https?:\/\//.test(base) ? base : 'https://' + base}/realms/${realm.trim()}`
+    }
+    save.mutate(iss)
   }
+  const pick = (p: Preset) => {
+    // The name follows the provider until someone types their own.
+    if (!name || name === presetNames[preset]) setName(presetNames[p])
+    setPreset(p)
+  }
+  const redirect = <CopyField value={redirectUri} label="Copy the redirect URI" />
+  const app = github.data?.app
   return (
     <form onSubmit={go} className="flex flex-col gap-5">
       {!provider && (
-        <Field label="Provider" htmlFor="sso-kind">
-          <Select
-            id="sso-kind"
-            value={kind}
-            onChange={(e) => {
-              const k = e.target.value === 'github' ? 'github' : 'oidc'
-              setKind(k)
-              if (k === 'github' && !name) setName('GitHub')
-            }}
-          >
-            <option value="oidc">OpenID Connect (Google, Microsoft, Okta, Keycloak…)</option>
-            <option value="github">GitHub, through the installation's GitHub App</option>
-          </Select>
-        </Field>
-      )}
-      <Field label="Name on the button" htmlFor="sso-name" hint={`Continue with ${name || '…'}`}>
-        <Input id="sso-name" autoFocus required maxLength={40} value={name} onChange={(e) => setName(e.target.value)} placeholder="Google" />
-      </Field>
-      {kind === 'oidc' && (
         <>
-          <Field label="Issuer" htmlFor="sso-issuer" hint="The provider's address, e.g. https://accounts.google.com">
-            <Input id="sso-issuer" required value={issuer} onChange={(e) => setIssuer(e.target.value)} placeholder="https://" />
+          <Field label="Provider" htmlFor="sso-kind">
+            <Select id="sso-kind" value={preset} onChange={(e) => pick(e.target.value as Preset)}>
+              <option value="google">Google</option>
+              <option value="microsoft">Microsoft Entra ID</option>
+              <option value="okta">Okta</option>
+              <option value="keycloak">Keycloak</option>
+              <option value="oidc">Another OpenID Connect provider</option>
+              <option value="github">GitHub</option>
+            </Select>
           </Field>
-          <div className="grid gap-4 sm:grid-cols-2">
-            <Field label="Client ID" htmlFor="sso-client">
-              <Input id="sso-client" required value={clientId} onChange={(e) => setClientId(e.target.value)} />
-            </Field>
-            <Field label="Client secret" htmlFor="sso-secret">
-              <Input
-                id="sso-secret"
-                type="password"
-                autoComplete="off"
-                required={!provider}
-                value={secret}
-                onChange={(e) => setSecret(e.target.value)}
-                placeholder={provider?.hasSecret ? 'Keep the saved secret' : ''}
-              />
-            </Field>
-          </div>
+          <SetupSteps preset={preset} redirect={redirect} appSettings={app?.permissionsUrl.replace(/\/permissions$/, '')} appPermissions={app?.permissionsUrl} />
         </>
       )}
+      {preset === 'microsoft' && (
+        <Field label="Directory (tenant) ID" htmlFor="sso-tenant" hint="On the app's Overview page, or your tenant's domain." error={problem}>
+          <Input
+            id="sso-tenant"
+            required
+            value={tenant}
+            onChange={(e) => {
+              setTenant(e.target.value)
+              setProblem('')
+            }} placeholder="00000000-0000-0000-0000-000000000000"
+          />
+        </Field>
+      )}
+      {preset === 'okta' && (
+        <Field label="Okta domain" htmlFor="sso-okta">
+          <Input id="sso-okta" required value={oktaDomain} onChange={(e) => setOktaDomain(e.target.value)} placeholder="example.okta.com" />
+        </Field>
+      )}
+      {preset === 'keycloak' && (
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field label="Keycloak address" htmlFor="sso-kc">
+            <Input id="sso-kc" required value={kcBase} onChange={(e) => setKcBase(e.target.value)} placeholder="https://auth.example.com" />
+          </Field>
+          <Field label="Realm" htmlFor="sso-realm">
+            <Input id="sso-realm" required value={realm} onChange={(e) => setRealm(e.target.value)} placeholder="master" />
+          </Field>
+        </div>
+      )}
+      {preset === 'oidc' && (
+        <Field label="Issuer" htmlFor="sso-issuer" hint="The provider's address: what comes before /.well-known/openid-configuration.">
+          <Input id="sso-issuer" required value={issuer} onChange={(e) => setIssuer(e.target.value)} placeholder="https://auth.example.com" />
+        </Field>
+      )}
+      {kind === 'oidc' && (
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field label="Client ID" htmlFor="sso-client">
+            <Input id="sso-client" required value={clientId} onChange={(e) => setClientId(e.target.value)} />
+          </Field>
+          <Field label="Client secret" htmlFor="sso-secret">
+            <Input
+              id="sso-secret"
+              type="password"
+              autoComplete="off"
+              required={!provider}
+              value={secret}
+              onChange={(e) => setSecret(e.target.value)}
+              placeholder={provider?.hasSecret ? 'Keep the saved secret' : ''}
+            />
+          </Field>
+        </div>
+      )}
+      <Field label="Name on the button" htmlFor="sso-name" hint={`Continue with ${name || '…'}`}>
+        <Input id="sso-name" required maxLength={40} value={name} onChange={(e) => setName(e.target.value)} placeholder="Company account" />
+      </Field>
       <Field label="E-mail domains" htmlFor="sso-domains" hint="Only these may sign in this way. Empty: any address with an account or invitation.">
         <Input id="sso-domains" value={domains} onChange={(e) => setDomains(e.target.value)} placeholder="example.com" />
       </Field>
@@ -262,7 +376,7 @@ function ProviderForm({ provider, onCancel, onSaved }: { provider?: Provider; on
           </Field>
         )}
       </div>
-      {kind === 'oidc' && (
+      {preset === 'oidc' && (
         <button type="button" role="checkbox" aria-checked={trust} onClick={() => setTrust((v) => !v)} className="flex items-start gap-2.5 text-left">
           <span className="mt-0.5">
             <CheckboxMark checked={trust} />
@@ -270,7 +384,7 @@ function ProviderForm({ provider, onCancel, onSaved }: { provider?: Provider; on
           <span>
             <span className="block text-body font-medium">Trust its e-mail addresses</span>
             <span className="block text-caption text-fg-muted">
-              For a provider that does not say an address was checked (Microsoft Entra). Only if you control who has an account there.
+              For a provider that does not say an address was checked. Only if you control who has an account there.
             </span>
           </span>
         </button>
@@ -285,5 +399,76 @@ function ProviderForm({ provider, onCancel, onSaved }: { provider?: Provider; on
         </Button>
       </DialogFooter>
     </form>
+  )
+}
+
+/** Where Servera is registered with each provider, and what to bring back from there. */
+function SetupSteps({ preset, redirect, appSettings, appPermissions }: { preset: Preset; redirect: ReactNode; appSettings?: string; appPermissions?: string }) {
+  const steps: Record<Preset, ReactNode[]> = {
+    google: [
+      <>
+        In Google Cloud, open <Ext href="https://console.cloud.google.com/apis/credentials">Credentials</Ext> → Create credentials → OAuth client ID → Web
+        application
+      </>,
+      <div className="flex flex-col gap-2">
+        Add this under Authorized redirect URIs
+        {redirect}
+      </div>,
+      <>Paste the client ID and secret Google shows below</>,
+    ],
+    microsoft: [
+      <>
+        In Microsoft Entra, open{' '}
+        <Ext href="https://entra.microsoft.com/#view/Microsoft_AAD_RegisteredApps/ApplicationsListBlade">App registrations</Ext> → New registration
+      </>,
+      <div className="flex flex-col gap-2">
+        Choose Web as the platform and add this redirect URI
+        {redirect}
+      </div>,
+      <>Copy the tenant and client ID from its Overview, and make a client secret under Certificates &amp; secrets</>,
+    ],
+    okta: [
+      <>In the Okta Admin Console: Applications → Create App Integration → OIDC, Web Application</>,
+      <div className="flex flex-col gap-2">
+        Add this as the Sign-in redirect URI
+        {redirect}
+      </div>,
+      <>Assign the people who may sign in, then copy the client ID and secret</>,
+    ],
+    keycloak: [
+      <>In your realm: Clients → Create client, with Client authentication on</>,
+      <div className="flex flex-col gap-2">
+        Add this under Valid redirect URIs
+        {redirect}
+      </div>,
+      <>Copy the client secret from the Credentials tab</>,
+    ],
+    oidc: [
+      <>Register Servera with the provider as a web application</>,
+      <div className="flex flex-col gap-2">
+        Give it this redirect URI
+        {redirect}
+      </div>,
+      <>Paste its issuer, client ID and secret below</>,
+    ],
+    github: [
+      <div className="flex flex-col gap-2">
+        <span>
+          In the {appSettings ? <Ext href={appSettings}>GitHub App's settings</Ext> : "GitHub App's settings"}, add this as a Callback URL
+        </span>
+        {redirect}
+      </div>,
+      <>
+        Under {appPermissions ? <Ext href={appPermissions}>Permissions</Ext> : 'Permissions'}, set Account permissions → Email addresses to Read-only
+      </>,
+    ],
+  }
+  return (
+    <div className="flex flex-col gap-2.5">
+      <Steps>{steps[preset]}</Steps>
+      <p className="pl-8 text-caption text-fg-muted">
+        Stuck? The <Ext href={GUIDE}>sign-in guide</Ext> goes through it.
+      </p>
+    </div>
   )
 }
