@@ -192,7 +192,12 @@ func (s *Server) lookupTelegram(ctx context.Context, token string) map[string]an
 	out["bot"] = map[string]string{"username": bot.Username, "name": bot.FirstName}
 
 	var updates []struct {
-		Message           *struct{ Chat tgChat } `json:"message"`
+		Message *struct {
+			Chat tgChat
+			// A group that became a supergroup: Telegram posts both ends of the move.
+			MigrateTo   int64 `json:"migrate_to_chat_id"`
+			MigrateFrom int64 `json:"migrate_from_chat_id"`
+		} `json:"message"`
 		EditedMessage     *struct{ Chat tgChat } `json:"edited_message"`
 		ChannelPost       *struct{ Chat tgChat } `json:"channel_post"`
 		EditedChannelPost *struct{ Chat tgChat } `json:"edited_channel_post"`
@@ -213,10 +218,12 @@ func (s *Server) lookupTelegram(ctx context.Context, token string) map[string]an
 		out["problem"] = explainChannelError("telegram", err.Error())
 		return out
 	}
-	// The latest word on each chat wins: a bot removed from a group is not offered it.
+	// The latest word on each chat wins: a bot removed from a group is not offered it. A group that
+	// became a supergroup has a new ID, so its old one is not offered either.
 	seen := map[string]int{}
 	var chats []telegramChat
 	gone := map[string]bool{}
+	moved := map[string]bool{}
 	add := func(c tgChat) {
 		tc := c.out()
 		if i, ok := seen[tc.ID]; ok {
@@ -231,6 +238,12 @@ func (s *Server) lookupTelegram(ctx context.Context, token string) map[string]an
 		case u.Message != nil:
 			add(u.Message.Chat)
 			delete(gone, strconv.FormatInt(u.Message.Chat.ID, 10))
+			if u.Message.MigrateTo != 0 {
+				moved[strconv.FormatInt(u.Message.Chat.ID, 10)] = true
+			}
+			if u.Message.MigrateFrom != 0 {
+				moved[strconv.FormatInt(u.Message.MigrateFrom, 10)] = true
+			}
 		case u.EditedMessage != nil:
 			add(u.EditedMessage.Chat)
 		case u.ChannelPost != nil:
@@ -245,7 +258,7 @@ func (s *Server) lookupTelegram(ctx context.Context, token string) map[string]an
 	}
 	list := []telegramChat{}
 	for i := len(chats) - 1; i >= 0; i-- { // newest first
-		if !gone[chats[i].ID] {
+		if !gone[chats[i].ID] && !moved[chats[i].ID] {
 			list = append(list, chats[i])
 		}
 	}

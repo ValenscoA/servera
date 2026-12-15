@@ -94,7 +94,8 @@ func TestCheckTelegramChatID(t *testing.T) {
 	}
 }
 
-// A fake Bot API: one bot, a person who wrote to it, a group it was added to and one it left.
+// A fake Bot API: one bot, a person who wrote to it, a group it was added to (which then became a
+// supergroup, so it has an old ID too) and one it left.
 func fakeTelegram(t *testing.T, sent *[]string) *httptest.Server {
 	t.Helper()
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -107,7 +108,9 @@ func fakeTelegram(t *testing.T, sent *[]string) *httptest.Server {
 				{"update_id":1,"message":{"chat":{"id":42,"type":"private","first_name":"Ada","last_name":"L"}}},
 				{"update_id":2,"my_chat_member":{"chat":{"id":-100777,"type":"supergroup","title":"Ops"},"new_chat_member":{"status":"member"}}},
 				{"update_id":3,"my_chat_member":{"chat":{"id":-100888,"type":"group","title":"Old"},"new_chat_member":{"status":"member"}}},
-				{"update_id":4,"my_chat_member":{"chat":{"id":-100888,"type":"group","title":"Old"},"new_chat_member":{"status":"left"}}}]}`)
+				{"update_id":4,"my_chat_member":{"chat":{"id":-100888,"type":"group","title":"Old"},"new_chat_member":{"status":"left"}}},
+				{"update_id":5,"message":{"chat":{"id":-555,"type":"group","title":"Ops"},"migrate_to_chat_id":-100777}},
+				{"update_id":6,"message":{"chat":{"id":-100777,"type":"supergroup","title":"Ops"},"migrate_from_chat_id":-555}}]}`)
 		case strings.HasSuffix(r.URL.Path, "/sendMessage"):
 			*sent = append(*sent, string(body))
 			if strings.Contains(string(body), `"chat_id":"-5"`) {
