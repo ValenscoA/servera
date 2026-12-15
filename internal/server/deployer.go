@@ -209,44 +209,59 @@ const databaseWait = 10 * time.Minute
 // ${{postgres.POSTGRES_PASSWORD}}, ${{Postgres.DATABASE_URL}}.
 var referencedService = regexp.MustCompile(`\$\{\{\s*([^.{}]+?)\s*\.[A-Za-z_]`)
 
-// waitForDatabases holds an app's deployment while a database it references is itself on its way
-// (queued, building or starting) in the same environment. A template, an import or "deploy all"
-// starts an app and its database at once, and an app that cannot reach its database on its first
-// start crashes until its deployment fails. A database that is live, failed or stopped is not
-// waited for, and none is waited for longer than databaseWait.
-func (d *deployer) waitForDatabases(ctx context.Context, dep Deployment, sv Service) {
+// waitForReferences holds an app's deployment while a service it references is itself on its way
+// in the same environment:
+//   - a database, always: a template, an import or "deploy all" starts an app and its database at
+//     once, and an app that cannot reach its database on its first start crashes until its
+//     deployment fails;
+//   - another app deployed in the same change set (ADR 0056): web waits for the api whose address
+//     it uses, so the two go live in that order. Apps that reference each other, directly or not,
+//     do not wait for one another.
+//
+// A service that is live, failed or stopped is not waited for, and none longer than databaseWait.
+func (d *deployer) waitForReferences(ctx context.Context, dep Deployment, sv Service) {
 	if sv.Kind != "app" {
 		return
 	}
-	vars, err := d.srv.store.ListVariables(ctx, dep.EnvironmentID, &dep.ServiceID, false)
+	vars, err := d.srv.store.ListVariables(ctx, dep.EnvironmentID, nil, true)
 	if err != nil {
-		return
-	}
-	refs := map[string]bool{}
-	for _, v := range vars {
-		for _, m := range referencedService.FindAllStringSubmatch(v.Value, -1) {
-			refs[strings.ToLower(m[1])] = true
-		}
-	}
-	if len(refs) == 0 {
 		return
 	}
 	others, err := d.srv.store.ListServices(ctx, sv.ProjectID)
 	if err != nil {
 		return
 	}
-	dbs := map[uuid.UUID]string{}
+	refs := serviceReferences(vars, others)
+	inflight, err := d.srv.store.InFlightDeployments(ctx, dep.EnvironmentID)
+	if err != nil {
+		return
+	}
+	byID := map[uuid.UUID]Service{}
 	for _, o := range others {
-		if o.Kind == "database" && (refs[o.Slug] || refs[strings.ToLower(o.Name)]) && o.ID != sv.ID {
-			dbs[o.ID] = o.Name
+		byID[o.ID] = o
+	}
+	waitFor := map[uuid.UUID]string{}
+	for id := range refs[sv.ID] {
+		o, ok := byID[id]
+		if !ok || id == sv.ID {
+			continue
+		}
+		switch {
+		case o.Kind == "database":
+			waitFor[id] = o.Name
+		case o.Kind == "app" && dep.ChangeSetID != nil:
+			f, ok := inflight[id]
+			if ok && f.ChangeSetID != nil && *f.ChangeSetID == *dep.ChangeSetID && !reaches(refs, id, sv.ID) {
+				waitFor[id] = o.Name
+			}
 		}
 	}
-	if len(dbs) == 0 {
+	if len(waitFor) == 0 {
 		return
 	}
 	deadline := time.Now().Add(databaseWait)
 	logged := false
-	// While it waits, its slot goes to others (its database may be the next in the queue); it
+	// While it waits, its slot goes to others (what it waits for may be the next in the queue); it
 	// takes one again before it goes on.
 	released := false
 	defer func() {
@@ -255,19 +270,19 @@ func (d *deployer) waitForDatabases(ctx context.Context, dep Deployment, sv Serv
 		}
 	}()
 	for {
-		latest, err := d.srv.store.LatestDeployments(ctx, dep.EnvironmentID)
+		inflight, err := d.srv.store.InFlightDeployments(ctx, dep.EnvironmentID)
 		if err != nil {
 			return
 		}
 		var pending []string
-		for _, l := range latest {
-			if name, ok := dbs[l.ServiceID]; ok && slices.Contains(inProgressStatuses(), l.Status) {
+		for id, name := range waitFor {
+			if f, ok := inflight[id]; ok && f.CreatedAt.Before(dep.CreatedAt.Add(time.Minute)) {
 				pending = append(pending, name)
 			}
 		}
 		if len(pending) == 0 {
 			if logged {
-				d.logf(dep.ID, "deploy", "%s is live", strings.Join(slices.Sorted(maps.Values(dbs)), ", "))
+				d.logf(dep.ID, "deploy", "%s is live", strings.Join(slices.Sorted(maps.Values(waitFor)), ", "))
 			}
 			return
 		}
@@ -291,6 +306,52 @@ func (d *deployer) waitForDatabases(ctx context.Context, dep Deployment, sv Serv
 		case <-time.After(3 * time.Second):
 		}
 	}
+}
+
+// serviceReferences maps each service to the services its own variables reference, by slug or name.
+func serviceReferences(vars []Variable, svcs []Service) map[uuid.UUID]map[uuid.UUID]bool {
+	byName := map[string]uuid.UUID{}
+	for _, o := range svcs {
+		byName[o.Slug] = o.ID
+		byName[strings.ToLower(o.Name)] = o.ID
+	}
+	out := map[uuid.UUID]map[uuid.UUID]bool{}
+	for _, v := range vars {
+		if v.ServiceID == nil {
+			continue
+		}
+		for _, m := range referencedService.FindAllStringSubmatch(v.Value, -1) {
+			if id, ok := byName[strings.ToLower(m[1])]; ok {
+				if out[*v.ServiceID] == nil {
+					out[*v.ServiceID] = map[uuid.UUID]bool{}
+				}
+				out[*v.ServiceID][id] = true
+			}
+		}
+	}
+	return out
+}
+
+// reaches says whether from references to, directly or through other services.
+func reaches(refs map[uuid.UUID]map[uuid.UUID]bool, from, to uuid.UUID) bool {
+	seen := map[uuid.UUID]bool{}
+	var walk func(uuid.UUID) bool
+	walk = func(id uuid.UUID) bool {
+		if id == to {
+			return true
+		}
+		if seen[id] {
+			return false
+		}
+		seen[id] = true
+		for next := range refs[id] {
+			if walk(next) {
+				return true
+			}
+		}
+		return false
+	}
+	return walk(from)
 }
 
 func (d *deployer) fail(dep Deployment, err error) {
@@ -552,7 +613,7 @@ func (d *deployer) process(parent context.Context, dep Deployment) {
 
 	// An app whose databases are being deployed with it waits for them: its first start (and its
 	// pre-deploy command) needs them.
-	d.waitForDatabases(ctx, dep, sv)
+	d.waitForReferences(ctx, dep, sv)
 
 	// Check the deployment was not superseded or cancelled while building or waiting.
 	if cur, err := d.srv.store.GetDeployment(ctx, dep.ID); err != nil || cur.Status != StatusBuilding {

@@ -24,7 +24,8 @@ How to write an entry:
   change waiting: each setting with its running and saved value, each variable by name, who made it
   and when. Put back one change, leave a service out, add a note, and deploy them together; the
   Activity popover keeps each deploy with its note and what it changed, and deployments show the
-  note ([guide](docs/guides/changes.md), [ADR 0056](docs/adr/0056-change-sets.md)).
+  note ([guide](docs/guides/changes.md), [ADR 0056](docs/adr/0056-change-sets.md)). Services deployed
+  together go live in the order their references need: web, which uses api's address, waits for api.
 - **Cron run history.** A cron service's Overview lists its runs: scheduled or by whom, how each
   ended, how long it took and the end of its output, with when the next is due. A failed run sends
   the new Cron run failed alert ([guide](docs/guides/cron-jobs.md), [ADR 0055](docs/adr/0055-cron-runs.md)).
@@ -107,6 +108,8 @@ How to write an entry:
 
 ### Fixed
 
+- **An app waits for its database when the database is redeployed**, not only when both are new: the
+  wait looked at the running deployment and missed the one on its way.
 - **Deploy shows at once that it started.** Changes stopped showing as waiting only when the new
   deployment went live, so after Deploy the bar and the blue card stayed as if nothing had happened.
   They clear the moment Deploy is pressed, and the card shows the new deployment building while the

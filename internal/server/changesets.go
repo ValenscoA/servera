@@ -483,13 +483,10 @@ func (s *Server) deployChanges(w http.ResponseWriter, r *http.Request) {
 	}
 	out := deployChangesResponse{ChangeSet: cs, Deployments: []Deployment{}, Failed: []deployFailure{}}
 	for _, e := range entries {
-		d, err := s.enqueueDeployment(r.Context(), e.Service.ID, envID, "manual", &uid)
+		d, err := s.enqueueDeploymentIn(r.Context(), e.Service.ID, envID, "manual", &uid, &cs)
 		if err != nil {
 			out.Failed = append(out.Failed, deployFailure{ServiceID: e.Service.ID, Name: e.Service.Name, Error: errorText(err)})
 			continue
-		}
-		if err := s.store.SetDeploymentChangeSet(r.Context(), d.ID, cs.ID, cs.Message); err == nil {
-			d.ChangeSetID, d.ChangeMessage = &cs.ID, cs.Message
 		}
 		out.Deployments = append(out.Deployments, d)
 	}
@@ -543,11 +540,6 @@ func (s *Store) CreateChangeSet(ctx context.Context, projectID, envID uuid.UUID,
 
 func (s *Store) DeleteChangeSet(ctx context.Context, id uuid.UUID) error {
 	_, err := s.db.Exec(ctx, `DELETE FROM change_sets WHERE id = $1`, id)
-	return err
-}
-
-func (s *Store) SetDeploymentChangeSet(ctx context.Context, deploymentID, changeSetID uuid.UUID, message string) error {
-	_, err := s.db.Exec(ctx, `UPDATE deployments SET change_set_id = $2, change_message = $3 WHERE id = $1`, deploymentID, changeSetID, message)
 	return err
 }
 

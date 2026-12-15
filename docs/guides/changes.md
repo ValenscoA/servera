@@ -29,6 +29,9 @@ one **change set**: the Activity popover in the project's header lists it with i
 deployed it and what changed (click it for the list), and each of its deployments shows the note.
 **Deploy** on the bar (⇧↵) does the same without a note.
 
+Services that reference each other go live in that order: an app waits for the apps and databases
+of the same deploy whose variables it uses ([order](variables.md#references)).
+
 The moment a deploy starts, its changes stop waiting: the card shows the new deployment building
 while the running one keeps serving. If the new deployment fails, its changes wait again, because
 they never ran.

@@ -128,7 +128,7 @@ lists what is done (✅) and what remains.
 - ✅ Scoped API tokens with revocation ([guide](guides/api-tokens.md))
 - ✅ Cron run history with a Cron run failed alert ([guide](guides/cron-jobs.md), [ADR 0055](adr/0055-cron-runs.md))
 - ✅ Change sets: every waiting change reviewed with its values and author, put back one at a time,
-  and deployed together with a note kept in Activity ([guide](guides/changes.md), [ADR 0056](adr/0056-change-sets.md))
+  and deployed together with a note kept in Activity, in the order their references need ([guide](guides/changes.md), [ADR 0056](adr/0056-change-sets.md))
 - ✅ Environment sync: copy the chosen settings and variables of one environment into another, to
   review and deploy there ([guide](guides/changes.md#sync-from-another-environment), [ADR 0057](adr/0057-environment-sync.md))
 - ✅ An audit log for workspace admins, with the installation's own entries for its administrator

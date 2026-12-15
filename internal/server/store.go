@@ -1547,9 +1547,10 @@ func (s *Store) CreateDeployment(ctx context.Context, d *Deployment) error {
 	if d.Status == StatusWaiting {
 		status = "waiting"
 	}
-	return s.db.QueryRow(ctx, `INSERT INTO deployments (id,service_id,environment_id,node_id,status,status_detail,trigger,triggered_by,config,source,image)
-		VALUES ($1,$2,$3,$4,$10,$11,$5,$6,$7,$8,$9) RETURNING created_at,updated_at,status`,
-		d.ID, d.ServiceID, d.EnvironmentID, d.NodeID, d.Trigger, d.TriggeredBy, cfg, src, d.Image, status, d.StatusDetail).Scan(&d.CreatedAt, &d.UpdatedAt, &d.Status)
+	return s.db.QueryRow(ctx, `INSERT INTO deployments (id,service_id,environment_id,node_id,status,status_detail,trigger,triggered_by,config,source,image,change_set_id,change_message)
+		VALUES ($1,$2,$3,$4,$10,$11,$5,$6,$7,$8,$9,$12,$13) RETURNING created_at,updated_at,status`,
+		d.ID, d.ServiceID, d.EnvironmentID, d.NodeID, d.Trigger, d.TriggeredBy, cfg, src, d.Image, status, d.StatusDetail,
+		d.ChangeSetID, d.ChangeMessage).Scan(&d.CreatedAt, &d.UpdatedAt, &d.Status)
 }
 
 // CreateClaimedDeployment creates a deployment already building, for a caller that runs it at once

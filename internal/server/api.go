@@ -1494,11 +1494,20 @@ func (s *Server) patchSharedVariables(w http.ResponseWriter, r *http.Request) {
 
 // enqueueDeployment freezes the current config and queues a deployment.
 func (s *Server) enqueueDeployment(ctx context.Context, serviceID, envID uuid.UUID, trigger string, by *uuid.UUID) (Deployment, error) {
+	return s.enqueueDeploymentIn(ctx, serviceID, envID, trigger, by, nil)
+}
+
+// enqueueDeploymentIn is enqueueDeployment for a deployment of a change set (ADR 0056): the set is
+// part of it from the start, so the deployer sees which apps were deployed together.
+func (s *Server) enqueueDeploymentIn(ctx context.Context, serviceID, envID uuid.UUID, trigger string, by *uuid.UUID, cs *ChangeSet) (Deployment, error) {
 	inst, err := s.store.GetInstance(ctx, serviceID, envID)
 	if err != nil {
 		return Deployment{}, err
 	}
 	d := Deployment{ServiceID: serviceID, EnvironmentID: envID, Trigger: trigger, TriggeredBy: by, Config: inst.Config, NodeID: inst.NodeID}
+	if cs != nil {
+		d.ChangeSetID, d.ChangeMessage = &cs.ID, cs.Message
+	}
 	isBucket := false
 	if inst.Config.Source.Type == "" {
 		if sv, err := s.store.GetService(ctx, serviceID); err == nil && sv.Kind == "bucket" {

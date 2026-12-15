@@ -42,11 +42,14 @@ A value can include other variables, as on Railway:
 References are resolved at deploy, recursively; a reference to something that does not exist, or a
 circle of references, becomes empty and is listed as a warning above the variables.
 
-**An app waits for the databases it references.** When a database an app's variables reference is
-itself being deployed (a template or an import starts both at once), the app's deployment waits
-for it to go live before it starts, and before its pre-deploy command runs: its log says
-"Waiting for Postgres to go live". A database that is live, failed or stopped is not waited for,
-and none longer than ten minutes.
+**An app waits for the services it references.** When a database an app's variables reference is
+itself being deployed (a template or an import starts both at once, or the database is redeployed),
+the app's deployment waits for it to go live before it starts, and before its pre-deploy command
+runs: its log says "Waiting for Postgres to go live". Apps deployed together as one
+[change set](changes.md) wait the same way for each other: with `API_URL=http://${{api.SERVERA_PRIVATE_DOMAIN}}`
+in web, Deploy starts api first and web once api is live. Apps that reference each other, directly
+or through others, do not wait for one another. A service that is live, failed or stopped is not
+waited for, and none longer than ten minutes.
 
 **Type `$` in a value** to pick a reference instead of remembering it: the list holds every variable
 the value can use, the service's own first, then the shared ones and every other service's, with

@@ -35,7 +35,13 @@ until the new deployment went live: pressing Deploy looked like nothing had happ
    Each deployment it started points at it and carries the note. A set whose deploys all fail to
    start is not kept. Listed services without a detectable change (a first deploy, a bucket) are
    deployed too.
-6. **Changes stop waiting when their deployment starts.** They are measured against a newer
+6. **Apps deployed together go live in reference order.** An app's deployment waits, as it already
+   did for the databases it references, for the apps of the same change set whose variables it uses;
+   apps that reference each other, directly or not, do not wait for one another. A deployment knows
+   its change set from its creation, so the deployer never starts one before it can see the set.
+   The wait looks at the newest deployment on its way, not the live one, so an app also waits for a
+   database being redeployed.
+7. **Changes stop waiting when their deployment starts.** They are measured against a newer
    deployment on its way, if there is one; if it fails they wait again, since they never ran. The
    canvas shows that deployment's state on the card while the running one still serves.
 
