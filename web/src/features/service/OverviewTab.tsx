@@ -1,4 +1,5 @@
 import { AttentionList } from './Attention'
+import { CronRuns } from './CronRuns'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ArrowRight, ArrowUpRight, ChevronRight, Play, RotateCcw, ScrollText, Server, Settings2 } from 'lucide-react'
 import { useNavigate } from '@tanstack/react-router'
@@ -64,6 +65,7 @@ export function OverviewTab({
         <AttentionList projectId={ctx.projectId} serviceId={ctx.node.service.id} items={ctx.node.attention} />
       )}
       <Facts ctx={ctx} />
+      {ctx.node.config.deploy.cronSchedule && <CronRuns ctx={ctx} />}
       <Activity ctx={ctx} running={running} />
       <Replicas ctx={ctx} />
       <RecentDeploys ctx={ctx} onOpen={onOpenDeployment} onShowAll={onShowDeployments} />
@@ -93,9 +95,14 @@ function StatusHero({ ctx, onShowLogs }: { ctx: ServicePanelContext; onShowLogs:
   const domain = domains.find((x) => x.dns?.state === 'live') ?? domains.find((x) => x.dns?.state === 'local') ?? domains[0]
 
   const schedule = config.deploy.cronSchedule
+  const qc = useQueryClient()
   const runNow = useMutation({
     mutationFn: () => api.runCron(service.id, ctx.environment.id),
-    onSuccess: () => toast.success(`A run of ${service.name} started: its output is in the logs`),
+    onSuccess: () => {
+      toast.success(`A run of ${service.name} started`)
+      // It shows in Runs as it starts, and its end soon after.
+      setTimeout(() => void qc.invalidateQueries({ queryKey: keys.cronRuns(service.id, ctx.environment.id) }), 800)
+    },
   })
   // One line: what runs and since when. Where it runs, its disk and restarts are rows below.
   let summary = ''

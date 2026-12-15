@@ -783,6 +783,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/services/{serviceID}/cron-runs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The service's last 100 runs, newest first, and when the next is due. */
+        get: operations["listCronRuns"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/services/{serviceID}/cron/run": {
         parameters: {
             query?: never;
@@ -1904,6 +1921,36 @@ export interface components {
             /** @description GitHub logins, Git connection identifiers, @token, or *; defaults to no accounts. */
             github?: string[];
             name: string;
+        };
+        CronRun: {
+            /** Format: uuid */
+            deploymentId?: string;
+            detail?: string;
+            /** Format: uuid */
+            environmentId: string;
+            exitCode?: number;
+            /** Format: date-time */
+            finishedAt?: string;
+            /** Format: uuid */
+            id: string;
+            /** @description The last 64 KiB of what the run printed. */
+            output: string;
+            /** Format: uuid */
+            serviceId: string;
+            /** Format: date-time */
+            startedAt: string;
+            /** @enum {string} */
+            status: "running" | "succeeded" | "failed" | "skipped";
+            /** @enum {string} */
+            trigger: "schedule" | "manual";
+            /** Format: uuid */
+            triggeredBy?: string;
+            triggeredByName?: string;
+        };
+        CronRunsResponse: {
+            /** Format: date-time */
+            nextRunAt?: string;
+            runs: components["schemas"]["CronRun"][];
         };
         Cutover: {
             domains: components["schemas"]["CutoverDomain"][];
@@ -5521,6 +5568,38 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ServiceConfig"];
+                };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    listCronRuns: {
+        parameters: {
+            query: {
+                environment: string;
+            };
+            header?: never;
+            path: {
+                serviceID: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CronRunsResponse"];
                 };
             };
             default: {

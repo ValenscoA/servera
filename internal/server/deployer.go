@@ -1011,7 +1011,7 @@ func (s *Server) runScheduler(ctx context.Context) {
 				go s.scheduledBackup(context.Background(), si)
 			}
 			if si.Config.Deploy.CronSchedule != "" && due(si.Config.Deploy.CronSchedule) {
-				go s.runCron(context.Background(), si)
+				go s.runCron(context.Background(), si, cronBySchedule, nil)
 			}
 		}
 		go s.pruneBackups(context.Background())
@@ -1027,22 +1027,44 @@ func (s *Server) runScheduler(ctx context.Context) {
 
 // runCron runs a cron service's container once, as Railway does: its start command, or the
 // image's own command when there is none; with the service's volumes; and never twice at once (a
-// run that comes due while the last one still runs is skipped, not started over it).
-func (s *Server) runCron(ctx context.Context, si ServiceInstance) {
+// run that comes due while the last one still runs is skipped, not started over it). Each run is
+// recorded with how it ended and the end of its output (ADR 0055); a failed one is an alert.
+func (s *Server) runCron(ctx context.Context, si ServiceInstance, trigger string, by *uuid.UUID) {
 	key := si.ServiceID.String() + "/" + si.EnvironmentID.String()
-	if _, busy := s.cronRunning.LoadOrStore(key, true); busy {
-		if dep, err := s.store.ActiveDeployment(ctx, si.ServiceID, si.EnvironmentID); err == nil {
-			_ = s.store.AppendLogs(ctx, dep.ID, "deploy", []LogLine{{TS: time.Now(), Stream: "deploy", Line: "Cron run skipped: the previous run is still running"}})
-		}
-		return
-	}
-	defer s.cronRunning.Delete(key)
 	dep, err := s.store.ActiveDeployment(ctx, si.ServiceID, si.EnvironmentID)
 	if err != nil || dep.NodeID == nil {
 		return
 	}
+	if _, busy := s.cronRunning.LoadOrStore(key, true); busy {
+		_ = s.store.AppendLogs(ctx, dep.ID, "deploy", []LogLine{{TS: time.Now(), Stream: "deploy", Line: "Cron run skipped: the previous run is still running"}})
+		_, _ = s.store.StartCronRun(ctx, CronRun{ServiceID: si.ServiceID, EnvironmentID: si.EnvironmentID, DeploymentID: &dep.ID,
+			Trigger: trigger, TriggeredBy: by, Status: cronSkipped, Detail: "the previous run was still running"})
+		return
+	}
+	defer s.cronRunning.Delete(key)
+	run, err := s.store.StartCronRun(ctx, CronRun{ServiceID: si.ServiceID, EnvironmentID: si.EnvironmentID, DeploymentID: &dep.ID,
+		Trigger: trigger, TriggeredBy: by, Status: cronRunning})
+	if err != nil {
+		s.log.Error("record cron run", "err", err)
+	}
+	finish := func(status string, code *int, detail string, out *tailBuffer) {
+		if run.ID == uuid.Nil {
+			return
+		}
+		run.Status, run.ExitCode, run.Detail = status, code, detail
+		if out != nil {
+			run.Output = out.String()
+		}
+		if err := s.store.FinishCronRun(context.Background(), run); err != nil {
+			s.log.Error("record cron run", "err", err)
+		}
+		if status == cronFailed {
+			s.emitCronFailed(run)
+		}
+	}
 	env, err := s.store.DeploymentEnv(ctx, dep.ID)
 	if err != nil {
+		finish(cronFailed, nil, "its variables could not be read: "+err.Error(), nil)
 		return
 	}
 	cfg := dep.Config.Defaults()
@@ -1057,21 +1079,31 @@ func (s *Server) runCron(ctx context.Context, si ServiceInstance) {
 		}
 	}
 	s.store.AppendLogs(ctx, dep.ID, "deploy", []LogLine{{TS: time.Now(), Stream: "deploy", Line: "Cron run started"}}) //nolint:errcheck
+	out := newTailBuffer(cronOutputMax)
 	var res protocol.ExecResult
 	auth, _ := s.pullAuthFor(ctx, s.workspaceOfService(ctx, dep.ServiceID), dep.Image)
 	err = s.hub.RequestOK(ctx, *dep.NodeID, protocol.RequestExec, protocol.ExecRequest{
 		Name: "srv-cron-" + compactID(dep.ID), Image: dep.Image, PullAuth: auth, Command: cmd, Mounts: mounts,
 		Env: env, Network: networkName(dep.EnvironmentID), Subnet: s.envSubnet(ctx, *dep.NodeID, dep.EnvironmentID), Timeout: 24 * 3600, MemoryMB: cfg.Deploy.Resources.MemoryMB,
 	}, func(lines []protocol.LogLine) {
-		out := make([]LogLine, len(lines))
+		ls := make([]LogLine, len(lines))
 		for i, l := range lines {
-			out[i] = LogLine{TS: l.TS, Stream: "deploy", Line: l.Line}
+			ls[i] = LogLine{TS: l.TS, Stream: "deploy", Line: l.Line}
+			out.WriteLine(l.Line)
 		}
-		_ = s.store.AppendLogs(context.Background(), dep.ID, "deploy", out)
+		_ = s.store.AppendLogs(context.Background(), dep.ID, "deploy", ls)
 	}, &res)
 	msg := fmt.Sprintf("Cron run finished with exit code %d", res.ExitCode)
-	if err != nil {
+	switch {
+	case err != nil:
 		msg = "Cron run failed: " + err.Error()
+		finish(cronFailed, nil, err.Error(), out)
+	case res.ExitCode != 0:
+		code := res.ExitCode
+		finish(cronFailed, &code, fmt.Sprintf("exited with code %d", code), out)
+	default:
+		code := 0
+		finish(cronSucceeded, &code, "", out)
 	}
 	_ = s.store.AppendLogs(ctx, dep.ID, "deploy", []LogLine{{TS: time.Now(), Stream: "deploy", Line: msg}})
 }

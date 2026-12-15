@@ -337,6 +337,7 @@ func (s *Server) runCronNow(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	s.audit(r, &sv.ProjectID, "cron.run", "service", &sv.ID, nil)
-	go s.runCron(context.Background(), inst)
+	uid := principal(r.Context()).UserID
+	go s.runCron(context.Background(), inst, cronByHand, &uid)
 	writeJSON(w, http.StatusAccepted, runCronResponse{Status: "started"})
 }

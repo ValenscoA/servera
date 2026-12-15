@@ -15,6 +15,9 @@ How to write an entry:
 
 ### Added
 
+- **Cron run history.** A cron service's Overview lists its runs: scheduled or by whom, how each
+  ended, how long it took and the end of its output, with when the next is due. A failed run sends
+  the new Cron run failed alert ([guide](docs/guides/cron-jobs.md), [ADR 0055](docs/adr/0055-cron-runs.md)).
 - **Audit log.** Settings → Audit log lists every change made in the workspace, newest first, by whom
   and to what, with filters by category and person; the installation's administrator can add the
   installation's own entries ([guide](docs/guides/workspaces.md#audit-log), [ADR 0054](docs/adr/0054-audit-log.md)).

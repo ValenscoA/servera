@@ -75,6 +75,7 @@ var eventCatalog = []EventInfo{
 	{EventRebuildFailed, "Databases", "Rebuild failed", "warning", "A database rebuild stopped; the database runs as before"},
 	{EventTakeover, "Databases", "Taken over", "critical", "A database's server was lost and its standby took over automatically"},
 	{EventRebuildSwitched, "Databases", "Rebuilt", "info", "A database runs on its rebuilt data, verified; Roll Back stays possible until it is finished"},
+	{EventCronFailed, "Deployments", "Cron run failed", "warning", "A cron job exited with an error, or could not start"},
 	{EventMonitorTriggered, "Monitors", "Triggered", "critical", "A monitor crossed its threshold"},
 	{EventMonitorResolved, "Monitors", "Resolved", "info", "A monitor is back within its threshold"},
 }

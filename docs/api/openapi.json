@@ -3174,6 +3174,55 @@
         "x-servera-access": "member"
       }
     },
+    "/services/{serviceID}/cron-runs": {
+      "get": {
+        "description": "The service's last 100 runs, newest first, and when the next is due.",
+        "operationId": "listCronRuns",
+        "parameters": [
+          {
+            "name": "environment",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "serviceID",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "default": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CronRunsResponse"
+                }
+              }
+            }
+          }
+        },
+        "x-servera-access": "viewer"
+      }
+    },
     "/services/{serviceID}/cron/run": {
       "post": {
         "description": "",
@@ -7868,6 +7917,95 @@
         },
         "required": [
           "name"
+        ],
+        "type": "object"
+      },
+      "CronRun": {
+        "properties": {
+          "deploymentId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "detail": {
+            "type": "string"
+          },
+          "environmentId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "exitCode": {
+            "type": "integer"
+          },
+          "finishedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "output": {
+            "description": "The last 64 KiB of what the run printed.",
+            "type": "string"
+          },
+          "serviceId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "startedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "running",
+              "succeeded",
+              "failed",
+              "skipped"
+            ],
+            "type": "string"
+          },
+          "trigger": {
+            "enum": [
+              "schedule",
+              "manual"
+            ],
+            "type": "string"
+          },
+          "triggeredBy": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "triggeredByName": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "serviceId",
+          "environmentId",
+          "trigger",
+          "status",
+          "output",
+          "startedAt"
+        ],
+        "type": "object"
+      },
+      "CronRunsResponse": {
+        "properties": {
+          "nextRunAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "runs": {
+            "items": {
+              "$ref": "#/components/schemas/CronRun"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "runs"
         ],
         "type": "object"
       },

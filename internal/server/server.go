@@ -183,6 +183,10 @@ func (s *Server) Run(ctx context.Context) error {
 		return err
 	}
 	go s.deployer.run(ctx)
+	// A run this control plane started before it stopped has no end to hear any more.
+	if err := s.store.InterruptCronRuns(ctx); err != nil {
+		s.log.Warn("close interrupted cron runs", "err", err)
+	}
 	go s.runScheduler(ctx)
 	go s.runAutoDeploy(ctx)
 	go s.runGitHooks(ctx)

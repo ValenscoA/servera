@@ -1,0 +1,202 @@
+package server
+
+import (
+	"context"
+	"fmt"
+	"net/http"
+	"strings"
+	"sync"
+	"time"
+
+	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
+	"github.com/robfig/cron/v3"
+
+	"github.com/tayfunerbilen/servera/internal/ids"
+)
+
+// Cron runs (ADR 0055). A cron service's runs were lines in its deployment's log ("Cron run
+// started", "finished with exit code 1"); each now has a record: how it started, how it ended, and
+// the end of its output. The last cronRunsKept are kept per service and environment.
+
+const (
+	cronBySchedule = "schedule"
+	cronByHand     = "manual"
+
+	cronRunning   = "running"
+	cronSucceeded = "succeeded"
+	cronFailed    = "failed"
+	cronSkipped   = "skipped"
+
+	cronOutputMax = 64 << 10
+	cronRunsKept  = 100
+
+	EventCronFailed = "cron.failed"
+)
+
+var cronRoutes = []route{
+	{Method: http.MethodGet, Path: "/services/{serviceID}/cron-runs", Access: accessViewer,
+		Description: "The service's last 100 runs, newest first, and when the next is due.",
+		Request:     serviceEnvParams{}, Response: cronRunsResponse{}, Handler: (*Server).listCronRuns},
+}
+
+// CronRun is one run of a cron service.
+type CronRun struct {
+	ID            uuid.UUID  `json:"id"`
+	ServiceID     uuid.UUID  `json:"serviceId"`
+	EnvironmentID uuid.UUID  `json:"environmentId"`
+	DeploymentID  *uuid.UUID `json:"deploymentId,omitempty"`
+	Trigger       string     `json:"trigger" enum:"schedule,manual"`
+	TriggeredBy   *uuid.UUID `json:"triggeredBy,omitempty"`
+	// TriggeredByName is who ran it by hand.
+	TriggeredByName string     `json:"triggeredByName,omitempty"`
+	Status          string     `json:"status" enum:"running,succeeded,failed,skipped"`
+	ExitCode        *int       `json:"exitCode,omitempty"`
+	Detail          string     `json:"detail,omitempty"`
+	Output          string     `json:"output" description:"The last 64 KiB of what the run printed."`
+	StartedAt       time.Time  `json:"startedAt"`
+	FinishedAt      *time.Time `json:"finishedAt,omitempty"`
+}
+
+type cronRunsResponse struct {
+	Runs []CronRun `json:"runs" nullable:"false"`
+	// NextRunAt is when the schedule next runs it; absent without a schedule.
+	NextRunAt *time.Time `json:"nextRunAt,omitempty"`
+}
+
+func (s *Server) listCronRuns(w http.ResponseWriter, r *http.Request) {
+	sv, env, err := s.serviceCtx(r, routeAccess(r), true)
+	if err != nil {
+		s.fail(w, err)
+		return
+	}
+	runs, err := s.store.CronRuns(r.Context(), sv.ID, env.ID)
+	if err != nil {
+		s.fail(w, err)
+		return
+	}
+	out := cronRunsResponse{Runs: runs}
+	if inst, err := s.store.GetInstance(r.Context(), sv.ID, env.ID); err == nil && inst.Config.Deploy.CronSchedule != "" {
+		parser := cron.NewParser(cron.Minute | cron.Hour | cron.Dom | cron.Month | cron.Dow | cron.Descriptor)
+		if sch, err := parser.Parse(inst.Config.Deploy.CronSchedule); err == nil {
+			next := sch.Next(time.Now().UTC())
+			out.NextRunAt = &next
+		}
+	}
+	writeJSON(w, http.StatusOK, out)
+}
+
+const cronRunCols = `r.id, r.service_id, r.environment_id, r.deployment_id, r.trigger, r.triggered_by, coalesce(u.name, u.email, ''),
+	r.status, r.exit_code, r.detail, r.output, r.started_at, r.finished_at`
+
+// StartCronRun records a run that starts now (or, skipped, that did not start).
+func (s *Store) StartCronRun(ctx context.Context, run CronRun) (CronRun, error) {
+	run.ID = ids.New()
+	run.StartedAt = time.Now().UTC()
+	if run.Status == cronSkipped {
+		run.FinishedAt = &run.StartedAt
+	}
+	err := s.tx(ctx, func(tx pgx.Tx) error {
+		if _, err := tx.Exec(ctx, `INSERT INTO cron_runs (id, service_id, environment_id, deployment_id, trigger, triggered_by, status, detail, started_at, finished_at)
+			VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)`, run.ID, run.ServiceID, run.EnvironmentID, run.DeploymentID, run.Trigger, run.TriggeredBy,
+			run.Status, run.Detail, run.StartedAt, run.FinishedAt); err != nil {
+			return err
+		}
+		// The newest are kept; a long-lived job every minute would otherwise grow without end.
+		_, err := tx.Exec(ctx, `DELETE FROM cron_runs WHERE service_id = $1 AND environment_id = $2 AND id NOT IN (
+			SELECT id FROM cron_runs WHERE service_id = $1 AND environment_id = $2 ORDER BY started_at DESC LIMIT $3)`,
+			run.ServiceID, run.EnvironmentID, cronRunsKept)
+		return err
+	})
+	if err != nil {
+		return CronRun{}, err
+	}
+	return run, nil
+}
+
+// FinishCronRun records how a run ended.
+func (s *Store) FinishCronRun(ctx context.Context, run CronRun) error {
+	_, err := s.db.Exec(ctx, `UPDATE cron_runs SET status = $2, exit_code = $3, detail = $4, output = $5, finished_at = now() WHERE id = $1`,
+		run.ID, run.Status, run.ExitCode, run.Detail, strings.ToValidUTF8(run.Output, "�"))
+	return err
+}
+
+// CronRuns are a service's runs in an environment, newest first.
+func (s *Store) CronRuns(ctx context.Context, serviceID, envID uuid.UUID) ([]CronRun, error) {
+	rows, err := s.db.Query(ctx, `SELECT `+cronRunCols+` FROM cron_runs r LEFT JOIN users u ON u.id = r.triggered_by
+		WHERE r.service_id = $1 AND r.environment_id = $2 ORDER BY r.started_at DESC LIMIT $3`, serviceID, envID, cronRunsKept)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := []CronRun{}
+	for rows.Next() {
+		var c CronRun
+		if err := rows.Scan(&c.ID, &c.ServiceID, &c.EnvironmentID, &c.DeploymentID, &c.Trigger, &c.TriggeredBy, &c.TriggeredByName,
+			&c.Status, &c.ExitCode, &c.Detail, &c.Output, &c.StartedAt, &c.FinishedAt); err != nil {
+			return nil, err
+		}
+		out = append(out, c)
+	}
+	return out, rows.Err()
+}
+
+// InterruptCronRuns closes the runs a control plane that stopped left open: their end was never
+// heard (the job may have finished on its server meanwhile; its deployment's log says).
+func (s *Store) InterruptCronRuns(ctx context.Context) error {
+	_, err := s.db.Exec(ctx, `UPDATE cron_runs SET status = 'failed', finished_at = now(),
+		detail = 'Servera restarted while it ran: how it ended is in the deployment''s log' WHERE status = 'running'`)
+	return err
+}
+
+func (s *Server) emitCronFailed(run CronRun) {
+	go func() {
+		ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+		defer cancel()
+		if sv, err := s.store.GetService(ctx, run.ServiceID); err == nil {
+			s.publishChange(ctx, &sv.ProjectID, nil, "service", EventCronFailed, &run.ServiceID)
+		}
+		ev, err := s.newServiceEvent(ctx, EventCronFailed, run.ServiceID, run.EnvironmentID)
+		if err != nil {
+			return
+		}
+		ev.Message = fmt.Sprintf("%s (%s/%s) cron run failed: %s", ev.Service.Name, ev.Project.Name, ev.Environment.Name, truncate(run.Detail, 200))
+		s.dispatch(ctx, ev)
+	}()
+}
+
+// tailBuffer keeps the last max bytes of a run's output, whole lines.
+type tailBuffer struct {
+	mu    sync.Mutex
+	max   int
+	size  int
+	lines []string
+	cut   bool
+}
+
+func newTailBuffer(max int) *tailBuffer { return &tailBuffer{max: max} }
+
+func (t *tailBuffer) WriteLine(line string) {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	if len(line) > t.max {
+		line = line[len(line)-t.max:]
+	}
+	t.lines = append(t.lines, line)
+	t.size += len(line) + 1
+	for t.size > t.max && len(t.lines) > 1 {
+		t.size -= len(t.lines[0]) + 1
+		t.lines = t.lines[1:]
+		t.cut = true
+	}
+}
+
+func (t *tailBuffer) String() string {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	out := strings.Join(t.lines, "\n")
+	if t.cut {
+		out = "…\n" + out
+	}
+	return out
+}

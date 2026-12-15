@@ -19,6 +19,8 @@ export const keys = {
   workspaceMembers: (id: UUID) => ['workspace', id, 'members'] as const,
   /** The workspace's credentials for private registries (ADR 0050). */
   registries: (id: UUID) => ['workspace', id, 'registries'] as const,
+  /** A cron service's runs (ADR 0055). */
+  cronRuns: (id: UUID, envId: UUID) => ['service', id, envId, 'cron-runs'] as const,
   /** A workspace's audit log, by its filters (ADR 0054). */
   auditLog: (id: UUID, category: string, actor: string, installation: boolean) => ['workspace', id, 'audit-log', category, actor, installation] as const,
   tokens: ['tokens'] as const,

@@ -36,6 +36,9 @@ export type RegistryCredential = Schemas['RegistryCredential']
 export type AuditEntry = Schemas['AuditEntry']
 export type AuditActor = Schemas['AuditActor']
 
+/** One run of a cron service (ADR 0055). */
+export type CronRun = Schemas['CronRun']
+
 /** What the invitation page shows before anyone signs in. */
 export interface Invitation {
   workspace: string
