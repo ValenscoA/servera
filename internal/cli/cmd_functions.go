@@ -386,6 +386,9 @@ func registerFunctionTools(s *mcp.Server) {
 		Runtime string            `json:"runtime,omitempty" jsonschema:"bun (default), node, python, deno, go or php"`
 		Starter string            `json:"starter,omitempty" jsonschema:"Without files: http (default), webhook or cron"`
 		Files   []codebundle.File `json:"files,omitempty" jsonschema:"The function's files; without them, the runtime's starter."`
+		Repo    string            `json:"repo,omitempty" jsonschema:"Instead of files: a repository (owner/name or URL) whose folder holds them; a push deploys it again"`
+		Branch  string            `json:"branch,omitempty" jsonschema:"With repo: its branch (default: the repository's)"`
+		RootDir string            `json:"rootDir,omitempty" jsonschema:"With repo: the folder, such as functions/hello"`
 	}
 	tool(s, "create-function", "Create a function: a service whose source is a few files of code on Bun, Node, Python, Deno, Go or PHP, run without a build, and deploy it. An HTTP function default-exports { fetch(request) } (Bun, Node, Deno, from index.ts or main.ts), defines handler(request) or an ASGI/WSGI app (Python, main.py), Handle(w, r) (Go, main.go) or is index.php (PHP); a cron one exports scheduled() (Scheduled() in Go, scheduled.php in PHP). One that answers requests scales to zero.", func(ctx context.Context, in createIn) (any, error) {
 		tg, err := resolve(ctx, in.flags(), false)
@@ -393,7 +396,11 @@ func registerFunctionTools(s *mcp.Server) {
 			return nil, err
 		}
 		var sv Service
-		body := map[string]any{"name": in.Name, "source": map[string]string{"type": "code", "runtime": firstNonEmpty(in.Runtime, "bun")}, "starter": in.Starter, "files": in.Files, "deploy": true}
+		src := map[string]any{"type": "code", "runtime": firstNonEmpty(in.Runtime, "bun")}
+		if in.Repo != "" {
+			src["repo"], src["branch"], src["rootDir"], src["autoDeploy"] = in.Repo, in.Branch, in.RootDir, true
+		}
+		body := map[string]any{"name": in.Name, "source": src, "starter": in.Starter, "files": in.Files, "deploy": true}
 		return sv, tg.client.Do(ctx, http.MethodPost, "/projects/"+tg.project.ID+"/services", body, &sv)
 	})
 

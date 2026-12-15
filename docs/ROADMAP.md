@@ -202,7 +202,8 @@ loses data. The release candidates move toward it on four tracks; 1.0 ships when
 - 🚧 Functions: code as a service's source, in Bun, Node, Python, Deno, Go and PHP, scaling to zero
   and out with requests ([ADR 0067](adr/0067-functions.md)): ✅ phase 1, functions
   ([guide](guides/functions.md)); ✅ phase 2,
-  serverless; ○ phase 3, more runtimes; ○ phase 4, measured against its targets
+  serverless; ✅ phase 3, more runtimes and functions from a repository; ○ phase 4, measured
+  against its targets
 - ✅ Contributors' pull requests reviewed and tested end to end ([CONTRIBUTING.md](../CONTRIBUTING.md))
 - ✅ Good first issues open for newcomers: twelve templates; ○ guides
 - ○ GitHub Discussions for questions

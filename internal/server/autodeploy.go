@@ -61,7 +61,8 @@ func (s *Server) autoDeployInstances(ctx context.Context) ([]watchedInstance, er
 	rows, err := s.store.db.Query(ctx, `SELECT si.service_id, si.environment_id, si.config FROM service_instances si
 		JOIN services s ON s.id=si.service_id AND s.deleted_at IS NULL
 		JOIN environments e ON e.id=si.environment_id AND e.deleted_at IS NULL
-		WHERE si.config->'source'->>'type'='repo' AND (si.config->'source'->>'autoDeploy')::boolean`)
+		WHERE si.config->'source'->>'type' IN ('repo','code') AND coalesce(si.config->'source'->>'repo','') <> ''
+		AND (si.config->'source'->>'autoDeploy')::boolean`)
 	if err != nil {
 		return nil, err
 	}

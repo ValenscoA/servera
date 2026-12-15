@@ -400,6 +400,11 @@ func (a *Agent) handleRequest(ctx context.Context, conn *wire.Conn, id string, r
 	var data any
 	var err error
 	switch req.Kind {
+	case protocol.RequestFetchFiles:
+		var p protocol.FetchFilesRequest
+		if err = json.Unmarshal(req.Payload, &p); err == nil {
+			data, err = a.builder.FetchFiles(ctx, p, logf)
+		}
 	case protocol.RequestBuild:
 		var p protocol.BuildRequest
 		if err = json.Unmarshal(req.Payload, &p); err == nil {

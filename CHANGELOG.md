@@ -31,6 +31,10 @@ How to write an entry:
   maximum, when the running ones are busy. Its private name wakes it too. Settings → Source → **Scale
   to zero** sets or turns it off; the Overview shows what runs and its last requests
   ([guide](docs/guides/functions.md#scaling-to-zero), [ADR 0067](docs/adr/0067-functions.md)).
+- **Deno, Go and PHP functions, and functions from a repository.** Functions run on Deno 2.9, Go
+  1.27 (built once into a static binary; write `Handle` and Servera writes `main`) and PHP 8.4 on
+  FrankenPHP too. A function's files can be a folder of a Git repository: each deployment fetches
+  it at its commit and a push deploys it again ([guide](docs/guides/functions.md#from-a-repository)).
 - **A domain for every web service by itself.** An app whose first deployment answers HTTP gets its
   generated domain when it goes live; workers, cron jobs and anything that answers nothing do not, and
   a domain you remove is not given back ([domains](docs/guides/domains.md)).

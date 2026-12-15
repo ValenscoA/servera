@@ -1085,7 +1085,7 @@ func (s *Server) createService(w http.ResponseWriter, r *http.Request) {
 	} else {
 		if in.Source != nil {
 			ns.Config.Source = *in.Source
-			ns.Config.Source.AutoDeploy = in.Source.Type == model.SourceRepo
+			ns.Config.Source.AutoDeploy = in.Source.FromRepo()
 		}
 		if ns.Config.Source.Type == model.SourceCode {
 			if err := s.newFunctionSource(r.Context(), &ns.Config.Source, in.Files, in.Starter); err != nil {
@@ -1126,7 +1126,7 @@ func (s *Server) createService(w http.ResponseWriter, r *http.Request) {
 		s.fail(w, err)
 		return
 	}
-	if ns.Config.Source.Type == model.SourceRepo {
+	if ns.Config.Source.FromRepo() {
 		s.kickGitHooks() // a newly followed repository's webhook (ADR 0044)
 	}
 	if ns.Template != "" && ns.Template != bucketTemplate && model.Slugify(ns.Name) != sv.Slug {
@@ -1365,7 +1365,7 @@ func (s *Server) putConfig(w http.ResponseWriter, r *http.Request) {
 	if pooling {
 		s.hub.PushAll(r.Context())
 	}
-	if cfg.Source.Type == model.SourceRepo {
+	if cfg.Source.FromRepo() || cur.Config.Source.FromRepo() {
 		s.kickGitHooks() // a repository followed or not any more: its webhook (ADR 0044)
 	}
 	// The environment is recorded so the review of changes can say who made each one (ADR 0056).

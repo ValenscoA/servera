@@ -8,11 +8,13 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"io/fs"
 	"net"
 	"net/http"
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -337,5 +339,70 @@ func (r *Runtime) Invoke(ctx context.Context, req protocol.InvokeRequest) (proto
 	for k, v := range resp.Header {
 		out.Headers[strings.ToLower(k)] = strings.Join(v, ", ")
 	}
+	return out, nil
+}
+
+// functionSkips are what a repository folder holds that is not a function: installed packages,
+// caches, build output.
+var functionSkips = []string{"node_modules", "__pycache__", ".venv", "venv", "vendor", "dist"}
+
+// FetchFiles checks out a commit and returns the text files of a folder, as a function's files (ADR
+// 0067): hidden files and installed packages are left out, and a folder too big for a function is
+// refused with what went wrong.
+func (b *Builder) FetchFiles(ctx context.Context, req protocol.FetchFilesRequest, logf LogFunc) (*protocol.FetchFilesResult, error) {
+	if strings.Contains(req.RootDir, "..") {
+		return nil, errors.New("the folder must not contain ..")
+	}
+	dir, err := os.MkdirTemp(b.WorkDir, "fn-")
+	if err != nil {
+		return nil, err
+	}
+	defer os.RemoveAll(dir)
+	logf("system", "Fetching "+redactURL(req.RepoURL)+" at "+firstNonEmpty(req.Commit, req.Branch, "its default branch"))
+	sha, msg, author, err := gitCheckout(ctx, dir, protocol.BuildRequest{DeploymentID: req.DeploymentID, RepoURL: req.RepoURL,
+		Branch: req.Branch, Commit: req.Commit, GitToken: req.GitToken, GitUser: req.GitUser}, logf)
+	if err != nil {
+		return nil, err
+	}
+	root := filepath.Join(dir, filepath.FromSlash(strings.Trim(req.RootDir, "/")))
+	if fi, err := os.Stat(root); err != nil || !fi.IsDir() {
+		return nil, fmt.Errorf("the repository has no folder %q at %.7s", req.RootDir, sha)
+	}
+	var files []codebundle.File
+	err = filepath.WalkDir(root, func(path string, d fs.DirEntry, err error) error {
+		if err != nil {
+			return err
+		}
+		rel, _ := filepath.Rel(root, path)
+		if rel == "." {
+			return nil
+		}
+		if strings.HasPrefix(d.Name(), ".") || slices.Contains(functionSkips, d.Name()) {
+			if d.IsDir() {
+				return filepath.SkipDir
+			}
+			return nil
+		}
+		if d.IsDir() || !d.Type().IsRegular() {
+			return nil
+		}
+		raw, err := os.ReadFile(path)
+		if err != nil {
+			return err
+		}
+		files = append(files, codebundle.File{Path: filepath.ToSlash(rel), Content: string(raw)})
+		return nil
+	})
+	if err != nil {
+		return nil, err
+	}
+	if err := codebundle.Check(files); err != nil {
+		return nil, fmt.Errorf("the folder is not a function's: %w", err)
+	}
+	out := &protocol.FetchFilesResult{Commit: sha, Message: msg, AuthorName: author.name, AuthorEmail: author.email}
+	for _, f := range files {
+		out.Files = append(out.Files, protocol.FunctionFile(f))
+	}
+	logf("system", fmt.Sprintf("%d file(s) at %.7s", len(files), sha))
 	return out, nil
 }

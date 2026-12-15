@@ -104,6 +104,12 @@ type SourceConfig struct {
 	Mode string `json:"mode,omitempty" enum:"http,worker,"`
 }
 
+// FromRepo reports whether the source follows a repository: a repository's own build, or a
+// function whose files are a folder of one (ADR 0067).
+func (s SourceConfig) FromRepo() bool {
+	return s.Type == SourceRepo || s.Type == SourceCode && s.Repo != ""
+}
+
 // Function modes (ADR 0067).
 const (
 	FunctionModeHTTP   = "http"
@@ -371,6 +377,18 @@ func (c ServiceConfig) Validate() error {
 		}
 		if c.Source.Bundle != "" && !bundleRe.MatchString(c.Source.Bundle) {
 			errs = append(errs, errors.New("source.bundle is not a sha256"))
+		}
+		if c.Source.Repo != "" {
+			// Its files are a folder of a repository (ADR 0067).
+			if _, err := NormalizeRepoURL(c.Source.Repo); err != nil {
+				errs = append(errs, err)
+			}
+			if c.Source.Branch != "" && !branchRe.MatchString(c.Source.Branch) {
+				errs = append(errs, errors.New("source.branch contains invalid characters"))
+			}
+			if strings.Contains(c.Source.RootDir, "..") {
+				errs = append(errs, errors.New("source.rootDir must not contain .."))
+			}
 		}
 		if c.Source.Mode != "" && c.Source.Mode != FunctionModeHTTP && c.Source.Mode != FunctionModeWorker {
 			errs = append(errs, errors.New("source.mode must be http or worker"))

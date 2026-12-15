@@ -160,6 +160,12 @@ type FunctionCode struct {
 	RuntimeVersion string            `json:"runtimeVersion"`
 	Bundle         string            `json:"bundle" description:"The sha256 of the files, as the service's config names them."`
 	Files          []codebundle.File `json:"files" nullable:"false"`
+	// From a repository (ADR 0067): its files are a folder of it, read-only here; they are the
+	// latest deployment's, at its commit.
+	Repo    string `json:"repo,omitempty"`
+	Branch  string `json:"branch,omitempty"`
+	RootDir string `json:"rootDir,omitempty"`
+	Commit  string `json:"commit,omitempty"`
 }
 
 func (s *Server) getFunctionCode(w http.ResponseWriter, r *http.Request) {
@@ -178,7 +184,20 @@ func (s *Server) getFunctionCode(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusUnprocessableEntity, "this service is not a function: its source is not code")
 		return
 	}
-	out := FunctionCode{Runtime: src.Runtime, RuntimeVersion: src.RuntimeVersion, Bundle: src.Bundle, Files: []codebundle.File{}}
+	out := FunctionCode{Runtime: src.Runtime, RuntimeVersion: src.RuntimeVersion, Bundle: src.Bundle, Files: []codebundle.File{},
+		Repo: src.Repo, Branch: src.Branch, RootDir: src.RootDir}
+	if src.Repo != "" {
+		// The latest deployment that fetched them.
+		if deps, err := s.store.ListDeployments(r.Context(), sv.ID, env.ID, 20); err == nil {
+			for _, d := range deps {
+				if d.Source.Bundle != "" {
+					out.Bundle, out.Commit = d.Source.Bundle, d.Source.Commit
+					break
+				}
+			}
+		}
+		src.Bundle = out.Bundle
+	}
 	if src.Bundle != "" {
 		if out.Files, err = s.store.FunctionFiles(r.Context(), src.Bundle); err != nil {
 			s.fail(w, err)
@@ -219,6 +238,10 @@ func (s *Server) putFunctionCode(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusUnprocessableEntity, "only a function's code can be written: this service's source is not code")
 		return
 	}
+	if cfg.Source.Repo != "" {
+		writeError(w, http.StatusUnprocessableEntity, "this function's files are a folder of "+cfg.Source.Repo+": change them there, and a push deploys them")
+		return
+	}
 	cfg.Source.Type = model.SourceCode
 	if in.Runtime != "" && in.Runtime != cfg.Source.Runtime {
 		cfg.Source.Runtime, cfg.Source.RuntimeVersion = in.Runtime, ""
@@ -257,6 +280,9 @@ func (s *Server) newFunctionSource(ctx context.Context, src *model.SourceConfig,
 	}
 	if src.RuntimeVersion == "" {
 		src.RuntimeVersion = rt.Version
+	}
+	if src.Repo != "" {
+		return nil // its files come from the repository at each deployment
 	}
 	if len(files) == 0 && src.Bundle == "" {
 		files = rt.Starters[0].Files
@@ -309,13 +335,34 @@ func (s *Server) agentDownloadBundle(w http.ResponseWriter, r *http.Request) {
 // cannot be (ADR 0067). It reports whether the deployment goes on.
 func (d *deployer) deployFunction(ctx context.Context, dep *Deployment, cfg model.ServiceConfig, sv Service, nodeID uuid.UUID) bool {
 	src := cfg.Source
+	if !d.srv.hub.hasFeature(nodeID, protocol.FeatureFunctions) {
+		d.fail(*dep, errors.New("this server's agent is older than functions: upgrade Servera on it (Settings → Updates → Upgrade Servers), then deploy again"))
+		return false
+	}
+	var fromRepo *protocol.FetchFilesResult
+	if src.Repo != "" {
+		// The files are a folder of a repository, at the pushed commit or the branch's head.
+		res, ok := d.fetchFunctionFiles(ctx, dep, src, nodeID)
+		if !ok {
+			return false
+		}
+		files := make([]codebundle.File, len(res.Files))
+		for i, f := range res.Files {
+			files[i] = codebundle.File(f)
+		}
+		hash, err := d.srv.saveFunctionFiles(ctx, files)
+		if err != nil {
+			d.fail(*dep, err)
+			return false
+		}
+		src.Bundle, fromRepo = hash, res
+	}
 	if src.Bundle == "" {
 		d.fail(*dep, errors.New("the function has no files yet: write them in its Code tab, or push them with servera functions push"))
 		return false
 	}
-	if !d.srv.hub.hasFeature(nodeID, protocol.FeatureFunctions) {
-		d.fail(*dep, errors.New("this server's agent is older than functions: upgrade Servera on it (Settings → Updates → Upgrade Servers), then deploy again"))
-		return false
+	if rt, ok := functionRuntime(src.Runtime); ok && src.RuntimeVersion == "" {
+		src.RuntimeVersion = rt.Version // the newest this release runs
 	}
 	image := d.srv.functionImage(src.Runtime, src.RuntimeVersion)
 	pull := !localRef(image)
@@ -338,6 +385,11 @@ func (d *deployer) deployFunction(ctx context.Context, dep *Deployment, cfg mode
 	rt, _ := functionRuntime(src.Runtime)
 	dep.Source = DeploymentSource{Runtime: src.Runtime, RuntimeVersion: src.RuntimeVersion, Bundle: src.Bundle,
 		Message: firstNonEmpty(dep.Source.Message, "Function code")}
+	if fromRepo != nil {
+		dep.Source.Repo, dep.Source.Branch, dep.Source.Commit = src.Repo, src.Branch, fromRepo.Commit
+		dep.Source.Message, dep.Source.AuthorName = fromRepo.Message, fromRepo.AuthorName
+		dep.Source.AuthorLogin = githubLogin(fromRepo.AuthorEmail)
+	}
 	d.logf(dep.ID, "build", "Preparing the function's files on %s %s", rt.Name, src.RuntimeVersion)
 	// The prepare is asked of the node now that the deployment names the files: the node may fetch
 	// them only then.
@@ -575,4 +627,32 @@ func gatewayPorts(ids []uuid.UUID) map[uuid.UUID]int {
 		taken[p], port[id] = true, p
 	}
 	return port
+}
+
+// fetchFunctionFiles asks the node for the function's folder of its repository, as a build
+// fetches its source: with the workspace's credentials, and over plain HTTP only through a Git
+// server an administrator connected (ADR 0044).
+func (d *deployer) fetchFunctionFiles(ctx context.Context, dep *Deployment, src model.SourceConfig, nodeID uuid.UUID) (*protocol.FetchFilesResult, bool) {
+	repoURL, _ := model.NormalizeRepoURL(src.Repo)
+	cred := d.srv.gitCredential(ctx, d.srv.workspaceOfService(ctx, dep.ServiceID), src.Repo)
+	if strings.HasPrefix(repoURL, "http://") && cred.conn == nil {
+		d.fail(*dep, fmt.Errorf("cannot fetch %s: a plain http:// repository is fetched only from a Git server connected in Settings → Git and given to this workspace", repoURL))
+		return nil, false
+	}
+	var res protocol.FetchFilesResult
+	err := d.srv.hub.RequestOK(ctx, nodeID, protocol.RequestFetchFiles, protocol.FetchFilesRequest{
+		DeploymentID: dep.ID.String(), RepoURL: repoURL, Branch: src.Branch, Commit: dep.Source.Commit, RootDir: src.RootDir,
+		GitToken: cred.token, GitUser: cred.user,
+	}, func(lines []protocol.LogLine) {
+		for _, l := range lines {
+			d.logf(dep.ID, "build", "%s", l.Line)
+		}
+	}, &res)
+	if err != nil {
+		if ctx.Err() == nil {
+			d.fail(*dep, err)
+		}
+		return nil, false
+	}
+	return &res, true
 }

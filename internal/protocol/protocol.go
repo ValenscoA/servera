@@ -413,6 +413,33 @@ type InvokeResult struct {
 // InvokeMaxBody is how much of an answer an invocation returns.
 const InvokeMaxBody = 256 << 10
 
+// FetchFilesRequest asks for a function's files from a folder of a repository at a commit (or a
+// branch's head), with the same credentials a build uses.
+type FetchFilesRequest struct {
+	DeploymentID string `json:"deploymentId"`
+	RepoURL      string `json:"repoUrl"`
+	Branch       string `json:"branch,omitempty"`
+	Commit       string `json:"commit,omitempty"`
+	RootDir      string `json:"rootDir,omitempty"`
+	GitToken     string `json:"gitToken,omitempty"`
+	GitUser      string `json:"gitUser,omitempty"`
+}
+
+// FetchFilesResult is the folder's files, as text, and the commit they are from.
+type FetchFilesResult struct {
+	Files       []FunctionFile `json:"files"`
+	Commit      string         `json:"commit"`
+	Message     string         `json:"message"`
+	AuthorName  string         `json:"authorName,omitempty"`
+	AuthorEmail string         `json:"authorEmail,omitempty"`
+}
+
+// FunctionFile is one file of a function.
+type FunctionFile struct {
+	Path    string `json:"path"`
+	Content string `json:"content"`
+}
+
 // PrepareFunctionResult says whether the files were prepared now or had been already.
 type PrepareFunctionResult struct {
 	Volume   string `json:"volume"`
@@ -603,6 +630,9 @@ const (
 	// RequestPrepareFunction fetches a function's files and prepares them (ADR 0067).
 	RequestPrepareFunction = "prepare_function"
 	RequestInvoke          = "invoke" // one HTTP request to a function's container
+	// RequestFetchFiles checks out a commit and returns a folder's files: a function's code from
+	// a repository (ADR 0067).
+	RequestFetchFiles = "fetch_files"
 )
 
 // Durable reports whether a request is a finite job that finishes, and reports its result, even
@@ -610,7 +640,7 @@ const (
 // Streams and interactive sessions end with their connection.
 func Durable(kind string) bool {
 	switch kind {
-	case RequestBuild, RequestBackup, RequestRestore, RequestExec, RequestImportDB, RequestOffsiteUpload, RequestPrepareFunction,
+	case RequestBuild, RequestBackup, RequestRestore, RequestExec, RequestImportDB, RequestOffsiteUpload, RequestPrepareFunction, RequestFetchFiles,
 		RequestDeleteBackup, RequestShipWAL, RequestPITR, RequestRestart, RequestRestoreDrill:
 		return true
 	}

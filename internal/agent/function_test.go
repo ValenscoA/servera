@@ -1,0 +1,78 @@
+package agent
+
+import (
+	"os"
+	"os/exec"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	"github.com/tayfunerbilen/servera/internal/protocol"
+)
+
+// A function's files from a folder of a repository (ADR 0067): the folder's text files at the
+// commit, without hidden files or installed packages; a missing folder or one too big for a
+// function is refused.
+func TestFetchFunctionFiles(t *testing.T) {
+	if _, err := exec.LookPath("git"); err != nil {
+		t.Skip("no git")
+	}
+	repo := t.TempDir()
+	write := func(p, content string) {
+		t.Helper()
+		full := filepath.Join(repo, filepath.FromSlash(p))
+		if err := os.MkdirAll(filepath.Dir(full), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(full, []byte(content), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	git := func(args ...string) {
+		t.Helper()
+		cmd := exec.Command("git", append([]string{"-c", "user.name=t", "-c", "user.email=t@example.com"}, args...)...)
+		cmd.Dir = repo
+		if out, err := cmd.CombinedOutput(); err != nil {
+			t.Fatalf("git %v: %v %s", args, err, out)
+		}
+	}
+	write("functions/hello/index.ts", "export default { fetch() { return new Response('hi') } }\n")
+	write("functions/hello/lib/util.ts", "export const x = 1\n")
+	write("functions/hello/.env", "SECRET=1\n")
+	write("functions/hello/node_modules/pkg/index.js", "module.exports = 1\n")
+	write("functions/big/a.txt", strings.Repeat("x", 600<<10))
+	write("README.md", "elsewhere\n")
+	git("init", "-q", "-b", "main")
+	git("add", "-A")
+	git("commit", "-q", "-m", "Add hello")
+
+	// The agent fetches over the network only; a local repository is this test's alone.
+	t.Setenv("GIT_ALLOW_PROTOCOL", "file")
+	b := &Builder{WorkDir: t.TempDir()}
+	logf := func(string, string) {}
+	res, err := b.FetchFiles(t.Context(), protocol.FetchFilesRequest{RepoURL: "file://" + repo, Branch: "main", RootDir: "functions/hello"}, logf)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var paths []string
+	for _, f := range res.Files {
+		paths = append(paths, f.Path)
+	}
+	if strings.Join(paths, ",") != "index.ts,lib/util.ts" {
+		t.Fatalf("files: %v", paths)
+	}
+	if len(res.Commit) != 40 || res.Message != "Add hello" {
+		t.Fatalf("commit %q message %q", res.Commit, res.Message)
+	}
+	if _, err := b.FetchFiles(t.Context(), protocol.FetchFilesRequest{RepoURL: "file://" + repo, Branch: "main", RootDir: "functions/none"}, logf); err == nil ||
+		!strings.Contains(err.Error(), "no folder") {
+		t.Fatalf("a missing folder: %v", err)
+	}
+	if _, err := b.FetchFiles(t.Context(), protocol.FetchFilesRequest{RepoURL: "file://" + repo, Branch: "main", RootDir: "functions/big"}, logf); err == nil ||
+		!strings.Contains(err.Error(), "not a function's") {
+		t.Fatalf("a folder too big: %v", err)
+	}
+	if _, err := b.FetchFiles(t.Context(), protocol.FetchFilesRequest{RepoURL: "file://" + repo, RootDir: "../etc"}, logf); err == nil {
+		t.Fatal("a folder outside the repository was fetched")
+	}
+}

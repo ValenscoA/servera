@@ -10,6 +10,7 @@ import { api, errorMessage } from '@/lib/api'
 import { cn } from '@/lib/cn'
 import { keys } from '@/lib/queries'
 import type { CreateServiceInput } from '@/lib/types'
+import { RepoPicker } from '../service/settings/SourcePickers'
 
 /** What each runtime is, in a line: its language and where its packages come from. */
 const RUNTIME_TEXT: Record<string, string> = {
@@ -42,14 +43,27 @@ export function NewFunctionForm({
   const [runtime, setRuntime] = useState('bun')
   const [starter, setStarter] = useState<Starter>('http')
   const [name, setName] = useState('')
+  // Its files: written here from a starter, or a folder of a repository, deployed on every push.
+  const [from, setFrom] = useState<'here' | 'repo'>('here')
+  const [repo, setRepo] = useState('')
+  const [branch, setBranch] = useState('')
+  const [folder, setFolder] = useState('')
   const rt = runtimes.data?.find((r) => r.key === runtime)
+  const ready = !!rt && (from === 'here' || repo.trim() !== '')
 
   return (
     <form
       className="flex flex-col"
       onSubmit={(e) => {
         e.preventDefault()
-        if (!rt) return
+        if (!rt || !ready) return
+        if (from === 'repo') {
+          onSubmit({
+            name: name.trim() || undefined,
+            source: { type: 'code', runtime: rt.key, repo: repo.trim(), branch: branch || undefined, rootDir: folder.trim().replace(/^\/+|\/+$/g, '') || undefined, autoDeploy: true },
+          })
+          return
+        }
         onSubmit({ name: name.trim() || undefined, source: { type: 'code', runtime: rt.key, autoDeploy: false }, starter })
       }}
     >
@@ -85,6 +99,45 @@ export function NewFunctionForm({
               ))}
             </div>
             <div className="flex flex-col gap-2">
+              <span className="text-body font-medium">Files</span>
+              <span className="flex w-fit rounded-control bg-surface-2 p-0.5" role="radiogroup" aria-label="Files">
+                {(
+                  [
+                    ['here', 'Written here'],
+                    ['repo', 'From a repository'],
+                  ] as const
+                ).map(([k, label]) => (
+                  <button
+                    key={k}
+                    type="button"
+                    role="radio"
+                    aria-checked={from === k}
+                    onClick={() => setFrom(k)}
+                    className={cn('h-7 rounded-xs px-3 text-caption font-medium', from === k ? 'bg-surface text-fg shadow-sm' : 'text-fg-muted hover:text-fg')}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </span>
+            </div>
+            {from === 'repo' && (
+              <div className="grid gap-4 sm:grid-cols-[1fr_200px]">
+                <Field label="Repository" htmlFor="fn-repo" hint="Each push to its branch deploys the folder again.">
+                  <RepoPicker
+                    value={repo}
+                    onChange={(r, b) => {
+                      setRepo(r)
+                      setBranch(b ?? '')
+                    }}
+                  />
+                </Field>
+                <Field label="Folder" htmlFor="fn-folder">
+                  <Input id="fn-folder" value={folder} onChange={(e) => setFolder(e.target.value)} placeholder="functions/hello" className="font-mono" />
+                </Field>
+              </div>
+            )}
+            {from === 'here' && (
+            <div className="flex flex-col gap-2">
               <span className="text-body font-medium">Starts as</span>
               <span className="flex w-fit rounded-control bg-surface-2 p-0.5" role="radiogroup" aria-label="Starts as">
                 {(rt?.starters ?? []).map((s) => (
@@ -104,6 +157,7 @@ export function NewFunctionForm({
                 ))}
               </span>
             </div>
+            )}
           </>
         )}
         <Field label="Service name" htmlFor="fn-name" hint="Optional.">
@@ -113,7 +167,7 @@ export function NewFunctionForm({
       </div>
       <div className="flex items-center justify-between border-t border-border px-4 py-3">
         <span className="flex items-center gap-1.5 text-xs text-fg-subtle">
-          {starter === 'cron' ? (
+          {from === 'here' && starter === 'cron' ? (
             <>
               <Clock className="size-3.5" aria-hidden /> Runs every hour; change it in Settings.
             </>
@@ -123,7 +177,7 @@ export function NewFunctionForm({
             </>
           )}
         </span>
-        <Button type="submit" variant="primary" loading={pending} disabled={!rt}>
+        <Button type="submit" variant="primary" loading={pending} disabled={!ready}>
           Create and Deploy
         </Button>
       </div>

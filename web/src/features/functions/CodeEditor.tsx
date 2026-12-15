@@ -1,11 +1,17 @@
 import { autocompletion, closeBrackets, closeBracketsKeymap, completionKeymap, type CompletionContext } from '@codemirror/autocomplete'
 import { defaultKeymap, history, historyKeymap, indentWithTab } from '@codemirror/commands'
+import { css } from '@codemirror/lang-css'
 import { go } from '@codemirror/lang-go'
+import { html } from '@codemirror/lang-html'
 import { javascript } from '@codemirror/lang-javascript'
 import { json } from '@codemirror/lang-json'
+import { markdown } from '@codemirror/lang-markdown'
 import { php } from '@codemirror/lang-php'
 import { python } from '@codemirror/lang-python'
-import { bracketMatching, HighlightStyle, indentOnInput, indentUnit, syntaxHighlighting } from '@codemirror/language'
+import { xml } from '@codemirror/lang-xml'
+import { yaml } from '@codemirror/lang-yaml'
+import { bracketMatching, HighlightStyle, indentOnInput, indentUnit, StreamLanguage, syntaxHighlighting } from '@codemirror/language'
+import { toml } from '@codemirror/legacy-modes/mode/toml'
 import { highlightSelectionMatches, searchKeymap } from '@codemirror/search'
 import { Annotation, EditorState, type Extension } from '@codemirror/state'
 import { drawSelection, EditorView, highlightActiveLine, highlightActiveLineGutter, keymap, lineNumbers } from '@codemirror/view'
@@ -116,6 +122,12 @@ function language(path: string): Extension {
   if (path.endsWith('.go')) return [go(), indentUnit.of('\t')]
   if (path.endsWith('.php')) return [php(), indentUnit.of('    ')]
   if (path.endsWith('.json')) return json()
+  if (/\.ya?ml$/.test(path)) return yaml()
+  if (/\.(md|markdown)$/.test(path)) return markdown()
+  if (/\.html?$/.test(path)) return html()
+  if (path.endsWith('.css')) return css()
+  if (/\.(xml|svg)$/.test(path)) return xml()
+  if (path.endsWith('.toml')) return StreamLanguage.define(toml)
   return []
 }
 
@@ -137,6 +149,12 @@ const highlight = HighlightStyle.define([
   { tag: [t.function(t.variableName), t.function(t.propertyName)], color: 'var(--fg)', fontWeight: '500' },
   { tag: [t.comment, t.lineComment, t.blockComment, t.docComment], color: 'var(--fg-subtle)', fontStyle: 'italic' },
   { tag: [t.propertyName, t.attributeName], color: 'var(--fg-muted)' },
+  { tag: t.definition(t.propertyName), color: 'var(--syntax-type)' }, // a YAML or TOML key
+  { tag: [t.tagName, t.heading], color: 'var(--syntax-literal)', fontWeight: '600' },
+  { tag: [t.link, t.url], color: 'var(--syntax-number)', textDecoration: 'underline' },
+  { tag: t.emphasis, fontStyle: 'italic' },
+  { tag: t.strong, fontWeight: '600' },
+  { tag: [t.meta, t.processingInstruction], color: 'var(--fg-subtle)' },
   { tag: [t.punctuation, t.bracket, t.operator], color: 'var(--fg-muted)' },
   { tag: t.invalid, color: 'var(--danger)' },
 ])

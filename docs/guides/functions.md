@@ -22,8 +22,14 @@ variables, the private network, logs, metrics, cron, rollbacks, change sets, env
 | Bun 1.3 | `index.ts` | `export default { fetch(req) }`, or your own `Bun.serve` | by import: `import { Hono } from "hono@4"` |
 | Node 24 | `index.ts` | `export default { fetch(req) }`, or your own server on `PORT` | `package.json` |
 | Python 3.13 | `main.py` | `def handler(request)`, or an ASGI or WSGI `app` (FastAPI, Flask) | `requirements.txt`, or a `# /// script` block |
+| Deno 2.9 | `main.ts` | `export default { fetch(req) }`, or your own `Deno.serve` | `npm:` and `jsr:` imports |
+| Go 1.27 | `main.go` | `func Handle(w http.ResponseWriter, r *http.Request)` in `package main`; Servera writes `main` | the imports, or a `go.mod` |
+| PHP 8.4 | `index.php` | every request runs `index.php` (FrankenPHP) | `composer.json`, loaded by `vendor/autoload.php` |
 
-`index.js`, `index.mjs` and `main.ts` work as the entry too. On Bun and Node, `fetch` gets a
+`index.js`, `index.mjs` and `main.ts` work as the entry too (Deno looks for `main.ts` first). A Go
+function with its own `main` runs as it is; a cron one defines `Scheduled()`. A PHP cron runs
+`scheduled.php`, or `index.php`, from the command line, and no file is ever served as it is, so
+`composer.json` and `vendor/` stay private. On Bun and Node, `fetch` gets a
 web-standard `Request` and returns a `Response`; TypeScript runs as written, imports without
 extensions included. On Python, `handler` gets a Starlette `Request` and may return a `Response`,
 a dict or list (JSON), a string, bytes or `None`; it may be `async`.
@@ -43,6 +49,14 @@ export default {
 def handler(request):
     return {"hello": request.query_params.get("name", "world")}
 ```
+
+## From a repository
+
+A function's files can be a folder of a Git repository instead: **Add → A Function → Files: From a
+repository**, with the repository and the folder (`functions/hello`). Each deployment fetches the
+folder at its commit, and a push to the branch deploys it again, as a repository's service does,
+with its check on GitHub. Hidden files (`.env` included) and installed packages are left out. Its
+Code tab shows the files read-only, with the commit; change them in the repository.
 
 ## How it runs
 
@@ -122,7 +136,4 @@ A function whose code fails to start answers **502** at once, without its output
 why, and the logs have the rest. A serverless function's instances run on one server, the one its
 deployment is on; a cron or worker function is never serverless.
 
-## Not yet
-
-Deno, Go and PHP, and functions from a folder of a Git repository, come next
-([ADR 0067](../adr/0067-functions.md#phases)).
+Cold starts measured on the dev stack: Bun 0.2 s, Go 0.23 s, PHP 0.32 s, Deno 0.39 s, Python 0.7 s.

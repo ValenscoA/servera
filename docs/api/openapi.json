@@ -16097,8 +16097,14 @@
       },
       "FunctionCode": {
         "properties": {
+          "branch": {
+            "type": "string"
+          },
           "bundle": {
             "description": "The sha256 of the files, as the service's config names them.",
+            "type": "string"
+          },
+          "commit": {
             "type": "string"
           },
           "files": {
@@ -16106,6 +16112,12 @@
               "$ref": "#/components/schemas/File"
             },
             "type": "array"
+          },
+          "repo": {
+            "type": "string"
+          },
+          "rootDir": {
+            "type": "string"
           },
           "runtime": {
             "enum": [

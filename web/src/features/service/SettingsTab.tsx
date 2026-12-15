@@ -422,7 +422,11 @@ function FunctionSourceSettings({ draft }: { draft: Draft }) {
       <Setting
         title="Runtime"
         keywords="function runtime bun node python version"
-        description="The function's files are in its Code tab."
+        description={
+          c.source.repo
+            ? `Its files are ${c.source.repo}${c.source.rootDir ? `/${c.source.rootDir}` : ''} on ${c.source.branch || 'the default branch'}: a push deploys them.`
+            : "The function's files are in its Code tab."
+        }
       >
         <div className="flex items-center gap-3.5 rounded-card bg-surface-2/60 py-3 pr-3 pl-4">
           <Braces className="size-5 shrink-0" aria-hidden />

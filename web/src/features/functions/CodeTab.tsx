@@ -46,6 +46,8 @@ export function CodeTab({ ctx }: { ctx: ServicePanelContext }) {
   const running = ctx.node.deployment?.status === 'active'
 
   const saved = useMemo(() => code.data?.files ?? [], [code.data])
+  // A folder of a repository: read here, changed there (ADR 0067).
+  const fromRepo = !!code.data?.repo
   const files: CodeFile[] = useMemo(() => {
     const out = saved.filter((f) => edits[f.path] !== null).map((f) => ({ path: f.path, content: edits[f.path] ?? f.content }))
     for (const p of added) if (edits[p] != null && !out.some((f) => f.path === p)) out.push({ path: p, content: edits[p] ?? '' })
@@ -81,7 +83,7 @@ export function CodeTab({ ctx }: { ctx: ServicePanelContext }) {
     onError: (e) => toast.error(errorMessage(e)),
   })
   const save = () => {
-    if (!deploy.isPending && (dirty || !ctx.node.deployment)) deploy.mutate()
+    if (!fromRepo && !deploy.isPending && (dirty || !ctx.node.deployment)) deploy.mutate()
   }
 
   if (code.isPending) {
@@ -119,7 +121,7 @@ export function CodeTab({ ctx }: { ctx: ServicePanelContext }) {
                 {f.path}
                 {changed(f.path) && <span aria-label="Not deployed" className="size-1.5 rounded-full bg-change" />}
               </button>
-              {f.path !== entry && (
+              {f.path !== entry && !fromRepo && (
                 <button
                   type="button"
                   aria-label={`Remove ${f.path}`}
@@ -131,9 +133,11 @@ export function CodeTab({ ctx }: { ctx: ServicePanelContext }) {
               )}
             </div>
           ))}
-          <IconButton size="sm" label="Add a file" onClick={() => setAdding(true)} className="ml-1 shrink-0">
-            <FilePlus2 className="size-3.5" />
-          </IconButton>
+          {!fromRepo && (
+            <IconButton size="sm" label="Add a file" onClick={() => setAdding(true)} className="ml-1 shrink-0">
+              <FilePlus2 className="size-3.5" />
+            </IconButton>
+          )}
         </div>
         {answers && (
           <Button size="sm" variant="ghost" icon={<FlaskConical className="size-3.5" />} aria-pressed={testing} onClick={() => setTesting((v) => !v)}>
@@ -143,13 +147,21 @@ export function CodeTab({ ctx }: { ctx: ServicePanelContext }) {
         <span className="hidden shrink-0 text-caption text-fg-subtle sm:inline">
           {RUNTIME_NAMES[code.data.runtime] ?? code.data.runtime} {code.data.runtimeVersion.replace(/-\d+$/, '')}
         </span>
-        <Tooltip content={`Save and deploy · ${modKey}S`}>
-          <span>
-            <Button size="sm" variant="primary" loading={deploy.isPending} disabled={!dirty && !!ctx.node.deployment} onClick={save}>
-              Deploy
-            </Button>
+        {fromRepo ? (
+          <span className="hidden min-w-0 shrink truncate text-caption text-fg-muted sm:inline" title="Change the files in the repository: a push deploys them.">
+            {code.data.repo}
+            {code.data.rootDir ? `/${code.data.rootDir}` : ''}
+            {code.data.commit ? ` · ${code.data.commit.slice(0, 7)}` : ''}
           </span>
-        </Tooltip>
+        ) : (
+          <Tooltip content={`Save and deploy · ${modKey}S`}>
+            <span>
+              <Button size="sm" variant="primary" loading={deploy.isPending} disabled={!dirty && !!ctx.node.deployment} onClick={save}>
+                Deploy
+              </Button>
+            </span>
+          </Tooltip>
+        )}
       </div>
       <div className={cn('min-h-0 flex-1 bg-bg-subtle', testing && answers && 'border-b border-border')}>
         {shown ? (
@@ -166,10 +178,11 @@ export function CodeTab({ ctx }: { ctx: ServicePanelContext }) {
               onChange={(p, v) => setEdits((e) => ({ ...e, [p]: v }))}
               onSave={save}
               variables={names}
+              readOnly={fromRepo}
             />
           </Suspense>
         ) : (
-          <p className="p-6 text-body text-fg-muted">No files yet.</p>
+          <p className="p-6 text-body text-fg-muted">{fromRepo ? 'Its files show here once it deploys.' : 'No files yet.'}</p>
         )}
       </div>
       {testing && answers && (

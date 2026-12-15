@@ -4531,9 +4531,13 @@ export interface components {
             truncated?: boolean;
         };
         FunctionCode: {
+            branch?: string;
             /** @description The sha256 of the files, as the service's config names them. */
             bundle: string;
+            commit?: string;
             files: components["schemas"]["File"][];
+            repo?: string;
+            rootDir?: string;
             /** @enum {string} */
             runtime: "bun" | "node" | "python" | "deno" | "go" | "php";
             runtimeVersion: string;
