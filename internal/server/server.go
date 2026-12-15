@@ -5,6 +5,7 @@ import (
 	"context"
 	"errors"
 	"log/slog"
+	"net"
 	"net/http"
 	"strings"
 	"sync"
@@ -95,6 +96,9 @@ type Config struct {
 	// up daily by the agent on its node.
 	ControlPlaneDBContainer string
 }
+
+// shutdownGrace is how long requests in flight have to finish when the control plane stops.
+const shutdownGrace = 2 * time.Second
 
 type Server struct {
 	takeovers    takeoverState // automatic takeover (ADR 0033)
@@ -243,20 +247,35 @@ func (s *Server) Run(ctx context.Context) error {
 		}
 	}()
 
+	// Streams (changes, logs) last as long as their browser tab: on shutdown, requests get
+	// shutdownGrace to finish, then every request's context ends, so the streams return and the
+	// control plane stops in seconds rather than when its stop timeout kills it. An upgrade waits
+	// for that stop before it starts the new containers (ADR 0063).
+	base, endRequests := context.WithCancel(context.Background())
+	defer endRequests()
 	srv := &http.Server{
 		Addr:              s.cfg.Listen,
 		Handler:           s.routes(),
 		ReadHeaderTimeout: 10 * time.Second,
 		IdleTimeout:       120 * time.Second,
+		BaseContext:       func(net.Listener) context.Context { return base },
 	}
+	srv.RegisterOnShutdown(func() { time.AfterFunc(shutdownGrace, endRequests) })
 	errCh := make(chan error, 1)
 	go func() { errCh <- srv.ListenAndServe() }()
 	s.log.Info("control plane listening", "addr", s.cfg.Listen, "base_domain", s.cfg.BaseDomain)
 	select {
 	case <-ctx.Done():
-		shutdown, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+		// A connection still open once the requests were told to end is closed, not waited for.
+		shutdown, cancel := context.WithTimeout(context.Background(), shutdownGrace+3*time.Second)
 		defer cancel()
-		return srv.Shutdown(shutdown)
+		if err := srv.Shutdown(shutdown); errors.Is(err, context.DeadlineExceeded) {
+			s.log.Warn("closing connections that outlived the shutdown")
+			return srv.Close()
+		} else if err != nil {
+			return err
+		}
+		return nil
 	case err := <-errCh:
 		if errors.Is(err, http.ErrServerClosed) {
 			return nil

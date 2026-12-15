@@ -265,6 +265,9 @@ edge_restarts() {
 announce_edge() {
   if edge_restarts; then
     warn "this version changes the edge (Caddy): it restarts, and public requests are refused for about a second"
+    # On its own and first: within the whole stack, compose would start it only once every old
+    # container has stopped, the control plane included (ADR 0063).
+    up --no-deps servera-edge
   fi
 }
 

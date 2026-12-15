@@ -25,6 +25,9 @@ How to write an entry:
   too** only when the project also had a Postgres, MongoDB or Valkey database.
 - **A standby refuses an import or a point-in-time restore** through the API with a clear reason: its
   data is its database's.
+- **An upgrade that changes the edge keeps sites down for about a second, not ten.** The edge was
+  started only once the control plane had stopped, and the control plane waited for open dashboard
+  streams to end; it now ends them after two seconds, and the edge restarts on its own, first.
 
 ## v0.1.0-rc.16 (2026-12-15)
 
@@ -174,8 +177,9 @@ How to write an entry:
 - Likewise, the names under a wildcard domain get their certificates, a database gets its connection
   pooler and a domain its rate limit only from servers whose agent is of this release.
 - The edge is now Servera's own image (Caddy with the rate limit module), so this upgrade restarts it
-  once on each server: open connections drop for a few seconds. Later upgrades restart it only when
-  the edge itself changes. An installation that builds from source builds it too.
+  once on each server: public requests are refused for about ten seconds, while the control plane
+  restarts too. Later upgrades restart it only when the edge itself changes, and on its own. An
+  installation that builds from source builds it too.
 - The access logs of a domain behind Cloudflare's proxy now show the visitor's address instead of
   Cloudflare's.
 
