@@ -47,8 +47,17 @@ func TestKeyedQueueKeepsOrder(t *testing.T) {
 			}
 		}
 	}
-	if len(q.tails) != 0 {
-		t.Fatalf("finished keys kept: %d", len(q.tails))
+	// A lane is forgotten just after its last function returns: give it a moment, under the lock.
+	left := func() int {
+		q.mu.Lock()
+		defer q.mu.Unlock()
+		return len(q.tails)
+	}
+	for deadline := time.Now().Add(2 * time.Second); left() != 0 && time.Now().Before(deadline); {
+		time.Sleep(5 * time.Millisecond)
+	}
+	if n := left(); n != 0 {
+		t.Fatalf("finished keys kept: %d", n)
 	}
 }
 
