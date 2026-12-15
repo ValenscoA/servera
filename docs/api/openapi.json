@@ -14240,6 +14240,11 @@
           "maxRestarts": {
             "type": "integer"
           },
+          "overlapSeconds": {
+            "maximum": 3600,
+            "minimum": 0,
+            "type": "integer"
+          },
           "preDeployCommand": {
             "type": "string"
           },

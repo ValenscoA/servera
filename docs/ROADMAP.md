@@ -135,6 +135,7 @@ lists what is done (✅) and what remains.
   its project ([guide](guides/domains.md#only-the-team), [ADR 0058](adr/0058-domains-behind-sign-in.md))
 - ✅ Previews for pull requests from forks, each commit approved by a project admin
   ([guide](guides/previews.md#which-pull-requests), [ADR 0059](adr/0059-approving-pull-requests-from-forks.md))
+- ✅ Overlap and draining as two settings, as on Railway ([ADR 0060](adr/0060-overlap-and-draining.md))
 - ✅ An audit log for workspace admins, with the installation's own entries for its administrator
   ([workspaces guide](guides/workspaces.md#audit-log), [ADR 0054](adr/0054-audit-log.md))
 - ✅ Automatic image updates in a window, once per image ([images guide](guides/images.md#update-automatically),

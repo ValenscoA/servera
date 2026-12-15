@@ -36,3 +36,17 @@ Databases are not checked this way: a database with a standby is watched by auto
 
 In `servera.ts`: `deploy: { healthcheckPath: "/health", liveness: true }` or
 `deploy: { healthcheckCommand: "pg_isready -q", liveness: true }`.
+
+## Switching to the new deployment
+
+Once the new deployment is healthy it takes the traffic, and the previous one stops in two steps,
+each set under Settings → Deploy ([ADR 0060](../adr/0060-overlap-and-draining.md)):
+
+- **Overlap**: how long the previous deployment keeps running after the switch, for the requests it
+  is still answering (a slow upload, a long report). Left empty, it is the draining time.
+- **Draining**: once it is stopped, how long each replica has between SIGTERM and SIGKILL to finish
+  its work: 10 seconds by default, never less.
+
+An app that stops at once on SIGTERM loses nothing during the overlap; one that finishes its work
+when asked to stop needs a draining time long enough for it. In `railway.json` and `servera.ts` they
+are `overlapSeconds` and `drainingSeconds` (`drainSeconds` in `servera.ts`).

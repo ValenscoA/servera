@@ -889,8 +889,8 @@ func (d *deployer) watch(ctx context.Context, dep Deployment) {
 			d.srv.emitDeployment(cur, EventDeploymentSucceeded, "")
 			d.srv.hub.PushAll(ctx)
 			go func() {
-				// Remove the drained previous deployment once its grace period is over.
-				time.Sleep(time.Duration(cfg.Deploy.DrainSeconds+2) * time.Second)
+				// Stop the previous deployment once its overlap is over (ADR 0060).
+				time.Sleep(time.Duration(cfg.Deploy.Overlap()+2) * time.Second)
 				d.srv.hub.PushAll(context.Background())
 			}()
 			return

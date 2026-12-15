@@ -1,6 +1,7 @@
 package model
 
 import (
+	"strings"
 	"testing"
 	"time"
 )
@@ -90,5 +91,28 @@ func TestUpdateWindowContains(t *testing.T) {
 	bad := ServiceConfig{Source: SourceConfig{Type: SourceImage, Image: "nginx", AutoUpdate: &UpdateWindow{Days: []int{7}, StartHour: 2, EndHour: 4}}}
 	if bad.Validate() == nil {
 		t.Error("day 7 accepted")
+	}
+}
+
+// Overlap falls back to the draining time, as one setting meant both before (ADR 0060).
+func TestDeployOverlap(t *testing.T) {
+	zero, thirty := 0, 30
+	for _, c := range []struct {
+		d    DeployConfig
+		want int
+	}{
+		{DeployConfig{}, 10},
+		{DeployConfig{DrainSeconds: 25}, 25},
+		{DeployConfig{DrainSeconds: 25, OverlapSeconds: &zero}, 0},
+		{DeployConfig{OverlapSeconds: &thirty}, 30},
+	} {
+		if got := c.d.Overlap(); got != c.want {
+			t.Errorf("%+v: overlap %d, want %d", c.d, got, c.want)
+		}
+	}
+	big := 4000
+	cfg := ServiceConfig{Deploy: DeployConfig{OverlapSeconds: &big}}
+	if err := cfg.Validate(); err == nil || !strings.Contains(err.Error(), "overlapSeconds") {
+		t.Errorf("an overlap of 4000 seconds: %v", err)
 	}
 }

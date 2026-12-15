@@ -37,6 +37,7 @@ type CodeDeploy struct {
 	NumReplicas             int         `json:"numReplicas,omitempty" toml:"numReplicas"`
 	CronSchedule            string      `json:"cronSchedule,omitempty" toml:"cronSchedule"`
 	DrainingSeconds         int         `json:"drainingSeconds,omitempty" toml:"drainingSeconds"`
+	OverlapSeconds          *int        `json:"overlapSeconds,omitempty" toml:"overlapSeconds"`
 	Ignored                 []string    `json:"ignored,omitempty" toml:"-"`
 }
 
@@ -75,7 +76,7 @@ func (f *flexCommand) UnmarshalTOML(v any) error {
 
 // supported keys, to report the ones Servera ignores (e.g. multiRegionConfig).
 var codeDeployKeys = map[string]bool{"startCommand": true, "preDeployCommand": true, "healthcheckPath": true, "healthcheckTimeout": true,
-	"restartPolicyType": true, "restartPolicyMaxRetries": true, "numReplicas": true, "cronSchedule": true, "drainingSeconds": true}
+	"restartPolicyType": true, "restartPolicyMaxRetries": true, "numReplicas": true, "cronSchedule": true, "drainingSeconds": true, "overlapSeconds": true}
 
 // ReadCodeConfig looks for railway.json, then railway.toml, in dir. It returns nil when
 // neither exists.
@@ -169,5 +170,6 @@ func (cc *CodeConfig) ApplyDeploy(d *DeployConfig) []string {
 	set("numReplicas", c.NumReplicas > 0, func() { d.Replicas = min(c.NumReplicas, 50) })
 	set("cronSchedule", c.CronSchedule != "", func() { d.CronSchedule = c.CronSchedule })
 	set("drainingSeconds", c.DrainingSeconds > 0, func() { d.DrainSeconds = c.DrainingSeconds })
+	set("overlapSeconds", c.OverlapSeconds != nil, func() { v := min(max(*c.OverlapSeconds, 0), 3600); d.OverlapSeconds = &v })
 	return changed
 }

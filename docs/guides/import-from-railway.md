@@ -202,7 +202,7 @@ A generated domain outside the main environment gets the environment's name:
 | Builder `RAILPACK` / `DOCKERFILE` (+ path) / `NIXPACKS` | Railpack / Dockerfile / Railpack (with a warning) |
 | `RAILWAY_DOCKERFILE_PATH` variable | Dockerfile build with that path (Railway uses it whatever the builder setting says) |
 | Build, start and pre-deploy commands | same (multiple pre-deploy commands are joined with `&&`) |
-| Health check path and timeout, restart policy and retries, replicas, cron, draining seconds | same |
+| Health check path and timeout, restart policy and retries, replicas, cron, draining and overlap seconds | same |
 | Variables and shared variables | same, references kept: `${{Postgres.DATABASE_URL}}`, `${{shared.X}}`, `${{VAR}}` |
 | `RAILWAY_PRIVATE_DOMAIN`, `RAILWAY_PUBLIC_DOMAIN`, IDs and names | provided by Servera under the same names (plus `SERVERA_*`) |
 | `<service>.railway.internal` private hostnames | resolve on Servera's private network; a Railway private name that differs from the service name (`precious-elegance`, `acmeapi`) is kept as an alias (`networking.aliases`) |

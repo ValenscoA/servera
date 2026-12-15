@@ -36,6 +36,7 @@ export function normalize(c: ServiceConfig): ServiceConfig {
       cronSchedule: str(c.deploy.cronSchedule),
       restartPolicy: c.deploy.restartPolicy || undefined,
       drainSeconds: c.deploy.drainSeconds ?? undefined,
+      overlapSeconds: c.deploy.overlapSeconds ?? undefined,
       resources: {
         ...c.deploy.resources,
         cpus: c.deploy.resources.cpus || undefined,

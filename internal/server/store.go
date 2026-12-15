@@ -1641,7 +1641,12 @@ func (s *Store) LatestDeployments(ctx context.Context, envID uuid.UUID) ([]Deplo
 func (s *Store) RunningDeployments(ctx context.Context) ([]Deployment, error) {
 	rows, err := s.db.Query(ctx, `SELECT `+deploymentCols+` FROM deployments d
 		WHERE d.status = ANY($1)
-		   OR (d.status='removed' AND d.trigger <> 'deleted' AND d.finished_at > now() - make_interval(secs => coalesce((d.config->'deploy'->>'drainSeconds')::int, 10)))`, runningStatuses())
+		   OR (d.status='removed' AND d.trigger <> 'deleted' AND d.finished_at > now() - make_interval(secs => coalesce(
+				-- The overlap is the deployment that replaced it's: the setting just deployed (ADR 0060).
+				(SELECT coalesce((n.config->'deploy'->>'overlapSeconds')::int, (n.config->'deploy'->>'drainSeconds')::int)
+					FROM deployments n WHERE n.service_id = d.service_id AND n.environment_id = d.environment_id
+					AND n.status IN ('active', 'crashed') ORDER BY n.created_at DESC LIMIT 1),
+				(d.config->'deploy'->>'overlapSeconds')::int, (d.config->'deploy'->>'drainSeconds')::int, 10)))`, runningStatuses())
 	if err != nil {
 		return nil, err
 	}

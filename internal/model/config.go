@@ -127,7 +127,24 @@ type DeployConfig struct {
 	Replicas      int       `json:"replicas,omitempty"`                                      // default 1
 	CronSchedule  string    `json:"cronSchedule,omitempty"`                                  // run as a cron job instead of a long-running service
 	Resources     Resources `json:"resources"`
-	DrainSeconds  int       `json:"drainSeconds,omitempty"` // grace period for the old deployment, default 10
+	// DrainSeconds (draining) is how long a stopping replica has between SIGTERM and SIGKILL to
+	// finish what it is doing: default 10, at least 10.
+	DrainSeconds int `json:"drainSeconds,omitempty"`
+	// OverlapSeconds is how long the previous deployment keeps running after the new one is live and
+	// has its traffic, for requests it is still answering. Unset: the draining time, as before the
+	// two were separate (ADR 0060).
+	OverlapSeconds *int `json:"overlapSeconds,omitempty" minimum:"0" maximum:"3600"`
+}
+
+// Overlap is how long the previous deployment keeps running once the new one is live.
+func (d DeployConfig) Overlap() int {
+	if d.OverlapSeconds != nil {
+		return *d.OverlapSeconds
+	}
+	if d.DrainSeconds == 0 {
+		return 10
+	}
+	return d.DrainSeconds
 }
 
 type Resources struct {
@@ -271,6 +288,12 @@ func (c ServiceConfig) Validate() error {
 	}
 	if c.Deploy.Replicas < 0 || c.Deploy.Replicas > 50 {
 		errs = append(errs, errors.New("deploy.replicas must be between 1 and 50"))
+	}
+	if o := c.Deploy.OverlapSeconds; o != nil && (*o < 0 || *o > 3600) {
+		errs = append(errs, errors.New("deploy.overlapSeconds must be between 0 and 3600"))
+	}
+	if c.Deploy.DrainSeconds < 0 || c.Deploy.DrainSeconds > 3600 {
+		errs = append(errs, errors.New("deploy.drainSeconds must be between 0 and 3600"))
 	}
 	if len(c.Networking.Aliases) > 10 {
 		errs = append(errs, errors.New("networking.aliases: at most 10"))

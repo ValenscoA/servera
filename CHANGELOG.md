@@ -81,6 +81,12 @@ How to write an entry:
 
 ### Changed
 
+- **Overlap and draining are two settings.** Settings → Deploy has **Overlap** (how long the previous
+  deployment keeps running after the switch) and **Draining** (between SIGTERM and SIGKILL), as
+  Railway does; `overlapSeconds` is imported from Railway and `railway.json`. Left empty, the overlap
+  is the draining time, as before ([guide](docs/guides/health-checks.md#switching-to-the-new-deployment),
+  [ADR 0060](docs/adr/0060-overlap-and-draining.md)).
+
 - **Secondary text is easier to read.** The two greys for secondary text (dates, commit details,
   hints) now pass WCAG AA contrast on every surface, in both themes. Past deployments are no longer
   faded on top of that: their titles read like the rest, the grey dot says they are past.

@@ -3951,6 +3951,7 @@ export interface components {
             healthcheckTimeout?: number;
             liveness?: boolean;
             maxRestarts?: number;
+            overlapSeconds?: number;
             preDeployCommand?: string;
             replicas?: number;
             resources: components["schemas"]["Resources"];

@@ -991,8 +991,23 @@ function DeploySettings({ draft, isDatabase }: { draft: Draft; isDatabase: boole
         )}
       </Setting>
       {!isDatabase && (
-        <Setting title="Overlap" description="Seconds the previous deployment keeps running after the new one is live, to finish open requests." keywords="teardown drain draining zero downtime">
-          <Input aria-label="Overlap in seconds" type="number" min={1} max={3600} placeholder="10" className="max-w-40" value={c.deploy.drainSeconds ?? ''} onChange={(e) => set('deploy', { drainSeconds: num(e.target.value) })} />
+        <Setting title="Overlap" description="Seconds the previous deployment keeps running once the new one is live and has the traffic." keywords="teardown overlap zero downtime">
+          <span className="flex items-center gap-2 text-body text-fg-muted">
+            <span className="w-24">
+              <Input aria-label="Overlap in seconds" type="number" min={0} max={3600} placeholder={String(c.deploy.drainSeconds ?? 10)} value={c.deploy.overlapSeconds ?? ''} onChange={(e) => set('deploy', { overlapSeconds: num(e.target.value) })} />
+            </span>
+            seconds
+          </span>
+        </Setting>
+      )}
+      {!isDatabase && (
+        <Setting title="Draining" description="Seconds a stopping replica has to finish its work, between SIGTERM and SIGKILL." keywords="teardown drain draining sigterm graceful shutdown">
+          <span className="flex items-center gap-2 text-body text-fg-muted">
+            <span className="w-24">
+              <Input aria-label="Draining in seconds" type="number" min={10} max={3600} placeholder="10" value={c.deploy.drainSeconds ?? ''} onChange={(e) => set('deploy', { drainSeconds: num(e.target.value) })} />
+            </span>
+            seconds
+          </span>
         </Setting>
       )}
     </>

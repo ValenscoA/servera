@@ -29,7 +29,8 @@ const labels: Record<string, string> = {
   'deploy.cronSchedule': 'Cron schedule',
   'deploy.resources.cpus': 'CPU limit',
   'deploy.resources.memoryMB': 'Memory limit',
-  'deploy.drainSeconds': 'Draining time',
+  'deploy.drainSeconds': 'Draining',
+  'deploy.overlapSeconds': 'Overlap',
   'networking.port': 'Port',
   'networking.aliases': 'Private names',
 }
@@ -37,6 +38,7 @@ const labels: Record<string, string> = {
 const units: Record<string, string> = {
   'deploy.healthcheckTimeout': 's',
   'deploy.drainSeconds': 's',
+  'deploy.overlapSeconds': 's',
   'deploy.resources.memoryMB': ' MB',
   'deploy.resources.cpus': ' vCPU',
 }

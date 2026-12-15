@@ -148,6 +148,7 @@ type rwService struct {
 			Username string `json:"username"`
 		} `json:"registryCredentials"`
 		DrainingSeconds   int                       `json:"drainingSeconds"`
+		OverlapSeconds    *int                      `json:"overlapSeconds"`
 		NumReplicas       int                       `json:"numReplicas"`
 		MultiRegionConfig map[string]map[string]int `json:"multiRegionConfig"`
 	} `json:"deploy"`
@@ -459,6 +460,7 @@ func mapRailwayService(name string, rs rwService) ImportServicePlan {
 		sp.Config.Deploy.HealthcheckTimeout = d.HealthcheckTimeout
 		sp.Config.Deploy.CronSchedule = d.CronSchedule
 		sp.Config.Deploy.DrainSeconds = d.DrainingSeconds
+		sp.Config.Deploy.OverlapSeconds = d.OverlapSeconds
 		switch strings.ToUpper(d.RestartPolicyType) {
 		case "ALWAYS":
 			sp.Config.Deploy.RestartPolicy = model.RestartAlways

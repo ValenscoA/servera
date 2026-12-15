@@ -60,8 +60,10 @@ declare module "servera/config" {
     /** Run as a cron job (UTC) instead of a long-running service. */
     cronSchedule?: string;
     resources?: { cpus?: number; memoryMB?: number };
-    /** Seconds the previous deployment keeps serving after a switch (default 10). */
+    /** Seconds a stopping replica has between SIGTERM and SIGKILL (default 10, at least 10). */
     drainSeconds?: number;
+    /** Seconds the previous deployment keeps running after the new one is live (default: drainSeconds). */
+    overlapSeconds?: number;
   }
 
   interface Domain {
