@@ -67,7 +67,7 @@ wait_all_active() { # project
   local s=""
   for _ in $(seq 1 120); do
     s=$(services "SELECT string_agg(s.name||'='||coalesce((SELECT status FROM deployments d WHERE d.service_id=s.id ORDER BY created_at DESC LIMIT 1),'none'), ' ' ORDER BY s.name) FROM services s WHERE s.project_id='$1' AND s.deleted_at IS NULL")
-    echo "$s" | grep -qE "=(building|deploying|queued|pending|starting)" || break
+    echo "$s" | grep -E "=(building|deploying|queued|pending|starting)" >/dev/null || break
     sleep 3
   done
   echo "$s"
@@ -159,7 +159,7 @@ volumes:
 EOF
 P=$(project "compose umami $(date +%H%M%S)"); PID=${P%%|*}; ENV=${P#*|}
 PV=$(api POST /compose/preview "$(body "$WORK/umami.yml")")
-echo "$PV" | json 'd["plan"]["variables"][0]["name"] + " " + str(d["plan"]["variables"][0]["required"])' | grep -qx "APP_SECRET True" || fail "APP_SECRET must be asked for"
+echo "$PV" | json 'd["plan"]["variables"][0]["name"] + " " + str(d["plan"]["variables"][0]["required"])' | grep -x "APP_SECRET True" >/dev/null || fail "APP_SECRET must be asked for"
 code=$(status POST "/projects/$PID/compose" "$(body "$WORK/umami.yml")")
 [ "$code" = 422 ] && grep -q APP_SECRET "$WORK/body" || fail "an import without APP_SECRET must be refused: $code $(cat "$WORK/body")"
 api POST "/projects/$PID/compose" "$(body "$WORK/umami.yml" '{"APP_SECRET":"a-long-random-secret-for-the-test"}')" >/dev/null
@@ -252,7 +252,7 @@ GH=https://github.com/docker/awesome-compose/blob/master/nginx-golang/compose.ya
 code=$(status POST /compose/preview "{\"url\":\"$GH\"}")
 [ "$code" = 200 ] || fail "preview from $GH: $code $(head -c 300 "$WORK/body")"
 n=$(json 'len(d["plan"]["services"])' <"$WORK/body")
-[ "$n" -ge 2 ] && json 'd["content"]' <"$WORK/body" | grep -q services: || fail "the fetched file: $(head -c 300 "$WORK/body")"
+[ "$n" -ge 2 ] && json 'd["content"]' <"$WORK/body" | grep services: >/dev/null || fail "the fetched file: $(head -c 300 "$WORK/body")"
 ok "fetched the raw file behind the GitHub page: $n services"
 code=$(status POST /compose/preview '{"url":"http://example.com/compose.yaml"}')
 [ "$code" = 422 ] || fail "a plain http URL must be refused: $code"
@@ -278,7 +278,7 @@ svc() { echo "$PV" | json "[s for s in d['plan']['services'] if s['name']=='$1']
 [ "$(svc mailpit '["port"]')" = 8025 ] || fail "mailpit: the web port, not SMTP"
 [ "$(svc whoami '["public"]')" = "" ] || fail "whoami is internal"
 [ "$(svc postgres '["database"]') $(svc redis '["database"]')" = "postgres redis" ] || fail "managed postgres and redis"
-echo "$PV" | json '"|".join(n["what"] for s in d["plan"]["services"] for n in s.get("notCarried",[]))' | grep -q "directory ./init-data" ||
+echo "$PV" | json '"|".join(n["what"] for s in d["plan"]["services"] for n in s.get("notCarried",[]))' | grep "directory ./init-data" >/dev/null ||
   fail "the init directory is listed"
 ok "the plan: worker command through n8n's entrypoint, Redis password added, health paths, ports, limits, profile"
 echo 'services: {storage: {image: "minio/minio:latest"}}' >"$WORK/gone.yml"
@@ -305,10 +305,10 @@ worker_logs() {
 logs=""
 for _ in $(seq 1 40); do
   logs=$(worker_logs)
-  echo "$logs" | grep -qi "worker.*ready\|ready.*worker\|Worker started" && break
+  echo "$logs" | grep -i "worker.*ready\|ready.*worker\|Worker started" >/dev/null && break
   sleep 3
 done
-echo "$logs" | grep -qi "worker.*ready\|ready.*worker\|Worker started" || fail "the n8n worker did not report ready: $(echo "$logs" | tail -5)"
+echo "$logs" | grep -i "worker.*ready\|ready.*worker\|Worker started" >/dev/null || fail "the n8n worker did not report ready: $(echo "$logs" | tail -5)"
 [ "$(services "SELECT count(*) FROM deployments d WHERE d.service_id='$W' AND d.status='active'")" -ge 1 ] || fail "worker not active"
 ok "n8n answers, its workers run against Postgres and Redis, nginx and Mailpit answer on their domains"
 

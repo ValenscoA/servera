@@ -95,7 +95,7 @@ for _ in $(seq 1 60); do [ "$(standby | json 'd.get("sync","")')" = sync ] && br
 [ "$(standby | json 'd.get("sync","")')" = sync ] || fail "not synchronous: $(standby)"
 PGPW=$(dexec node2 inspect "$(ctr "$PG" node2)" -f '{{range .Config.Env}}{{println .}}{{end}}' | sed -n 's/^POSTGRES_PASSWORD=//p')
 NET="servera-env-${ENV//-/}"
-IMG=$(docker images --format '{{.Repository}}:{{.Tag}}' | grep -m1 '^servera/postgres:18')
+IMG=$(docker images --format '{{.Repository}}:{{.Tag}}' | awk '/^servera\/postgres:18/ && !f {print; f=1}')
 CLIENT="failover-client-$$"
 docker run -d --name "$CLIENT" --network "$NET" -e PGPASSWORD="$PGPW" "$IMG" sh -c '
   i=0

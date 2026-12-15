@@ -119,10 +119,10 @@ curl -sS --fail-with-body -b "$JAR" -X POST "$URL/api/v1/services/$SOLO/uploads?
   -H "Content-Type: application/gzip" -H "X-Content-SHA256: $SUM" --data-binary "@$WORK/app.tgz" >/dev/null
 S1=$(wait_active "$SOLO" "$ENV")
 [ "$(api GET "/deployments/$S1" | json 'd["deployment"]["nodeId"]')" = "$N2" ] || fail "solo is not on node 2"
-for _ in $(seq 1 60); do logs_of "$S1" | grep -q "Kept a copy of the image on local" && break; sleep 2; done
-logs_of "$S1" | grep -q "Kept a copy of the image on local" || fail "solo's image has no spare copy on node 1"
+for _ in $(seq 1 60); do logs_of "$S1" | grep "Kept a copy of the image on local" >/dev/null && break; sleep 2; done
+logs_of "$S1" | grep "Kept a copy of the image on local" >/dev/null || fail "solo's image has no spare copy on node 1"
 SHOST=$(api POST "/services/$SOLO/domains?environment=$ENV" '{}' | json 'd["hostname"]')
-for _ in $(seq 1 45); do curl -s -m 3 "http://$SHOST/buildid" | grep -Eq '^[0-9a-f-]{36}$' && break; sleep 1; done
+for _ in $(seq 1 45); do curl -s -m 3 "http://$SHOST/buildid" | grep -E '^[0-9a-f-]{36}$' >/dev/null && break; sleep 1; done
 SB1=$(curl -s -m 3 "http://$SHOST/buildid")
 
 api PATCH "/nodes/$N1" '{"schedulable":false}' >/dev/null # Postgres and its volume go to node 2
@@ -139,7 +139,7 @@ api POST "/services/$CLI/move?environment=$ENV" "{\"nodeId\":\"$N1\"}" >/dev/nul
 api POST "/services/$CLI/deployments?environment=$ENV" >/dev/null
 wait_active "$CLI" "$ENV" >/dev/null
 CCT=$(names "$CLI" local | head -1)
-for _ in $(seq 1 30); do curl -s -m 3 "http://$WHOST/" | grep -q '^Hostname:' && break; sleep 1; done
+for _ in $(seq 1 30); do curl -s -m 3 "http://$WHOST/" | grep '^Hostname:' >/dev/null && break; sleep 1; done
 ok "whoami ×3 (one on node 2), solo on node 2 (build $SB1), Postgres on node 2, a client on node 1"
 
 # Wait out the start-up window: the control plane must have run for SERVERA_NODE_LOST_AFTER.
@@ -151,7 +151,7 @@ step "Node 2 loses power"
     t0=$(python3 -c 'import time;print(time.time())')
     started=$(date +%s) # failures are counted by when the request was sent
     out=$(curl -s -m 8 -w '\n%{http_code} %{time_total}' "http://$WHOST/" 2>&1) && rc=0 || rc=$?
-    if echo "$out" | grep -q '^Hostname:'; then good=$((good+1)); else
+    if echo "$out" | grep '^Hostname:' >/dev/null; then good=$((good+1)); else
       bad=$((bad+1)); echo "$started curl=$rc $(echo "$out" | tail -1) $(echo "$out" | head -1 | cut -c1-60)" >>"$WORK/fails"; fi
     t1=$(python3 -c 'import time;print(time.time())')
     python3 -c "import sys;sys.exit(0 if $t1-$t0>1 else 1)" && slow=$((slow+1))
@@ -171,7 +171,7 @@ TOFF=$(( $(date +%s) - T0 ))
 [ "$TOFF" -le 70 ] || fail "the control plane took ${TOFF}s to see node 2 gone"
 sleep 30 # past nodeUnrouteAfter, and the push
 PRIVBAD=0
-for _ in $(seq 1 30); do docker exec "$CCT" curl -s -m 2 http://who.servera.internal/ | grep -q '^Hostname:' || PRIVBAD=$((PRIVBAD+1)); done
+for _ in $(seq 1 30); do docker exec "$CCT" curl -s -m 2 http://who.servera.internal/ | grep '^Hostname:' >/dev/null || PRIVBAD=$((PRIVBAD+1)); done
 [ "$PRIVBAD" = 0 ] || fail "$PRIVBAD of 30 requests to who.servera.internal failed after node 2 was unrouted"
 ok "node 2 seen gone after ${TOFF}s; then 30 of 30 requests by the private name answered"
 
@@ -184,8 +184,8 @@ for _ in $(seq 1 60); do
 done
 [ -n "$TBACK" ] || fail "solo did not answer again with the same build"
 L2=$(logs_of "$S2")
-echo "$L2" | grep -q "was lost" || fail "the recovery deployment does not say why: $(echo "$L2" | head -3)"
-echo "$L2" | grep -q "nothing to build" || fail "the recovery rebuilt solo: $(echo "$L2" | head -5)"
+echo "$L2" | grep "was lost" >/dev/null || fail "the recovery deployment does not say why: $(echo "$L2" | head -3)"
+echo "$L2" | grep "nothing to build" >/dev/null || fail "the recovery rebuilt solo: $(echo "$L2" | head -5)"
 [ "$(api GET "/deployments/$S2" | json 'd["deployment"]["nodeId"]')" = "$N1" ] || fail "solo did not move to node 1"
 ok "solo answered again ${TBACK}s after the power loss, same build, nothing rebuilt"
 
@@ -210,8 +210,8 @@ ok "$GOOD of $((GOOD+BAD)) requests answered; $EARLY failed in the first ${WINDO
 
 step "4. Postgres on node 2 is reported, not moved"
 MSG=$(psql_cp "select message from platform_alerts where key='node:$N2:lost' and state='alerting'")
-echo "$MSG" | grep -q "postgres" || fail "the alert does not name Postgres: $MSG"
-echo "$MSG" | grep -q "solo" || fail "the alert does not name solo: $MSG"
+echo "$MSG" | grep "postgres" >/dev/null || fail "the alert does not name Postgres: $MSG"
+echo "$MSG" | grep "solo" >/dev/null || fail "the alert does not name solo: $MSG"
 [ "$(latest "$PG" "$ENV" | json 'd[0]["nodeId"]')" = "$N2" ] || fail "Postgres was moved"
 ok "alert: $(echo "$MSG" | head -1)"
 

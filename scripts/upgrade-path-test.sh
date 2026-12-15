@@ -236,7 +236,7 @@ for _ in $(seq 1 30); do vmsh "curl -fsS http://127.0.0.1:8080/healthz" >/dev/nu
 login
 check "the feed's release is found" "\"updateAvailable\":true" "$API/system/version/check -X POST"
 # The server just restarted: its agent reconnects within seconds.
-for _ in $(seq 1 30); do vmsh "$API/system/upgrade" 2>/dev/null | grep -q '"available":true' && break; sleep 2; done
+for _ in $(seq 1 30); do vmsh "$API/system/upgrade" 2>/dev/null | grep '"available":true' >/dev/null && break; sleep 2; done
 check "and the button can upgrade to it" "\"available\":true" "$API/system/upgrade"
 
 upgrade_status() { vmsh "$API/system/upgrade" 2>/dev/null | python3 -c 'import sys,json; d=json.load(sys.stdin); s=d.get("status") or {}; print(s.get("state",""), s.get("version",""), "stale" if d.get("stale") else "", "|", s.get("detail",""))' 2>/dev/null || echo "restarting"; }

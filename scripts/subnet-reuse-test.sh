@@ -130,10 +130,10 @@ ok "A's subnet $SA was freed"
 ok "S keeps $SS; B got $SB"
 [ "$(docker network inspect "$(netname "$ENVB")" --format '{{(index .IPAM.Config 0).Subnet}}')" = "$SB" ] || fail "B's network does not have its subnet"
 HOST=$(api POST "/services/$WHOB/domains?environment=$ENVB" '{}' | json 'd["hostname"]')
-for _ in $(seq 1 45); do curl -s -m 3 "http://$HOST/" | grep -q '^Hostname:' && break; sleep 1; done
-curl -s -m 3 "http://$HOST/" | grep -q '^Hostname:' || fail "B does not answer at $HOST"
+for _ in $(seq 1 45); do curl -s -m 3 "http://$HOST/" | grep '^Hostname:' >/dev/null && break; sleep 1; done
+curl -s -m 3 "http://$HOST/" | grep '^Hostname:' >/dev/null || fail "B does not answer at $HOST"
 ok "B runs and answers"
-if docker logs --since "$SINCE" servera-agent 2>&1 | grep -qi "overlap"; then fail "the agent hit an overlapping subnet"; fi
+if docker logs --since "$SINCE" servera-agent 2>&1 | grep -i "overlap" >/dev/null; then fail "the agent hit an overlapping subnet"; fi
 ok "no overlapping subnet on node 1"
 
 step "Many gone environments at once, next to the edge"
@@ -154,7 +154,7 @@ done
 [ "$left" = 0 ] || fail "$left of them are still on node 1"
 ok "all removed"
 curl -sf -m 5 "$URL/healthz" >/dev/null || fail "the panel no longer answers through the edge"
-curl -s -m 5 "http://$HOST/" | grep -q '^Hostname:' || fail "B no longer answers through the edge"
+curl -s -m 5 "http://$HOST/" | grep '^Hostname:' >/dev/null || fail "B no longer answers through the edge"
 ok "the panel and B still answer through the edge"
 
 step "Once nothing holds it"

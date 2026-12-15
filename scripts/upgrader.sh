@@ -72,7 +72,7 @@ sed -i '$ d' "$LOG" # the exit marker is not part of the log
 
 if [ "${code:-1}" = 0 ]; then
   status succeeded "Now on $VERSION" ""
-elif printf '%s' "$last_error" | grep -q "rolled back"; then
+elif printf '%s' "$last_error" | grep "rolled back" >/dev/null; then
   status rolled-back "Went back to ${FROM:-the previous version}" "$last_error"
 else
   status failed "The upgrade did not finish" "${last_error:-upgrade.sh exited with $code; see the log}"

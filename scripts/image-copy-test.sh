@@ -101,8 +101,8 @@ ok "built on node 1, serving build $B1"
 
 step "1. A copy of the image is kept on node 2"
 IMAGE=$(api GET "/deployments/$D1" | json 'd["deployment"]["image"]')
-for _ in $(seq 1 60); do logs_of "$D1" | grep -q "Kept a copy of the image on node2" && break; sleep 2; done
-logs_of "$D1" | grep -q "Kept a copy of the image on node2" || fail "no copy was kept: $(logs_of "$D1" | tail -3)"
+for _ in $(seq 1 60); do logs_of "$D1" | grep "Kept a copy of the image on node2" >/dev/null && break; sleep 2; done
+logs_of "$D1" | grep "Kept a copy of the image on node2" >/dev/null || fail "no copy was kept: $(logs_of "$D1" | tail -3)"
 dexec node2 image inspect "$IMAGE" >/dev/null 2>&1 || fail "node 2 does not have $IMAGE"
 [ "$(dexec node2 image inspect -f '{{.Id}}' "$IMAGE")" = "$(docker image inspect -f '{{.Id}}' "$IMAGE")" ] || fail "the copy is a different image"
 ok "node 2 holds $IMAGE, the same image id"
@@ -112,8 +112,8 @@ api POST "/services/$SVC/move?environment=$ENV" "{\"nodeId\":\"$N2\"}" >/dev/nul
 D2=$(wait_active "$SVC" "$ENV" "$D1")
 [ "$(node_of_dep "$D2")" = "$N2" ] || fail "the moved deployment is not on node 2"
 L2=$(logs_of "$D2")
-echo "$L2" | grep -q "nothing to build" || fail "the move did not reuse the image: $(echo "$L2" | head -5)"
-echo "$L2" | grep -q "Building with" && fail "the move built the image again"
+echo "$L2" | grep "nothing to build" >/dev/null || fail "the move did not reuse the image: $(echo "$L2" | head -5)"
+echo "$L2" | grep "Building with" >/dev/null && fail "the move built the image again"
 [ "$(api GET "/deployments/$D2" | json 'd["deployment"]["image"]')" = "$IMAGE" ] || fail "the move runs another image"
 sleep 3
 B2=$(fetch_id "$HOST")
@@ -124,7 +124,7 @@ step "3. Draining node 2 moves it back the same way"
 api POST "/nodes/$N2/drain" >/dev/null
 D3=$(wait_active "$SVC" "$ENV" "$D2")
 [ "$(node_of_dep "$D3")" = "$N1" ] || fail "the drained deployment is not on node 1"
-logs_of "$D3" | grep -q "nothing to build" || fail "the drain rebuilt the image"
+logs_of "$D3" | grep "nothing to build" >/dev/null || fail "the drain rebuilt the image"
 sleep 3
 B3=$(fetch_id "$HOST")
 [ "$B3" = "$B1" ] || fail "build id changed: $B1 → $B3"
@@ -159,7 +159,7 @@ api POST "/services/$SOLO/move?environment=$ENV" "{\"nodeId\":\"$N2\"}" >/dev/nu
 S2=$(wait_active "$SOLO" "$ENV" "$S1")
 docker start servera-agent >/dev/null
 L5=$(logs_of "$S2")
-echo "$L5" | grep -q "building it again from the same source" || fail "the move did not fall back to a build: $(echo "$L5" | head -4)"
+echo "$L5" | grep "building it again from the same source" >/dev/null || fail "the move did not fall back to a build: $(echo "$L5" | head -4)"
 [ "$(node_of_dep "$S2")" = "$N2" ] || fail "the rebuilt deployment is not on node 2"
 ok "built again on node 2 from the same upload, and live"
 

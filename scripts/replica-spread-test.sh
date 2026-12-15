@@ -105,10 +105,10 @@ ok "replicas: $(echo "$H1" | grep -c .) on node 1, $(echo "$H2" | grep -c .) on 
 
 step "2. The domain reaches replicas on both nodes"
 HOST=$(api POST "/services/$WHO/domains?environment=$ENV" '{}' | json 'd["hostname"]')
-for _ in $(seq 1 30); do curl -s -m 3 "http://$HOST/" | grep -q '^Hostname:' && break; sleep 1; done
+for _ in $(seq 1 30); do curl -s -m 3 "http://$HOST/" | grep '^Hostname:' >/dev/null && break; sleep 1; done
 SEEN=$(answers "$HOST" 60)
-echo "$SEEN" | grep -qxF -f <(echo "$H1") || fail "no answer from node 1's replicas: $SEEN"
-echo "$SEEN" | grep -qxF -f <(echo "$H2") || fail "no answer from node 2's replicas: $SEEN"
+echo "$SEEN" | grep -xF -f <(echo "$H1") >/dev/null || fail "no answer from node 1's replicas: $SEEN"
+echo "$SEEN" | grep -xF -f <(echo "$H2") >/dev/null || fail "no answer from node 2's replicas: $SEEN"
 ok "$(echo "$SEEN" | grep -c .) replicas answered on the domain, on both nodes"
 
 step "3. Another service reaches replicas on both nodes by the private name"
@@ -121,8 +121,8 @@ api POST "/services/$CLI/deployments?environment=$ENV" >/dev/null
 wait_active "$CLI" "$ENV" >/dev/null
 CCT=$(dexec local ps --filter "label=dev.servera.service=$CLI" --format '{{.Names}}' | head -1)
 PRIV=$(for _ in $(seq 1 40); do docker exec "$CCT" curl -s -m 3 http://who.servera.internal/ | sed -n 's/^Hostname: //p'; done | sort -u)
-echo "$PRIV" | grep -qxF -f <(echo "$H2") || fail "the private name never reached node 2's replicas: $PRIV"
-echo "$PRIV" | grep -qxF -f <(echo "$H1") || fail "the private name never reached node 1's replicas: $PRIV"
+echo "$PRIV" | grep -xF -f <(echo "$H2") >/dev/null || fail "the private name never reached node 2's replicas: $PRIV"
+echo "$PRIV" | grep -xF -f <(echo "$H1") >/dev/null || fail "the private name never reached node 1's replicas: $PRIV"
 ok "who.servera.internal reached $(echo "$PRIV" | grep -c .) replicas on both nodes"
 
 step "4. A built image with two replicas runs a replica on node 2"
@@ -141,7 +141,7 @@ curl -sS --fail-with-body -b "$JAR" -X POST "$URL/api/v1/services/$APP/uploads?e
   -H "Content-Type: application/gzip" -H "X-Content-SHA256: $SUM" --data-binary "@$WORK/app.tgz" >/dev/null
 A1=$(wait_active "$APP" "$ENV")
 [ "$(replica_nodes "$A1")" = "$N1,$N2" ] || fail "want replica 1 on node 1 and replica 2 on node 2: $(replica_nodes "$A1")"
-logs_of "$A1" | grep -q "Replicas spread across servers" || fail "the deploy log does not say where the replicas went"
+logs_of "$A1" | grep "Replicas spread across servers" >/dev/null || fail "the deploy log does not say where the replicas went"
 [ "$(hostnames "$APP" node2 | grep -c .)" = 1 ] || fail "node 2 does not run the built app's replica"
 ok "the built image went to node 2 and runs a replica there"
 
@@ -155,7 +155,7 @@ sleep 8
 ok "replicas restarted on both nodes"
 
 step "6. Draining node 2 brings every replica to node 1 while requests are answered"
-( ok=0; bad=0; while :; do if curl -s -m 2 "http://$HOST/" | grep -q '^Hostname:'; then ok=$((ok+1)); else bad=$((bad+1)); fi; echo "$ok $bad" >"$WORK/load"; sleep 0.1; done ) &
+( ok=0; bad=0; while :; do if curl -s -m 2 "http://$HOST/" | grep '^Hostname:' >/dev/null; then ok=$((ok+1)); else bad=$((bad+1)); fi; echo "$ok $bad" >"$WORK/load"; sleep 0.1; done ) &
 LOAD_PID=$!
 sleep 2
 api POST "/nodes/$N2/drain" >/dev/null

@@ -145,11 +145,11 @@ done
 ok "the last three, the cron image and Servera's own images are there"
 
 step "4. The app still answers, and moves without a build"
-for _ in $(seq 1 30); do curl -s -m 3 "http://$HOST/buildid" | grep -q '^5 ' && break; sleep 1; done
-curl -s -m 3 "http://$HOST/buildid" | grep -q '^5 ' || fail "the app does not answer with its last build"
+for _ in $(seq 1 30); do curl -s -m 3 "http://$HOST/buildid" | grep '^5 ' >/dev/null && break; sleep 1; done
+curl -s -m 3 "http://$HOST/buildid" | grep '^5 ' >/dev/null || fail "the app does not answer with its last build"
 api POST "/services/$APP/move?environment=$ENV" "{\"nodeId\":\"$N2\"}" >/dev/null
 M=$(wait_active "$APP" "$ENV" "$PREV")
-api GET "/deployments/$M/logs?format=json" | json '"\n".join(l["line"] for l in d["lines"])' | grep -q "nothing to build" || fail "the move rebuilt the app"
+api GET "/deployments/$M/logs?format=json" | json '"\n".join(l["line"] for l in d["lines"])' | grep "nothing to build" >/dev/null || fail "the move rebuilt the app"
 ok "answers with its last build; moved to node 2 from its kept copy"
 
 printf '\n\033[1;32mImage garbage collection works.\033[0m\n'

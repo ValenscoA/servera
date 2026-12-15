@@ -169,9 +169,9 @@ dexec node2 exec "$SC" sh -c 'rm "$PGDATA/standby.signal"'
 SD=$(latest "$SB" | json 'd[0]["id"]')
 api POST "/deployments/$SD/restart" >/dev/null || true
 for _ in $(seq 1 30); do
-  dexec node2 logs "$SC" 2>&1 | grep -q "refusing to start a second primary" && break; sleep 1
+  dexec node2 logs "$SC" 2>&1 | grep "refusing to start a second primary" >/dev/null && break; sleep 1
 done
-dexec node2 logs "$SC" 2>&1 | grep -q "refusing to start a second primary" || fail "the standby started without standby.signal"
+dexec node2 logs "$SC" 2>&1 | grep "refusing to start a second primary" >/dev/null || fail "the standby started without standby.signal"
 dexec node2 exec "$SC" true 2>/dev/null && fail "the standby container still runs"
 ok "it stopped with: refusing to start a second primary"
 

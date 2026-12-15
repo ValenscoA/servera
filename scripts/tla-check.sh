@@ -47,7 +47,7 @@ CHECKS=(
 )
 for c in "${CHECKS[@]}"; do
   read -r model cfg want <<<"$c"
-  if [ $# -gt 0 ] && ! printf '%s\n' "$@" | grep -qx "$model"; then continue; fi
+  if [ $# -gt 0 ] && ! printf '%s\n' "$@" | grep -x "$model" >/dev/null; then continue; fi
   start=$(date +%s)
   out=$(tlc -config "$cfg.cfg" "$model.tla" 2>&1) || true
   rm -f "${model}"_TTrace_*
