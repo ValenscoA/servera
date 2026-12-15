@@ -16,6 +16,9 @@ const RUNTIME_TEXT: Record<string, string> = {
   bun: 'TypeScript, packages by import',
   node: 'TypeScript, package.json',
   python: 'Python, requirements.txt',
+  deno: 'TypeScript, npm: and jsr: imports',
+  go: 'Handle(w, r), go.mod',
+  php: 'index.php, composer.json',
 }
 
 type Starter = 'http' | 'webhook' | 'cron'

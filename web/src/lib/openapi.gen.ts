@@ -4535,14 +4535,14 @@ export interface components {
             bundle: string;
             files: components["schemas"]["File"][];
             /** @enum {string} */
-            runtime: "bun" | "node" | "python";
+            runtime: "bun" | "node" | "python" | "deno" | "go" | "php";
             runtimeVersion: string;
         };
         FunctionRuntime: {
             /** @description The file the function starts from. */
             entry: string;
             /** @enum {string} */
-            key: "bun" | "node" | "python";
+            key: "bun" | "node" | "python" | "deno" | "go" | "php";
             name: string;
             starters: components["schemas"]["FunctionStarter"][];
             version: string;
@@ -5659,7 +5659,7 @@ export interface components {
             /** @description Every file of the function: a file left out is removed. */
             files: components["schemas"]["File"][] | null;
             /** @enum {string} */
-            runtime?: "bun" | "node" | "python" | "";
+            runtime?: "bun" | "node" | "python" | "deno" | "go" | "php" | "";
             runtimeVersion?: string;
         };
         PutPoolingRequest: {
@@ -6251,7 +6251,7 @@ export interface components {
             repo?: string;
             rootDir?: string;
             /** @enum {string} */
-            runtime?: "bun" | "node" | "python" | "";
+            runtime?: "bun" | "node" | "python" | "deno" | "go" | "php" | "";
             runtimeVersion?: string;
             /** @enum {string} */
             type: "repo" | "image" | "code" | "";

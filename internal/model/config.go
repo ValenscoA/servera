@@ -67,10 +67,13 @@ const (
 	RuntimeBun    = "bun"
 	RuntimeNode   = "node"
 	RuntimePython = "python"
+	RuntimeDeno   = "deno"
+	RuntimeGo     = "go"
+	RuntimePHP    = "php"
 )
 
 // Runtimes are the runtimes a function can run on.
-var Runtimes = []string{RuntimeBun, RuntimeNode, RuntimePython}
+var Runtimes = []string{RuntimeBun, RuntimeNode, RuntimePython, RuntimeDeno, RuntimeGo, RuntimePHP}
 
 var (
 	bundleRe         = regexp.MustCompile(`^[0-9a-f]{64}$`)
@@ -93,7 +96,7 @@ type SourceConfig struct {
 	AutoUpdate *UpdateWindow `json:"autoUpdate,omitempty"`
 	// Code source (a function, ADR 0067): the runtime it runs on, the runtime's version (empty: the
 	// newest this release offers), and the hash of its files.
-	Runtime        string `json:"runtime,omitempty" enum:"bun,node,python,"`
+	Runtime        string `json:"runtime,omitempty" enum:"bun,node,python,deno,go,php,"`
 	RuntimeVersion string `json:"runtimeVersion,omitempty"`
 	Bundle         string `json:"bundle,omitempty" description:"The sha256 of the function's files; GET /services/{serviceID}/code returns them."`
 	// Mode, for a function: http (the default) answers requests, worker keeps running. A function

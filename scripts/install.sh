@@ -453,7 +453,7 @@ if [ "$BUILD" -eq 1 ]; then
   log "Building the edge"
   docker build -q -t "$EDGE_IMAGE" "$SRC/images/edge" >/dev/null || die "cannot build the edge image"
   # The function runtimes (ADR 0067), each versioned on its own; every server may run a function.
-  for runtime in bun node python; do
+  for runtime in bun node python deno go php; do
     [ "$WITNESS" -eq 1 ] && break
     log "Building the $runtime runtime"
     docker build -q -t "servera/function-$runtime:$(cat "$SRC/images/functions/$runtime/VERSION")" "$SRC/images/functions/$runtime" >/dev/null ||

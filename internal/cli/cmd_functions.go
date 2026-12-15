@@ -197,7 +197,7 @@ func functionsCmd() *cobra.Command {
 			fmt.Println(dim("Change the files, then: servera functions push --service " + sv.Name + " --dir " + target))
 			return deployOutcome(last)
 		}}
-	newCmd.Flags().StringVar(&runtime, "runtime", "bun", "bun, node or python")
+	newCmd.Flags().StringVar(&runtime, "runtime", "bun", "bun, node, python, deno, go or php")
 	newCmd.Flags().StringVar(&starter, "starter", "http", "What it starts as: http, webhook or cron")
 
 	pull := &cobra.Command{Use: "pull", Short: "Write the function's files into a folder", RunE: func(cmd *cobra.Command, _ []string) error {
@@ -383,11 +383,11 @@ func registerFunctionTools(s *mcp.Server) {
 	type createIn struct {
 		projectIn
 		Name    string            `json:"name" jsonschema:"The function's service name"`
-		Runtime string            `json:"runtime,omitempty" jsonschema:"bun (default), node or python"`
+		Runtime string            `json:"runtime,omitempty" jsonschema:"bun (default), node, python, deno, go or php"`
 		Starter string            `json:"starter,omitempty" jsonschema:"Without files: http (default), webhook or cron"`
-		Files   []codebundle.File `json:"files,omitempty" jsonschema:"The function's files; without them, the runtime's starter. Bun and Node start from index.ts, Python from main.py."`
+		Files   []codebundle.File `json:"files,omitempty" jsonschema:"The function's files; without them, the runtime's starter."`
 	}
-	tool(s, "create-function", "Create a function: a service whose source is a few files of code on Bun, Node or Python, run without a build, and deploy it. An HTTP function default-exports { fetch(request) } (Bun, Node) or defines handler(request) or an ASGI/WSGI app (Python); a cron one exports scheduled().", func(ctx context.Context, in createIn) (any, error) {
+	tool(s, "create-function", "Create a function: a service whose source is a few files of code on Bun, Node, Python, Deno, Go or PHP, run without a build, and deploy it. An HTTP function default-exports { fetch(request) } (Bun, Node, Deno, from index.ts or main.ts), defines handler(request) or an ASGI/WSGI app (Python, main.py), Handle(w, r) (Go, main.go) or is index.php (PHP); a cron one exports scheduled() (Scheduled() in Go, scheduled.php in PHP). One that answers requests scales to zero.", func(ctx context.Context, in createIn) (any, error) {
 		tg, err := resolve(ctx, in.flags(), false)
 		if err != nil {
 			return nil, err

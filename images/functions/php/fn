@@ -1,0 +1,27 @@
+#!/bin/sh
+# The function launcher (ADR 0067), the same four commands in every runtime image:
+#   prepare  install composer.json's packages into /fn/app (with the network, cache at /fn/cache)
+#   serve    answer HTTP on $PORT: every request runs index.php
+#   run      run once and exit (cron): scheduled.php, or index.php, from the command line
+#   worker   run index.php from the command line and keep it running
+set -eu
+APP=/fn/app
+case "${1:-serve}" in
+  prepare)
+    cd "$APP"
+    if [ -f composer.json ]; then
+      COMPOSER_HOME=/fn/cache/composer composer install --no-dev --no-interaction --no-progress --optimize-autoloader
+      echo "Installed composer.json's packages"
+    else
+      echo "Nothing to install"
+    fi ;;
+  serve)
+    [ -f "$APP/index.php" ] || { echo "no entry file: add index.php" >&2; exit 64; }
+    echo "Listening on ${PORT:-8080}"
+    exec frankenphp run --config /opt/servera/Caddyfile ;;
+  run)
+    if [ -f "$APP/scheduled.php" ]; then exec php "$APP/scheduled.php"; fi
+    exec php "$APP/index.php" ;;
+  worker) exec php "$APP/index.php" ;;
+  *) echo "usage: fn prepare|serve|run|worker" >&2; exit 64 ;;
+esac

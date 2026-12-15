@@ -1,0 +1,28 @@
+#!/bin/sh
+# The function launcher (ADR 0067), the same four commands in every runtime image:
+#   prepare  download what the entry imports (npm:, jsr:, URLs) into /fn/app, with the network
+#   serve    answer HTTP on $PORT: the entry's default export's fetch, or the entry's own server
+#   run      run once and exit (cron): the default export's scheduled(), or the entry's top level
+#   worker   run the entry and keep it running
+set -eu
+APP=/fn/app
+# Packages live with the function, so a running function needs neither the network nor a cache.
+export DENO_DIR="$APP/.servera/deno"
+entry() {
+  for f in main.ts index.ts main.tsx index.tsx main.js index.js main.mjs index.mjs; do
+    [ -f "$APP/$f" ] && { echo "$APP/$f"; return; }
+  done
+  echo "no entry file: add main.ts (or index.ts, main.js)" >&2
+  exit 64
+}
+RUN="deno run --allow-all --cached-only --no-lock --no-prompt"
+case "${1:-serve}" in
+  prepare)
+    E=$(entry)
+    deno install --entrypoint --no-lock "$E"
+    echo "Installed what $(basename "$E") imports" ;;
+  serve)  E=$(entry); exec $RUN /opt/servera/run.ts serve "$E" ;;
+  run)    E=$(entry); exec $RUN /opt/servera/run.ts run "$E" ;;
+  worker) E=$(entry); exec $RUN "$E" ;;
+  *) echo "usage: fn prepare|serve|run|worker" >&2; exit 64 ;;
+esac

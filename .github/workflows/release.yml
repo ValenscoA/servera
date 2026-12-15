@@ -181,7 +181,7 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       matrix:
-        runtime: [bun, node, python]
+        runtime: [bun, node, python, deno, go, php]
     steps:
       - uses: actions/checkout@v4
       - uses: docker/setup-qemu-action@v3
@@ -256,7 +256,7 @@ jobs:
             --certificate-identity-regexp "^https://github.com/${GITHUB_REPOSITORY}/" \
             --certificate-oidc-issuer https://token.actions.githubusercontent.com > /dev/null
           echo "signature ok: servera-edge:$edge"
-          for r in bun node python; do
+          for r in bun node python deno go php; do
             v=$(cat "images/functions/$r/VERSION")
             cosign verify "$REGISTRY/servera-function-$r:$v" \
               --certificate-identity-regexp "^https://github.com/${GITHUB_REPOSITORY}/" \

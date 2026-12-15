@@ -16111,7 +16111,10 @@
             "enum": [
               "bun",
               "node",
-              "python"
+              "python",
+              "deno",
+              "go",
+              "php"
             ],
             "type": "string"
           },
@@ -16137,7 +16140,10 @@
             "enum": [
               "bun",
               "node",
-              "python"
+              "python",
+              "deno",
+              "go",
+              "php"
             ],
             "type": "string"
           },
@@ -20172,6 +20178,9 @@
               "bun",
               "node",
               "python",
+              "deno",
+              "go",
+              "php",
               ""
             ],
             "type": "string"
@@ -22275,6 +22284,9 @@
               "bun",
               "node",
               "python",
+              "deno",
+              "go",
+              "php",
               ""
             ],
             "type": "string"

@@ -20,8 +20,8 @@ import { TestPanel } from './TestPanel'
 // CodeMirror is loaded only when the tab opens, so the dashboard's first load does not grow.
 const CodeEditor = lazy(() => import('./CodeEditor').then((m) => ({ default: m.CodeEditor })))
 
-const ENTRIES = ['index.ts', 'index.tsx', 'index.js', 'index.mjs', 'main.ts', 'main.js', 'main.py']
-const RUNTIME_NAMES: Record<string, string> = { bun: 'Bun', node: 'Node', python: 'Python' }
+const ENTRIES = ['index.ts', 'index.tsx', 'index.js', 'index.mjs', 'main.ts', 'main.js', 'main.py', 'main.go', 'index.php']
+const RUNTIME_NAMES: Record<string, string> = { bun: 'Bun', node: 'Node', python: 'Python', deno: 'Deno', go: 'Go', php: 'PHP' }
 
 /**
  * A function's code (ADR 0067): its files, edited here and deployed with ⌘S. Saving writes them as

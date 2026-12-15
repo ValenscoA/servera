@@ -11,7 +11,7 @@ const engines: Record<string, { label: string; color: string }> = {
 }
 
 /** A function's runtime, by name (ADR 0067). */
-const RUNTIMES: Record<string, string> = { bun: 'Bun', node: 'Node', python: 'Python' }
+const RUNTIMES: Record<string, string> = { bun: 'Bun', node: 'Node', python: 'Python', deno: 'Deno', go: 'Go', php: 'PHP' }
 
 export function engineInfo(service: Pick<Service, 'template' | 'icon'>): { label: string; color: string } | undefined {
   return engines[service.template] ?? engines[service.icon]

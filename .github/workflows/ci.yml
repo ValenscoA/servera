@@ -126,7 +126,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        runtime: [bun, node, python]
+        runtime: [bun, node, python, deno, go, php]
     steps:
       - uses: actions/checkout@v4
       - uses: dorny/paths-filter@v3

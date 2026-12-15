@@ -1,0 +1,30 @@
+#!/bin/sh
+# The function launcher (ADR 0067), the same four commands in every runtime image:
+#   prepare  build the function in /fn/app into a binary (modules downloaded; cache at /fn/cache)
+#   serve    answer HTTP on $PORT: Handle(w, r), or the function's own main
+#   run      run once and exit (cron): Scheduled(), or the function's own main
+#   worker   run the function's own main and keep it running
+set -eu
+APP=/fn/app
+BIN="$APP/.servera/function"
+case "${1:-serve}" in
+  prepare)
+    cd "$APP"
+    export GOMODCACHE=/fn/cache/go/mod GOCACHE=/fn/cache/go/build HOME=/tmp
+    ls ./*.go >/dev/null 2>&1 || { echo "no Go files: add main.go" >&2; exit 64; }
+    [ -f go.mod ] || go mod init function >/dev/null 2>&1
+    if ! grep -qs '^func main()' ./*.go; then
+      handle=http.NotFoundHandler\(\) scheduled=
+      grep -qs '^func Handle(' ./*.go && handle='http.HandlerFunc(Handle)'
+      grep -qs '^func Scheduled()' ./*.go && scheduled='Scheduled()'
+      sed -e "s/SERVE_HANDLER/$handle/" -e "s/RUN_SCHEDULED/$scheduled/" /opt/servera/main.go.tmpl >servera_main.go
+    fi
+    go mod tidy
+    mkdir -p .servera
+    go build -trimpath -ldflags "-s -w" -o "$BIN" .
+    echo "Built the function" ;;
+  serve|run|worker)
+    [ -x "$BIN" ] || { echo "the function was not built" >&2; exit 64; }
+    exec "$BIN" "$1" ;;
+  *) echo "usage: fn prepare|serve|run|worker" >&2; exit 64 ;;
+esac

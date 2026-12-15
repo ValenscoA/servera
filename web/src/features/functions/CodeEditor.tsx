@@ -1,7 +1,9 @@
 import { autocompletion, closeBrackets, closeBracketsKeymap, completionKeymap, type CompletionContext } from '@codemirror/autocomplete'
 import { defaultKeymap, history, historyKeymap, indentWithTab } from '@codemirror/commands'
+import { go } from '@codemirror/lang-go'
 import { javascript } from '@codemirror/lang-javascript'
 import { json } from '@codemirror/lang-json'
+import { php } from '@codemirror/lang-php'
 import { python } from '@codemirror/lang-python'
 import { bracketMatching, HighlightStyle, indentOnInput, indentUnit, syntaxHighlighting } from '@codemirror/language'
 import { highlightSelectionMatches, searchKeymap } from '@codemirror/search'
@@ -111,13 +113,15 @@ function language(path: string): Extension {
   if (/\.(ts|tsx|mts|cts)$/.test(path)) return javascript({ typescript: true, jsx: path.endsWith('x') })
   if (/\.(js|jsx|mjs|cjs)$/.test(path)) return javascript({ jsx: path.endsWith('x') })
   if (path.endsWith('.py')) return [python(), indentUnit.of('    ')]
+  if (path.endsWith('.go')) return [go(), indentUnit.of('\t')]
+  if (path.endsWith('.php')) return [php(), indentUnit.of('    ')]
   if (path.endsWith('.json')) return json()
   return []
 }
 
 /** Variable names after process.env., Bun.env., Deno.env.get(" or os.environ. */
 function envCompletion(ctx: CompletionContext, names: string[]) {
-  const m = ctx.matchBefore(/(?:process\.env\.|Bun\.env\.|Deno\.env\.get\(["']|os\.environ\[["']|os\.environ\.get\(["']|os\.getenv\(["'])\w*$/)
+  const m = ctx.matchBefore(/(?:process\.env\.|Bun\.env\.|Deno\.env\.get\(["']|os\.environ\[["']|os\.environ\.get\(["']|os\.getenv\(["']|os\.Getenv\("|getenv\(["']|\$_ENV\[["'])\w*$/)
   if (!m || names.length === 0) return null
   const word = /\w*$/.exec(m.text)?.[0] ?? ''
   // In the order given (the function's own first), not alphabetical.

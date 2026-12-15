@@ -24,7 +24,7 @@ import (
 
 // FunctionRuntime is a runtime a function can run on, as this release offers it.
 type FunctionRuntime struct {
-	Key  string `json:"key" enum:"bun,node,python"`
+	Key  string `json:"key" enum:"bun,node,python,deno,go,php"`
 	Name string `json:"name"`
 	// Version is the runtime image's tag this release runs new functions on: the runtime's version
 	// and Servera's revision of the image (images/functions/<key>/VERSION).
@@ -59,6 +59,21 @@ var functionRuntimes = []FunctionRuntime{
 		{Key: "http", Name: "HTTP API", Files: []codebundle.File{{Path: "main.py", Content: pyHTTP}}},
 		{Key: "webhook", Name: "Webhook receiver", Files: []codebundle.File{{Path: "main.py", Content: pyWebhook}}},
 		{Key: "cron", Name: "Cron job", Cron: "0 * * * *", Files: []codebundle.File{{Path: "main.py", Content: pyCron}}},
+	}},
+	{Key: model.RuntimeDeno, Name: "Deno", Version: "2.9.9-1", Entry: "main.ts", Starters: []FunctionStarter{
+		{Key: "http", Name: "HTTP API", Files: []codebundle.File{{Path: "main.ts", Content: denoHTTP}}},
+		{Key: "webhook", Name: "Webhook receiver", Files: []codebundle.File{{Path: "main.ts", Content: denoWebhook}}},
+		{Key: "cron", Name: "Cron job", Cron: "0 * * * *", Files: []codebundle.File{{Path: "main.ts", Content: denoCron}}},
+	}},
+	{Key: model.RuntimeGo, Name: "Go", Version: "1.27-1", Entry: "main.go", Starters: []FunctionStarter{
+		{Key: "http", Name: "HTTP API", Files: []codebundle.File{{Path: "main.go", Content: goHTTP}}},
+		{Key: "webhook", Name: "Webhook receiver", Files: []codebundle.File{{Path: "main.go", Content: goWebhook}}},
+		{Key: "cron", Name: "Cron job", Cron: "0 * * * *", Files: []codebundle.File{{Path: "main.go", Content: goCron}}},
+	}},
+	{Key: model.RuntimePHP, Name: "PHP", Version: "8.4-1", Entry: "index.php", Starters: []FunctionStarter{
+		{Key: "http", Name: "HTTP API", Files: []codebundle.File{{Path: "index.php", Content: phpHTTP}}},
+		{Key: "webhook", Name: "Webhook receiver", Files: []codebundle.File{{Path: "index.php", Content: phpWebhook}}},
+		{Key: "cron", Name: "Cron job", Cron: "0 * * * *", Files: []codebundle.File{{Path: "index.php", Content: phpCron}}},
 	}},
 }
 
@@ -141,7 +156,7 @@ func (s *Server) listFunctionRuntimes(w http.ResponseWriter, r *http.Request) {
 
 // FunctionCode is a function's files in an environment, and what runs them.
 type FunctionCode struct {
-	Runtime        string            `json:"runtime" enum:"bun,node,python"`
+	Runtime        string            `json:"runtime" enum:"bun,node,python,deno,go,php"`
 	RuntimeVersion string            `json:"runtimeVersion"`
 	Bundle         string            `json:"bundle" description:"The sha256 of the files, as the service's config names them."`
 	Files          []codebundle.File `json:"files" nullable:"false"`
@@ -177,7 +192,7 @@ type putFunctionCodeRequest struct {
 	serviceEnvParams
 	Files []codebundle.File `json:"files" required:"true" description:"Every file of the function: a file left out is removed."`
 	// Runtime moves the function to another runtime, or another version of it; empty keeps it.
-	Runtime        string `json:"runtime,omitempty" enum:"bun,node,python,"`
+	Runtime        string `json:"runtime,omitempty" enum:"bun,node,python,deno,go,php,"`
 	RuntimeVersion string `json:"runtimeVersion,omitempty"`
 }
 
@@ -238,7 +253,7 @@ func (s *Server) putFunctionCode(w http.ResponseWriter, r *http.Request) {
 func (s *Server) newFunctionSource(ctx context.Context, src *model.SourceConfig, files []codebundle.File, starter string) error {
 	rt, ok := functionRuntime(src.Runtime)
 	if !ok {
-		return validationError{errors.New("source.runtime must be bun, node or python")}
+		return validationError{errors.New("source.runtime must be one of " + strings.Join(model.Runtimes, ", "))}
 	}
 	if src.RuntimeVersion == "" {
 		src.RuntimeVersion = rt.Version
