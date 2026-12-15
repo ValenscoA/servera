@@ -1,8 +1,10 @@
 # Domains
 
-A web service gets a **generated** domain with one click: **Generate Domain** on its overview, where
-an app with no public address says so, or in Settings → Networking. Templates and imports add one
-themselves. It is `<service>-<project>.<base domain>`, or `<project>.<base domain>` for a service named
+A web service gets a **generated** domain by itself: when an app's first deployment in an
+environment goes live and it answers HTTP on its port, it gets one, and its deploy log says so. A
+worker, a cron job or a service that answers nothing stays off the internet; a domain you remove is
+not given back. Otherwise **Generate Domain** on its overview, or in Settings → Networking, adds one,
+and templates and imports add their own. It is `<service>-<project>.<base domain>`, or `<project>.<base domain>` for a service named
 as its project (a project made from one repository), unless another service already has that name;
 outside production the environment follows (`-staging`). It works as soon as the service is deployed.
 A **custom** domain (`api.example.com`) works once its DNS points at

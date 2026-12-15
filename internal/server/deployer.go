@@ -890,6 +890,7 @@ func (d *deployer) watch(ctx context.Context, dep Deployment) {
 			}
 			d.logf(dep.ID, "deploy", "✔ Deployment is live")
 			go d.srv.ensureExtensions(cur) // a Postgres database's declared extensions (ADR 0027)
+			go d.srv.autoDomain(context.WithoutCancel(ctx), cur)
 			d.srv.reportStatus(cur, "success", "Deployed")
 			d.srv.emitDeployment(cur, EventDeploymentSucceeded, "")
 			d.srv.hub.PushAll(ctx)
