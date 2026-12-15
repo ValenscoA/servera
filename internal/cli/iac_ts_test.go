@@ -161,3 +161,17 @@ export default defineConfig({ project: "shop", services: [redis({ version: "7" }
 		t.Fatalf("redis with an unknown version: %v", err)
 	}
 }
+
+// A sealed variable is neither set nor pruned by a config file: its value cannot be compared, and
+// the file must not undo it (ADR 0051).
+func TestVarDiffLeavesSealedVariables(t *testing.T) {
+	cur := map[string]string{"PLAIN": "a", "OLD": "x"}
+	sealed := map[string]bool{"API_KEY": true}
+	set, remove := varDiff(cur, map[string]string{"PLAIN": "b", "API_KEY": "from-file"}, sealed, true)
+	if len(set) != 1 || set["PLAIN"] != "b" {
+		t.Errorf("set %v", set)
+	}
+	if len(remove) != 1 || remove[0] != "OLD" {
+		t.Errorf("remove %v", remove)
+	}
+}

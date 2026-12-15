@@ -47,6 +47,20 @@ func (s *Server) ResolvedEnv(ctx context.Context, projectID, envID, serviceID uu
 // resolves one service's environment from it, so a caller that needs every service (the canvas)
 // reads the database once instead of once per service.
 func (s *Server) envResolver(ctx context.Context, projectID, envID uuid.UUID) (func(serviceID uuid.UUID, deploymentID *uuid.UUID) (map[string]string, []string), error) {
+	resolve, err := s.envResolverSealed(ctx, projectID, envID)
+	if err != nil {
+		return nil, err
+	}
+	return func(serviceID uuid.UUID, deploymentID *uuid.UUID) (map[string]string, []string) {
+		env, warnings, _ := resolve(serviceID, deploymentID)
+		return env, warnings
+	}, nil
+}
+
+// envResolverSealed is envResolver that also says which of the resolved variables hold a sealed
+// value (ADR 0051): a sealed variable itself, or one whose references reach one, at any depth.
+// Whatever shows values (the API) leaves those out.
+func (s *Server) envResolverSealed(ctx context.Context, projectID, envID uuid.UUID) (func(serviceID uuid.UUID, deploymentID *uuid.UUID) (map[string]string, []string, map[string]bool), error) {
 	vars, err := s.store.ListVariables(ctx, envID, nil, true)
 	if err != nil {
 		return nil, err
@@ -88,10 +102,17 @@ func (s *Server) envResolver(ctx context.Context, projectID, envID uuid.UUID) (f
 	// scopes: "shared" and each service id → key → raw value
 	shared := map[string]string{}
 	perService := map[uuid.UUID]map[string]string{}
+	sealed := map[string]bool{} // "shared.KEY" and "svc:<id>.KEY", as references are named below
 	for _, v := range vars {
 		if v.ServiceID == nil {
 			shared[v.Key] = v.Value
+			if v.Sealed {
+				sealed["shared."+v.Key] = true
+			}
 			continue
+		}
+		if v.Sealed {
+			sealed["svc:"+v.ServiceID.String()+"."+v.Key] = true
 		}
 		if perService[*v.ServiceID] == nil {
 			perService[*v.ServiceID] = map[string]string{}
@@ -165,8 +186,9 @@ func (s *Server) envResolver(ctx context.Context, projectID, envID uuid.UUID) (f
 		return m, "svc:" + sv.ID.String(), true
 	}
 
-	return func(serviceID uuid.UUID, deploymentID *uuid.UUID) (map[string]string, []string) {
+	return func(serviceID uuid.UUID, deploymentID *uuid.UUID) (map[string]string, []string, map[string]bool) {
 		var warnings []string
+		tainted := false // the value being expanded reached a sealed variable
 		var expand func(val, owner string, depth int, seen map[string]bool) string
 		expand = func(val, owner string, depth int, seen map[string]bool) string {
 			if depth > 10 {
@@ -185,6 +207,9 @@ func (s *Server) envResolver(ctx context.Context, projectID, envID uuid.UUID) (f
 					return ""
 				}
 				id := canon + "." + key
+				if sealed[id] {
+					tainted = true
+				}
 				if seen[id] {
 					warnings = append(warnings, "circular variable reference: "+scope+"."+key)
 					return ""
@@ -219,10 +244,18 @@ func (s *Server) envResolver(ctx context.Context, projectID, envID uuid.UUID) (f
 		for k, v := range perService[serviceID] {
 			out[k] = v
 		}
+		hidden := map[string]bool{}
 		for k, v := range out {
-			out[k] = expand(v, self.Slug, 0, map[string]bool{"svc:" + self.ID.String() + "." + k: true})
+			// The service's own variable wins over a shared one of the same name.
+			own := "svc:" + self.ID.String() + "." + k
+			_, isOwn := perService[serviceID][k]
+			tainted = isOwn && sealed[own] || !isOwn && sealed["shared."+k]
+			out[k] = expand(v, self.Slug, 0, map[string]bool{own: true})
+			if tainted {
+				hidden[k] = true
+			}
 		}
-		return out, warnings
+		return out, warnings, hidden
 	}, nil
 }
 

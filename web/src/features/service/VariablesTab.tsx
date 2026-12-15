@@ -31,6 +31,7 @@ export function VariablesTab({ ctx }: { ctx: ServicePanelContext }) {
         <VariablesEditor
           variables={q.data.variables}
           resolved={q.data.resolved}
+          sealedNames={q.data.sealed}
           provided={q.data.provided}
           slug={service.slug}
           warnings={q.data.warnings}

@@ -52,15 +52,17 @@ type liveService struct {
 	id, name, template string
 	config             map[string]any
 	variables          map[string]string // raw values
+	sealed             map[string]bool   // sealed variables: neither pulled nor changed by a file (ADR 0051)
 	domains            []map[string]any
 	volumes            []string
 	tcp                []tcpProxy
 }
 
 type liveEnv struct {
-	tg       *target
-	shared   map[string]string
-	services map[string]*liveService // by lower-case name
+	tg           *target
+	shared       map[string]string
+	sharedSealed map[string]bool
+	services     map[string]*liveService // by lower-case name
 }
 
 func loadLive(ctx context.Context, tg *target, withVars bool) (*liveEnv, error) {
@@ -75,20 +77,28 @@ func loadLive(ctx context.Context, tg *target, withVars bool) (*liveEnv, error) 
 	if err := tg.client.Do(ctx, http.MethodGet, "/projects/"+tg.project.ID+"/canvas"+tg.envQ(), nil, &canvas); err != nil {
 		return nil, err
 	}
-	live := &liveEnv{tg: tg, shared: map[string]string{}, services: map[string]*liveService{}}
+	live := &liveEnv{tg: tg, shared: map[string]string{}, sharedSealed: map[string]bool{}, services: map[string]*liveService{}}
 	if withVars {
 		var sv struct {
-			Variables []struct{ Key, Value string } `json:"variables"`
+			Variables []struct {
+				Key, Value string
+				Sealed     bool
+			} `json:"variables"`
 		}
 		if err := tg.client.Do(ctx, http.MethodGet, "/projects/"+tg.project.ID+"/shared-variables"+tg.envQ(), nil, &sv); err != nil {
 			return nil, err
 		}
 		for _, v := range sv.Variables {
+			if v.Sealed {
+				live.sharedSealed[v.Key] = true
+				continue
+			}
 			live.shared[v.Key] = v.Value
 		}
 	}
 	for _, c := range canvas.Services {
-		ls := &liveService{id: c.Service.ID, name: c.Service.Name, template: c.Service.Template, config: c.Config, domains: c.Domains, variables: map[string]string{}}
+		ls := &liveService{id: c.Service.ID, name: c.Service.Name, template: c.Service.Template, config: c.Config, domains: c.Domains,
+			variables: map[string]string{}, sealed: map[string]bool{}}
 		for _, v := range c.Volumes {
 			ls.volumes = append(ls.volumes, fmt.Sprint(v["mountPath"]))
 		}
@@ -101,6 +111,10 @@ func loadLive(ctx context.Context, tg *target, withVars bool) (*liveEnv, error) 
 				return nil, err
 			}
 			for _, v := range vr.Variables {
+				if v.Sealed {
+					ls.sealed[v.Key] = true
+					continue
+				}
 				ls.variables[v.Key] = v.Value
 			}
 		}
@@ -206,7 +220,7 @@ func plan(ctx context.Context, live *liveEnv, doc iacDoc, prune bool) []iacActio
 
 	// Shared variables.
 	if doc.SharedVariables != nil {
-		set, remove := varDiff(live.shared, doc.SharedVariables, prune)
+		set, remove := varDiff(live.shared, doc.SharedVariables, live.sharedSealed, prune)
 		if len(set) > 0 {
 			actions = append(actions, iacAction{Kind: "set-shared-variables", Detail: strings.Join(sortedKeys(set), ", "), apply: func(ctx context.Context) error {
 				return tg.client.Do(ctx, http.MethodPatch, "/projects/"+tg.project.ID+"/shared-variables"+tg.envQ(), map[string]any{"set": set}, nil)
@@ -272,7 +286,7 @@ func plan(ctx context.Context, live *liveEnv, doc iacDoc, prune bool) []iacActio
 
 		// Variables.
 		if want.Variables != nil {
-			set, remove := varDiff(cur.variables, want.Variables, prune)
+			set, remove := varDiff(cur.variables, want.Variables, cur.sealed, prune)
 			if len(set) > 0 {
 				actions = append(actions, iacAction{Service: name, Kind: "set-variables", Detail: strings.Join(sortedKeys(set), ", "), deploy: true, apply: func(ctx context.Context) error {
 					return tg.client.Do(ctx, http.MethodPatch, "/services/"+svcID()+"/variables"+tg.envQ(), map[string]any{"set": set}, nil)
@@ -371,9 +385,14 @@ func plan(ctx context.Context, live *liveEnv, doc iacDoc, prune bool) []iacActio
 	return actions
 }
 
-func varDiff(cur, want map[string]string, prune bool) (map[string]string, []string) {
+// varDiff is what turns cur into want. A sealed variable is left as it is either way: its value
+// cannot be read to compare, and a file must not undo it (ADR 0051); it is set in the dashboard.
+func varDiff(cur, want map[string]string, sealed map[string]bool, prune bool) (map[string]string, []string) {
 	set := map[string]string{}
 	for k, v := range want {
+		if sealed[k] {
+			continue
+		}
 		if old, ok := cur[k]; !ok || old != v {
 			set[k] = v
 		}

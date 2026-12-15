@@ -249,10 +249,14 @@ func (s *Server) mysqlPointInTimeRestore(ctx context.Context, src Service, envID
 	}
 	s.announceService(ctx)
 	values := map[string]string{}
+	var sealed []string // a sealed credential stays sealed on the copy (ADR 0051)
 	for _, v := range vars {
 		values[v.Key] = strings.ReplaceAll(v.Value, "${{"+src.Slug+".", "${{"+nsv.Slug+".")
+		if v.Sealed {
+			sealed = append(sealed, v.Key)
+		}
 	}
-	if err := s.store.UpsertVariables(ctx, src.ProjectID, envID, &nsv.ID, values, nil); err != nil {
+	if err := s.store.UpsertVariablesSealing(ctx, src.ProjectID, envID, &nsv.ID, values, nil, sealed); err != nil {
 		return nsv, err
 	}
 	if running {

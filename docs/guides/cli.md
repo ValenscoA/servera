@@ -131,11 +131,13 @@ servera variables --json
 servera variable set API_URL=https://… LOG_LEVEL=info
 servera variable set DATABASE_URL='${{Postgres.DATABASE_URL}}'   # a reference
 cat key.pem | servera variable set TLS_KEY --stdin
+servera variable set STRIPE_KEY --stdin --seal   # sealed: deployments get it, nobody reads it back
 servera variable delete LOG_LEVEL
 ```
 
 Setting or deleting variables redeploys the service so the change takes effect; pass
-`--skip-deploys` to batch several changes.
+`--skip-deploys` to batch several changes. Sealed variables are listed as `sealed`, without their
+value, and `--kv`, `--json` and `servera run` leave them out ([sealed variables](variables.md#sealed-variables)).
 
 ## Logs
 

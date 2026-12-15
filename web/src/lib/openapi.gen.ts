@@ -2678,12 +2678,16 @@ export interface components {
         };
         PatchSharedVariablesRequest: {
             remove?: string[];
+            /** @description Keys to seal, set in this patch or already set: deployments get their values, the API never returns them again. Sealing cannot be undone. */
+            seal?: string[];
             set?: {
                 [key: string]: string;
             };
         };
         PatchVariablesRequest: {
             remove?: string[];
+            /** @description Keys to seal, set in this patch or already set: deployments get their values, the API never returns them again. Sealing cannot be undone. */
+            seal?: string[];
             set?: {
                 [key: string]: string;
             };
@@ -3176,9 +3180,12 @@ export interface components {
         ServiceVariables: {
             /** @description Names of the variables Servera provides. */
             provided: string[];
+            /** @description Final values, without the ones in sealed. */
             resolved: {
                 [key: string]: string;
             };
+            /** @description Names whose resolved value is not returned: sealed variables, and variables that reference one. */
+            sealed: string[];
             variables: components["schemas"]["Variable"][];
             warnings: string[];
         };
@@ -3308,10 +3315,12 @@ export interface components {
             /** Format: uuid */
             id: string;
             key: string;
+            sealed?: boolean;
             /** Format: uuid */
             serviceId: null | string;
             /** Format: date-time */
             updatedAt: string;
+            /** @description Empty for a sealed variable: its value is never returned. */
             value: string;
         };
         VariableChange: {

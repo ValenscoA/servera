@@ -1,4 +1,4 @@
-import { Braces, ChevronRight, Ellipsis, Eye, EyeOff, FileText, Globe2, Pencil, Plus, Search, Trash2, TriangleAlert, X } from 'lucide-react'
+import { Braces, ChevronRight, Ellipsis, Eye, EyeOff, FileText, Globe2, LockKeyhole, Pencil, Plus, Search, Trash2, TriangleAlert, X } from 'lucide-react'
 import { useMemo, useRef, useState, type ClipboardEvent, type ReactNode } from 'react'
 import { toast } from 'sonner'
 import { ServiceIcon } from '@/components/ServiceIcon'
@@ -37,6 +37,8 @@ export interface VariablesEditorProps {
   provided?: string[]
   /** How another service refers to this one, e.g. "api" in ${{api.NAME}}. */
   slug?: string
+  /** Names whose resolved value is not shown: sealed ones, and those that reference one (ADR 0051). */
+  sealedNames?: string[]
 }
 
 export function VariablesEditor({
@@ -52,6 +54,7 @@ export function VariablesEditor({
   info,
   provided,
   slug,
+  sealedNames,
 }: VariablesEditorProps) {
   const [raw, setRaw] = useState(false)
   const [filter, setFilter] = useState('')
@@ -147,10 +150,12 @@ export function VariablesEditor({
               key={v.id}
               variable={v}
               resolved={resolved?.[v.key]}
+              fromSealed={!v.sealed && !!sealedNames?.includes(v.key)}
               change={changed?.[v.key]}
               references={references}
               saving={saving}
               onSave={(value) => onPatch({ set: { [v.key]: value } })}
+              onSeal={() => onPatch({ seal: [v.key] })}
               onDelete={() => onPatch({ remove: [v.key] })}
             />
           ))}
@@ -226,32 +231,44 @@ function ReferenceChip({ value, resolved, references }: { value: string; resolve
 function VariableRow({
   variable,
   resolved,
+  fromSealed,
   change,
   references,
   saving,
   onSave,
+  onSeal,
   onDelete,
 }: {
   variable: Variable
   resolved?: string
+  /** It references a sealed variable, so its resolved value is not shown. */
+  fromSealed?: boolean
   change?: 'added' | 'edited' | 'removed'
   references?: ReferenceContext
   saving: boolean
   onSave: (value: string) => Promise<unknown>
+  onSeal: () => Promise<unknown>
   onDelete: () => Promise<unknown>
 }) {
   const [revealed, setRevealed] = useState(false)
   const [editing, setEditing] = useState(false)
   const [confirmDelete, setConfirmDelete] = useState(false)
   const [deleting, setDeleting] = useState(false)
-  const whole = WHOLE_REF.test(variable.value)
+  const [confirmSeal, setConfirmSeal] = useState(false)
+  const [sealing, setSealing] = useState(false)
+  const sealed = !!variable.sealed
+  const whole = !sealed && WHOLE_REF.test(variable.value)
+  // Sealing guards a secret written here; a reference's secret lives where it points.
+  const canSeal = !sealed && !whole && !!variable.value
 
   if (editing) {
     return (
       <li className="rounded-control bg-surface-2 px-2.5 py-2">
         <InlineForm
           fixedKey={variable.key}
-          initialValue={variable.value}
+          // A sealed value cannot be shown, so it is replaced, not edited.
+          initialValue={sealed ? '' : variable.value}
+          placeholder={sealed ? 'New value (stays sealed)' : undefined}
           references={references}
           saving={saving}
           onCancel={() => setEditing(false)}
@@ -275,7 +292,12 @@ function VariableRow({
         title="Click to edit"
         onClick={() => !window.getSelection()?.toString() && setEditing(true)}
       >
-        {whole ? (
+        {sealed ? (
+          <span className="flex items-center gap-1.5 text-body text-fg-muted">
+            <LockKeyhole className="size-3.5 shrink-0" aria-hidden />
+            Sealed
+          </span>
+        ) : whole ? (
           <ReferenceChip value={variable.value} resolved={resolved} references={references} />
         ) : (
           <span className={cn('block font-mono text-body break-all', revealed ? 'text-fg' : 'text-fg-subtle')}>
@@ -289,6 +311,11 @@ function VariableRow({
           </span>
         )}
       </button>
+      {fromSealed && (
+        <Tooltip content="It references a sealed variable, so its value is not shown resolved">
+          <LockKeyhole className="size-3.5 shrink-0 text-fg-subtle" aria-label="References a sealed variable" />
+        </Tooltip>
+      )}
       {change && (
         <span className="flex shrink-0 items-center gap-1.5 text-caption text-change" title="Not deployed yet">
           <span className="size-1.5 rounded-full bg-change" aria-hidden />
@@ -296,12 +323,12 @@ function VariableRow({
         </span>
       )}
       <div className="flex shrink-0 items-center gap-0.5 opacity-0 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100 group-has-[[data-state=open]]:opacity-100 [@media(hover:none)]:opacity-100">
-        {!whole && variable.value && (
+        {!sealed && !whole && variable.value && (
           <IconButton size="sm" label={revealed ? `Hide ${variable.key}` : `Show ${variable.key}`} onClick={() => setRevealed((r) => !r)}>
             {revealed ? <EyeOff className="size-3.5" /> : <Eye className="size-3.5" />}
           </IconButton>
         )}
-        <CopyButton value={resolved ?? variable.value} label={`Copy ${variable.key}`} />
+        {!sealed && <CopyButton value={resolved ?? variable.value} label={`Copy ${variable.key}`} />}
         <MenuRoot>
           <MenuTrigger asChild>
             <IconButton size="sm" label={`${variable.key} actions`} tooltip={false}>
@@ -310,8 +337,13 @@ function VariableRow({
           </MenuTrigger>
           <MenuContent align="end">
             <MenuItem icon={<Pencil />} onSelect={() => setEditing(true)}>
-              Edit
+              {sealed ? 'Replace Value' : 'Edit'}
             </MenuItem>
+            {canSeal && (
+              <MenuItem icon={<LockKeyhole />} onSelect={() => setConfirmSeal(true)}>
+                Seal…
+              </MenuItem>
+            )}
             <MenuSeparator />
             <MenuItem icon={<Trash2 />} danger onSelect={() => setConfirmDelete(true)}>
               Delete…
@@ -319,6 +351,21 @@ function VariableRow({
           </MenuContent>
         </MenuRoot>
       </div>
+      <ConfirmDialog
+        open={confirmSeal}
+        onOpenChange={setConfirmSeal}
+        title={`Seal ${variable.key}?`}
+        description="Deployments keep getting it, but nobody can read it again: not here, in the CLI or through the API. Copies of this environment and pull request previews leave it out. Sealing cannot be undone; you can still replace the value."
+        confirmLabel="Seal Variable"
+        loading={sealing}
+        onConfirm={() => {
+          setSealing(true)
+          void onSeal()
+            .then(() => setConfirmSeal(false))
+            .catch(() => undefined)
+            .finally(() => setSealing(false))
+        }}
+      />
       <ConfirmDialog
         open={confirmDelete}
         onOpenChange={setConfirmDelete}
@@ -384,6 +431,7 @@ function AddRow({
 function InlineForm({
   fixedKey,
   initialValue = '',
+  placeholder = 'Value',
   existingKeys = [],
   references,
   saving,
@@ -393,6 +441,7 @@ function InlineForm({
 }: {
   fixedKey?: string
   initialValue?: string
+  placeholder?: string
   existingKeys?: string[]
   references?: ReferenceContext
   saving: boolean
@@ -462,7 +511,7 @@ function InlineForm({
       <ReferenceInput
         ref={field}
         ariaLabel="Value"
-        placeholder="Value"
+        placeholder={placeholder}
         autoFocus={!!fixedKey}
         className="min-w-0 flex-1"
         value={value}
@@ -573,7 +622,10 @@ function RawEditor({
   onCancel: () => void
   onSave: (patch: VariablesPatch) => Promise<void>
 }) {
-  const current = useMemo(() => Object.fromEntries(variables.map((v) => [v.key, v.value])), [variables])
+  // Sealed values cannot be shown, so they are not in the text, and leaving them out deletes
+  // nothing; a line with a sealed one's name replaces its value (ADR 0051).
+  const sealedKeys = useMemo(() => variables.filter((v) => v.sealed).map((v) => v.key), [variables])
+  const current = useMemo(() => Object.fromEntries(variables.filter((v) => !v.sealed).map((v) => [v.key, v.value])), [variables])
   const [text, setText] = useState(() => toDotenv(current))
   const parsed = useMemo(() => parseDotenv(text), [text])
   const set: Record<string, string> = {}
@@ -596,6 +648,15 @@ function RawEditor({
         onChange={setText}
         context={references}
       />
+      {sealedKeys.length > 0 && (
+        <p className="flex items-start gap-1.5 text-xs text-fg-muted">
+          <LockKeyhole className="mt-px size-3.5 shrink-0" aria-hidden />
+          <span>
+            {sealedKeys.length === 1 ? `${sealedKeys[0]} is sealed: it is not listed and stays as it is.` : `${sealedKeys.length} sealed variables are not listed and stay as they are.`}{' '}
+            A line with a sealed name replaces its value.
+          </span>
+        </p>
+      )}
       {parsed.errors.length > 0 && (
         <ul className="flex flex-col gap-0.5 text-xs text-danger" role="alert">
           {parsed.errors.map((e) => (

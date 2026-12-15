@@ -1379,9 +1379,19 @@ var varKeyRe = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_]*$`)
 type variablesPatch struct {
 	Set    map[string]string `json:"set,omitempty"`
 	Remove []string          `json:"remove,omitempty"`
+	// Seal seals variables (ADR 0051): set in this patch or already there. It cannot be undone.
+	Seal []string `json:"seal,omitempty" description:"Keys to seal, set in this patch or already set: deployments get their values, the API never returns them again. Sealing cannot be undone."`
 }
 
 func (p variablesPatch) validate() error {
+	for _, k := range p.Seal {
+		if !varKeyRe.MatchString(k) || len(k) > 256 {
+			return validationError{fmt.Errorf("invalid variable name %q", k)}
+		}
+		if slices.Contains(p.Remove, k) {
+			return validationError{fmt.Errorf("%s is both removed and sealed", k)}
+		}
+	}
 	for k, v := range p.Set {
 		if !varKeyRe.MatchString(k) || len(k) > 256 {
 			return validationError{fmt.Errorf("invalid variable name %q", k)}
@@ -1395,9 +1405,12 @@ func (p variablesPatch) validate() error {
 
 type serviceVariables struct {
 	Variables []Variable        `json:"variables" nullable:"false"`
-	Resolved  map[string]string `json:"resolved" nullable:"false"`
-	Warnings  []string          `json:"warnings" nullable:"false"`
-	Provided  []string          `json:"provided" nullable:"false" description:"Names of the variables Servera provides."`
+	Resolved  map[string]string `json:"resolved" nullable:"false" description:"Final values, without the ones in sealed."`
+	// Sealed are the names left out of Resolved: sealed variables, and those whose references
+	// reach one (ADR 0051).
+	Sealed   []string `json:"sealed" nullable:"false" description:"Names whose resolved value is not returned: sealed variables, and variables that reference one."`
+	Warnings []string `json:"warnings" nullable:"false"`
+	Provided []string `json:"provided" nullable:"false" description:"Names of the variables Servera provides."`
 }
 
 func (s *Server) getVariables(w http.ResponseWriter, r *http.Request) {
@@ -1411,14 +1424,21 @@ func (s *Server) getVariables(w http.ResponseWriter, r *http.Request) {
 		s.fail(w, err)
 		return
 	}
-	resolved, warnings, err := s.ResolvedEnv(r.Context(), sv.ProjectID, env.ID, sv.ID, nil)
+	resolve, err := s.envResolverSealed(r.Context(), sv.ProjectID, env.ID)
 	if err != nil {
 		s.fail(w, err)
 		return
 	}
+	resolved, warnings, hidden := resolve(sv.ID, nil)
 	if warnings == nil {
 		warnings = []string{}
 	}
+	sealed := []string{}
+	for k := range hidden {
+		delete(resolved, k)
+		sealed = append(sealed, k)
+	}
+	slices.Sort(sealed)
 	// What Servera provides (SERVERA_*, Railway's names for imported apps, PORT, a bucket's
 	// credentials): everything resolved that is neither the service's nor a shared variable.
 	own := map[string]bool{}
@@ -1437,7 +1457,7 @@ func (s *Server) getVariables(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	slices.Sort(provided)
-	writeJSON(w, http.StatusOK, serviceVariables{Variables: vars, Resolved: resolved, Warnings: warnings, Provided: provided})
+	writeJSON(w, http.StatusOK, serviceVariables{Variables: withoutSealedValues(vars), Resolved: resolved, Sealed: sealed, Warnings: warnings, Provided: provided})
 }
 
 type patchVariablesRequest struct {
@@ -1460,7 +1480,7 @@ func (s *Server) patchVariables(w http.ResponseWriter, r *http.Request) {
 		s.fail(w, err)
 		return
 	}
-	if err := s.store.UpsertVariables(r.Context(), sv.ProjectID, env.ID, &sv.ID, in.Set, in.Remove); err != nil {
+	if err := s.store.UpsertVariablesSealing(r.Context(), sv.ProjectID, env.ID, &sv.ID, in.Set, in.Remove, in.Seal); err != nil {
 		s.fail(w, err)
 		return
 	}
@@ -1468,7 +1488,7 @@ func (s *Server) patchVariables(w http.ResponseWriter, r *http.Request) {
 	for k := range in.Set {
 		keys = append(keys, k)
 	}
-	s.audit(r, &sv.ProjectID, "variables.update", "service", &sv.ID, map[string]any{"set": keys, "remove": in.Remove})
+	s.audit(r, &sv.ProjectID, "variables.update", "service", &sv.ID, map[string]any{"set": keys, "remove": in.Remove, "seal": in.Seal})
 	w.WriteHeader(http.StatusNoContent)
 }
 
@@ -1496,7 +1516,7 @@ func (s *Server) getSharedVariables(w http.ResponseWriter, r *http.Request) {
 		s.fail(w, err)
 		return
 	}
-	writeJSON(w, http.StatusOK, sharedVariables{Variables: vars})
+	writeJSON(w, http.StatusOK, sharedVariables{Variables: withoutSealedValues(vars)})
 }
 
 type patchSharedVariablesRequest struct {
@@ -1528,11 +1548,15 @@ func (s *Server) patchSharedVariables(w http.ResponseWriter, r *http.Request) {
 		s.fail(w, err)
 		return
 	}
-	if err := s.store.UpsertVariables(r.Context(), p.ID, envID, nil, in.Set, in.Remove); err != nil {
+	if err := s.store.UpsertVariablesSealing(r.Context(), p.ID, envID, nil, in.Set, in.Remove, in.Seal); err != nil {
 		s.fail(w, err)
 		return
 	}
-	s.audit(r, &p.ID, "shared_variables.update", "environment", &envID, nil)
+	keys := make([]string, 0, len(in.Set))
+	for k := range in.Set {
+		keys = append(keys, k)
+	}
+	s.audit(r, &p.ID, "shared_variables.update", "environment", &envID, map[string]any{"set": keys, "remove": in.Remove, "seal": in.Seal})
 	w.WriteHeader(http.StatusNoContent)
 }
 
@@ -2106,4 +2130,17 @@ func (s *Server) importData(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, http.StatusOK, res)
+}
+
+// withoutSealedValues is what the API shows of variables: a sealed one's name, never its value
+// (ADR 0051).
+func withoutSealedValues(vars []Variable) []Variable {
+	out := make([]Variable, len(vars))
+	for i, v := range vars {
+		if v.Sealed {
+			v.Value = ""
+		}
+		out[i] = v
+	}
+	return out
 }

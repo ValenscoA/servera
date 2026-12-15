@@ -676,16 +676,19 @@ func logsCmdFor(ctx context.Context, cl *Client, depID string, match func(LogLin
 
 type variablesResponse struct {
 	Variables []struct {
-		Key   string `json:"key"`
-		Value string `json:"value"`
+		Key    string `json:"key"`
+		Value  string `json:"value"`
+		Sealed bool   `json:"sealed"`
 	} `json:"variables"`
 	Resolved map[string]string `json:"resolved"`
-	Warnings []string          `json:"warnings"`
+	// Sealed are names whose value the server does not return (ADR 0051).
+	Sealed   []string `json:"sealed"`
+	Warnings []string `json:"warnings"`
 }
 
 func variableCmd() *cobra.Command {
 	var t targetFlags
-	var kv, asJSON, skipDeploys, fromStdin bool
+	var kv, asJSON, skipDeploys, fromStdin, seal bool
 	list := func(cmd *cobra.Command, _ []string) error {
 		tg, err := resolve(cmd.Context(), t, true)
 		if err != nil {
@@ -713,6 +716,15 @@ func variableCmd() *cobra.Command {
 				own[v.Key] = true
 			}
 			rows := [][]string{{dim("NAME"), dim("VALUE")}}
+			// Sealed values are not returned; say they are there, as the dashboard does.
+			if res.Resolved == nil {
+				res.Resolved = map[string]string{}
+			}
+			for _, k := range res.Sealed {
+				keys = append(keys, k)
+				res.Resolved[k] = dim("sealed")
+			}
+			sort.Strings(keys)
 			for _, k := range keys {
 				v := res.Resolved[k]
 				if len(v) > 60 {
@@ -766,22 +778,32 @@ func variableCmd() *cobra.Command {
 					m[k] = v
 				}
 			}
-			if err := tg.client.Do(cmd.Context(), http.MethodPatch, "/services/"+tg.service.Service.ID+"/variables"+tg.envQ(), map[string]any{"set": m}, nil); err != nil {
-				return err
-			}
 			keys := make([]string, 0, len(m))
 			for k := range m {
 				keys = append(keys, k)
 			}
+			sort.Strings(keys)
+			body := map[string]any{"set": m}
+			if seal {
+				body["seal"] = keys
+			}
+			if err := tg.client.Do(cmd.Context(), http.MethodPatch, "/services/"+tg.service.Service.ID+"/variables"+tg.envQ(), body, nil); err != nil {
+				return err
+			}
 			if asJSON {
 				_ = printJSON(map[string]any{"set": keys})
 			} else {
-				fmt.Println("Set", strings.Join(keys, ", "))
+				if seal {
+					fmt.Println("Set and sealed", strings.Join(keys, ", "))
+				} else {
+					fmt.Println("Set", strings.Join(keys, ", "))
+				}
 			}
 			redeploy(cmd.Context(), tg)
 			return nil
 		}}
 	set.Flags().BoolVar(&fromStdin, "stdin", false, "Read the value of KEY from stdin")
+	set.Flags().BoolVar(&seal, "seal", false, "Seal the variables: deployments get them, nobody can read them back (cannot be undone)")
 	del := &cobra.Command{Use: "delete KEY...", Aliases: []string{"rm", "remove"}, Short: "Delete variables", Args: cobra.MinimumNArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			tg, err := resolve(cmd.Context(), t, true)

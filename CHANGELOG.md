@@ -15,6 +15,11 @@ How to write an entry:
 
 ### Added
 
+- **Sealed variables.** Seal a variable from its menu: deployments keep getting it, but nobody reads
+  it again in the dashboard, the CLI, the MCP tools or the API, not even through a variable that
+  references it, and copies of the environment and pull request previews leave it out. Sealing cannot
+  be undone; the value can still be replaced. `servera variable set --seal` seals from the CLI
+  ([ADR 0051](docs/adr/0051-sealed-variables.md)).
 - **Private container registries.** Settings → Registries keeps credentials for GitHub, Docker Hub,
   GitLab or your own registry, for all of it or one namespace; a service whose image comes from there
   pulls with them, on every server, for deploys, cron runs and pre-deploy commands. Saving signs in

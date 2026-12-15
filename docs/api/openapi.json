@@ -10666,6 +10666,13 @@
             },
             "type": "array"
           },
+          "seal": {
+            "description": "Keys to seal, set in this patch or already set: deployments get their values, the API never returns them again. Sealing cannot be undone.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
           "set": {
             "additionalProperties": {
               "type": "string"
@@ -10678,6 +10685,13 @@
       "PatchVariablesRequest": {
         "properties": {
           "remove": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "seal": {
+            "description": "Keys to seal, set in this patch or already set: deployments get their values, the API never returns them again. Sealing cannot be undone.",
             "items": {
               "type": "string"
             },
@@ -12459,7 +12473,15 @@
             "additionalProperties": {
               "type": "string"
             },
+            "description": "Final values, without the ones in sealed.",
             "type": "object"
+          },
+          "sealed": {
+            "description": "Names whose resolved value is not returned: sealed variables, and variables that reference one.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
           },
           "variables": {
             "items": {
@@ -12477,6 +12499,7 @@
         "required": [
           "variables",
           "resolved",
+          "sealed",
           "warnings",
           "provided"
         ],
@@ -12901,6 +12924,9 @@
           "key": {
             "type": "string"
           },
+          "sealed": {
+            "type": "boolean"
+          },
           "serviceId": {
             "format": "uuid",
             "type": [
@@ -12913,6 +12939,7 @@
             "type": "string"
           },
           "value": {
+            "description": "Empty for a sealed variable: its value is never returned.",
             "type": "string"
           }
         },

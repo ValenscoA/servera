@@ -649,7 +649,7 @@ func NewMCPServer() *mcp.Server {
 	}, readOnly)
 
 	// ---- variables ----
-	tool(s, "list-variables", "Variables of a service with references resolved (secrets included: handle with care).", func(ctx context.Context, in serviceIn) (any, error) {
+	tool(s, "list-variables", "Variables of a service with references resolved (secrets included: handle with care). Sealed variables, and variables that reference one, are listed in sealed without their values.", func(ctx context.Context, in serviceIn) (any, error) {
 		tg, err := resolve(ctx, in.flags(), true)
 		if err != nil {
 			return nil, err
@@ -662,6 +662,7 @@ func NewMCPServer() *mcp.Server {
 		serviceIn
 		Variables  map[string]string `json:"variables,omitempty" jsonschema:"Variables to set. Values may reference others: ${{Postgres.DATABASE_URL}}, ${{shared.KEY}}"`
 		Remove     []string          `json:"remove,omitempty" jsonschema:"Variable names to delete"`
+		Seal       []string          `json:"seal,omitempty" jsonschema:"Variable names to seal, set here or already set: deployments get them, nobody can read them back. For secrets such as API keys. Cannot be undone"`
 		SkipDeploy bool              `json:"skipDeploy,omitempty" jsonschema:"Do not redeploy (changes apply on the next deployment)"`
 	}
 	tool(s, "set-variables", "Set and/or delete variables of a service, then redeploy it.", func(ctx context.Context, in setVarsIn) (any, error) {
@@ -669,10 +670,10 @@ func NewMCPServer() *mcp.Server {
 		if err != nil {
 			return nil, err
 		}
-		if err := tg.client.Do(ctx, http.MethodPatch, "/services/"+tg.service.Service.ID+"/variables"+tg.envQ(), map[string]any{"set": in.Variables, "remove": in.Remove}, nil); err != nil {
+		if err := tg.client.Do(ctx, http.MethodPatch, "/services/"+tg.service.Service.ID+"/variables"+tg.envQ(), map[string]any{"set": in.Variables, "remove": in.Remove, "seal": in.Seal}, nil); err != nil {
 			return nil, err
 		}
-		out := map[string]any{"set": len(in.Variables), "removed": len(in.Remove)}
+		out := map[string]any{"set": len(in.Variables), "removed": len(in.Remove), "sealed": len(in.Seal)}
 		if !in.SkipDeploy {
 			d, err := redeployLatest(ctx, tg)
 			if err != nil {

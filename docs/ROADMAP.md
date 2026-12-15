@@ -97,7 +97,7 @@ lists what is done (✅) and what remains.
 - ✅ Pull request previews: an environment per open pull request of the same repository, empty
   databases with new passwords, its own domains, deleted on close; webhook and polling, a limit,
   commit statuses and a pull request comment ([ADR 0041](adr/0041-pull-request-previews.md),
-  [guide](guides/previews.md)); ○ previews for forks after approval; ○ variables kept out of previews;
+  [guide](guides/previews.md)); ○ previews for forks after approval; ✅ variables kept out of previews (sealed variables, [ADR 0051](adr/0051-sealed-variables.md));
   ○ seeding a preview from a chosen backup
 - ✅ Importing a Docker Compose file: ordinary services, managed databases, previewed on a canvas
   ([ADR 0038](adr/0038-docker-compose-import.md), [guide](guides/compose.md))
@@ -126,6 +126,8 @@ lists what is done (✅) and what remains.
 - ✅ File browse/download for services and volumes from the CLI
 - ✅ Config as code: typed `servera.ts` (or `servera.json`) and `railway.json` ([guide](guides/config-as-code.md))
 - ✅ Scoped API tokens with revocation ([guide](guides/api-tokens.md))
+- ✅ Sealed variables: deployments get them, the API never returns them, copies and previews leave
+  them out ([variables guide](guides/variables.md#sealed-variables), [ADR 0051](adr/0051-sealed-variables.md))
 - ✅ Private container registries per workspace or namespace, used for every pull and the update check
   ([images guide](guides/images.md#private-registries), [ADR 0050](adr/0050-private-registries.md))
 - ✅ Automated restore drills (weekly, off-site copy first, alert on failure) ([backups](guides/backups.md#restore-drills))

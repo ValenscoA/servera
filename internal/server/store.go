@@ -302,8 +302,10 @@ type Variable struct {
 	EnvironmentID uuid.UUID  `json:"environmentId"`
 	ServiceID     *uuid.UUID `json:"serviceId"`
 	Key           string     `json:"key"`
-	Value         string     `json:"value"`
-	UpdatedAt     time.Time  `json:"updatedAt"`
+	Value         string     `json:"value" description:"Empty for a sealed variable: its value is never returned."`
+	// Sealed: deployments get the value, nobody reads it back (ADR 0051).
+	Sealed    bool      `json:"sealed,omitempty"`
+	UpdatedAt time.Time `json:"updatedAt"`
 }
 
 type Volume struct {
@@ -929,7 +931,9 @@ func (s *Store) CreateEnvironment(ctx context.Context, projectID uuid.UUID, name
 		// Values are encrypted bound to their row id: re-encrypt each copy for its new id (a
 		// plain copy of the ciphertext could never be decrypted).
 		// A standby belongs to its environment only (ADR 0032): neither it nor its variables are copied.
-		rows, err := tx.Query(ctx, `SELECT id, project_id, service_id, key, value_enc FROM variables WHERE environment_id=$1
+		// A sealed variable stays where it was set (ADR 0051): a copy, and a pull request's preview
+		// above all, runs code its value was not meant for.
+		rows, err := tx.Query(ctx, `SELECT id, project_id, service_id, key, value_enc FROM variables WHERE environment_id=$1 AND NOT sealed
 			AND (service_id IS NULL OR service_id NOT IN (SELECT id FROM services WHERE standby_of IS NOT NULL))`, *from)
 		if err != nil {
 			return err
@@ -1276,7 +1280,7 @@ func (s *Store) SetInstanceNode(ctx context.Context, serviceID, envID, nodeID uu
 // ListVariables returns decrypted variables of an environment: shared ones (serviceID nil)
 // and, if serviceID is set, that service's.
 func (s *Store) ListVariables(ctx context.Context, envID uuid.UUID, serviceID *uuid.UUID, all bool) ([]Variable, error) {
-	q := `SELECT id,environment_id,service_id,key,value_enc,updated_at FROM variables WHERE environment_id=$1`
+	q := `SELECT id,environment_id,service_id,key,value_enc,sealed,updated_at FROM variables WHERE environment_id=$1`
 	args := []any{envID}
 	switch {
 	case all:
@@ -1293,7 +1297,7 @@ func (s *Store) ListVariables(ctx context.Context, envID uuid.UUID, serviceID *u
 	return pgx.CollectRows(rows, func(r pgx.CollectableRow) (Variable, error) {
 		var v Variable
 		var enc []byte
-		if err := r.Scan(&v.ID, &v.EnvironmentID, &v.ServiceID, &v.Key, &enc, &v.UpdatedAt); err != nil {
+		if err := r.Scan(&v.ID, &v.EnvironmentID, &v.ServiceID, &v.Key, &enc, &v.Sealed, &v.UpdatedAt); err != nil {
 			return v, err
 		}
 		pt, err := s.box.Open(enc, v.ID[:])
@@ -1305,8 +1309,16 @@ func (s *Store) ListVariables(ctx context.Context, envID uuid.UUID, serviceID *u
 	})
 }
 
-// UpsertVariables sets variables and deletes the keys in remove, atomically.
+// UpsertVariables sets variables and deletes the keys in remove, atomically. A sealed variable set
+// again stays sealed.
 func (s *Store) UpsertVariables(ctx context.Context, projectID, envID uuid.UUID, serviceID *uuid.UUID, set map[string]string, remove []string) error {
+	return s.UpsertVariablesSealing(ctx, projectID, envID, serviceID, set, remove, nil)
+}
+
+// UpsertVariablesSealing is UpsertVariables that also seals the keys in seal (ADR 0051), in the same
+// transaction, so a new secret is never stored unsealed for a moment. Each key must exist once set
+// and removed are applied.
+func (s *Store) UpsertVariablesSealing(ctx context.Context, projectID, envID uuid.UUID, serviceID *uuid.UUID, set map[string]string, remove, seal []string) error {
 	return s.tx(ctx, func(tx pgx.Tx) error {
 		for _, k := range remove {
 			if _, err := tx.Exec(ctx, `DELETE FROM variables WHERE environment_id=$1 AND service_id IS NOT DISTINCT FROM $2 AND key=$3`, envID, serviceID, k); err != nil {
@@ -1329,6 +1341,15 @@ func (s *Store) UpsertVariables(ctx context.Context, projectID, envID uuid.UUID,
 				if _, err := tx.Exec(ctx, `UPDATE variables SET value_enc=$2, updated_at=now() WHERE id=$1`, id, s.box.Seal([]byte(v), id[:])); err != nil {
 					return err
 				}
+			}
+		}
+		for _, k := range seal {
+			tag, err := tx.Exec(ctx, `UPDATE variables SET sealed=true, updated_at=now() WHERE environment_id=$1 AND service_id IS NOT DISTINCT FROM $2 AND key=$3`, envID, serviceID, k)
+			if err != nil {
+				return err
+			}
+			if tag.RowsAffected() == 0 {
+				return validationError{fmt.Errorf("there is no variable %s to seal", k)}
 			}
 		}
 		return nil

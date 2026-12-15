@@ -6,6 +6,29 @@ service's **Variables** tab (one at a time, or all at once with **Edit as Text**
 Settings. A service variable with the same name as a shared one wins. Changes apply on the next
 deploy.
 
+## Sealed variables
+
+**Seal** a variable (its menu → **Seal…**) when its value should reach the app and nobody else: a
+payment provider's live key, a signing secret ([ADR 0051](../adr/0051-sealed-variables.md)).
+
+- Deployments, cron runs and pre-deploy commands get the value as before.
+- Nobody reads it again: the dashboard shows **Sealed**, and the CLI, the MCP tools and the API
+  return its name without the value. A variable that references a sealed one keeps its own value
+  visible (the reference), but not its resolved value; it shows a lock.
+- Copies of the environment, and so pull request previews, leave it out; give a preview its own
+  test value. A database restored to a point in time keeps its sealed credentials sealed.
+- **Replace Value** sets a new value, which stays sealed. Sealing cannot be undone: delete the
+  variable and add it again to start over.
+- **Edit as Text** does not list sealed variables and never deletes them; a line with a sealed
+  name replaces its value.
+- `servera config pull` leaves sealed variables out of the file, and `apply` does not change them.
+
+From the CLI: `servera variable set STRIPE_KEY --stdin --seal` (the value from standard input, so it
+is not in your shell's history). Through the API, `seal` in the variables patch.
+
+A sealed value is still in the container's environment: anyone who can open the service's terminal
+can print it.
+
 ## References
 
 A value can include other variables, as on Railway:

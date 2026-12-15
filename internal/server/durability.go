@@ -500,8 +500,12 @@ func (s *Server) pointInTimeRestore(ctx context.Context, src Service, envID uuid
 		return Service{}, err
 	}
 	values := map[string]string{}
+	var sealed []string // a sealed credential stays sealed on the copy (ADR 0051)
 	for _, v := range vars {
 		values[v.Key] = v.Value
+		if v.Sealed {
+			sealed = append(sealed, v.Key)
+		}
 	}
 	name := fmt.Sprintf("%s (restored %s)", src.Name, target.UTC().Format("2006-01-02 15:04"))
 	if len(name) > 64 {
@@ -549,7 +553,7 @@ func (s *Server) pointInTimeRestore(ctx context.Context, src Service, envID uuid
 	for k, v := range values {
 		values[k] = strings.ReplaceAll(v, "${{"+src.Slug+".", "${{"+nsv.Slug+".")
 	}
-	if err := s.store.UpsertVariables(ctx, src.ProjectID, envID, &nsv.ID, values, nil); err != nil {
+	if err := s.store.UpsertVariablesSealing(ctx, src.ProjectID, envID, &nsv.ID, values, nil, sealed); err != nil {
 		return nsv, err
 	}
 
