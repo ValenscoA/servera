@@ -2976,6 +2976,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/system/version/notice": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Closes the dashboard's update notice for the calling administrator. Returns 409 for a release that cannot be put aside. */
+        post: operations["dismissUpdate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/system/volume-gc": {
         parameters: {
             query?: never;
@@ -4361,6 +4378,12 @@ export interface components {
             passed: boolean;
             problem?: string;
             wearPercent?: number;
+        };
+        DismissUpdateRequest: {
+            /** @description Close the notice that this release is available. A newer release shows it again; it cannot be closed while the installation must update. */
+            dismissed?: string;
+            /** @description Close the notice that the installation was upgraded to this version. */
+            seen?: string;
         };
         Domain: {
             cloudflare?: components["schemas"]["DomainCloudflare"];
@@ -6456,6 +6479,10 @@ export interface components {
         UpdateNodeRequest: {
             schedulable?: boolean;
         };
+        UpdateNotice: {
+            dismissed?: string;
+            seen?: string;
+        };
         UpdateProjectRequest: {
             description?: string;
             /** @description Show the last lines of a failed build's log in its GitHub check run. Private repositories only: everyone who can read the repository reads them. */
@@ -6594,14 +6621,20 @@ export interface components {
             suggested: boolean;
         };
         VersionInfo: {
+            behind: components["schemas"]["Release"][];
             checkEnabled: boolean;
             checkError?: string;
             /** Format: date-time */
             checkedAt?: string;
             command?: string;
             current: string;
+            installed?: components["schemas"]["Release"];
             latest?: components["schemas"]["Release"];
+            mustUpdate: boolean;
+            notice: components["schemas"]["UpdateNotice"];
             updateAvailable: boolean;
+            /** Format: date-time */
+            upgradedAt?: string;
         };
         Volume: {
             /** Format: date-time */
@@ -14047,6 +14080,38 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VersionInfo"];
+                };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    dismissUpdate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DismissUpdateRequest"];
+            };
+        };
         responses: {
             /** @description OK */
             200: {

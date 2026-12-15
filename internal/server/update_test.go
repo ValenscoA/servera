@@ -6,6 +6,7 @@ import (
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 )
 
@@ -108,5 +109,44 @@ func TestReleaseImages(t *testing.T) {
 	}
 	if _, _, err := s.releaseImages(context.Background(), &Release{Version: "v0.2.0"}); err == nil {
 		t.Error("a release without images.txt must not be upgraded to from the dashboard")
+	}
+}
+
+// The releases an upgrade brings, newest first, and the running one's notes; two of them, or one
+// with a Security section, cannot be put aside (ADR 0069).
+func TestReleasesBehind(t *testing.T) {
+	channel := []Release{
+		{Version: "v0.1.0-rc.17", Notes: "rc17"},
+		{Version: "v0.1.0-rc.19", Notes: "rc19"},
+		{Version: "v0.1.0-rc.16", Notes: "rc16"},
+		{Version: "v0.1.0-rc.18", Notes: "### Added\n\n- **Functions.**"},
+	}
+	behind, installed := releasesBehind(channel, "v0.1.0-rc.17")
+	if installed == nil || installed.Notes != "rc17" {
+		t.Errorf("installed %+v", installed)
+	}
+	var got []string
+	for _, r := range behind {
+		got = append(got, r.Version)
+	}
+	if strings.Join(got, ",") != "v0.1.0-rc.19,v0.1.0-rc.18" {
+		t.Errorf("behind %v", got)
+	}
+	if !mustUpdate(behind) {
+		t.Error("two releases behind can be put aside")
+	}
+	one, _ := releasesBehind(channel, "v0.1.0-rc.18")
+	if len(one) != 1 || mustUpdate(one) {
+		t.Errorf("one release behind: %v, must %v", one, mustUpdate(one))
+	}
+	one[0].Notes = "### Added\n\n- x\n\n### Security\n\n- **A fix.**"
+	if !mustUpdate(one) {
+		t.Error("a security release can be put aside")
+	}
+	if none, inst := releasesBehind(channel, "v0.1.0-rc.19"); len(none) != 0 || inst == nil {
+		t.Errorf("up to date: %v %v", none, inst)
+	}
+	if none, inst := releasesBehind(nil, "v0.1.0-rc.19"); none == nil || len(none) != 0 || inst != nil {
+		t.Errorf("no releases known: %v %v", none, inst)
 	}
 }

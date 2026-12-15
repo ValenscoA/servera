@@ -3,10 +3,12 @@ package server
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
 	"regexp"
+	"sort"
 	"strings"
 	"sync"
 	"time"
@@ -42,6 +44,19 @@ type VersionInfo struct {
 	CheckEnabled    bool       `json:"checkEnabled"`
 	CheckedAt       *time.Time `json:"checkedAt,omitempty"`
 	CheckError      string     `json:"checkError,omitempty"`
+	// Behind are the releases newer than this one an upgrade would bring, newest first, each with
+	// its notes (ADR 0069).
+	Behind []Release `json:"behind" nullable:"false"`
+	// Installed is the running version's release, for its notes after the upgrade.
+	Installed *Release `json:"installed,omitempty"`
+	// MustUpdate: two releases behind or more, or one of them fixes a security issue. The notice
+	// cannot be dismissed then.
+	MustUpdate bool `json:"mustUpdate"`
+	// UpgradedAt is when the installation moved to this version; empty when it was installed so.
+	UpgradedAt *time.Time `json:"upgradedAt,omitempty"`
+	// Notice is what this administrator dismissed: the newest release offered, and the upgrade
+	// announced.
+	Notice UpdateNotice `json:"notice"`
 	// Command upgrades the control-plane server to Latest.
 	Command string `json:"command,omitempty"`
 }
@@ -49,9 +64,33 @@ type VersionInfo struct {
 type updateState struct {
 	mu        sync.Mutex
 	latest    *Release
+	releases  []Release // the releases of this installation's channel, as last fetched
 	checkedAt time.Time
 	err       string
 }
+
+// UpdateNotice is what an administrator dismissed on the dashboard (ADR 0069).
+type UpdateNotice struct {
+	// Dismissed is the release whose notice they closed; a newer one shows again.
+	Dismissed string `json:"dismissed,omitempty"`
+	// Seen is the version whose "updated" notice they closed.
+	Seen string `json:"seen,omitempty"`
+}
+
+// versionHistory records the version the installation runs and the one before it, so the
+// dashboard can say it was upgraded (ADR 0069).
+type versionHistory struct {
+	Version  string    `json:"version"`
+	Previous string    `json:"previous,omitempty"`
+	Since    time.Time `json:"since"`
+}
+
+const versionHistoryKey = "version_history"
+
+func updateNoticeKey(userID string) string { return "update_notice:" + userID }
+
+// securityHeading finds a release's notes' Security section (CHANGELOG.md's "### Security").
+var securityHeading = regexp.MustCompile(`(?m)^#{2,4}\s+Security\s*$`)
 
 // releaseVersionRe is a release's version: v1.2.3, or a pre-release such as v0.1.0-rc.3. A build
 // from source is named by its commit, which can be all digits ("1504509"), and semver alone would
@@ -152,26 +191,90 @@ func (s *Server) fetchReleases(ctx context.Context) ([]Release, error) {
 // pre-releases too when it runs one (a release candidate is offered the next candidate). nil when
 // none is published yet.
 func (s *Server) fetchLatestRelease(ctx context.Context) (*Release, error) {
+	best, _, err := s.fetchChannel(ctx)
+	return best, err
+}
+
+// fetchChannel is the newest release this installation can move to and every release of its
+// channel: final releases, and pre-releases too when it runs one.
+func (s *Server) fetchChannel(ctx context.Context) (*Release, []Release, error) {
 	rels, err := s.fetchReleases(ctx)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	pre := semver.Prerelease(canonicalVersion(s.cfg.Version)) != ""
 	var best *Release
+	channel := []Release{}
 	for i := range rels {
-		r := &rels[i]
+		r := rels[i]
 		if r.Prerelease && !pre {
 			continue
 		}
+		channel = append(channel, r)
 		if best == nil || newer(r.Version, best.Version) {
-			best = r
+			best = &channel[len(channel)-1]
 		}
 	}
-	return best, nil
+	if best != nil {
+		b := *best
+		best = &b
+	}
+	return best, channel, nil
+}
+
+// releasesBehind are the releases newer than current, newest first, and the release of current.
+func releasesBehind(channel []Release, current string) (behind []Release, installed *Release) {
+	behind = []Release{}
+	for _, r := range channel {
+		switch {
+		case newer(r.Version, current):
+			behind = append(behind, r)
+		case canonicalVersion(r.Version) == canonicalVersion(current):
+			rr := r
+			installed = &rr
+		}
+	}
+	sort.Slice(behind, func(i, j int) bool { return newer(behind[i].Version, behind[j].Version) })
+	return behind, installed
+}
+
+// mustUpdate: two releases behind or more, or one of them has a Security section.
+func mustUpdate(behind []Release) bool {
+	if len(behind) >= 2 {
+		return true
+	}
+	for _, r := range behind {
+		if securityHeading.MatchString(r.Notes) {
+			return true
+		}
+	}
+	return false
+}
+
+// recordVersion notes, at startup, when the installation moved to a new version (ADR 0069).
+func (s *Server) recordVersion(ctx context.Context) {
+	if !releaseCheckable(s.cfg.Version) {
+		return
+	}
+	var h versionHistory
+	err := s.store.GetSetting(ctx, versionHistoryKey, &h)
+	if err != nil && !errors.Is(err, ErrNotFound) {
+		return
+	}
+	if canonicalVersion(h.Version) == canonicalVersion(s.cfg.Version) {
+		return
+	}
+	next := versionHistory{Version: s.cfg.Version, Since: time.Now().UTC()}
+	if h.Version != "" {
+		next.Previous = h.Version // an upgrade; a first start is not one
+	}
+	if err := s.store.SetSetting(ctx, versionHistoryKey, next); err != nil {
+		s.log.Warn("record the version", "err", err)
+	}
 }
 
 func (s *Server) checkForUpdate(ctx context.Context) {
-	rel, err := s.fetchLatestRelease(ctx)
+	rel, channel, err := s.fetchChannel(ctx)
 	s.updates.mu.Lock()
 	defer s.updates.mu.Unlock()
 	s.updates.checkedAt = time.Now()
@@ -182,6 +285,7 @@ func (s *Server) checkForUpdate(ctx context.Context) {
 	}
 	s.updates.err = ""
 	s.updates.latest = rel
+	s.updates.releases = channel
 	if rel != nil && newer(rel.Version, s.cfg.Version) {
 		s.log.Info("a newer Servera release is available", "current", s.cfg.Version, "latest", rel.Version)
 	}
@@ -224,16 +328,72 @@ func (s *Server) versionInfo() VersionInfo {
 			info.Command = "sudo /opt/servera/upgrade.sh --version " + l.Version
 		}
 	}
+	info.Behind, info.Installed = releasesBehind(s.updates.releases, s.cfg.Version)
+	info.MustUpdate = mustUpdate(info.Behind)
+	return info
+}
+
+// versionInfoFor is versionInfo with what this administrator dismissed and when the installation
+// moved to its version.
+func (s *Server) versionInfoFor(ctx context.Context, userID string) VersionInfo {
+	info := s.versionInfo()
+	var h versionHistory
+	if s.store.GetSetting(ctx, versionHistoryKey, &h) == nil && h.Previous != "" &&
+		canonicalVersion(h.Version) == canonicalVersion(info.Current) {
+		at := h.Since
+		info.UpgradedAt = &at
+	}
+	_ = s.store.GetSetting(ctx, updateNoticeKey(userID), &info.Notice)
 	return info
 }
 
 // getVersion answers GET /system/version. Instance admins see the newest release and the
 // command; everyone else sees only the running version.
 func (s *Server) getVersion(w http.ResponseWriter, r *http.Request) {
-	info := s.versionInfo()
 	if !s.isInstanceAdmin(r) {
-		info = VersionInfo{Current: info.Current}
+		writeJSON(w, http.StatusOK, VersionInfo{Current: s.cfg.Version, Behind: []Release{}})
+		return
 	}
+	writeJSON(w, http.StatusOK, s.versionInfoFor(r.Context(), principal(r.Context()).UserID.String()))
+}
+
+type dismissUpdateRequest struct {
+	// Dismissed closes the notice of this release; Seen closes the notice that the installation
+	// was upgraded to this version.
+	Dismissed string `json:"dismissed,omitempty" description:"Close the notice that this release is available. A newer release shows it again; it cannot be closed while the installation must update."`
+	Seen      string `json:"seen,omitempty" description:"Close the notice that the installation was upgraded to this version."`
+}
+
+// dismissUpdate answers POST /system/version/notice: an administrator closes a notice, for
+// themselves and on every browser (ADR 0069).
+func (s *Server) dismissUpdate(w http.ResponseWriter, r *http.Request) {
+	var in dismissUpdateRequest
+	if err := decode(r, &in); err != nil {
+		s.fail(w, err)
+		return
+	}
+	uid := principal(r.Context()).UserID.String()
+	info := s.versionInfoFor(r.Context(), uid)
+	n := info.Notice
+	if in.Dismissed != "" {
+		if info.MustUpdate {
+			why := "the installation is two releases behind or more"
+			if len(info.Behind) < 2 {
+				why = "it fixes a security issue"
+			}
+			writeError(w, http.StatusConflict, "this update cannot be put aside: "+why)
+			return
+		}
+		n.Dismissed = in.Dismissed
+	}
+	if in.Seen != "" {
+		n.Seen = in.Seen
+	}
+	if err := s.store.SetSetting(r.Context(), updateNoticeKey(uid), n); err != nil {
+		s.fail(w, err)
+		return
+	}
+	info.Notice = n
 	writeJSON(w, http.StatusOK, info)
 }
 
@@ -244,5 +404,5 @@ func (s *Server) postVersionCheck(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	s.checkForUpdate(r.Context())
-	writeJSON(w, http.StatusOK, s.versionInfo())
+	writeJSON(w, http.StatusOK, s.versionInfoFor(r.Context(), principal(r.Context()).UserID.String()))
 }

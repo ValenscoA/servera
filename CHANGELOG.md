@@ -7,6 +7,8 @@ How to write an entry:
 
 - Under **Unreleased**, in plain words, from the user's side: what they can do now, what changed,
   what was fixed. No commit hashes or internal names.
+- A fix for a security issue goes under **Security**: the dashboard then asks administrators to
+  upgrade and does not let them put it aside (ADR 0069).
 - **Upgrade notes** only when someone has to do something or should know something before
   upgrading (a changed default, a manual step, a deprecation). Say "Nothing to do" otherwise.
 - At release time, rename **Unreleased** to the version and date: `## v0.2.0 (2027-01-15)`.
@@ -38,6 +40,12 @@ How to write an entry:
 - **A domain for every web service by itself.** An app whose first deployment answers HTTP gets its
   generated domain when it goes live; workers, cron jobs and anything that answers nothing do not, and
   a domain you remove is not given back ([domains](docs/guides/domains.md)).
+
+- **An update notice on Projects.** Administrators see a newer release at the top of Projects, with
+  its headlines and **Update**; **Not now** puts it aside until the next release. Two releases behind,
+  or a security fix, cannot be put aside. After an upgrade, Projects says so once with **What's
+  New**, and Settings → Updates keeps the notes of the version you run
+  ([guide](docs/guides/upgrading.md#is-there-a-new-version), ADR 0069).
 
 ### Changed
 

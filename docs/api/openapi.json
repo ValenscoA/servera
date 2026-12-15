@@ -10654,6 +10654,45 @@
         "x-servera-access": "instance-admin"
       }
     },
+    "/system/version/notice": {
+      "post": {
+        "description": "Closes the dashboard's update notice for the calling administrator. Returns 409 for a release that cannot be put aside.",
+        "operationId": "dismissUpdate",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DismissUpdateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "default": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VersionInfo"
+                }
+              }
+            }
+          }
+        },
+        "x-servera-access": "instance-admin"
+      }
+    },
     "/system/volume-gc": {
       "post": {
         "description": "Purges deleted volumes past the grace period.",
@@ -15462,6 +15501,19 @@
           "device",
           "passed"
         ],
+        "type": "object"
+      },
+      "DismissUpdateRequest": {
+        "properties": {
+          "dismissed": {
+            "description": "Close the notice that this release is available. A newer release shows it again; it cannot be closed while the installation must update.",
+            "type": "string"
+          },
+          "seen": {
+            "description": "Close the notice that the installation was upgraded to this version.",
+            "type": "string"
+          }
+        },
         "type": "object"
       },
       "Domain": {
@@ -22993,6 +23045,17 @@
         },
         "type": "object"
       },
+      "UpdateNotice": {
+        "properties": {
+          "dismissed": {
+            "type": "string"
+          },
+          "seen": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "UpdateProjectRequest": {
         "properties": {
           "description": {
@@ -23461,6 +23524,12 @@
       },
       "VersionInfo": {
         "properties": {
+          "behind": {
+            "items": {
+              "$ref": "#/components/schemas/Release"
+            },
+            "type": "array"
+          },
           "checkEnabled": {
             "type": "boolean"
           },
@@ -23477,17 +23546,33 @@
           "current": {
             "type": "string"
           },
+          "installed": {
+            "$ref": "#/components/schemas/Release"
+          },
           "latest": {
             "$ref": "#/components/schemas/Release"
           },
+          "mustUpdate": {
+            "type": "boolean"
+          },
+          "notice": {
+            "$ref": "#/components/schemas/UpdateNotice"
+          },
           "updateAvailable": {
             "type": "boolean"
+          },
+          "upgradedAt": {
+            "format": "date-time",
+            "type": "string"
           }
         },
         "required": [
           "current",
           "updateAvailable",
-          "checkEnabled"
+          "checkEnabled",
+          "behind",
+          "mustUpdate",
+          "notice"
         ],
         "type": "object"
       },

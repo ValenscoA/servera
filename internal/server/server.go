@@ -212,6 +212,7 @@ func (s *Server) Run(ctx context.Context) error {
 		}
 		s.recoverRebuilds(ctx, started)
 	}()
+	s.recordVersion(ctx)
 	go s.runUpdateChecks(ctx)
 	go s.runImageChecks(ctx)
 	go s.runAutoImageUpdates(ctx)

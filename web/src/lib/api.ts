@@ -439,6 +439,7 @@ export const api = {
     request<Domain>('PATCH', `/domains/${domainId}`, { body: { rateLimit } }),
   version: () => request<VersionInfo>('GET', '/system/version'),
   checkVersion: () => request<VersionInfo>('POST', '/system/version/check'),
+  dismissUpdateNotice: (body: Schemas['DismissUpdateRequest']) => request<VersionInfo>('POST', '/system/version/notice', { body }),
   upgradeInfo: () => request<UpgradeInfo>('GET', '/system/upgrade'),
   startUpgrade: (version: string, password: string, code: string) =>
     request<void>('POST', '/system/upgrade', { body: { version, password, code } satisfies Schemas['StartUpgradeRequest'] }),

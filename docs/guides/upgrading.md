@@ -9,9 +9,16 @@ directly to the newest one ([ADR 0021](../adr/0021-upgrade-compatibility.md)).
 
 **Settings → Updates** opens with where the installation stands: up to date (and when it was
 last checked, with **Check Now**), a newer release available (with **Upgrade**), an upgrade running,
-or the last one failed (with **Try Again**). Below are the release's notes, every server with its
+or the last one failed (with **Try Again**). Below are the notes of every release an upgrade brings
+(newest first), or, when up to date, the notes of the version you run; then every server with its
 agent's version, how the last upgrade went (with its log), and the command that does the same from a
-terminal. The Settings tab shows a dot when a newer release exists. An installation on a final release is offered final releases; one on a release
+terminal. The Settings tab shows a dot when a newer release exists.
+
+Administrators also see it at the top of **Projects**, with the release's headlines and **Update**.
+**Not now** puts it aside until the next release. It cannot be put aside when the installation is two
+releases behind or more, or when a release fixes a security issue. After an upgrade, Projects says
+so once, with **What's New**
+([ADR 0069](../adr/0069-update-notice-and-release-notes.md)). An installation on a final release is offered final releases; one on a release
 candidate is offered the next candidate too. The control plane asks GitHub every 6 hours (a plain request that reveals only that an installation of your version
 exists). Turn it off with `SERVERA_UPDATE_CHECK=off` in `/opt/servera/.env`.
 

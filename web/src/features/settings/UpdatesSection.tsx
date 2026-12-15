@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ExternalLink, RefreshCw } from 'lucide-react'
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { Button } from '@/components/ui/Button'
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
 import { CodeBlock } from '@/components/ui/CopyField'
@@ -14,7 +14,7 @@ import { cn } from '@/lib/cn'
 import { absoluteTime, relativeTime } from '@/lib/format'
 import { useFlash } from '@/lib/motion'
 import { keys, meQuery, versionQuery } from '@/lib/queries'
-import type { UpgradeInfo, VersionInfo } from '@/lib/types'
+import type { Release, UpgradeInfo, VersionInfo } from '@/lib/types'
 import { listClass, Section } from '@/components/Pane'
 
 const isRelease = (v: string) => /^v?\d+\.\d+\.\d+/.test(v)
@@ -53,6 +53,13 @@ export function UpdatesSection() {
     if (finished) void qc.invalidateQueries({ queryKey: keys.version })
   }, [finished, qc])
 
+  // Reading the new version's notes here closes the dashboard's "Updated" notice (ADR 0069).
+  const seen = useMutation({ mutationFn: api.dismissUpdateNotice, onSuccess: (fresh) => qc.setQueryData(keys.version, fresh) })
+  const upgradedUnseen = v && !v.updateAvailable && v.installed && v.upgradedAt && v.notice.seen !== v.current
+  useEffect(() => {
+    if (upgradedUnseen && v && !seen.isPending && !seen.isSuccess) seen.mutate({ seen: v.current })
+  }, [upgradedUnseen, v, seen])
+
   if (version.isPending) return <SkeletonRows rows={3} />
   if (version.error) return <ErrorState message={errorMessage(version.error)} onRetry={() => void version.refetch()} />
   const vv = v!
@@ -65,25 +72,18 @@ export function UpdatesSection() {
 
       {running && u?.status && <LogSection log={u.status.log} />}
 
-      {vv.updateAvailable && latest && !running && (
-        <Section
-          title={`What’s new in ${latest.version}`}
-          info={`Released ${day(latest.publishedAt)}. Read it for anything to do before upgrading.`}
-          action={
-            <a
-              href={latest.url}
-              target="_blank"
-              rel="noreferrer noopener"
-              className="inline-flex items-center gap-1 text-caption font-medium text-fg-muted hover:text-fg"
-            >
-              Release page
-              <ExternalLink className="size-3" />
-            </a>
-          }
-        >
-          <Notes text={latest.notes} />
-        </Section>
-      )}
+      {/* Every release an upgrade brings, newest first; when up to date, the running one's (ADR 0069). */}
+      {vv.updateAvailable && latest && !running
+        ? (vv.behind.length > 0 ? vv.behind : [latest]).map((r) => (
+            <ReleaseNotes key={r.version} release={r} info={`Released ${day(r.publishedAt)}. Read it for anything to do before upgrading.`} />
+          ))
+        : vv.installed &&
+          !running && (
+            <ReleaseNotes
+              release={vv.installed}
+              info={vv.upgradedAt ? `Installed ${day(vv.upgradedAt)}; released ${day(vv.installed.publishedAt)}.` : `Released ${day(vv.installed.publishedAt)}.`}
+            />
+          )}
 
       {u && u.nodes.length > 1 && <Servers v={vv} u={u} />}
 
@@ -174,7 +174,8 @@ function Status({
         </Button>
       )
   } else if (v.updateAvailable && v.latest) {
-    tone = 'change'
+    // Two releases behind, or a security fix, cannot wait (ADR 0069).
+    tone = v.mustUpdate ? 'warning' : 'change'
     line = (
       <>
         {v.latest.version} is available
@@ -256,22 +257,55 @@ function Status({
   )
 }
 
-/** The release notes, folded to their first part until asked for. */
+/** A release's notes under its version, with a link to its page. */
+function ReleaseNotes({ release, info }: { release: Release; info: string }) {
+  return (
+    <Section
+      title={`What’s new in ${release.version}`}
+      info={info}
+      action={
+        <a
+          href={release.url}
+          target="_blank"
+          rel="noreferrer noopener"
+          className="inline-flex items-center gap-1 text-caption font-medium text-fg-muted hover:text-fg"
+        >
+          Release page
+          <ExternalLink className="size-3" />
+        </a>
+      }
+    >
+      <Notes text={release.notes} />
+    </Section>
+  )
+}
+
+/** The release notes, folded to their first part until asked for when they are long. */
 function Notes({ text }: { text: string }) {
   const [all, setAll] = useState(false)
+  const [long, setLong] = useState(false)
+  const body = useRef<HTMLDivElement>(null)
+  useLayoutEffect(() => {
+    if (body.current) setLong(body.current.scrollHeight > NOTES_FOLD + 40)
+  }, [text])
   if (!text.trim()) return <p className="text-body text-fg-muted">No notes for this release.</p>
+  const folded = long && !all
   return (
     <div>
-      <div className={cn('relative', !all && 'max-h-[260px] overflow-hidden')}>
+      <div ref={body} className="relative overflow-hidden" style={folded ? { maxHeight: NOTES_FOLD } : undefined}>
         <Markdown text={text} />
-        {!all && <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-bg to-transparent" />}
+        {folded && <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-bg to-transparent" />}
       </div>
-      <button type="button" onClick={() => setAll((a) => !a)} className="mt-2 text-caption font-medium text-fg-muted hover:text-fg">
-        {all ? 'Show less' : 'Show all notes'}
-      </button>
+      {long && (
+        <button type="button" onClick={() => setAll((a) => !a)} className="mt-2 text-caption font-medium text-fg-muted hover:text-fg">
+          {all ? 'Show less' : 'Show all notes'}
+        </button>
+      )}
     </div>
   )
 }
+
+const NOTES_FOLD = 260
 
 /** Every server's agent version; the ones behind the control plane can be upgraded one at a time. */
 function Servers({ v, u }: { v: VersionInfo; u: UpgradeInfo }) {

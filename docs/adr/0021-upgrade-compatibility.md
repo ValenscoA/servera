@@ -49,7 +49,8 @@ months later, with apps that must keep serving. Four gaps remained:
    the app misses a request while the edge is unchanged.
 6. **Update notice.** The control plane asks GitHub for the newest release every 6 hours (a plain
    GET with `User-Agent: Servera/<version>`; nothing else is sent) and the dashboard shows it, with
-   its notes and the command. `SERVERA_UPDATE_CHECK=off` turns it off.
+   its notes and the command. `SERVERA_UPDATE_CHECK=off` turns it off. Projects shows a notice too
+   ([ADR 0069](0069-update-notice-and-release-notes.md)).
 7. **Release notes** come from `CHANGELOG.md`: each version's section, with an "Upgrade notes" part
    when something needs attention. The release workflow refuses a final release without one.
 

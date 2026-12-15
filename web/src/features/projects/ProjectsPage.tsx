@@ -3,6 +3,7 @@ import { ArrowUpDown, Check, ChevronDown, Download, LayoutGrid, List, Plus, Sear
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { ProjectLogo } from '@/components/ProjectLogo'
 import { ServiceIcon } from '@/components/ServiceIcon'
+import { UpdateNotice } from './UpdateNotice'
 import { OffsiteNotice } from '@/features/welcome/OffsiteNotice'
 import { SetupChecklist } from '@/features/welcome/SetupChecklist'
 import { Button } from '@/components/ui/Button'
@@ -96,6 +97,7 @@ export function ProjectsPage() {
     <div className="h-full overflow-y-auto">
       <div className="mx-auto max-w-[1240px] px-4 sm:px-8 lg:px-10 pt-8 pb-24">
         <h1 className="sr-only">Projects</h1>
+        <UpdateNotice />
         <SetupChecklist />
         <OffsiteNotice />
         {all.length > 0 && (
