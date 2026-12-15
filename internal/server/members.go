@@ -512,6 +512,10 @@ func (s *Server) acceptInvite(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusConflict, "an account for "+inv.Email+" exists: sign in to accept")
 		return
 	}
+	if s.signInPolicy(r.Context()).ProvidersOnly {
+		writeError(w, http.StatusForbidden, "this installation signs in through its identity provider: accept with it")
+		return
+	}
 	var in acceptInviteRequest
 	if err := decode(r, &in); err != nil {
 		s.fail(w, err)

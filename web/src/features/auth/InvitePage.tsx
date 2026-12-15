@@ -9,6 +9,8 @@ import { keys } from '@/lib/queries'
 import type { Invitation } from '@/lib/types'
 import { setCurrentWorkspace } from '@/lib/workspace'
 import { AuthLayout } from './AuthLayout'
+import { forgetSignInProvider, useSignInOptions } from '@/lib/signIn'
+import { OrDivider, SignInButtons } from './SignInButtons'
 
 const MIN_PASSWORD = 12
 
@@ -23,6 +25,7 @@ export function InvitePage({ token }: { token: string }) {
   // Its own key: a 401 here means "nobody is signed in", and the app drops the shared one on a 401.
   const me = useQuery({ queryKey: ['invitation', token, 'me'], queryFn: api.me, retry: false })
   const qc = useQueryClient()
+  const sso = useSignInOptions()
   const navigate = useNavigate()
 
   const joined = async (workspaceId: string) => {
@@ -82,6 +85,7 @@ export function InvitePage({ token }: { token: string }) {
                 variant="outline"
                 className="h-10 w-full"
                 onClick={async () => {
+                  forgetSignInProvider()
                   await api.logout()
                   qc.clear()
                   window.location.reload()
@@ -101,6 +105,9 @@ export function InvitePage({ token }: { token: string }) {
   if (inv.account) {
     return (
       <AuthLayout title={title} subtitle={subtitle}>
+        <div className="flex flex-col gap-5">
+        <SignInButtons redirect={`/invite/${token}`} />
+        {(sso.data?.providers.length ?? 0) > 0 && <OrDivider />}
         <Button
           variant="primary"
           className="h-10 w-full text-lead"
@@ -108,13 +115,22 @@ export function InvitePage({ token }: { token: string }) {
         >
           Sign In as {inv.email}
         </Button>
+        </div>
       </AuthLayout>
     )
   }
 
+  // A new account: through a provider (the invitation is accepted on the way, ADR 0065), or with a
+  // password unless the installation signs in through its providers only.
   return (
     <AuthLayout title={title} subtitle={subtitle}>
-      <NewAccount email={inv.email} pending={accept.isPending} error={accept.error} onSubmit={(input) => accept.mutate(input)} />
+      <div className="flex flex-col gap-5">
+        <SignInButtons redirect="/" verb="Join" />
+        {(sso.data?.providers.length ?? 0) > 0 && !sso.data?.providersOnly && <OrDivider />}
+        {!sso.data?.providersOnly && (
+          <NewAccount email={inv.email} pending={accept.isPending} error={accept.error} onSubmit={(input) => accept.mutate(input)} />
+        )}
+      </div>
     </AuthLayout>
   )
 }

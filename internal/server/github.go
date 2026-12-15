@@ -517,6 +517,8 @@ type githubAppManifest struct {
 	DefaultPermissions map[string]string      `json:"default_permissions"`
 	HookAttributes     *githubManifestWebhook `json:"hook_attributes,omitempty"`
 	DefaultEvents      []string               `json:"default_events,omitempty"`
+	// CallbackURLs is where GitHub sends people who sign in with the app (ADR 0065).
+	CallbackURLs []string `json:"callback_urls,omitempty"`
 }
 
 type githubManifestWebhook struct {
@@ -551,7 +553,10 @@ func (s *Server) githubManifest(w http.ResponseWriter, r *http.Request) {
 			// deployments: write report each deployment on GitHub (ADR 0064).
 			"contents": "read", "metadata": "read", "statuses": "write", "pull_requests": "write", "checks": "write",
 			"deployments": "write",
+			// Email addresses: read gives GitHub sign-in the person's checked address (ADR 0065).
+			"email_addresses": "read",
 		},
+		CallbackURLs: []string{base + "/api/v1/auth/sso/callback"},
 	}
 	// GitHub rejects webhook URLs it cannot reach, even inactive ones, so local installs
 	// create the app without webhooks and rely on polling.

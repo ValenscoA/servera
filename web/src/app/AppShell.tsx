@@ -1,3 +1,4 @@
+import { forgetSignInProvider } from '@/lib/signIn'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Outlet, useNavigate, useRouterState } from '@tanstack/react-router'
 import { Check, Keyboard, LogOut, Monitor, Moon, Sun } from 'lucide-react'
@@ -146,6 +147,7 @@ export function AccountMenu({
         <MenuItem
           icon={<LogOut />}
           onSelect={() => {
+            forgetSignInProvider()
             void api.logout().finally(() => {
               qc.clear()
               void navigate({ to: '/login', search: { redirect: undefined } })

@@ -1,0 +1,232 @@
+package server
+
+import (
+	"crypto/rand"
+	"crypto/rsa"
+	"encoding/json"
+	"log/slog"
+	"net/http"
+	"net/http/httptest"
+	"net/url"
+	"strings"
+	"sync"
+	"testing"
+	"time"
+
+	"github.com/go-jose/go-jose/v4"
+	"github.com/google/uuid"
+)
+
+// fakeIdP is an OpenID provider that signs whatever identity the test sets.
+type fakeIdP struct {
+	*httptest.Server
+	key    *rsa.PrivateKey
+	mu     sync.Mutex
+	claims map[string]any
+	nonce  string // the last authorization request's
+}
+
+func newFakeIdP(t *testing.T) *fakeIdP {
+	key, err := rsa.GenerateKey(rand.Reader, 2048)
+	if err != nil {
+		t.Fatal(err)
+	}
+	f := &fakeIdP{key: key}
+	mux := http.NewServeMux()
+	mux.HandleFunc("/.well-known/openid-configuration", func(w http.ResponseWriter, r *http.Request) {
+		_ = json.NewEncoder(w).Encode(map[string]any{"issuer": f.URL, "authorization_endpoint": f.URL + "/auth",
+			"token_endpoint": f.URL + "/token", "jwks_uri": f.URL + "/jwks", "id_token_signing_alg_values_supported": []string{"RS256"}})
+	})
+	mux.HandleFunc("/jwks", func(w http.ResponseWriter, r *http.Request) {
+		_ = json.NewEncoder(w).Encode(jose.JSONWebKeySet{Keys: []jose.JSONWebKey{{Key: &key.PublicKey, KeyID: "k1", Algorithm: "RS256", Use: "sig"}}})
+	})
+	mux.HandleFunc("/token", func(w http.ResponseWriter, r *http.Request) {
+		f.mu.Lock()
+		claims := map[string]any{"iss": f.URL, "aud": "servera", "iat": time.Now().Unix(), "exp": time.Now().Add(time.Hour).Unix(), "nonce": f.nonce}
+		for k, v := range f.claims {
+			claims[k] = v
+		}
+		f.mu.Unlock()
+		signer, err := jose.NewSigner(jose.SigningKey{Algorithm: jose.RS256, Key: key}, (&jose.SignerOptions{}).WithType("JWT").WithHeader("kid", "k1"))
+		if err != nil {
+			t.Error(err)
+			return
+		}
+		payload, _ := json.Marshal(claims)
+		sig, _ := signer.Sign(payload)
+		tok, _ := sig.CompactSerialize()
+		w.Header().Set("Content-Type", "application/json")
+		_ = json.NewEncoder(w).Encode(map[string]any{"access_token": "at", "token_type": "Bearer", "id_token": tok})
+	})
+	f.Server = httptest.NewServer(mux)
+	return f
+}
+
+// Signing in through an OpenID provider: the trip is bound to the browser, only checked addresses
+// count, a new person needs an invitation (or a domain the provider lets join), an existing account
+// is linked once, and the session lasts a day (ADR 0065).
+func TestSignInWithProvider(t *testing.T) {
+	store := newTestStore(t)
+	ctx := t.Context()
+	owner, workspace, err := store.CreateOwner(ctx, "owner@example.com", "Owner", hashPassword("correct-horse-battery"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := store.db.Exec(ctx, `UPDATE users SET admin=true WHERE id=$1`, owner.ID); err != nil {
+		t.Fatal(err)
+	}
+	idp := newFakeIdP(t)
+	defer idp.Close()
+	srv := &Server{store: store, log: slog.New(slog.DiscardHandler), cfg: Config{PublicURL: "http://servera.test"},
+		loginLimiter: newLimiter(1000, time.Minute), accountLimiter: newLimiter(1000, time.Minute), inviteLimiter: newLimiter(1000, time.Minute)}
+	srv.github = newGHClient(srv)
+	srv.deployer = &deployer{srv: srv, wake: make(chan struct{}, 1)}
+	mux := srv.routes()
+	prov := SignInProvider{ID: uuid.New(), Kind: "oidc", Name: "Acme ID", Issuer: idp.URL, ClientID: "servera", JoinRole: "member", AllowedDomains: []string{}}
+	if err := store.SaveSignInProvider(ctx, prov, "secret"); err != nil {
+		t.Fatal(err)
+	}
+
+	// signIn walks the browser trip and returns where it ends and the session cookie it got.
+	signIn := func(claims map[string]any, tamper bool) (string, *http.Cookie) {
+		t.Helper()
+		idp.mu.Lock()
+		idp.claims = claims
+		idp.mu.Unlock()
+		rec := httptest.NewRecorder()
+		mux.ServeHTTP(rec, httptest.NewRequest("GET", "/api/v1/auth/sso/"+prov.ID.String()+"/start?redirect=/projects", nil))
+		if rec.Code != http.StatusFound {
+			t.Fatalf("start: %d %s", rec.Code, rec.Body)
+		}
+		auth, _ := url.Parse(rec.Header().Get("Location"))
+		q := auth.Query()
+		if q.Get("code_challenge_method") != "S256" || q.Get("nonce") == "" || q.Get("client_id") != "servera" ||
+			q.Get("redirect_uri") != "http://servera.test/api/v1/auth/sso/callback" {
+			t.Fatalf("authorization request: %s", auth)
+		}
+		idp.mu.Lock()
+		idp.nonce = q.Get("nonce")
+		idp.mu.Unlock()
+		req := httptest.NewRequest("GET", "/api/v1/auth/sso/callback?code=c&state="+url.QueryEscape(q.Get("state")), nil)
+		for _, c := range rec.Result().Cookies() {
+			if c.Name == ssoStateCookie && !tamper {
+				req.AddCookie(c)
+			}
+		}
+		rec = httptest.NewRecorder()
+		mux.ServeHTTP(rec, req)
+		var session *http.Cookie
+		for _, c := range rec.Result().Cookies() {
+			if c.Name == sessionCookie && c.Value != "" {
+				session = c
+			}
+		}
+		return rec.Header().Get("Location"), session
+	}
+	refused := func(loc string, session *http.Cookie, want string) {
+		t.Helper()
+		if session != nil || !strings.HasPrefix(loc, "/login?sso_error=") || !strings.Contains(loc, url.QueryEscape(want)[:10]) {
+			t.Fatalf("not refused as %q: %s %v", want, loc, session)
+		}
+	}
+
+	// Another browser's trip (no binding cookie) signs nobody in.
+	loc, session := signIn(map[string]any{"sub": "u1", "email": "owner@example.com", "email_verified": true}, true)
+	refused(loc, session, "another browser")
+	// An address the provider did not check is no one's.
+	loc, session = signIn(map[string]any{"sub": "u1", "email": "owner@example.com", "email_verified": false}, false)
+	refused(loc, session, "did not confirm")
+	// A checked address of an existing account signs in to it and links the identity.
+	loc, session = signIn(map[string]any{"sub": "u1", "email": "Owner@Example.com", "email_verified": "true"}, false)
+	if loc != "/projects" || session == nil {
+		t.Fatalf("existing account: %s %v", loc, session)
+	}
+	if uid, err := store.IdentityUser(ctx, prov.ID, "u1"); err != nil || uid != owner.ID {
+		t.Fatalf("identity: %v %v", uid, err)
+	}
+	// Linked: the provider's id finds it even when the address changed.
+	if loc, session = signIn(map[string]any{"sub": "u1", "email": "renamed@example.com", "email_verified": true}, false); session == nil {
+		t.Fatalf("by subject: %s", loc)
+	}
+	// The session lasts a day and does not slide.
+	var exp time.Time
+	var sso bool
+	if err := store.db.QueryRow(ctx, `SELECT expires_at, sso FROM sessions WHERE id_hash=$1`, hashToken(session.Value)).Scan(&exp, &sso); err != nil ||
+		!sso || exp.After(time.Now().Add(ssoSessionTTL+time.Minute)) {
+		t.Fatalf("session: %v %v %v", exp, sso, err)
+	}
+	if _, err := store.SessionUser(ctx, hashToken(session.Value), sessionTTL, sessionMaxAge); err != nil {
+		t.Fatal(err)
+	}
+	var after time.Time
+	_ = store.db.QueryRow(ctx, `SELECT expires_at FROM sessions WHERE id_hash=$1`, hashToken(session.Value)).Scan(&after)
+	if !after.Equal(exp) {
+		t.Fatalf("an SSO session slid: %v → %v", exp, after)
+	}
+
+	// A new person needs an invitation.
+	loc, session = signIn(map[string]any{"sub": "u2", "email": "new@example.com", "email_verified": true}, false)
+	refused(loc, session, "There is no Servera account")
+	if _, err := store.db.Exec(ctx, `INSERT INTO workspace_invites (id,workspace_id,email,role,token_hash,invited_by,expires_at)
+		VALUES ($1,$2,'new@example.com','viewer',$3,$4,now()+interval '1 day')`, uuid.New(), workspace.ID, []byte("h"), owner.ID); err != nil {
+		t.Fatal(err)
+	}
+	if loc, session = signIn(map[string]any{"sub": "u2", "email": "new@example.com", "email_verified": true, "name": "New Person"}, false); session == nil {
+		t.Fatalf("invited: %s", loc)
+	}
+	u, err := store.UserByEmail(ctx, "new@example.com")
+	if err != nil || u.Name != "New Person" {
+		t.Fatalf("user: %+v %v", u, err)
+	}
+	if role, _ := store.WorkspaceRole(ctx, u.ID, workspace.ID); role != "viewer" {
+		t.Fatalf("role %q", role)
+	}
+	// It has no password to sign in with.
+	if checkPassword(u.hash, "") {
+		t.Fatal("an empty password works")
+	}
+
+	// A provider may let an allowed domain join a workspace; other domains may not sign in at all.
+	prov.AllowedDomains, prov.JoinWorkspaceID, prov.JoinRole = []string{"acme.test"}, &workspace.ID, "member"
+	if err := store.SaveSignInProvider(ctx, prov, ""); err != nil {
+		t.Fatal(err)
+	}
+	if loc, session = signIn(map[string]any{"sub": "u3", "email": "dev@acme.test", "email_verified": true}, false); session == nil {
+		t.Fatalf("joined: %s", loc)
+	}
+	loc, session = signIn(map[string]any{"sub": "u4", "email": "x@other.test", "email_verified": true}, false)
+	refused(loc, session, "may not sign in")
+
+	// Providers only: passwords are left to the installation's administrators.
+	if err := store.SetSetting(ctx, signInPolicySetting, signInPolicy{ProvidersOnly: true}); err != nil {
+		t.Fatal(err)
+	}
+	member, _ := store.UserByEmail(ctx, "dev@acme.test")
+	if _, err := store.db.Exec(ctx, `UPDATE users SET password_hash=$2 WHERE id=$1`, member.ID, hashPassword("member-password-1")); err != nil {
+		t.Fatal(err)
+	}
+	login := func(email, pw string) int {
+		rec := httptest.NewRecorder()
+		req := httptest.NewRequest("POST", "/api/v1/auth/login", strings.NewReader(`{"email":"`+email+`","password":"`+pw+`"}`))
+		req.Header.Set("Content-Type", "application/json")
+		mux.ServeHTTP(rec, req)
+		return rec.Code
+	}
+	if c := login("dev@acme.test", "member-password-1"); c != http.StatusForbidden {
+		t.Fatalf("member with a password: %d", c)
+	}
+	if c := login("owner@example.com", "correct-horse-battery"); c != http.StatusOK {
+		t.Fatalf("administrator with a password: %d", c)
+	}
+}
+
+func TestLocalRedirect(t *testing.T) {
+	for in, want := range map[string]string{
+		"/projects?x=1": "/projects?x=1", "": "/", "https://evil.test": "/", "//evil.test": "/",
+		"/\\evil.test": "/", "javascript:alert(1)": "/", "/a\r\nSet-Cookie: x": "/",
+	} {
+		if got := localRedirect(in); got != want {
+			t.Errorf("%q: %q", in, got)
+		}
+	}
+}

@@ -8,6 +8,8 @@ import type { APIToken, Backup, Canvas, Deployment, EnvSyncRequest, PoolingConfi
 export const keys = {
   setup: ['setup'] as const,
   me: ['me'] as const,
+  signInOptions: ['sign-in', 'options'] as const,
+  signInSettings: ['sign-in', 'settings'] as const,
   version: ['system', 'version'] as const,
   upgrade: ['system', 'upgrade'] as const,
   cloudflare: ['settings', 'cloudflare'] as const,

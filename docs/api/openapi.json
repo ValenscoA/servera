@@ -111,6 +111,154 @@
         "x-servera-access": "public"
       }
     },
+    "/auth/providers": {
+      "get": {
+        "description": "The ways to sign in that the sign-in page offers.",
+        "operationId": "signInOptionsHandler",
+        "responses": {
+          "default": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SignInOptions"
+                }
+              }
+            }
+          }
+        },
+        "x-servera-access": "public"
+      }
+    },
+    "/auth/sso/callback": {
+      "get": {
+        "description": "Where the identity provider sends the browser back: signs in and redirects.",
+        "operationId": "ssoCallback",
+        "parameters": [
+          {
+            "name": "code",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "state",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "error",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "default": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "302": {
+            "description": "Found",
+            "headers": {
+              "Location": {
+                "style": "simple",
+                "required": true,
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "text/html": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "x-servera-access": "public"
+      }
+    },
+    "/auth/sso/{providerID}/start": {
+      "get": {
+        "description": "Sends the browser to the identity provider; it comes back to /auth/sso/callback.",
+        "operationId": "ssoStart",
+        "parameters": [
+          {
+            "name": "redirect",
+            "in": "query",
+            "description": "A path of this installation to return to.",
+            "schema": {
+              "description": "A path of this installation to return to.",
+              "type": "string"
+            }
+          },
+          {
+            "name": "providerID",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "default": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "302": {
+            "description": "Found",
+            "headers": {
+              "Location": {
+                "style": "simple",
+                "required": true,
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "text/html": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "x-servera-access": "public"
+      }
+    },
     "/backups/{backupID}/restore": {
       "post": {
         "description": "Restores the backup in place. A logical database restore takes a safety backup first.",
@@ -9521,6 +9669,194 @@
         "x-servera-access": "instance-admin"
       }
     },
+    "/settings/sign-in": {
+      "get": {
+        "description": "",
+        "operationId": "getSignInSettings",
+        "responses": {
+          "default": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SignInSettings"
+                }
+              }
+            }
+          }
+        },
+        "x-servera-access": "instance-admin"
+      }
+    },
+    "/settings/sign-in/policy": {
+      "put": {
+        "description": "providersOnly leaves passwords to the installation's administrators.",
+        "operationId": "putSignInPolicy",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PutSignInPolicyRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "default": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SignInPolicy"
+                }
+              }
+            }
+          }
+        },
+        "x-servera-access": "instance-admin"
+      }
+    },
+    "/settings/sign-in/providers": {
+      "post": {
+        "description": "An OpenID Connect provider is checked to answer before it is saved.",
+        "operationId": "createSignInProvider",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveSignInProviderRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "default": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SignInProvider"
+                }
+              }
+            }
+          }
+        },
+        "x-servera-access": "instance-admin"
+      }
+    },
+    "/settings/sign-in/providers/{providerID}": {
+      "delete": {
+        "description": "",
+        "operationId": "deleteSignInProvider",
+        "parameters": [
+          {
+            "name": "providerID",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "default": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "No Content"
+          }
+        },
+        "x-servera-access": "instance-admin"
+      },
+      "patch": {
+        "description": "",
+        "operationId": "updateSignInProvider",
+        "parameters": [
+          {
+            "name": "providerID",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateSignInProviderRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "default": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SignInProvider"
+                }
+              }
+            }
+          }
+        },
+        "x-servera-access": "instance-admin"
+      }
+    },
     "/settings/smtp": {
       "put": {
         "description": "An empty password keeps the stored password when the host and username match.",
@@ -15454,6 +15790,12 @@
       },
       "GithubAppManifest": {
         "properties": {
+          "callback_urls": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
           "default_events": {
             "items": {
               "type": "string"
@@ -18981,6 +19323,30 @@
         },
         "type": "object"
       },
+      "PublicSignInProvider": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "oidc",
+              "github"
+            ],
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "name"
+        ],
+        "type": "object"
+      },
       "PutBackupTargetRequest": {
         "properties": {
           "prefix": {
@@ -19130,6 +19496,17 @@
           "host",
           "port",
           "from"
+        ],
+        "type": "object"
+      },
+      "PutSignInPolicyRequest": {
+        "properties": {
+          "providersOnly": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "providersOnly"
         ],
         "type": "object"
       },
@@ -20305,6 +20682,56 @@
         ],
         "type": "object"
       },
+      "SaveSignInProviderRequest": {
+        "properties": {
+          "allowedDomains": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "clientId": {
+            "type": "string"
+          },
+          "clientSecret": {
+            "description": "Empty keeps the secret the provider has.",
+            "type": "string"
+          },
+          "issuer": {
+            "type": "string"
+          },
+          "joinRole": {
+            "enum": [
+              "viewer",
+              "member",
+              "admin"
+            ],
+            "type": "string"
+          },
+          "joinWorkspaceId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "oidc",
+              "github"
+            ],
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "trustEmail": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "kind",
+          "name"
+        ],
+        "type": "object"
+      },
       "Series": {
         "properties": {
           "id": {
@@ -20859,6 +21286,122 @@
         },
         "required": [
           "variables"
+        ],
+        "type": "object"
+      },
+      "SignInOptions": {
+        "properties": {
+          "providers": {
+            "items": {
+              "$ref": "#/components/schemas/PublicSignInProvider"
+            },
+            "type": "array"
+          },
+          "providersOnly": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "providers",
+          "providersOnly"
+        ],
+        "type": "object"
+      },
+      "SignInPolicy": {
+        "properties": {
+          "providersOnly": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "providersOnly"
+        ],
+        "type": "object"
+      },
+      "SignInProvider": {
+        "properties": {
+          "allowedDomains": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "clientId": {
+            "type": "string"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "hasSecret": {
+            "type": "boolean"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "issuer": {
+            "description": "The provider's OpenID Connect issuer, e.g. https://accounts.google.com.",
+            "type": "string"
+          },
+          "joinRole": {
+            "enum": [
+              "viewer",
+              "member",
+              "admin"
+            ],
+            "type": "string"
+          },
+          "joinWorkspaceId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "oidc",
+              "github"
+            ],
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "trustEmail": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "name",
+          "hasSecret",
+          "allowedDomains",
+          "trustEmail",
+          "joinRole",
+          "createdAt"
+        ],
+        "type": "object"
+      },
+      "SignInSettings": {
+        "properties": {
+          "policy": {
+            "$ref": "#/components/schemas/SignInPolicy"
+          },
+          "providers": {
+            "items": {
+              "$ref": "#/components/schemas/SignInProvider"
+            },
+            "type": "array"
+          },
+          "redirectUri": {
+            "description": "Where providers send people back: give it to the provider.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "providers",
+          "policy",
+          "redirectUri"
         ],
         "type": "object"
       },
@@ -21644,6 +22187,56 @@
             "type": "string"
           }
         },
+        "type": "object"
+      },
+      "UpdateSignInProviderRequest": {
+        "properties": {
+          "allowedDomains": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "clientId": {
+            "type": "string"
+          },
+          "clientSecret": {
+            "description": "Empty keeps the secret the provider has.",
+            "type": "string"
+          },
+          "issuer": {
+            "type": "string"
+          },
+          "joinRole": {
+            "enum": [
+              "viewer",
+              "member",
+              "admin"
+            ],
+            "type": "string"
+          },
+          "joinWorkspaceId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "oidc",
+              "github"
+            ],
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "trustEmail": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "kind",
+          "name"
+        ],
         "type": "object"
       },
       "UpdateTCPProxyRequest": {

@@ -213,6 +213,16 @@ export const api = {
   /** Signs out one session, or every other one ("others"). */
   endSession: (id: string) => request<void>('DELETE', `/me/sessions/${id}`),
   logout: () => request<void>('POST', '/auth/logout'),
+  // Sign-in through an identity provider (ADR 0065).
+  signInOptions: () => request<Schemas['SignInOptions']>('GET', '/auth/providers'),
+  signInSettings: () => request<Schemas['SignInSettings']>('GET', '/settings/sign-in'),
+  putSignInPolicy: (providersOnly: boolean) =>
+    request<Schemas['SignInPolicy']>('PUT', '/settings/sign-in/policy', { body: { providersOnly } }),
+  createSignInProvider: (input: Schemas['SaveSignInProviderRequest']) =>
+    request<Schemas['SignInProvider']>('POST', '/settings/sign-in/providers', { body: input }),
+  updateSignInProvider: (id: UUID, input: Schemas['SaveSignInProviderRequest']) =>
+    request<Schemas['SignInProvider']>('PATCH', `/settings/sign-in/providers/${id}`, { body: input }),
+  deleteSignInProvider: (id: UUID) => request<void>('DELETE', `/settings/sign-in/providers/${id}`),
   me: () => request<Me>('GET', '/me'),
   cliLoginInfo: (code: string) =>
     request<Schemas['CliLoginInfoResponse']>('GET', '/cli/login-info', {

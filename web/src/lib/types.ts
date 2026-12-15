@@ -70,6 +70,8 @@ export type BackupConfig = Schemas['BackupConfig']
 export type DatabaseConfig = Schemas['DatabaseConfig']
 export type ServiceConfig = Schemas['ServiceConfig']
 export type PoolingConfig = Schemas['PoolingConfig']
+export type SignInProvider = Schemas['SignInProvider']
+export type SaveSignInProviderRequest = Schemas['SaveSignInProviderRequest']
 
 // ---- deployments ----
 

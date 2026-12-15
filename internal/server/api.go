@@ -374,6 +374,11 @@ func (s *Server) login(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusUnauthorized, "email or password is incorrect")
 		return
 	}
+	// With providers only, passwords are the installation administrators' way in (ADR 0065).
+	if !u.Admin && s.signInPolicy(r.Context()).ProvidersOnly {
+		writeError(w, http.StatusForbidden, "this installation signs in through its identity provider: use the button above")
+		return
+	}
 	if u.TwoStep {
 		// The password was right: the session waits for the code (ADR 0034).
 		writeJSON(w, http.StatusOK, loginChallenge{Challenge: s.challenges.issue(u.ID), TwoStep: true})

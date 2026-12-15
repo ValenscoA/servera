@@ -9,6 +9,8 @@ import { OtpInput } from '@/components/ui/OtpInput'
 import { api, errorMessage } from '@/lib/api'
 import { keys } from '@/lib/queries'
 import { AuthLayout } from './AuthLayout'
+import { useSignInOptions } from '@/lib/signIn'
+import { OrDivider, SignInButtons } from './SignInButtons'
 
 /** Sign in: the password, then, for an account with two-step sign-in, a code (ADR 0034). */
 export function LoginPage() {
@@ -18,6 +20,11 @@ export function LoginPage() {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [challenge, setChallenge] = useState<string>()
+  const options = useSignInOptions()
+  const providers = options.data?.providers ?? []
+  // With providers only, the password form is the administrators' way in, folded away.
+  const [passwordOpen, setPasswordOpen] = useState(false)
+  const showPassword = !options.data?.providersOnly || passwordOpen
   const signedIn = async () => {
     qc.clear()
     await qc.fetchQuery({ queryKey: keys.me, queryFn: api.me })
@@ -55,6 +62,20 @@ export function LoginPage() {
   }
   return (
     <AuthLayout title="Sign in to Servera">
+      <div className="flex flex-col gap-5">
+      {search.sso_error && <ErrorState message={search.sso_error} />}
+      <SignInButtons redirect={search.redirect ?? '/'} auto={!search.sso_error} />
+      {providers.length > 0 && showPassword && <OrDivider />}
+      {!showPassword && (
+        <button
+          type="button"
+          onClick={() => setPasswordOpen(true)}
+          className="self-center text-caption text-fg-muted underline-offset-2 hover:text-fg hover:underline"
+        >
+          Sign in with a password
+        </button>
+      )}
+      {showPassword && (
       <form
         className="flex flex-col gap-4"
         onSubmit={(e) => {
@@ -88,6 +109,8 @@ export function LoginPage() {
           Sign In
         </Button>
       </form>
+      )}
+      </div>
     </AuthLayout>
   )
 }

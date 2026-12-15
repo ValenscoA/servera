@@ -486,8 +486,9 @@ func (s *Store) CreateSession(ctx context.Context, idHash []byte, userID uuid.UU
 // from its creation.
 func (s *Store) SessionUser(ctx context.Context, idHash []byte, ttl, maxAge time.Duration) (uuid.UUID, error) {
 	var uid uuid.UUID
+	// A session started through a provider keeps its day (ADR 0065); a password session slides.
 	err := s.db.QueryRow(ctx, `UPDATE sessions SET last_seen_at=now(),
-		expires_at=least(greatest(expires_at, now()+make_interval(secs => $2)), created_at+make_interval(secs => $3))
+		expires_at=CASE WHEN sso THEN expires_at ELSE least(greatest(expires_at, now()+make_interval(secs => $2)), created_at+make_interval(secs => $3)) END
 		WHERE id_hash=$1 AND expires_at > now() AND created_at > now()-make_interval(secs => $3) RETURNING user_id`,
 		idHash, ttl.Seconds(), maxAge.Seconds()).Scan(&uid)
 	return uid, mapErr(err)

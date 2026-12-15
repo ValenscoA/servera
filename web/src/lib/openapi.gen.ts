@@ -54,6 +54,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/auth/providers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The ways to sign in that the sign-in page offers. */
+        get: operations["signInOptionsHandler"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/sso/callback": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Where the identity provider sends the browser back: signs in and redirects. */
+        get: operations["ssoCallback"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/sso/{providerID}/start": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Sends the browser to the identity provider; it comes back to /auth/sso/callback. */
+        get: operations["ssoStart"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/backups/{backupID}/restore": {
         parameters: {
             query?: never;
@@ -2572,6 +2623,72 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/settings/sign-in": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getSignInSettings"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/settings/sign-in/policy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** @description providersOnly leaves passwords to the installation's administrators. */
+        put: operations["putSignInPolicy"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/settings/sign-in/providers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description An OpenID Connect provider is checked to answer before it is saved. */
+        post: operations["createSignInProvider"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/settings/sign-in/providers/{providerID}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["deleteSignInProvider"];
+        options?: never;
+        head?: never;
+        patch: operations["updateSignInProvider"];
+        trace?: never;
+    };
     "/settings/smtp": {
         parameters: {
             query?: never;
@@ -4302,6 +4419,7 @@ export interface components {
             pushedAt: string;
         };
         GithubAppManifest: {
+            callback_urls?: string[];
             default_events?: string[];
             default_permissions: {
                 [key: string]: string;
@@ -5276,6 +5394,13 @@ export interface components {
             /** @default false */
             proxied?: boolean;
         };
+        PublicSignInProvider: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            kind: "oidc" | "github";
+            name: string;
+        };
         PutBackupTargetRequest: {
             prefix?: string;
             /** @description The installation supplies its own backup encryption key. */
@@ -5322,6 +5447,9 @@ export interface components {
              */
             tls?: "starttls" | "tls" | "none" | "";
             username?: string;
+        };
+        PutSignInPolicyRequest: {
+            providersOnly: boolean;
         };
         RAIDArray: {
             active: number;
@@ -5652,6 +5780,21 @@ export interface components {
             problem?: components["schemas"]["ChannelProblem"];
             registry: null | components["schemas"]["RegistryCredential"];
         };
+        SaveSignInProviderRequest: {
+            allowedDomains?: string[];
+            clientId?: string;
+            /** @description Empty keeps the secret the provider has. */
+            clientSecret?: string;
+            issuer?: string;
+            /** @enum {string} */
+            joinRole?: "viewer" | "member" | "admin";
+            /** Format: uuid */
+            joinWorkspaceId?: string;
+            /** @enum {string} */
+            kind: "oidc" | "github";
+            name: string;
+            trustEmail?: boolean;
+        };
         Series: {
             /** Format: uuid */
             id: string;
@@ -5805,6 +5948,38 @@ export interface components {
         };
         SharedVariables: {
             variables: components["schemas"]["Variable"][];
+        };
+        SignInOptions: {
+            providers: components["schemas"]["PublicSignInProvider"][];
+            providersOnly: boolean;
+        };
+        SignInPolicy: {
+            providersOnly: boolean;
+        };
+        SignInProvider: {
+            allowedDomains: string[];
+            clientId?: string;
+            /** Format: date-time */
+            createdAt: string;
+            hasSecret: boolean;
+            /** Format: uuid */
+            id: string;
+            /** @description The provider's OpenID Connect issuer, e.g. https://accounts.google.com. */
+            issuer?: string;
+            /** @enum {string} */
+            joinRole: "viewer" | "member" | "admin";
+            /** Format: uuid */
+            joinWorkspaceId?: string;
+            /** @enum {string} */
+            kind: "oidc" | "github";
+            name: string;
+            trustEmail: boolean;
+        };
+        SignInSettings: {
+            policy: components["schemas"]["SignInPolicy"];
+            providers: components["schemas"]["SignInProvider"][];
+            /** @description Where providers send people back: give it to the provider. */
+            redirectUri: string;
         };
         SmtpStatus: {
             configured: boolean;
@@ -6037,6 +6212,21 @@ export interface components {
             canvasY?: number;
             icon?: string;
             name?: string;
+        };
+        UpdateSignInProviderRequest: {
+            allowedDomains?: string[];
+            clientId?: string;
+            /** @description Empty keeps the secret the provider has. */
+            clientSecret?: string;
+            issuer?: string;
+            /** @enum {string} */
+            joinRole?: "viewer" | "member" | "admin";
+            /** Format: uuid */
+            joinWorkspaceId?: string;
+            /** @enum {string} */
+            kind: "oidc" | "github";
+            name: string;
+            trustEmail?: boolean;
         };
         UpdateTCPProxyRequest: {
             requireTls: boolean;
@@ -6347,6 +6537,101 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    signInOptionsHandler: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SignInOptions"];
+                };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    ssoCallback: {
+        parameters: {
+            query?: {
+                code?: string;
+                state?: string;
+                error?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Found */
+            302: {
+                headers: {
+                    Location: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/html": string;
+                };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    ssoStart: {
+        parameters: {
+            query?: {
+                /** @description A path of this installation to return to. */
+                redirect?: string;
+            };
+            header?: never;
+            path: {
+                providerID: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Found */
+            302: {
+                headers: {
+                    Location: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/html": string;
+                };
             };
             default: {
                 headers: {
@@ -12721,6 +13006,160 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RecoveryKitSavedResponse"];
+                };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    getSignInSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SignInSettings"];
+                };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    putSignInPolicy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PutSignInPolicyRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SignInPolicy"];
+                };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    createSignInProvider: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveSignInProviderRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SignInProvider"];
+                };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    deleteSignInProvider: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                providerID: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    updateSignInProvider: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                providerID: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateSignInProviderRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SignInProvider"];
                 };
             };
             default: {

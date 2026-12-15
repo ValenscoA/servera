@@ -5,7 +5,8 @@ server, database and secret of the installation, so its sign-in is worth a secon
 
 **Profile** at the top changes your name, which the people in your workspaces see on members and
 invitations (`PATCH /api/v1/me` from a dashboard session; an API token cannot change it). You sign in
-with your email address.
+with your email address, or through an identity provider when the installation has one
+([Signing in with an identity provider](sign-in.md)).
 
 ## Two-step sign-in
 

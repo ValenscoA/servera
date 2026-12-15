@@ -194,7 +194,8 @@ loses data. The release candidates move toward it on four tracks; 1.0 ships when
   ([ADR 0045](adr/0045-previews-and-ci-on-every-git-host.md))
 - 🚧 25 or more templates, most from contributors: 33 today, 13 of them from contributors
   ([templates/README.md](../templates/README.md))
-- ○ Sign-in through an identity provider (OIDC) for teams
+- ✅ Sign-in through an identity provider (OIDC) and GitHub for teams ([guide](guides/sign-in.md),
+  [ADR 0065](adr/0065-sign-in-with-an-identity-provider.md)); ○ SAML, SCIM, group mapping
 - ✅ GitHub organizations: the one-click app can be made for other accounts, an existing one made
   public from Settings → Git, and an account that installs it by itself waits for approval
   ([guide](guides/github.md#set-up-one-click), [ADR 0042](adr/0042-workspaces.md))

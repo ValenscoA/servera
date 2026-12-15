@@ -15,6 +15,12 @@ How to write an entry:
 
 ### Added
 
+- **Sign in with your identity provider.** Settings → Sign-in adds Google, Microsoft Entra, Okta,
+  Keycloak or any OpenID Connect provider, and GitHub through the installation's app. People with an
+  invitation, or of a domain you allow, sign in with the account they already have; such a session
+  lasts a day, and passwords can be left to administrators ([guide](docs/guides/sign-in.md),
+  [ADR 0065](docs/adr/0065-sign-in-with-an-identity-provider.md)).
+
 - **The GitHub App for organizations too.** Creating it asks whether other accounts may install it,
   and an existing app made private gets **Allow Other Accounts**, so one app reaches your
   organizations. An account that installs it on its own waits for **Approve** before workspaces
@@ -48,6 +54,8 @@ How to write an entry:
 - A GitHub App created by an earlier release keeps reporting commit statuses until it may create
   checks and deployments: Settings → Git → **Update Permissions** opens its permissions on GitHub;
   set Checks and Deployments to Read and write, then accept them for each account it is installed on.
+- Sign-in with GitHub through an app created by an earlier release needs, in the app's settings on
+  GitHub, the callback URL Settings → Sign-in shows and **Email addresses: Read-only**.
 
 ## v0.1.0-rc.16 (2026-12-15)
 

@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { Archive, ArrowUpCircle, Bell, Cloud, GitBranch, KeyRound, LayoutGrid, Package, ScrollText, ShieldAlert, UserRound, Users } from 'lucide-react'
+import { Archive, ArrowUpCircle, Bell, Cloud, GitBranch, KeyRound, LayoutGrid, LogIn, Package, ScrollText, ShieldAlert, UserRound, Users } from 'lucide-react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { PageHeader } from '@/components/Pane'
 import { EmptyState } from '@/components/ui/EmptyState'
@@ -12,13 +12,14 @@ import { ApiTokensSection } from './ApiTokensSection'
 import { AuditLogSection } from './AuditLogSection'
 import { CloudflareSection } from './CloudflareSection'
 import { GitHubSection } from './GitHubSection'
+import { SignInSection } from './SignInSection'
 import { MembersSection } from './MembersSection'
 import { NotificationsSection } from './NotificationsSection'
 import { RegistriesSection } from './RegistriesSection'
 import { UpdatesSection } from './UpdatesSection'
 import { WorkspaceSection } from './WorkspaceSection'
 
-type Pane = 'workspace' | 'members' | 'registries' | 'audit' | 'backups' | 'github' | 'cloudflare' | 'notifications' | 'updates' | 'account' | 'tokens'
+type Pane = 'workspace' | 'members' | 'registries' | 'audit' | 'backups' | 'signin' | 'github' | 'cloudflare' | 'notifications' | 'updates' | 'account' | 'tokens'
 
 interface PaneInfo {
   id: Pane
@@ -67,6 +68,13 @@ const panes: PaneInfo[] = [
     title: 'Backups',
     icon: <Archive />,
     summary: 'Copies of your databases, volumes and buckets that survive the loss of this server.',
+    group: 'installation',
+  },
+  {
+    id: 'signin',
+    title: 'Sign-in',
+    icon: <LogIn />,
+    summary: 'How people sign in: with a password, or through your identity provider.',
     group: 'installation',
   },
   {
@@ -198,6 +206,7 @@ export function SettingsPage() {
                 {current.id === 'backups' && (
                   <BackupsPane />
                 )}
+                {current.id === 'signin' && <SignInSection />}
                 {current.id === 'github' && <GitHubSection />}
                 {current.id === 'cloudflare' && <CloudflareSection />}
                 {current.id === 'notifications' && <NotificationsSection />}

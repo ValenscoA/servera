@@ -46,8 +46,10 @@ const setupRoute = createRoute({
 const loginRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/login',
-  validateSearch: (s: Record<string, unknown>): { redirect?: string } => ({
+  validateSearch: (s: Record<string, unknown>): { redirect?: string; sso_error?: string } => ({
     redirect: typeof s.redirect === 'string' && s.redirect.startsWith('/') ? s.redirect : undefined,
+    // Why a trip through an identity provider did not sign in (ADR 0065).
+    sso_error: typeof s.sso_error === 'string' ? s.sso_error : undefined,
   }),
   beforeLoad: async ({ context }) => {
     const s = await context.queryClient.fetchQuery(setupQuery)
