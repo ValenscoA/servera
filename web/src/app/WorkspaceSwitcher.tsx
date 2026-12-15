@@ -31,6 +31,8 @@ export function WorkspaceSwitcher() {
   const isAdmin = useIsAdmin()
 
   if (!current) return <span className="truncate text-subtitle font-semibold">Servera</span>
+  // Rows keep their names in line when only some workspaces have a logo.
+  const anyLogo = workspaces.some((w) => w.logo)
   return (
     <>
       <DM.Root>
@@ -42,7 +44,7 @@ export function WorkspaceSwitcher() {
           aria-label={`Workspace: ${current.name}`}
         >
           <WorkspaceLogo workspace={current} size="sm" />
-          <span className="truncate">{current.name}</span>
+          <span className={cn('truncate', !current.logo && 'pl-1')}>{current.name}</span>
           <ChevronsUpDown className="size-3.5 shrink-0 text-fg-subtle" aria-hidden />
         </DM.Trigger>
         <DM.Portal>
@@ -63,7 +65,7 @@ export function WorkspaceSwitcher() {
                     onSelect={() => setCurrentWorkspace(w.id)}
                     className="flex cursor-default items-center gap-3 rounded-card px-2.5 py-2 outline-none select-none data-[highlighted]:bg-surface-3/80"
                   >
-                    <WorkspaceLogo workspace={w} />
+                    {w.logo ? <WorkspaceLogo workspace={w} /> : anyLogo && <span aria-hidden className="size-9 shrink-0" />}
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-lead font-medium text-fg">{w.name}</span>
                       <span className="block text-caption text-fg-muted">
@@ -176,15 +178,9 @@ function NewWorkspaceForm({ onCancel, onCreated }: { onCancel: () => void; onCre
   )
 }
 
-/** A workspace's logo, or its first letter on a light square until it has one (as Settings shows it). */
+/** A workspace's logo; without one, nothing: the name says which workspace it is. */
 export function WorkspaceLogo({ workspace, size = 'md' }: { workspace: Workspace; size?: 'sm' | 'md' }) {
-  const box = size === 'sm' ? 'size-6 rounded-xs text-caption' : 'size-9 rounded-control text-body'
-  if (!workspace.logo) {
-    return (
-      <span aria-hidden className={cn('flex shrink-0 items-center justify-center bg-fg font-semibold text-bg', box)}>
-        {workspace.name.slice(0, 1).toUpperCase()}
-      </span>
-    )
-  }
+  const box = size === 'sm' ? 'size-6 rounded-xs' : 'size-9 rounded-control'
+  if (!workspace.logo) return null
   return <img src={workspace.logo} alt="" className={cn('shrink-0 object-cover shadow-[0_0_0_1px_var(--border)]', box)} />
 }

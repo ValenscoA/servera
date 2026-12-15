@@ -60,7 +60,9 @@ How to write an entry:
   status line, titled sections and rows divided by hairlines. Agents trades its landing-page opening
   for the prompt, the setup steps, the token and the AGENTS.md in one column, and who is signed in,
   the guardrails and what an agent can do beside them.
-- **A workspace without a logo shows its first letter** in the bar and the workspace menu.
+- **A workspace without a logo shows just its name** in the bar and the workspace menu. Where a
+  logo is set (workspace settings, a project's General settings), an empty one is a dashed square
+  with a picture to add, not a placeholder.
 
 ### Fixed
 

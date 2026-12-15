@@ -1,7 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { LogoPicker } from '@/components/LogoPicker'
-import { ProjectLogo } from '@/components/ProjectLogo'
 import { DoneButton } from '@/components/ui/DoneButton'
 import { CopyField } from '@/components/ui/CopyField'
 import { Button } from '@/components/ui/Button'
@@ -40,7 +39,6 @@ export function GeneralSection({ project }: { project: Project }) {
         <LogoPicker
           logo={project.logo}
           label={project.name}
-          placeholder={<ProjectLogo size="xl" className="size-full" />}
           upload={(png) => api.setProjectLogo(project.id, png).then(refresh)}
           remove={() => api.deleteProjectLogo(project.id).then(refresh)}
         />

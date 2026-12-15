@@ -11,6 +11,7 @@ import { Spinner } from '@/components/ui/Spinner'
 import { api, errorMessage } from '@/lib/api'
 import { cn } from '@/lib/cn'
 import { squareLogo } from '@/lib/logo'
+import { EmptyLogo } from '@/components/LogoPicker'
 import { useFlash } from '@/lib/motion'
 import { keys, useProjects } from '@/lib/queries'
 import type { Workspace } from '@/lib/types'
@@ -59,9 +60,12 @@ function LogoRow({ workspace }: { workspace: Workspace }) {
           type="button"
           onClick={() => input.current?.click()}
           aria-label={workspace.logo ? 'Replace the logo' : 'Upload a logo'}
-          className="relative flex size-16 shrink-0 items-center justify-center overflow-hidden rounded-card bg-fg text-title font-semibold text-bg shadow-[0_0_0_1px_var(--border)]"
+          className={cn(
+            'group relative flex size-16 shrink-0 items-center justify-center overflow-hidden rounded-card',
+            workspace.logo && 'shadow-[0_0_0_1px_var(--border)]',
+          )}
         >
-          {workspace.logo ? <img src={workspace.logo} alt="" className="size-full object-cover" /> : workspace.name.slice(0, 1).toUpperCase()}
+          {workspace.logo ? <img src={workspace.logo} alt="" className="size-full object-cover" /> : <EmptyLogo />}
           {upload.isPending && (
             <span className="absolute inset-0 flex items-center justify-center bg-surface/80">
               <Spinner className="size-4" />

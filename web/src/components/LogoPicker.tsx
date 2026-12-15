@@ -1,4 +1,5 @@
 import { useMutation } from '@tanstack/react-query'
+import { ImagePlus } from 'lucide-react'
 import { useRef, type ReactNode } from 'react'
 import { toast } from 'sonner'
 import { Spinner } from '@/components/ui/Spinner'
@@ -6,19 +7,34 @@ import { errorMessage } from '@/lib/api'
 import { cn } from '@/lib/cn'
 import { squareLogo } from '@/lib/logo'
 
+/** Where a logo goes before there is one: a dashed square with a picture to add. */
+export function EmptyLogo({ className }: { className?: string }) {
+  return (
+    <span
+      aria-hidden
+      className={cn(
+        'flex size-full items-center justify-center rounded-card border border-dashed border-border-strong text-fg-subtle transition-colors group-hover:border-fg-subtle group-hover:text-fg-muted',
+        className,
+      )}
+    >
+      <ImagePlus className="size-6" strokeWidth={1.5} />
+    </span>
+  )
+}
+
 /**
  * A square logo to click: the image (with "Change" on hover) or the placeholder, and Remove under
  * it. Any image is cropped to a 256-pixel square from its centre before it is uploaded.
  */
 export function LogoPicker({
   logo,
-  placeholder,
+  placeholder = <EmptyLogo />,
   label,
   upload,
   remove,
 }: {
   logo?: string
-  placeholder: ReactNode
+  placeholder?: ReactNode
   /** What the logo belongs to, for the button's name. */
   label: string
   upload: (png: Blob) => Promise<unknown>
@@ -38,13 +54,15 @@ export function LogoPicker({
         aria-label={logo ? `Change the logo of ${label}` : `Upload a logo for ${label}`}
         className={cn(
           'group relative flex size-[72px] items-center justify-center overflow-hidden rounded-card transition-colors',
-          logo ? 'shadow-[0_0_0_1px_var(--border)]' : 'hover:brightness-110',
+          logo && 'shadow-[0_0_0_1px_var(--border)]',
         )}
       >
         {logo ? <img src={logo} alt="" className="size-full object-cover" /> : placeholder}
-        <span className="absolute inset-0 flex items-center justify-center bg-black/55 text-caption font-medium text-white opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">
-          {logo ? 'Change' : 'Upload'}
-        </span>
+        {logo && (
+          <span className="absolute inset-0 flex items-center justify-center bg-black/55 text-caption font-medium text-white opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">
+            Change
+          </span>
+        )}
         {put.isPending && (
           <span className="absolute inset-0 flex items-center justify-center bg-surface/80">
             <Spinner className="size-4" />
