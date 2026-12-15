@@ -87,3 +87,17 @@ export function plainError(text: string, max = 160): string {
     .trim()
   return plain.length > max ? plain.slice(0, max - 1).trimEnd() + '…' : plain
 }
+
+const DAY = 86_400_000
+
+/** "Today", "Yesterday", or the date: the heading of a day in a list of events. */
+export function dayLabel(iso: string, now: number = Date.now()): string {
+  const day = new Date(iso)
+  day.setHours(0, 0, 0, 0)
+  const today = new Date(now)
+  today.setHours(0, 0, 0, 0)
+  const diff = Math.round((today.getTime() - day.getTime()) / DAY)
+  if (diff === 0) return 'Today'
+  if (diff === 1) return 'Yesterday'
+  return day.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', ...(day.getFullYear() === today.getFullYear() ? {} : { year: 'numeric' }) })
+}

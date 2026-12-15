@@ -1440,6 +1440,23 @@ export interface paths {
         patch: operations["renameWorkspace"];
         trace?: never;
     };
+    "/workspaces/{workspaceID}/audit-log": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Newest first, 50 at a time; pass the response's next as before for the page after it. installation=true adds the installation's own entries, for its administrator. */
+        get: operations["auditLog"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/workspaces/{workspaceID}/github": {
         parameters: {
             query?: never;
@@ -1604,6 +1621,36 @@ export interface components {
             tab: string;
             target?: string;
             title: string;
+        };
+        AuditActor: {
+            email?: string;
+            /** Format: uuid */
+            id?: string;
+            /** @description user, token (a user's API token), agent or system. */
+            kind: string;
+            name?: string;
+        };
+        AuditEntry: {
+            action: string;
+            actor: components["schemas"]["AuditActor"];
+            /** Format: date-time */
+            at: string;
+            /** @description What the action recorded: names, settings changed, never secret values. */
+            data: unknown;
+            /** Format: uuid */
+            id: string;
+            project?: string;
+            /** Format: uuid */
+            projectId?: string;
+            /** Format: uuid */
+            targetId?: string;
+            targetKind: string;
+            targetName?: string;
+        };
+        AuditLogResponse: {
+            actors?: components["schemas"]["AuditActor"][];
+            entries: components["schemas"]["AuditEntry"][];
+            next?: string;
         };
         Backup: {
             /** Format: date-time */
@@ -7299,6 +7346,45 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    auditLog: {
+        parameters: {
+            query?: {
+                /** @description The next of the previous page. */
+                before?: string;
+                /** @description The first part of the actions to keep, such as service, deployment, variables or domain. */
+                category?: string;
+                /** @description Only what this user did. */
+                actor?: string;
+                /** @description Add the installation's own entries (its administrator only). */
+                installation?: boolean;
+            };
+            header?: never;
+            path: {
+                workspaceID: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuditLogResponse"];
+                };
             };
             default: {
                 headers: {

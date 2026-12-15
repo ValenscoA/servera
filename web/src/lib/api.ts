@@ -270,6 +270,11 @@ export const api = {
   updateRegistry: (id: UUID, registryId: UUID, input: Schemas['UpdateRegistryRequest']) =>
     request<Schemas['SaveRegistryResponse']>('PATCH', `/workspaces/${id}/registries/${registryId}`, { body: input }),
   deleteRegistry: (id: UUID, registryId: UUID) => request<void>('DELETE', `/workspaces/${id}/registries/${registryId}`),
+  // audit log (ADR 0054)
+  auditLog: (id: UUID, q: { before?: string; category?: string; actor?: UUID; installation?: boolean }) =>
+    request<Schemas['AuditLogResponse']>('GET', `/workspaces/${id}/audit-log`, {
+      query: { before: q.before || undefined, category: q.category || undefined, actor: q.actor || undefined, installation: q.installation || undefined },
+    }),
   invitation: (token: string) => request<Invitation>('GET', `/invites/${encodeURIComponent(token)}`),
   acceptInvitation: (token: string, input?: { name: string; password: string }) =>
     request<{ workspaceId: UUID }>('POST', `/invites/${encodeURIComponent(token)}/accept`, { body: input ?? {} }),

@@ -98,3 +98,16 @@ and deploys it, and the MCP server's `list-workspaces` tool lists yours. The API
 `{"email": "…", "role": "member"}` (its answer holds the link's secret, once),
 `PATCH`/`DELETE /api/v1/workspaces/{id}/members/{userId}` and
 `DELETE /api/v1/workspaces/{id}/invites/{inviteId}`.
+
+## Audit log
+
+**Settings → Audit log** lists every change made in the workspace, newest first: who did what, to
+which service or setting, in which project, and when ([ADR 0054](../adr/0054-audit-log.md)). Owners
+and admins see it. Narrow it by what (services, deployments, variables, domains, databases…) and by
+who; click an entry for what it recorded (names and settings, never secret values). The
+installation's administrator can add the installation's own entries: servers, installation settings
+and upgrades.
+
+Through the API: `GET /api/v1/workspaces/{id}/audit-log`, 50 entries a page, `before` for the next
+page, and `category`, `actor` and `installation` to filter.
+

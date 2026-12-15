@@ -126,6 +126,8 @@ lists what is done (✅) and what remains.
 - ✅ File browse/download for services and volumes from the CLI
 - ✅ Config as code: typed `servera.ts` (or `servera.json`) and `railway.json` ([guide](guides/config-as-code.md))
 - ✅ Scoped API tokens with revocation ([guide](guides/api-tokens.md))
+- ✅ An audit log for workspace admins, with the installation's own entries for its administrator
+  ([workspaces guide](guides/workspaces.md#audit-log), [ADR 0054](adr/0054-audit-log.md))
 - ✅ Automatic image updates in a window, once per image ([images guide](guides/images.md#update-automatically),
   [ADR 0053](adr/0053-automatic-image-updates.md))
 - ✅ Health checks by path or command, and Keep checking after deploy with restarts by the restart

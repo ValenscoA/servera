@@ -6209,6 +6209,83 @@
         "x-servera-access": "admin"
       }
     },
+    "/workspaces/{workspaceID}/audit-log": {
+      "get": {
+        "description": "Newest first, 50 at a time; pass the response's next as before for the page after it. installation=true adds the installation's own entries, for its administrator.",
+        "operationId": "auditLog",
+        "parameters": [
+          {
+            "name": "before",
+            "in": "query",
+            "description": "The next of the previous page.",
+            "schema": {
+              "description": "The next of the previous page.",
+              "type": "string"
+            }
+          },
+          {
+            "name": "category",
+            "in": "query",
+            "description": "The first part of the actions to keep, such as service, deployment, variables or domain.",
+            "schema": {
+              "description": "The first part of the actions to keep, such as service, deployment, variables or domain.",
+              "type": "string"
+            }
+          },
+          {
+            "name": "actor",
+            "in": "query",
+            "description": "Only what this user did.",
+            "schema": {
+              "description": "Only what this user did.",
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "installation",
+            "in": "query",
+            "description": "Add the installation's own entries (its administrator only).",
+            "schema": {
+              "description": "Add the installation's own entries (its administrator only).",
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "workspaceID",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "default": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuditLogResponse"
+                }
+              }
+            }
+          }
+        },
+        "x-servera-access": "admin"
+      }
+    },
     "/workspaces/{workspaceID}/github": {
       "put": {
         "description": "Replaces the accounts and Git connections the workspace may use.",
@@ -6864,6 +6941,98 @@
           "kind",
           "title",
           "tab"
+        ],
+        "type": "object"
+      },
+      "AuditActor": {
+        "properties": {
+          "email": {
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "kind": {
+            "description": "user, token (a user's API token), agent or system.",
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind"
+        ],
+        "type": "object"
+      },
+      "AuditEntry": {
+        "properties": {
+          "action": {
+            "type": "string"
+          },
+          "actor": {
+            "$ref": "#/components/schemas/AuditActor"
+          },
+          "at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "data": {
+            "description": "What the action recorded: names, settings changed, never secret values."
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "project": {
+            "type": "string"
+          },
+          "projectId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "targetId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "targetKind": {
+            "type": "string"
+          },
+          "targetName": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "at",
+          "actor",
+          "action",
+          "targetKind",
+          "data"
+        ],
+        "type": "object"
+      },
+      "AuditLogResponse": {
+        "properties": {
+          "actors": {
+            "items": {
+              "$ref": "#/components/schemas/AuditActor"
+            },
+            "type": "array"
+          },
+          "entries": {
+            "items": {
+              "$ref": "#/components/schemas/AuditEntry"
+            },
+            "type": "array"
+          },
+          "next": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "entries"
         ],
         "type": "object"
       },

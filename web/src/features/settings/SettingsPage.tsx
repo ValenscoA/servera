@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { Archive, ArrowUpCircle, Bell, Cloud, GitBranch, KeyRound, LayoutGrid, Package, ShieldAlert, UserRound, Users } from 'lucide-react'
+import { Archive, ArrowUpCircle, Bell, Cloud, GitBranch, KeyRound, LayoutGrid, Package, ScrollText, ShieldAlert, UserRound, Users } from 'lucide-react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { PageHeader } from '@/components/Pane'
 import { EmptyState } from '@/components/ui/EmptyState'
@@ -9,6 +9,7 @@ import { useWorkspace } from '@/lib/workspace'
 import { BackupsPane } from './backups/BackupsPane'
 import { AccountSection } from './AccountSection'
 import { ApiTokensSection } from './ApiTokensSection'
+import { AuditLogSection } from './AuditLogSection'
 import { CloudflareSection } from './CloudflareSection'
 import { GitHubSection } from './GitHubSection'
 import { MembersSection } from './MembersSection'
@@ -17,7 +18,7 @@ import { RegistriesSection } from './RegistriesSection'
 import { UpdatesSection } from './UpdatesSection'
 import { WorkspaceSection } from './WorkspaceSection'
 
-type Pane = 'workspace' | 'members' | 'registries' | 'backups' | 'github' | 'cloudflare' | 'notifications' | 'updates' | 'account' | 'tokens'
+type Pane = 'workspace' | 'members' | 'registries' | 'audit' | 'backups' | 'github' | 'cloudflare' | 'notifications' | 'updates' | 'account' | 'tokens'
 
 interface PaneInfo {
   id: Pane
@@ -52,6 +53,13 @@ const panes: PaneInfo[] = [
     title: 'Registries',
     icon: <Package />,
     summary: 'Credentials for private container images, used whenever a service pulls one.',
+    group: 'workspace',
+  },
+  {
+    id: 'audit',
+    title: 'Audit log',
+    icon: <ScrollText />,
+    summary: 'Every change made in this workspace, by whom and when.',
     group: 'workspace',
   },
   {
@@ -120,7 +128,7 @@ export function SettingsPage() {
   const visible = panes.filter((p) =>
     p.group === 'installation'
       ? isAdmin
-      : p.id === 'workspace'
+      : p.id === 'workspace' || p.id === 'audit'
         ? manages
         : p.id === 'members'
           ? !!workspace
@@ -186,6 +194,7 @@ export function SettingsPage() {
                 {current.id === 'workspace' && workspace && <WorkspaceSection key={workspace.id} workspace={workspace} />}
                 {current.id === 'members' && workspace && <MembersSection key={workspace.id} workspace={workspace} />}
                 {current.id === 'registries' && workspace && <RegistriesSection key={workspace.id} workspace={workspace} />}
+                {current.id === 'audit' && workspace && <AuditLogSection key={workspace.id} workspace={workspace} />}
                 {current.id === 'backups' && (
                   <BackupsPane />
                 )}

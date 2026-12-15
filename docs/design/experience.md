@@ -208,7 +208,7 @@ Discard and Save Changes, and saved settings apply on the next deploy.
 ### Settings
 
 Under the Settings tab, in the same centred column as the home bar: a side list of panes grouped by
-whose settings they are (**Workspace**: General, Members, Registries; **Installation**: Backups, Git providers,
+whose settings they are (**Workspace**: General, Members, Registries, Audit log; **Installation**: Backups, Git providers,
 Cloudflare, Notifications, Updates; **Your account**: Profile & security, API Tokens), and the
 selected pane. Every pane is built from the same few parts, so the settings read as one system
 (web/src/components/Pane.tsx); Servers and Agents use them too:

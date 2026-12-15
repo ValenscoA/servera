@@ -32,6 +32,10 @@ export type Invite = Schemas['Invite']
 /** A workspace's credentials for a private registry; never the token (ADR 0050). */
 export type RegistryCredential = Schemas['RegistryCredential']
 
+/** One recorded change, with the names of what it touched (ADR 0054). */
+export type AuditEntry = Schemas['AuditEntry']
+export type AuditActor = Schemas['AuditActor']
+
 /** What the invitation page shows before anyone signs in. */
 export interface Invitation {
   workspace: string

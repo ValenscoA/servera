@@ -15,6 +15,9 @@ How to write an entry:
 
 ### Added
 
+- **Audit log.** Settings → Audit log lists every change made in the workspace, newest first, by whom
+  and to what, with filters by category and person; the installation's administrator can add the
+  installation's own entries ([guide](docs/guides/workspaces.md#audit-log), [ADR 0054](docs/adr/0054-audit-log.md)).
 - **Automatic image updates.** Under a service's image, **Update automatically** takes a newer image of
   its tag by itself inside the days and hours you choose; a database is checked first, as with Update.
   Each new image is tried once ([images guide](docs/guides/images.md#update-automatically),

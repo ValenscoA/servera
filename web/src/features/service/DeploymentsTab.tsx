@@ -14,7 +14,7 @@ import { SkeletonRows } from '@/components/ui/Skeleton'
 import { TabsContent, TabsRoot } from '@/components/ui/Tabs'
 import { errorMessage } from '@/lib/api'
 import { cn } from '@/lib/cn'
-import { absoluteTime, duration, relativeTime } from '@/lib/format'
+import { absoluteTime, dayLabel, duration, relativeTime } from '@/lib/format'
 import { useDeploymentLogs } from '@/lib/logStreams'
 import { useCancelDeployment, useDeploy, useDeployments, useRedeploy } from '@/lib/queries'
 import { deploymentReason, deploymentStatusInfo, isInProgress } from '@/lib/status'
@@ -216,19 +216,6 @@ function DeploymentMenu({ d, isLive, actions, onOpen }: { d: Deployment; isLive:
 
 // ---- list -----------------------------------------------------------------------------------
 
-const DAY = 86_400_000
-
-/** "Today", "Yesterday", or the date, for a deployment's day. */
-function dayLabel(iso: string, now: number): string {
-  const day = new Date(iso)
-  day.setHours(0, 0, 0, 0)
-  const today = new Date(now)
-  today.setHours(0, 0, 0, 0)
-  const diff = Math.round((today.getTime() - day.getTime()) / DAY)
-  if (diff === 0) return 'Today'
-  if (diff === 1) return 'Yesterday'
-  return day.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', ...(day.getFullYear() === today.getFullYear() ? {} : { year: 'numeric' }) })
-}
 
 /** Only what is not simply past gets a word: removed is how every older deployment ends. */
 const statusWord: Record<string, { text: string; className: string } | undefined> = {
