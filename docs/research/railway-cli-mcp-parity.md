@@ -64,7 +64,7 @@ Legend: ✅ same behaviour · ≈ equivalent with a noted difference · ➕ Serv
 | `private-network status`, `outbound-network …` | ⏳ / ✖ | private networking is always on; static egress IP is the server's IP |
 | `cdn …`, `waf …` | ✖ | put a CDN/WAF in front of the edge if needed |
 | `bucket …` | ✅ | `servera bucket create/list/credentials [--reset]/delete` ([buckets](../guides/buckets.md)) |
-| `functions …` | ✖ | deploy a service instead |
+| `functions …` | ✅ | `servera functions new/list/pull/push [--watch]`, plus ➕ `invoke` ([functions](../guides/functions.md)) |
 | `sandbox …` | ✖ | |
 | `trace …` | ⏳ M7 | OpenTelemetry collection |
 | `usage …` | ✖ | no billing; `metrics --all` shows resource use |
@@ -111,7 +111,7 @@ Legend: ✅ same behaviour · ≈ equivalent with a noted difference · ➕ Serv
 | `create-bucket`, `delete-bucket`, `get-bucket-credentials`, `reset-bucket-credentials` | ✅ | plus `list-buckets`; `update-bucket` has nothing to update yet (no region choice) |
 | `get-staged-changes`, `accept-deploy`, `discard-staged-changes` | ✖ | Servera applies changes directly; config as code (M9) covers review |
 | `list-feature-flags`, `get-feature-flag`, `set-feature-flag`, `delete-feature-flag`, `list-beta-features`, `set-beta-feature` | ✖ | Railway product features |
-| `create-function`, `get-function-source-code`, `update-function-source-code` | ✖ | |
+| `create-function`, `get-function-source-code`, `update-function-source-code` | ✅ | plus ➕ `invoke-function`; Bun, Node and Python ([functions](../guides/functions.md)) |
 | automations (`create-automation`, `run-automation`, triggers, runs, `propose-automation`) | ✖ | use cron services |
 | cloud agents (`run-cloud-agent-task`, …), `railway-agent` | ✖ | |
 | forks (`fork-create`, `fork-exec`, `fork-push`, …), `release-fork` | ✖ | use `create-environment` with `duplicate` |

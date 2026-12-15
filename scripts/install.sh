@@ -126,7 +126,7 @@ fi
 if [ -f "$SERVERA_DIR/.env" ]; then
   # The image template holds <major>, which the shell would read as a redirection (written
   # unquoted by the first version that had it); the installer sets it again below anyway.
-  eval "$(grep -v '^SERVERA_POSTGRES_IMAGE=' "$SERVERA_DIR/.env")"
+  eval "$(grep -Ev '^SERVERA_(POSTGRES|FUNCTION)_IMAGE=' "$SERVERA_DIR/.env")"
   PANEL_DOMAIN=${PANEL_DOMAIN:-${SERVERA_PANEL_DOMAIN:-}}
   APPS_DOMAIN=${APPS_DOMAIN:-${SERVERA_BASE_DOMAIN:-}}
   EMAIL=${EMAIL:-${SERVERA_ACME_EMAIL:-}}
@@ -452,8 +452,17 @@ if [ "$BUILD" -eq 1 ]; then
   EDGE_IMAGE="servera/edge:$(cat "$SRC/images/edge/VERSION")"
   log "Building the edge"
   docker build -q -t "$EDGE_IMAGE" "$SRC/images/edge" >/dev/null || die "cannot build the edge image"
+  # The function runtimes (ADR 0067), each versioned on its own; every server may run a function.
+  for runtime in bun node python; do
+    [ "$WITNESS" -eq 1 ] && break
+    log "Building the $runtime runtime"
+    docker build -q -t "servera/function-$runtime:$(cat "$SRC/images/functions/$runtime/VERSION")" "$SRC/images/functions/$runtime" >/dev/null ||
+      die "cannot build the $runtime runtime image"
+  done
+  FUNCTION_IMAGE='servera/function-<runtime>:<version>'
 else
   EDGE_IMAGE="" # the compose file's own, from the registry
+  FUNCTION_IMAGE=
   POSTGRES_IMAGE="$REGISTRY-postgres:<major>-<version>"
   VERSION=$VERSION_TAG
   NEW_SERVER=$REGISTRY-server:$VERSION_TAG
@@ -510,6 +519,8 @@ if [ -z "$JOIN_URL" ]; then
   sed -i '/^SERVERA_POSTGRES_IMAGE=/d' "$SERVERA_DIR/.env"
   echo "SERVERA_POSTGRES_IMAGE='$POSTGRES_IMAGE'" >> "$SERVERA_DIR/.env"
 fi
+sed -i '/^SERVERA_FUNCTION_IMAGE=/d' "$SERVERA_DIR/.env"
+[ -z "$FUNCTION_IMAGE" ] || [ -n "$JOIN_URL" ] || echo "SERVERA_FUNCTION_IMAGE='$FUNCTION_IMAGE'" >> "$SERVERA_DIR/.env"
 sed -i '/^SERVERA_EDGE_IMAGE=/d' "$SERVERA_DIR/.env"
 [ -z "$EDGE_IMAGE" ] || echo "SERVERA_EDGE_IMAGE=$EDGE_IMAGE" >> "$SERVERA_DIR/.env"
 if [ "$UPGRADE" -eq 1 ] && [ -z "$JOIN_URL" ] && docker inspect servera-server >/dev/null 2>&1; then

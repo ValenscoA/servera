@@ -330,6 +330,8 @@ export const api = {
   functionRuntimes: () => request<FunctionRuntime[]>('GET', '/functions/runtimes'),
   functionCode: (id: UUID, environmentId: UUID) =>
     request<FunctionCode>('GET', `/services/${id}/code`, { query: env(environmentId) }),
+  invokeFunction: (id: UUID, environmentId: UUID, input: Schemas['InvokeFunctionRequest']) =>
+    request<Schemas['FunctionAnswer']>('POST', `/services/${id}/invoke`, { query: env(environmentId), body: input }),
   putFunctionCode: (id: UUID, environmentId: UUID, input: Schemas['PutFunctionCodeRequest']) =>
     request<FunctionCode>('PUT', `/services/${id}/code`, { query: env(environmentId), body: input }),
   observability: (projectId: UUID, environmentId: UUID, metric: ObsMetric, since: string, services?: UUID[]) =>

@@ -8144,6 +8144,65 @@
         "x-servera-access": "admin"
       }
     },
+    "/services/{serviceID}/invoke": {
+      "post": {
+        "description": "Sends one HTTP request to a function's running container, without a domain, and returns its answer.",
+        "operationId": "invokeFunction",
+        "parameters": [
+          {
+            "name": "environment",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "serviceID",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InvokeFunctionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "default": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FunctionAnswer"
+                }
+              }
+            }
+          }
+        },
+        "x-servera-access": "member"
+      }
+    },
     "/services/{serviceID}/metrics": {
       "get": {
         "description": "",
@@ -15877,6 +15936,37 @@
         ],
         "type": "object"
       },
+      "FunctionAnswer": {
+        "properties": {
+          "body": {
+            "type": "string"
+          },
+          "durationMs": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "headers": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object"
+          },
+          "status": {
+            "type": "integer"
+          },
+          "truncated": {
+            "description": "The body was longer than 256 KiB and was cut.",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "status",
+          "headers",
+          "body",
+          "durationMs"
+        ],
+        "type": "object"
+      },
       "FunctionCode": {
         "properties": {
           "bundle": {
@@ -17219,6 +17309,28 @@
           "createdAt",
           "expiresAt"
         ],
+        "type": "object"
+      },
+      "InvokeFunctionRequest": {
+        "properties": {
+          "body": {
+            "type": "string"
+          },
+          "headers": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object"
+          },
+          "method": {
+            "description": "GET by default.",
+            "type": "string"
+          },
+          "path": {
+            "description": "Starts with /, may carry a query; / by default.",
+            "type": "string"
+          }
+        },
         "type": "object"
       },
       "ListMonitorsResponse": {

@@ -361,3 +361,69 @@ func localRef(ref string) bool {
 	first, _, ok := strings.Cut(imageName(ref), "/")
 	return ok && !strings.ContainsAny(first, ".:") && first != "localhost" && first != "docker.io"
 }
+
+// ---- invoking -----------------------------------------------------------------------------------
+
+type invokeFunctionRequest struct {
+	serviceEnvParams
+	Method  string            `json:"method,omitempty" description:"GET by default."`
+	Path    string            `json:"path,omitempty" description:"Starts with /, may carry a query; / by default."`
+	Headers map[string]string `json:"headers,omitempty"`
+	Body    string            `json:"body,omitempty"`
+}
+
+// FunctionAnswer is what a function answered an invocation.
+type FunctionAnswer struct {
+	Status     int               `json:"status"`
+	Headers    map[string]string `json:"headers" nullable:"false"`
+	Body       string            `json:"body"`
+	Truncated  bool              `json:"truncated,omitempty" description:"The body was longer than 256 KiB and was cut."`
+	DurationMS int64             `json:"durationMs"`
+}
+
+// invokeFunction sends one request to a function's running container, through its server's agent,
+// without a domain: the dashboard's Test panel and servera functions invoke (ADR 0067).
+func (s *Server) invokeFunction(w http.ResponseWriter, r *http.Request) {
+	sv, env, err := s.serviceCtx(r, routeAccess(r), true)
+	if err != nil {
+		s.fail(w, err)
+		return
+	}
+	var in invokeFunctionRequest
+	if err := decode(r, &in); err != nil {
+		s.fail(w, err)
+		return
+	}
+	if in.Path == "" {
+		in.Path = "/"
+	}
+	if !strings.HasPrefix(in.Path, "/") || len(in.Body) > 1<<20 {
+		writeError(w, http.StatusUnprocessableEntity, "the path starts with /, and the body is at most 1 MiB")
+		return
+	}
+	dep, err := s.store.ActiveDeployment(r.Context(), sv.ID, env.ID)
+	if err != nil || dep.NodeID == nil {
+		writeError(w, http.StatusConflict, "the function is not running: deploy it first")
+		return
+	}
+	cfg := dep.Config.Defaults()
+	if dep.Source.Bundle == "" || functionMode(cfg) != protocol.FunctionServe {
+		writeError(w, http.StatusUnprocessableEntity, "only a function that answers HTTP requests can be invoked; a cron or worker function runs on its own")
+		return
+	}
+	node := *dep.NodeID
+	if len(dep.ReplicaNodes) > 0 {
+		node = dep.ReplicaNodes[0]
+	}
+	vars, _ := s.store.DeploymentEnv(r.Context(), dep.ID)
+	var res protocol.InvokeResult
+	if err := s.hub.RequestOK(r.Context(), node, protocol.RequestInvoke, protocol.InvokeRequest{
+		Container: workloadName(sv.Slug, dep.ID, 0), Network: networkName(env.ID), Port: servicePort(cfg.Networking.Port, vars),
+		Method: in.Method, Path: in.Path, Headers: in.Headers, Body: in.Body,
+	}, nil, &res); err != nil {
+		writeError(w, http.StatusBadGateway, err.Error())
+		return
+	}
+	s.audit(r, &sv.ProjectID, "service.invoke", "service", &sv.ID, map[string]any{"environment": env.ID, "method": in.Method, "path": in.Path, "status": res.Status})
+	writeJSON(w, http.StatusOK, FunctionAnswer(res))
+}

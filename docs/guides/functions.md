@@ -1,0 +1,105 @@
+# Functions
+
+A function is a service whose source is a few files of code instead of a repository or an image:
+a webhook receiver, a small JSON endpoint, a cron job that calls an API. You write it in the
+dashboard or push it from a folder, and it is live in seconds, without a build
+([ADR 0067](../adr/0067-functions.md)). Everything a service has, a function has: domains,
+variables, the private network, logs, metrics, cron, rollbacks, change sets, environments.
+
+## Making one
+
+- **Dashboard:** on a project's canvas, **Add → A Function**. Pick the runtime and what it starts
+  as (an HTTP API, a webhook receiver or a cron job); it is created from that starter, deployed,
+  and opens on its **Code** tab.
+- **CLI:** `servera functions new hello --runtime bun` creates it, writes its files to `./hello`
+  and deploys it.
+- **MCP:** `create-function`, with files or a starter.
+
+## Runtimes
+
+| Runtime | Starts from | HTTP | Packages |
+|---|---|---|---|
+| Bun 1.3 | `index.ts` | `export default { fetch(req) }`, or your own `Bun.serve` | by import: `import { Hono } from "hono@4"` |
+| Node 24 | `index.ts` | `export default { fetch(req) }`, or your own server on `PORT` | `package.json` |
+| Python 3.13 | `main.py` | `def handler(request)`, or an ASGI or WSGI `app` (FastAPI, Flask) | `requirements.txt`, or a `# /// script` block |
+
+`index.js`, `index.mjs` and `main.ts` work as the entry too. On Bun and Node, `fetch` gets a
+web-standard `Request` and returns a `Response`; TypeScript runs as written, imports without
+extensions included. On Python, `handler` gets a Starlette `Request` and may return a `Response`,
+a dict or list (JSON), a string, bytes or `None`; it may be `async`.
+
+```ts
+// Bun or Node
+export default {
+  async fetch(req: Request) {
+    const { searchParams } = new URL(req.url)
+    return Response.json({ hello: searchParams.get('name') ?? 'world' })
+  },
+}
+```
+
+```python
+# Python
+def handler(request):
+    return {"hello": request.query_params.get("name", "world")}
+```
+
+## How it runs
+
+Deploying copies the files to the server that runs the function and **prepares** them once: the
+runtime installs their packages next to them, which the deployment's log shows. The function then
+starts on those files with **no network needed to start**, a read-only file system and a writable
+`/tmp`, so a package registry that is down never stops a function that was already prepared. A
+function that needs a disk mounts a [volume](volumes.md) like any service.
+
+Packages are cached per project on each server: a project's prepares reuse what it downloaded
+before, and a running function sees no cache at all.
+
+## Code tab
+
+The **Code** tab lists the function's files as tabs; **+** adds a file, and a file not deployed yet
+is marked with a dot. **⌘S** (Ctrl+S) saves the files and deploys them. Typing `process.env.`,
+`Bun.env.` or `os.environ.get("` offers the function's variables.
+
+**Test** sends a request to the running function, without a domain, and shows its status, how long
+it took and the body. It is there for a function that answers requests.
+
+## Triggers
+
+- **Requests:** add a [domain](domains.md), or call it from another service on the private network
+  as `http://<name>:8080`.
+- **Cron:** give it a schedule (Settings → Deploy → Cron, or start from the Cron job starter). Each
+  run calls `scheduled()` once, or runs the file's top level, then exits; a run that comes due while
+  the last one still runs is skipped ([cron jobs](cron-jobs.md)).
+- **Worker:** with Settings → Source → Runs set to **Always, as a worker** (`source.mode:
+  "worker"` in the API), the code runs and keeps running.
+- **Invoke:** `servera functions invoke`, `POST /api/v1/services/{id}/invoke` and the MCP tool
+  `invoke-function` send it one request without a domain.
+
+## From a folder
+
+```bash
+servera functions pull --service hello --dir hello       # its files, into ./hello
+servera functions push --service hello --dir hello       # save them and deploy
+servera functions push --service hello --dir hello -w    # and again on every change
+servera functions invoke /?name=you --service hello       # one request, its answer printed
+servera functions list
+```
+
+A folder's dot files, `node_modules`, `__pycache__`, `.venv` and `dist` are left out.
+
+## Limits
+
+A function is at most 100 files and 1 MiB of text, each file at most 512 KiB; a path has up to four
+parts. Something bigger belongs in a repository.
+
+## From Railway
+
+The [Railway import](import-from-railway.md) brings Railway's functions over as Bun functions, their
+code included.
+
+## Not yet
+
+Functions run like other services for now: always on, with the replicas you set. Scaling to zero
+while nobody calls them, scaling out with requests, and Deno, Go and PHP come next
+([ADR 0067](../adr/0067-functions.md#phases)).

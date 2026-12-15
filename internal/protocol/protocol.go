@@ -363,6 +363,31 @@ type PrepareFunctionRequest struct {
 	Function     Function `json:"function"`
 }
 
+// InvokeRequest sends one HTTP request to a function's container (ADR 0067): the dashboard's Test
+// panel and servera functions invoke. The agent finds the container by name, on its environment
+// network; nothing else can be reached this way.
+type InvokeRequest struct {
+	Container string            `json:"container"`
+	Network   string            `json:"network"`
+	Port      int               `json:"port"`
+	Method    string            `json:"method"`
+	Path      string            `json:"path"` // starts with /, may carry a query
+	Headers   map[string]string `json:"headers,omitempty"`
+	Body      string            `json:"body,omitempty"`
+}
+
+// InvokeResult is the function's answer, its body cut at InvokeMaxBody.
+type InvokeResult struct {
+	Status     int               `json:"status"`
+	Headers    map[string]string `json:"headers"`
+	Body       string            `json:"body"`
+	Truncated  bool              `json:"truncated,omitempty"`
+	DurationMS int64             `json:"durationMs"`
+}
+
+// InvokeMaxBody is how much of an answer an invocation returns.
+const InvokeMaxBody = 256 << 10
+
 // PrepareFunctionResult says whether the files were prepared now or had been already.
 type PrepareFunctionResult struct {
 	Volume   string `json:"volume"`
@@ -512,6 +537,7 @@ const (
 	RequestTakeoverForget  = "takeover_forget"  // drop a register's state
 	// RequestPrepareFunction fetches a function's files and prepares them (ADR 0067).
 	RequestPrepareFunction = "prepare_function"
+	RequestInvoke          = "invoke" // one HTTP request to a function's container
 )
 
 // Durable reports whether a request is a finite job that finishes, and reports its result, even

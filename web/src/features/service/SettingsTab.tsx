@@ -1,6 +1,7 @@
 import { useNavigate, useSearch } from '@tanstack/react-router'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
+  Braces,
   Archive,
   ArrowRight,
   BellRing,
@@ -405,6 +406,71 @@ function GeneralSettings({ ctx }: { ctx: ServicePanelContext }) {
 }
 
 function SourceSettings({ draft, ctx }: { draft: Draft; ctx: ServicePanelContext }) {
+  if (draft.c.source.type === 'code') return <FunctionSourceSettings draft={draft} />
+  return <RepoOrImageSettings draft={draft} ctx={ctx} />
+}
+
+/** A function's source (ADR 0067): its runtime, and whether it answers requests or keeps running. */
+function FunctionSourceSettings({ draft }: { draft: Draft }) {
+  const { c, set } = draft
+  const runtimes = useQuery({ queryKey: keys.functionRuntimes, queryFn: api.functionRuntimes, staleTime: Infinity })
+  const rt = runtimes.data?.find((r) => r.key === c.source.runtime)
+  const version = (v?: string) => (v ?? '').replace(/-\d+$/, '')
+  const cron = !!c.deploy.cronSchedule
+  return (
+    <>
+      <Setting
+        title="Runtime"
+        keywords="function runtime bun node python version"
+        description="The function's files are in its Code tab."
+      >
+        <div className="flex items-center gap-3.5 rounded-card bg-surface-2/60 py-3 pr-3 pl-4">
+          <Braces className="size-5 shrink-0" aria-hidden />
+          <span className="min-w-0 flex-1 text-lead font-medium">
+            {rt?.name ?? c.source.runtime} {version(c.source.runtimeVersion)}
+          </span>
+          {rt && c.source.runtimeVersion && rt.version !== c.source.runtimeVersion && (
+            <Button size="sm" variant="outline" className="bg-transparent" onClick={() => set('source', { runtimeVersion: rt.version })}>
+              Use {version(rt.version)}
+            </Button>
+          )}
+        </div>
+      </Setting>
+      <Setting
+        title="Runs"
+        keywords="function mode http worker requests always"
+        description={cron ? 'Once per tick of its cron schedule.' : undefined}
+      >
+        {!cron && (
+          <span className="flex w-fit rounded-control bg-surface-2 p-0.5" role="radiogroup" aria-label="Runs">
+            {(
+              [
+                ['http', 'On requests'],
+                ['worker', 'Always, as a worker'],
+              ] as const
+            ).map(([m, label]) => (
+              <button
+                key={m}
+                type="button"
+                role="radio"
+                aria-checked={(c.source.mode || 'http') === m}
+                onClick={() => set('source', { mode: m })}
+                className={cn(
+                  'h-7 rounded-xs px-3 text-caption font-medium',
+                  (c.source.mode || 'http') === m ? 'bg-surface text-fg shadow-sm' : 'text-fg-muted hover:text-fg',
+                )}
+              >
+                {label}
+              </button>
+            ))}
+          </span>
+        )}
+      </Setting>
+    </>
+  )
+}
+
+function RepoOrImageSettings({ draft, ctx }: { draft: Draft; ctx: ServicePanelContext }) {
   const { c, set } = draft
   const isRepo = c.source.type === 'repo'
   const [editing, setEditing] = useState(!c.source.type)

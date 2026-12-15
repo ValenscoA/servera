@@ -52,6 +52,7 @@ services:
       SERVERA_PUBLIC_URL: https://${SERVERA_PANEL_DOMAIN}
       SERVERA_TLS_MODE: ${SERVERA_TLS_MODE:-acme}
       SERVERA_POSTGRES_IMAGE: ${SERVERA_POSTGRES_IMAGE:-ghcr.io/tayfunerbilen/servera-postgres:<major>-<version>}
+      SERVERA_FUNCTION_IMAGE: ${SERVERA_FUNCTION_IMAGE:-ghcr.io/tayfunerbilen/servera-function-<runtime>:<version>}
       # Settings the guides describe, set in /opt/servera/.env; empty keeps the server's default.
       SERVERA_UPDATE_CHECK: ${SERVERA_UPDATE_CHECK:-}
       SERVERA_LOG_RETENTION: ${SERVERA_LOG_RETENTION:-}

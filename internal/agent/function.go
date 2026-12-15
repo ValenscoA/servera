@@ -8,10 +8,13 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"net"
 	"net/http"
 	"os"
 	"path/filepath"
 	"regexp"
+	"strconv"
+	"strings"
 	"sync"
 	"time"
 
@@ -294,4 +297,45 @@ func bundleDownloader(serverHTTP, token string) func(ctx context.Context, hash s
 		}
 		return io.ReadAll(io.LimitReader(resp.Body, codebundle.MaxTotalSize*2))
 	}
+}
+
+// Invoke sends one request to a function's container and returns its answer (ADR 0067). The
+// container is found by name: the address is the container's own, never one the caller gives.
+func (r *Runtime) Invoke(ctx context.Context, req protocol.InvokeRequest) (protocol.InvokeResult, error) {
+	if !strings.HasPrefix(req.Path, "/") || req.Port <= 0 || req.Port > 65535 {
+		return protocol.InvokeResult{}, errors.New("a path starting with / and a port are needed")
+	}
+	ip := r.runningIP(ctx, req.Container, req.Network)
+	if ip == "" {
+		return protocol.InvokeResult{}, errors.New("the function is not running here")
+	}
+	ctx, cancel := context.WithTimeout(ctx, 60*time.Second)
+	defer cancel()
+	method := strings.ToUpper(req.Method)
+	if method == "" {
+		method = http.MethodGet
+	}
+	hr, err := http.NewRequestWithContext(ctx, method, "http://"+net.JoinHostPort(ip, strconv.Itoa(req.Port))+req.Path, strings.NewReader(req.Body))
+	if err != nil {
+		return protocol.InvokeResult{}, err
+	}
+	for k, v := range req.Headers {
+		hr.Header.Set(k, v)
+	}
+	start := time.Now()
+	resp, err := (&http.Client{CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}).Do(hr)
+	if err != nil {
+		return protocol.InvokeResult{}, fmt.Errorf("the function did not answer: %w", err)
+	}
+	defer resp.Body.Close()
+	body, _ := io.ReadAll(io.LimitReader(resp.Body, protocol.InvokeMaxBody+1))
+	out := protocol.InvokeResult{Status: resp.StatusCode, Headers: map[string]string{}, DurationMS: time.Since(start).Milliseconds()}
+	if len(body) > protocol.InvokeMaxBody {
+		body, out.Truncated = body[:protocol.InvokeMaxBody], true
+	}
+	out.Body = string(body)
+	for k, v := range resp.Header {
+		out.Headers[strings.ToLower(k)] = strings.Join(v, ", ")
+	}
+	return out, nil
 }

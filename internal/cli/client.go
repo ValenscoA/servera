@@ -289,7 +289,18 @@ type Domain struct {
 }
 
 type CanvasService struct {
-	Service    Service     `json:"service"`
+	Service Service `json:"service"`
+	// Config is the part of the service's settings commands read.
+	Config struct {
+		Source struct {
+			Type    string `json:"type"`
+			Runtime string `json:"runtime"`
+			Mode    string `json:"mode"`
+		} `json:"source"`
+		Deploy struct {
+			CronSchedule string `json:"cronSchedule"`
+		} `json:"deploy"`
+	} `json:"config"`
 	Deployment *Deployment `json:"deployment"`
 	Domains    []Domain    `json:"domains"`
 	CPU        float64     `json:"cpuPercent"`

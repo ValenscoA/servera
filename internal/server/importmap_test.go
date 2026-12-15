@@ -1,6 +1,7 @@
 package server
 
 import (
+	"encoding/base64"
 	"encoding/json"
 	"strings"
 	"testing"
@@ -69,6 +70,32 @@ func TestMapRailwayServiceDataCopy(t *testing.T) {
 		if sp := mapRailwayService("svc", rs); sp.Template != want || sp.DataCopy != (want != "") {
 			t.Errorf("%s: template %q, dataCopy %v", image, sp.Template, sp.DataCopy)
 		}
+	}
+}
+
+// A Railway function, a service on its function image with its file base64 in the start command,
+// becomes a Bun function with that file; a start command that is not one stays an image service.
+func TestMapRailwayFunction(t *testing.T) {
+	code := "export default { fetch() { return new Response(\"hi\") } }\n"
+	enc := base64.StdEncoding.EncodeToString([]byte(code))
+	var rs rwService
+	if err := json.Unmarshal([]byte(`{"source":{"image":"ghcr.io/railwayapp/function-bun:1.4.0"},
+		"build":{"builder":"NIXPACKS"},"deploy":{"startCommand":"./run.sh `+enc+`","cronSchedule":"0 2 * * *"}}`), &rs); err != nil {
+		t.Fatal(err)
+	}
+	sp := mapRailwayService("hello", rs)
+	if src := sp.Config.Source; src.Type != model.SourceCode || src.Runtime != model.RuntimeBun || len(sp.functionFiles) != 1 ||
+		sp.functionFiles[0].Path != "index.ts" || sp.functionFiles[0].Content != code {
+		t.Fatalf("source %+v, files %+v", src, sp.functionFiles)
+	}
+	if sp.Config.Deploy.StartCommand != "" || sp.Config.Build.Builder != "" || sp.Config.Deploy.CronSchedule != "0 2 * * *" {
+		t.Fatalf("deploy %+v, build %+v", sp.Config.Deploy, sp.Config.Build)
+	}
+	if err := json.Unmarshal([]byte(`{"source":{"image":"ghcr.io/railwayapp/function-bun:1.4.0"},"deploy":{"startCommand":"bun run index.ts"}}`), &rs); err != nil {
+		t.Fatal(err)
+	}
+	if sp := mapRailwayService("raw", rs); sp.Config.Source.Type != model.SourceImage {
+		t.Fatalf("an undecodable function became %+v", sp.Config.Source)
 	}
 }
 

@@ -1303,6 +1303,7 @@ func NewMCPServer() *mcp.Server {
 	registerAccountTools(s)
 	registerAlertTools(s)
 	registerBucketTools(s)
+	registerFunctionTools(s)
 
 	// ---- docs ----
 	tool(s, "search-docs", "Search the Servera documentation (guides, architecture, ADRs).", func(_ context.Context, in searchIn) (any, error) {

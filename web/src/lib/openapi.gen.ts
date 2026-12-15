@@ -2253,6 +2253,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/services/{serviceID}/invoke": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Sends one HTTP request to a function's running container, without a domain, and returns its answer. */
+        post: operations["invokeFunction"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/services/{serviceID}/metrics": {
         parameters: {
             query?: never;
@@ -4461,6 +4478,17 @@ export interface components {
             level: "good" | "info" | "warning" | "critical";
             title: string;
         };
+        FunctionAnswer: {
+            body: string;
+            /** Format: int64 */
+            durationMs: number;
+            headers: {
+                [key: string]: string;
+            };
+            status: number;
+            /** @description The body was longer than 256 KiB and was cut. */
+            truncated?: boolean;
+        };
         FunctionCode: {
             /** @description The sha256 of the files, as the service's config names them. */
             bundle: string;
@@ -4829,6 +4857,16 @@ export interface components {
             role: "owner" | "admin" | "member" | "viewer";
             /** Format: uuid */
             workspaceId: string;
+        };
+        InvokeFunctionRequest: {
+            body?: string;
+            headers?: {
+                [key: string]: string;
+            };
+            /** @description GET by default. */
+            method?: string;
+            /** @description Starts with /, may carry a query; / by default. */
+            path?: string;
         };
         ListMonitorsResponse: {
             metrics: {
@@ -12066,6 +12104,42 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ImportDBResult"];
+                };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    invokeFunction: {
+        parameters: {
+            query: {
+                environment: string;
+            };
+            header?: never;
+            path: {
+                serviceID: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InvokeFunctionRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FunctionAnswer"];
                 };
             };
             default: {

@@ -3,6 +3,7 @@ package server
 import (
 	"bytes"
 	"context"
+	"encoding/base64"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -15,9 +16,11 @@ import (
 	"strings"
 	"sync"
 	"time"
+	"unicode/utf8"
 
 	"github.com/google/uuid"
 
+	"github.com/tayfunerbilen/servera/internal/codebundle"
 	"github.com/tayfunerbilen/servera/internal/dbengine"
 	"github.com/tayfunerbilen/servera/internal/model"
 )
@@ -221,6 +224,8 @@ type ImportServicePlan struct {
 	Warnings      []string            `json:"warnings" nullable:"false"`
 
 	vars map[string]string
+	// functionFiles are a Railway function's code (ADR 0067), stored when the import is applied.
+	functionFiles []codebundle.File
 	// railwayHosts are the service's Railway-generated domains (*.up.railway.app): they disappear
 	// with Railway, so variables that name them are pointed at the Servera domain on import.
 	railwayHosts []string
@@ -382,7 +387,11 @@ func mapRailwayService(name string, rs rwService) ImportServicePlan {
 		sp.vars[k] = v.Value
 	}
 
-	if rs.Source != nil && rs.Source.Image != "" {
+	if code, ok := railwayFunctionCode(rs); ok {
+		// A Railway function: one Bun file, carried in its start command (ADR 0067).
+		sp.Config.Source = model.SourceConfig{Type: model.SourceCode, Runtime: model.RuntimeBun}
+		sp.functionFiles = []codebundle.File{{Path: "index.ts", Content: code}}
+	} else if rs.Source != nil && rs.Source.Image != "" {
 		if t := detectTemplate(rs.Source.Image); t != "" {
 			tpl, _ := templateByKey(t)
 			sp.Kind, sp.Template, sp.Config = "database", tpl.Key, tpl.config()
@@ -485,6 +494,10 @@ func mapRailwayService(name string, rs rwService) ImportServicePlan {
 		if c := d.RegistryCredentials; c != nil && c.Username != "" && sp.Config.Source.Type == model.SourceImage {
 			sp.Warnings = append(sp.Warnings, fmt.Sprintf("pulls its image from a private registry as %s: Railway does not give out "+
 				"the password, so add the registry's credentials under Settings → Registries before the first deploy", c.Username))
+		}
+		if sp.Config.Source.Type == model.SourceCode {
+			// The start command was the code; a function has no build.
+			sp.Config.Build, sp.Config.Deploy.StartCommand = model.BuildConfig{}, ""
 		}
 		if d.SleepApplication {
 			sp.Warnings = append(sp.Warnings, "app sleeping is not supported yet; the service will run continuously")
@@ -634,6 +647,11 @@ func (s *Server) applyImport(ctx context.Context, workspaceID uuid.UUID, plan *I
 		sp := services[id].plan
 		if sp.Template == "postgres" {
 			sp.Config.Source.Image = s.postgresImage(pgLatest)
+		}
+		if sp.Config.Source.Type == model.SourceCode {
+			if err := s.newFunctionSource(ctx, &sp.Config.Source, sp.functionFiles, ""); err != nil {
+				return nil, fmt.Errorf("the function %s: %w", sp.Name, err)
+			}
 		}
 		ns := NewService{ProjectID: p.ID, Name: sp.Name, Kind: sp.Kind, Template: sp.Template, Config: sp.Config,
 			CanvasX: layout[id][0], CanvasY: layout[id][1]}
@@ -1077,4 +1095,22 @@ func importSeries(t Template, image string) string {
 		return best
 	}
 	return t.Versions[0]
+}
+
+// railwayFunctionCode is a Railway function's source: a service on Railway's function runtime image
+// whose start command is "./run.sh <base64 of the file>", as Railway's CLI writes it.
+func railwayFunctionCode(rs rwService) (string, bool) {
+	if rs.Source == nil || !strings.HasPrefix(rs.Source.Image, "ghcr.io/railwayapp/function") {
+		return "", false
+	}
+	enc, ok := strings.CutPrefix(rs.Deploy.StartCommand, "./run.sh ")
+	enc = strings.TrimSpace(enc)
+	if !ok || enc == "" || strings.Contains(enc, " ") {
+		return "", false
+	}
+	b, err := base64.StdEncoding.DecodeString(enc)
+	if err != nil || !utf8.Valid(b) {
+		return "", false
+	}
+	return string(b), true
 }

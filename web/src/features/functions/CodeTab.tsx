@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { FilePlus2, X } from 'lucide-react'
+import { FilePlus2, FlaskConical, X } from 'lucide-react'
 import { lazy, Suspense, useMemo, useState, type FormEvent } from 'react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/Button'
@@ -15,6 +15,7 @@ import { modKey } from '@/lib/platform'
 import { keys, useVariables } from '@/lib/queries'
 import type { CodeFile } from '@/lib/types'
 import type { ServicePanelContext } from '../service/ServicePanel'
+import { TestPanel } from './TestPanel'
 
 // CodeMirror is loaded only when the tab opens, so the dashboard's first load does not grow.
 const CodeEditor = lazy(() => import('./CodeEditor').then((m) => ({ default: m.CodeEditor })))
@@ -38,6 +39,11 @@ export function CodeTab({ ctx }: { ctx: ServicePanelContext }) {
   const [added, setAdded] = useState<string[]>([])
   const [open, setOpen] = useState<string>()
   const [adding, setAdding] = useState(false)
+  const [testing, setTesting] = useState(false)
+  const cfg = ctx.node.config
+  // Only a function that answers HTTP can be sent a request; a cron or worker runs on its own.
+  const answers = !cfg.deploy.cronSchedule && cfg.source.mode !== 'worker'
+  const running = ctx.node.deployment?.status === 'active'
 
   const saved = useMemo(() => code.data?.files ?? [], [code.data])
   const files: CodeFile[] = useMemo(() => {
@@ -129,6 +135,11 @@ export function CodeTab({ ctx }: { ctx: ServicePanelContext }) {
             <FilePlus2 className="size-3.5" />
           </IconButton>
         </div>
+        {answers && (
+          <Button size="sm" variant="ghost" icon={<FlaskConical className="size-3.5" />} aria-pressed={testing} onClick={() => setTesting((v) => !v)}>
+            Test
+          </Button>
+        )}
         <span className="hidden shrink-0 text-caption text-fg-subtle sm:inline">
           {RUNTIME_NAMES[code.data.runtime] ?? code.data.runtime} {code.data.runtimeVersion.replace(/-\d+$/, '')}
         </span>
@@ -140,7 +151,7 @@ export function CodeTab({ ctx }: { ctx: ServicePanelContext }) {
           </span>
         </Tooltip>
       </div>
-      <div className="min-h-0 flex-1 bg-bg-subtle">
+      <div className={cn('min-h-0 flex-1 bg-bg-subtle', testing && answers && 'border-b border-border')}>
         {shown ? (
           <Suspense
             fallback={
@@ -161,6 +172,11 @@ export function CodeTab({ ctx }: { ctx: ServicePanelContext }) {
           <p className="p-6 text-body text-fg-muted">No files yet.</p>
         )}
       </div>
+      {testing && answers && (
+        <div className="h-[clamp(200px,34%,360px)] shrink-0">
+          <TestPanel serviceId={service.id} environmentId={envId} running={running} />
+        </div>
+      )}
       <DialogRoot open={adding} onOpenChange={setAdding}>
         {adding && (
           <DialogContent title="Add a file">

@@ -11,6 +11,24 @@ How to write an entry:
   upgrading (a changed default, a manual step, a deprecation). Say "Nothing to do" otherwise.
 - At release time, rename **Unreleased** to the version and date: `## v0.2.0 (2027-01-15)`.
 
+## Unreleased
+
+### Added
+
+- **Functions.** A service can be a few files of code instead of a repository or an image, on Bun,
+  Node or Python: **Add → A Function** starts one as an HTTP API, a webhook receiver or a cron job,
+  and its **Code** tab edits it, deploys it with ⌘S and sends it test requests. There is no build:
+  the files are prepared once on the server that runs them, packages included, and run read-only
+  with no network needed to start. `servera functions new/list/pull/push --watch/invoke`, the MCP
+  tools `create-function`, `get-function-source-code`, `update-function-source-code` and
+  `invoke-function`, and the Railway import (its functions come over with their code) work with them
+  ([guide](docs/guides/functions.md), [ADR 0067](docs/adr/0067-functions.md)).
+
+### Upgrade notes
+
+- Functions run only on servers whose agent is of this release, and go to one when there is one:
+  with none, a function's deployment fails and says to upgrade them (Settings → Updates).
+
 ## v0.1.0-rc.17 (2026-12-15)
 
 ### Added

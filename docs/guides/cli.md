@@ -117,6 +117,8 @@ servera tcp-proxy create -s Postgres      # public port, see the TCP proxy guide
 servera bucket create Uploads            # S3-compatible bucket, see the buckets guide
 servera bucket credentials Uploads       # BUCKET=… ACCESS_KEY_ID=… as a .env block (--reset for a new key)
 servera bucket list
+servera functions new hello --runtime bun  # a function, its files in ./hello, see the functions guide
+servera functions push --service hello --dir hello --watch
 servera volume add --mount-path /data
 servera volume list
 servera volume delete -v /data -y        # the service must be stopped first

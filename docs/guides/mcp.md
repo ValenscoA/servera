@@ -62,6 +62,7 @@ ask before running them. Deleting a project, environment or service also needs `
 | Docker Compose | `import-compose` (with `dryRun` for the plan) |
 | TCP proxies | `list-tcp-proxies`, `create-tcp-proxy`, `update-tcp-proxy` (Require TLS), `delete-tcp-proxy` |
 | Buckets | `list-buckets`, `create-bucket`, `get-bucket-credentials`, `reset-bucket-credentials`, `delete-bucket` |
+| Functions | `create-function`, `get-function-source-code`, `update-function-source-code`, `invoke-function` ([functions](functions.md)) |
 | Volumes | `list-volumes`, `create-volume`, `delete-volume` |
 | Databases | `describe-database`, `list-service-backups`, `create-service-backup`, `restore-service-backup`, `update-service-backup-schedule`, `restore-database-to-time` |
 | Database passwords | `reset-database-password`, `get-database-password-rotation-progress` |

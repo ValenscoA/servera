@@ -419,6 +419,11 @@ func (a *Agent) handleRequest(ctx context.Context, conn *wire.Conn, id string, r
 		if err = json.Unmarshal(req.Payload, &p); err == nil {
 			err = a.runtime.StreamLogs(ctx, p, send)
 		}
+	case protocol.RequestInvoke:
+		var p protocol.InvokeRequest
+		if err = json.Unmarshal(req.Payload, &p); err == nil {
+			data, err = a.runtime.Invoke(ctx, p)
+		}
 	case protocol.RequestPrepareFunction:
 		var p protocol.PrepareFunctionRequest
 		if err = json.Unmarshal(req.Payload, &p); err == nil {

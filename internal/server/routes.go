@@ -98,6 +98,9 @@ var serviceRoutes = []route{
 	{Method: http.MethodPut, Path: "/services/{serviceID}/code", Access: accessMember,
 		Description: "Saves a function's files as its config's in the environment; deploy them next.",
 		Request:     putFunctionCodeRequest{}, Response: FunctionCode{}, Handler: (*Server).putFunctionCode},
+	{Method: http.MethodPost, Path: "/services/{serviceID}/invoke", Access: accessMember,
+		Description: "Sends one HTTP request to a function's running container, without a domain, and returns its answer.",
+		Request:     invokeFunctionRequest{}, Response: FunctionAnswer{}, Handler: (*Server).invokeFunction},
 
 	// Deployments.
 	{Method: http.MethodGet, Path: "/services/{serviceID}/deployments", Access: accessViewer,
