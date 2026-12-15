@@ -1,6 +1,6 @@
 # 0067. Functions
 
-- **Status:** Accepted
+- **Status:** Accepted; all four phases done (2026-12-15)
 - **Date:** 2026-12-15
 
 ## Context
@@ -180,6 +180,29 @@ Failures, and what happens:
 Each phase is released on its own. The targets a phase is not done without: the gateway adds under
 2 ms at the median to a warm request; a paused function answers in under 100 ms; a stopped one in
 under 1 s (Go after its first prepare); a save is live in under 3 s.
+
+### Phase 4: measured, and no isolates
+
+Measured on the dev stack (Docker Desktop on an arm64 Mac, one server) with
+`scripts/serverless-test.sh` and timed clients; a real server is expected to do no worse:
+
+| Target | Measured |
+|---|---|
+| The gateway adds under 2 ms to a warm request (median) | 0.12 to 0.14 ms over the edge alone |
+| A paused function answers in under 100 ms | 10 to 12 ms |
+| A stopped one in under 1 s | Bun 0.2 s, Go 0.23 s, PHP 0.32 s, Deno 0.39 s, Python 0.7 s |
+| A save is live in under 3 s | 2.0 to 2.6 s from the save to the first answer with the new code |
+
+Getting a save live in under 3 s took three changes that help every service: the agent checks a
+new container's health every 100 ms for its first 10 s instead of every 2 s, a function that serves
+waits for its port rather than for 5 s of running, and the agent reports a workload's new health at
+once instead of at its next 5 s report.
+
+Every target holds with containers, so **isolates are not added.** They would be the answer to two
+things this phase does not see: a cold start that must be a few milliseconds, which pausing already
+gives within a minute of the last request, and thousands of functions on one server, where each
+paused instance's memory (5 to 25 MB on the dev stack: Bun 13, Node 17, Python 24) would add
+up. Either one showing up in use reopens it.
 
 ## Alternatives considered
 

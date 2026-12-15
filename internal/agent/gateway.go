@@ -108,8 +108,14 @@ func (f *gwFunc) notify() {
 func (g *gateway) sync(ctx context.Context, ds protocol.DesiredState) {
 	want := map[string]protocol.Workload{}
 	for _, w := range ds.Workloads {
-		if w.Function != nil && w.Function.Serverless != nil && w.Replica == 0 {
-			want[w.ServiceID+"/"+w.EnvironmentID] = w
+		if w.Function == nil || w.Function.Serverless == nil || w.Replica != 0 {
+			continue
+		}
+		// While a deploy overlaps, the old deployment's workload is desired too: the gateway runs
+		// the newest one (deployment ids sort by time).
+		key := w.ServiceID + "/" + w.EnvironmentID
+		if cur, ok := want[key]; !ok || w.DeploymentID > cur.DeploymentID {
+			want[key] = w
 		}
 	}
 	g.mu.Lock()

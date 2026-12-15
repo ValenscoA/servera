@@ -372,6 +372,7 @@ func (a *Agent) statusLoop(ctx context.Context, conn *wire.Conn) {
 		case <-ctx.Done():
 			return
 		case <-t.C:
+		case <-a.runtime.statusKick:
 		}
 	}
 }

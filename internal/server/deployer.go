@@ -908,7 +908,7 @@ func (d *deployer) watch(ctx context.Context, dep Deployment) {
 		select {
 		case <-ctx.Done():
 			return
-		case <-time.After(time.Second):
+		case <-time.After(250 * time.Millisecond):
 		}
 	}
 }

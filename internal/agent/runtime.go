@@ -71,8 +71,10 @@ type Runtime struct {
 	restoring sync.Map
 	// Functions (ADR 0067): prepared volumes, the server's copies of functions' files, and how
 	// to fetch files it does not have.
-	fn             fnState
-	gw             *gateway
+	fn fnState
+	gw *gateway
+	// statusKick asks for a status report now: a workload became healthy or failed.
+	statusKick     chan struct{}
 	bundleDir      string
 	downloadBundle func(ctx context.Context, hash string) ([]byte, error)
 }
@@ -104,7 +106,16 @@ func (r *Runtime) SetAgentImage(image string) { r.agentImage = image }
 func NewRuntime(docker *client.Client, log *slog.Logger, systemContainers []string) *Runtime {
 	r := &Runtime{docker: docker, log: log, systemContainers: systemContainers, health: map[string]*healthState{}, addrs: map[string]keptAddr{}, rules: map[string]appliedRules{}}
 	r.gw = newGateway(r, log)
+	r.statusKick = make(chan struct{}, 1)
 	return r
+}
+
+// kickStatus asks the agent to report its status now rather than at the next tick.
+func (r *Runtime) kickStatus() {
+	select {
+	case r.statusKick <- struct{}{}:
+	default:
+	}
 }
 
 // Apply converges the node to the desired state. It is idempotent and safe to call
@@ -774,6 +785,7 @@ func (r *Runtime) ensureHealthCheck(parent context.Context, w protocol.Workload)
 			cur.healthy, cur.detail = true, ""
 			r.syncLivenessLocked(cur, w)
 		}
+		r.kickStatus() // the control plane hears it now, not at the next report
 	}()
 }
 
@@ -875,6 +887,7 @@ func firstLine(s string) string {
 
 func (r *Runtime) waitHealthy(ctx context.Context, w protocol.Workload) error {
 	var lastErr error
+	begun := time.Now()
 	for {
 		insp, err := r.docker.ContainerInspect(ctx, w.Name, client.ContainerInspectOptions{})
 		if err == nil && insp.Container.State != nil {
@@ -904,13 +917,19 @@ func (r *Runtime) waitHealthy(ctx context.Context, w protocol.Workload) error {
 		} else if err != nil {
 			lastErr = err
 		}
+		// Often at first, when most apps come up, then every 2 s: a deploy goes live as soon as it
+		// answers.
+		wait := 2 * time.Second
+		if time.Since(begun) < 10*time.Second {
+			wait = 100 * time.Millisecond
+		}
 		select {
 		case <-ctx.Done():
 			if lastErr == nil {
 				lastErr = errors.New("timed out")
 			}
 			return fmt.Errorf("not healthy before timeout: %w", lastErr)
-		case <-time.After(2 * time.Second):
+		case <-time.After(wait):
 		}
 	}
 }

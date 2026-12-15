@@ -397,7 +397,8 @@ func (s *Server) desiredStateWithSnapshot(ctx context.Context, nodeID uuid.UUID,
 				}
 				w.Function, w.Command = &spec, nil
 			}
-			w.WaitForPort = d.service.Kind == "database" || withDomain[d.ServiceID.String()+"/"+d.EnvironmentID.String()]
+			w.WaitForPort = d.service.Kind == "database" || withDomain[d.ServiceID.String()+"/"+d.EnvironmentID.String()] ||
+				d.Source.Bundle != "" && functionMode(cfg) == protocol.FunctionServe // a function that serves answers once up
 			if cfg.Deploy.HealthcheckPath != "" || cfg.Deploy.HealthcheckCommand != "" || d.service.Kind == "app" {
 				w.Healthcheck = &protocol.Healthcheck{Path: cfg.Deploy.HealthcheckPath, Command: cfg.Deploy.HealthcheckCommand,
 					Timeout: cfg.Deploy.HealthcheckTimeout, Liveness: cfg.Deploy.Liveness && sp == nil} // a paused instance answers nothing

@@ -86,7 +86,7 @@ for _ in $(seq 1 20); do
 done
 [ -n "$H" ] || fail "the function got no domain"
 put_code "$S" 'export default { async fetch(req: Request) { const ms = Number(new URL(req.url).searchParams.get("sleep") ?? 0); await Bun.sleep(ms); return Response.json({ ok: true }); } };'
-set_scale "$S" '{"minInstances":0,"maxInstances":3,"concurrency":2,"pauseAfterSeconds":3,"stopAfterSeconds":8,"timeoutSeconds":2}'
+set_scale "$S" '{"minInstances":0,"maxInstances":3,"concurrency":2,"pauseAfterSeconds":3,"stopAfterSeconds":15,"timeoutSeconds":2}'
 deploy "$S"
 sleep 2
 r=$(timed "http://$H/")
@@ -101,7 +101,7 @@ done
 ok "domain $H, answered through the gateway ($r s)"
 
 step "2. Paused, then stopped, and back"
-for _ in $(seq 1 60); do [ "$(state "$SLUG")" = " 1 paused " ] && break; sleep 1; done
+for _ in $(seq 1 120); do [ "$(state "$SLUG")" = " 1 paused " ] && break; sleep 0.5; done
 [ "$(state "$SLUG")" = " 1 paused " ] || fail "not paused: $(state "$SLUG")"
 r=$(timed "http://$H/")
 [ "${r%% *}" = 200 ] || fail "from paused: $r"

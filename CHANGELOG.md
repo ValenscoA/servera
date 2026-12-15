@@ -39,6 +39,12 @@ How to write an entry:
   generated domain when it goes live; workers, cron jobs and anything that answers nothing do not, and
   a domain you remove is not given back ([domains](docs/guides/domains.md)).
 
+### Changed
+
+- **Deploys go live sooner.** A new container's health is checked every 100 ms for its first
+  10 seconds rather than every 2, and the agent reports it at once: a function's save is live in
+  about 2 seconds instead of 6, and every service's deploy finishes a few seconds earlier.
+
 ### Upgrade notes
 
 - Functions run only on servers whose agent is of this release, and go to one when there is one:
