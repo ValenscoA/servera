@@ -183,15 +183,19 @@ under 1 s (Go after its first prepare); a save is live in under 3 s.
 
 ### Phase 4: measured, and no isolates
 
-Measured on the dev stack (Docker Desktop on an arm64 Mac, one server) with
-`scripts/serverless-test.sh` and timed clients; a real server is expected to do no worse:
+Measured on the dev stack (Docker Desktop on an arm64 Mac) and on staging (one Ubuntu 26.04
+server, 4 vCPUs, 16 GB), with timed clients on the server itself so the network is left out:
 
-| Target | Measured |
-|---|---|
-| The gateway adds under 2 ms to a warm request (median) | 0.12 to 0.14 ms over the edge alone |
-| A paused function answers in under 100 ms | 10 to 12 ms |
-| A stopped one in under 1 s | Bun 0.2 s, Go 0.23 s, PHP 0.32 s, Deno 0.39 s, Python 0.7 s |
-| A save is live in under 3 s | 2.0 to 2.6 s from the save to the first answer with the new code |
+| Target | Dev stack | Staging |
+|---|---|---|
+| The gateway adds under 2 ms to a warm request (median) | 0.12 to 0.14 ms | 0.18 to 0.21 ms |
+| A paused function answers in under 100 ms | 10 to 12 ms | 10 to 16 ms |
+| A stopped one in under 1 s | Bun 0.2 s, Go 0.23 s, PHP 0.32 s, Deno 0.39 s, Python 0.7 s | Go 0.21 to 0.25 s, Bun 0.25 s, Node 0.35 to 0.38 s, PHP 0.34 to 0.84 s, Deno 0.41 to 0.45 s, Python 0.71 to 0.77 s |
+| A save is live in under 3 s | 2.0 to 2.6 s | 1.25 to 2.5 s from a client 50 ms away; the deployment itself 1.2 to 2.3 s |
+
+A paused instance holds Go 2 to 6 MB, Bun 9 MB, Deno 11 to 14 MB, PHP and Python 23 to 27 MB and
+Node 33 to 47 MB on staging. The first save after a function's scaling settings changed took 5 to
+8 s in one run on staging and was not seen again in a second one.
 
 Getting a save live in under 3 s took three changes that help every service: the agent checks a
 new container's health every 100 ms for its first 10 s instead of every 2 s, a function that serves
@@ -201,8 +205,7 @@ once instead of at its next 5 s report.
 Every target holds with containers, so **isolates are not added.** They would be the answer to two
 things this phase does not see: a cold start that must be a few milliseconds, which pausing already
 gives within a minute of the last request, and thousands of functions on one server, where each
-paused instance's memory (5 to 25 MB on the dev stack: Bun 13, Node 17, Python 24) would add
-up. Either one showing up in use reopens it.
+paused instance's memory (2 to 47 MB, above) would add up. Either one showing up in use reopens it.
 
 ## Alternatives considered
 
