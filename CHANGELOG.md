@@ -48,6 +48,14 @@ How to write an entry:
   10 seconds rather than every 2, and the agent reports it at once: a function's save is live in
   about 2 seconds instead of 6, and every service's deploy finishes a few seconds earlier.
 
+### Fixed
+
+- **The build cache no longer fills the disk.** BuildKit kept what every build made until its cache
+  reached 80% of the disk, so a server with a few Node.js apps held tens of gigabytes of it after a
+  day of deploys. Each server now keeps it to 20 GB, and to less when the disk has under 10 GB free;
+  `SERVERA_BUILD_CACHE_LIMITS` in `/opt/servera/.env` changes the limits
+  ([guide](docs/guides/builds.md#build-cache)).
+
 ### Upgrade notes
 
 - A project that was not imported from Railway loses the `RAILWAY_*` variables at each service's
@@ -56,6 +64,8 @@ How to write an entry:
 - Functions run only on servers whose agent is of this release, and go to one when there is one:
   with none, a function's deployment fails and says to upgrade them (Settings → Updates). A function
   scales to zero only on such a server; elsewhere it runs all the time.
+- The builder restarts during the upgrade and cleans its cache down to 20 GB at once. The next build
+  of a service whose cache was cleaned takes longer.
 
 ## v0.1.0-rc.17 (2026-12-15)
 

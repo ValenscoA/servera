@@ -128,7 +128,10 @@ services:
     privileged: true
     # Reachable only through a unix socket shared with the agent, and on its own network: build
     # steps (RUN) cannot reach the database, the control plane or the builder's API.
-    command: ["--addr", "unix:///run/buildkit/buildkitd.sock"]
+    # The build cache is kept to 20 GB, and given back when the disk has less than 10 GB free
+    # (docs/guides/builds.md#build-cache). BuildKit's own default lets it grow to 80% of the disk.
+    command: ["--addr", "unix:///run/buildkit/buildkitd.sock",
+      "--oci-worker-gc-keepstorage", "${SERVERA_BUILD_CACHE_LIMITS:-2000,10000,20000}"]
     volumes:
       - servera-buildkit:/var/lib/buildkit
       - servera-buildkit-run:/run/buildkit

@@ -59,6 +59,39 @@ replaces the generated one, and then the single-page app setting is yours to add
   your databases or other services by their internal names: build-time migrations belong in a
   pre-deploy command, which runs inside the environment.
 
+## Build cache
+
+BuildKit keeps what earlier builds made: base images, installed dependencies, layers, cache mounts.
+A build whose dependencies did not change skips installing them again. Each server keeps its own
+cache, within limits:
+
+| Limit | Default | Means |
+|---|---|---|
+| Maximum | 20 GB | the cache is cleaned down to this |
+| Free | 10 GB | when the disk has less free space than this, the cache is cleaned further |
+| Reserved | 2 GB | the cache is never cleaned below this |
+
+BuildKit cleans up a few seconds after a build, and when it starts, the least recently used entries
+first. Services that build often stay fast; one that has not been built for a while installs its
+dependencies and pulls its base images again, so its next build takes longer. Cache mounts and
+sources that no build used for two days are kept to 512 MB in all.
+
+To change the limits, set `SERVERA_BUILD_CACHE_LIMITS` to `reserved,free,maximum` in megabytes
+(BuildKit's `--oci-worker-gc-keepstorage`) in `/opt/servera/.env` on the server, and restart the
+builder. A build that is running at that moment fails:
+
+```bash
+SERVERA_BUILD_CACHE_LIMITS=2000,10000,10000
+```
+
+```bash
+cd /opt/servera && docker compose up -d servera-buildkit
+```
+
+`docker exec servera-buildkit buildctl du` shows what the cache holds, and
+`docker exec servera-buildkit buildctl prune` empties it; the next build of every service is then a
+full one.
+
 ## Symlinks
 
 Symlinks in the source that point outside it (for example to `/etc/...` on the build node) are
