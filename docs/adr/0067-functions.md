@@ -118,12 +118,42 @@ An instance idles down in three steps, each function choosing the times:
 
 A function with a minimum of one instance never stops; the default for a new function is zero.
 
-**Scaling out** is the planner's: agents report each function's concurrency, and the planner keeps
-the number of instances between the function's minimum and maximum (3 by default) so that each
-instance stays under its target concurrency, adding quickly and removing slowly. **Scaling from
-zero** is the gateway's: the planner gives every stopped function a home server that already holds
-its container's definition, and that server's gateway starts it without asking the control plane.
-A request reaching another server's gateway is forwarded to the home server.
+**Scaling** is the gateway's: it keeps the number of instances between the function's minimum and
+maximum (3 by default), starting another when every running one is at its concurrency and stopping
+the extra ones as they idle. It starts a stopped function without asking the control plane: its
+container's definition is already in the desired state of its home server (below).
+
+### Phase 2 in detail
+
+How the gateway fits what already routes traffic, decided while building it:
+
+- **One gateway per function, on its home server.** A serverless function's instances run on the
+  server its deployment is placed on, and that server's agent owns them: it starts, pauses, stops and
+  adds them, up to the maximum, without asking the control plane, so a cold start never waits for a
+  round trip. Spreading one function's instances over servers is left out of this phase; moving the
+  function moves all of them.
+- **An address of its own on the function's network.** The agent, joined to every environment
+  network, listens for each serverless function on its own address there and a port the planner gives
+  the function. The edge's route and the function's private name both point at that listener: the
+  edge as an upstream like any replica (from another server, over the mesh, as replicas are reached),
+  the private name through its address holder's forwarding. A listener on one environment's network
+  is reachable from that environment only, so no function is reached from another's network.
+- **The reconcile loop and the gateway agree.** The desired state still carries the function's
+  workload, so a deployment starts it and checks it as always. Once the gateway stops an idle
+  instance, the reconcile loop leaves it stopped; instances the gateway adds are its own and the loop
+  does not remove them. A paused or stopped instance reports itself idle, which is neither healthy
+  nor crashed: its deployment stays live.
+
+Failures, and what happens:
+
+| Failure | Outcome |
+|---|---|
+| The agent restarts (an upgrade) with requests in flight | Those requests fail; the edge retries new ones on the listener for a few seconds while it comes back. Instances it stopped come back running, and idle down again. |
+| The home server is lost | As for any service: the function is deployed again elsewhere (ADR 0031), and the new home's gateway starts it on demand. |
+| A burst from zero | The first request starts one instance; requests beyond its concurrency wait in a queue while more start, up to the maximum; a full queue answers 503. |
+| An instance does not start (its code fails) | Waiting requests get 502 with the reason; the instance is not retried for a short while, so a broken function does not loop. |
+| A request outlives the timeout | 504; the instance keeps running. |
+| An instance is idle-stopped while a request arrives | The request takes the start path: idle stops only an instance with nothing in flight, under the same lock. |
 
 ### The developer's side
 

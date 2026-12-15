@@ -288,8 +288,8 @@ func (s *Server) runElsewhere(ctx context.Context, prev Deployment, target uuid.
 // a volume or a cron schedule, nothing is recorded and every replica runs on the deployment's node.
 func (d *deployer) spreadReplicas(ctx context.Context, dep *Deployment, cfg model.ServiceConfig, sv Service, primary uuid.UUID) error {
 	n := cfg.Deploy.Replicas
-	if n < 2 || cfg.Deploy.CronSchedule != "" || sv.Kind != "app" {
-		return nil
+	if n < 2 || cfg.Deploy.CronSchedule != "" || sv.Kind != "app" || cfg.Source.Type == model.SourceCode && cfg.Deploy.Scale != nil {
+		return nil // a serverless function's gateway runs its instances, on its home server (ADR 0067)
 	}
 	if vols, err := d.srv.store.ServiceVolumes(ctx, dep.ServiceID, dep.EnvironmentID); err != nil || len(vols) > 0 {
 		return err

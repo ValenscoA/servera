@@ -1,5 +1,7 @@
 import { AttentionList } from './Attention'
 import { CronRuns } from './CronRuns'
+import { FunctionRequests } from '../functions/FunctionActivity'
+import { activitySummary, useFunctionActivity } from '@/lib/functionActivity'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ArrowRight, ArrowUpRight, ChevronRight, Play, RotateCcw, ScrollText, Server, Settings2 } from 'lucide-react'
 import { useNavigate } from '@tanstack/react-router'
@@ -66,6 +68,9 @@ export function OverviewTab({
       )}
       <Facts ctx={ctx} />
       {ctx.node.config.deploy.cronSchedule && <CronRuns ctx={ctx} />}
+      {ctx.node.config.source.type === 'code' && ctx.node.config.deploy.scale && running && (
+        <FunctionRequests serviceId={ctx.node.service.id} environmentId={ctx.environment.id} />
+      )}
       <Activity ctx={ctx} running={running} />
       <Replicas ctx={ctx} />
       <RecentDeploys ctx={ctx} onOpen={onOpenDeployment} onShowAll={onShowDeployments} />
@@ -89,7 +94,9 @@ function StatusHero({ ctx, onShowLogs }: { ctx: ServicePanelContext; onShowLogs:
   const { service, deployment: d, domains, config, replicas } = ctx.node
   const qc = useQueryClient()
   const asleep = ctx.node.asleep && !ctx.node.next
-  const info = serviceStatusInfo(ctx.node.next ?? d, !!config.deploy.cronSchedule, asleep)
+  const info = serviceStatusInfo(ctx.node.next ?? d, !!config.deploy.cronSchedule, asleep, ctx.node.idle && !ctx.node.next)
+  // A serverless function says whether it runs now, from its gateway (ADR 0067).
+  const fn = useFunctionActivity(service.id, ctx.environment.id, config.source.type === 'code' && !!config.deploy.scale).data
   const wake = useMutation({
     mutationFn: () => api.wakeService(service.id, ctx.environment.id),
     onSuccess: () => {
@@ -179,7 +186,9 @@ function StatusHero({ ctx, onShowLogs }: { ctx: ServicePanelContext; onShowLogs:
       <div className="min-w-0 flex-1">
         <div className="flex items-center gap-2.5">
           <span className={cn('size-2.5 shrink-0 rounded-full', dotTone[info.tone], info.busy && 'animate-pulse-dot')} aria-hidden />
-          <h3 className="text-heading leading-tight font-semibold tracking-tight">{asleep ? 'Asleep' : d?.status === 'active' ? (schedule ? 'Scheduled' : 'Online') : info.label}</h3>
+          <h3 className="text-heading leading-tight font-semibold tracking-tight">
+            {asleep ? 'Asleep' : d?.status === 'active' ? (schedule ? 'Scheduled' : fn?.serverless ? activitySummary(fn) : 'Online') : info.label}
+          </h3>
         </div>
         {summary && <p className="mt-0.5 truncate text-body text-fg-muted">{summary}</p>}
       </div>
@@ -526,7 +535,7 @@ function Trend({
 
 // ---- replicas -----------------------------------------------------------------------------------
 
-const replicaTone: Record<string, string> = { healthy: 'bg-success', starting: 'bg-warning', exited: 'bg-fg-subtle', failed: 'bg-danger', unresponsive: 'bg-danger' }
+const replicaTone: Record<string, string> = { idle: 'bg-fg-subtle', healthy: 'bg-success', starting: 'bg-warning', exited: 'bg-fg-subtle', failed: 'bg-danger', unresponsive: 'bg-danger' }
 
 /** Only when there is something to say: several replicas, or one that is not healthy. */
 function Replicas({ ctx }: { ctx: ServicePanelContext }) {
@@ -534,6 +543,8 @@ function Replicas({ ctx }: { ctx: ServicePanelContext }) {
   const replicas = replicasWithNodes(ctx.node.deployment, ctx.node.replicas ?? [], nodes.data)
   const spread = new Set(replicas.map((r) => r.node)).size > 1
   if (replicas.length < 2 && replicas.every((r) => r.state === 'healthy' && !r.oomKilled)) return null
+  // A serverless function's instances come and go with its requests: Requests says what runs.
+  if (ctx.node.config.source.type === 'code' && ctx.node.config.deploy.scale) return null
   return (
     <section>
       <Heading>Replicas</Heading>

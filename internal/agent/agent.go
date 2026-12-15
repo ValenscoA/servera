@@ -140,6 +140,7 @@ func New(cfg Config, log *slog.Logger) (*Agent, error) {
 func (a *Agent) Run(ctx context.Context) error {
 	a.runCtx = ctx
 	go a.serveAsk(ctx)
+	go a.runtime.gw.idle(ctx)
 	if sock := a.edge.AccessSocket; sock != "" {
 		go func() {
 			if err := a.access.Listen(ctx, sock); err != nil {
@@ -192,7 +193,7 @@ func (a *Agent) session(ctx context.Context) error {
 		WGPublicKey:     a.meshPublic,
 		MeshEndpoint:    a.cfg.MeshEndpoint,
 		Witness:         a.cfg.Witness,
-		Features:        []string{protocol.FeatureAddresses, protocol.FeatureUpgrader, protocol.FeatureImageCopy, protocol.FeatureImageGC, protocol.FeatureVolumeGC, protocol.FeatureSupervised, protocol.FeatureNetworkPrune, protocol.FeatureTakeover, protocol.FeatureStaticBuild, protocol.FeatureEdgeAuth, protocol.FeaturePooler, protocol.FeatureSleep, protocol.FeatureFunctions},
+		Features:        []string{protocol.FeatureAddresses, protocol.FeatureUpgrader, protocol.FeatureImageCopy, protocol.FeatureImageGC, protocol.FeatureVolumeGC, protocol.FeatureSupervised, protocol.FeatureNetworkPrune, protocol.FeatureTakeover, protocol.FeatureStaticBuild, protocol.FeatureEdgeAuth, protocol.FeaturePooler, protocol.FeatureSleep, protocol.FeatureFunctions, protocol.FeatureGateway},
 	}); err != nil {
 		return err
 	}
@@ -355,7 +356,7 @@ func (a *Agent) statusLoop(ctx context.Context, conn *wire.Conn) {
 		if err == nil {
 			a.desiredMu.Lock()
 			st := protocol.NodeStatus{Revision: a.applied, Error: a.applyErr, Workloads: ws, Capacity: a.capacity(ctx), VolumeSize: a.runtime.VolumeSizes(), EnvNetworks: a.runtime.EnvNetworks(), Takeover: a.takeover.Status(),
-				LastRequests: a.access.LastRequests()}
+				LastRequests: a.access.LastRequests(), NetworkAddrs: a.runtime.selfAddrs(ctx), Functions: a.runtime.gw.statuses()}
 			a.desiredMu.Unlock()
 			if err := conn.Send(ctx, protocol.TypeNodeStatus, "", st); err != nil {
 				return

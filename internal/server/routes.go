@@ -101,6 +101,9 @@ var serviceRoutes = []route{
 	{Method: http.MethodPost, Path: "/services/{serviceID}/invoke", Access: accessMember,
 		Description: "Sends one HTTP request to a function's running container, without a domain, and returns its answer.",
 		Request:     invokeFunctionRequest{}, Response: FunctionAnswer{}, Handler: (*Server).invokeFunction},
+	{Method: http.MethodGet, Path: "/services/{serviceID}/function-activity", Access: accessViewer,
+		Description: "A serverless function's instances, requests in flight and recent invocations, from its gateway.",
+		Request:     serviceEnvParams{}, Response: FunctionActivity{}, Handler: (*Server).getFunctionActivity},
 
 	// Deployments.
 	{Method: http.MethodGet, Path: "/services/{serviceID}/deployments", Access: accessViewer,

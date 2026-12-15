@@ -377,7 +377,7 @@ const ServiceNode = memo(function ServiceNode({ data, selected }: NodeProps<Serv
   const { service, config, deployment, domains, volumes } = item
   // A newer deployment on its way shows as the card's state: something started the moment Deploy was pressed.
   const current = item.next ?? deployment
-  const status = serviceStatusInfo(current, !!config.deploy.cronSchedule, item.asleep && !item.next)
+  const status = serviceStatusInfo(current, !!config.deploy.cronSchedule, item.asleep && !item.next, item.idle && !item.next)
   const domain = domains.find((x) => !x.hostname.startsWith('*.')) ?? domains[0]
   const volume = volumes[0]
   const failed = status.tone === 'danger'

@@ -2187,6 +2187,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/services/{serviceID}/function-activity": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description A serverless function's instances, requests in flight and recent invocations, from its gateway. */
+        get: operations["getFunctionActivity"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/services/{serviceID}/http-logs": {
         parameters: {
             query?: never;
@@ -3537,6 +3554,7 @@ export interface components {
             cpuPercent: number;
             deployment: null | components["schemas"]["Deployment"];
             domains: components["schemas"]["Domain"][];
+            idle: boolean;
             /** Format: double */
             memoryMB: number;
             next?: components["schemas"]["Deployment"];
@@ -4251,6 +4269,7 @@ export interface components {
             resources: components["schemas"]["Resources"];
             /** @enum {string} */
             restartPolicy?: "always" | "on-failure" | "never" | "";
+            scale?: components["schemas"]["ScaleConfig"];
             startCommand?: string;
         };
         DeployFailure: {
@@ -4477,6 +4496,28 @@ export interface components {
             /** @enum {string} */
             level: "good" | "info" | "warning" | "critical";
             title: string;
+        };
+        FunctionActivity: {
+            /** Format: int64 */
+            coldStarts: number;
+            deploymentId: string;
+            environmentId: string;
+            /** Format: int64 */
+            errors: number;
+            inFlight: number;
+            lastError?: string;
+            /** Format: int64 */
+            lastRequest?: number;
+            paused: number;
+            queued: number;
+            recent?: components["schemas"]["Invocation"][];
+            /** Format: int64 */
+            requests: number;
+            running: number;
+            /** @description Whether a gateway runs it on demand; false: it runs like any service. */
+            serverless: boolean;
+            serviceId: string;
+            starting: number;
         };
         FunctionAnswer: {
             body: string;
@@ -4857,6 +4898,17 @@ export interface components {
             role: "owner" | "admin" | "member" | "viewer";
             /** Format: uuid */
             workspaceId: string;
+        };
+        Invocation: {
+            /** Format: int64 */
+            at: number;
+            cold?: boolean;
+            /** Format: int64 */
+            durationMs: number;
+            instance: number;
+            method: string;
+            path: string;
+            status: number;
         };
         InvokeFunctionRequest: {
             body?: string;
@@ -5979,6 +6031,18 @@ export interface components {
             kind: "oidc" | "github";
             name: string;
             trustEmail?: boolean;
+        };
+        ScaleConfig: {
+            /** @description Requests one instance takes at once before another starts. 0 = 50. */
+            concurrency?: number;
+            /** @description 0 = 3. */
+            maxInstances?: number;
+            /** @description Instances kept running even without requests: 0 lets it stop. */
+            minInstances: number;
+            pauseAfterSeconds?: number;
+            stopAfterSeconds?: number;
+            /** @description How long one request may take. 0 = 60. */
+            timeoutSeconds?: number;
         };
         Series: {
             /** Format: uuid */
@@ -11956,6 +12020,38 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Domain"];
+                };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    getFunctionActivity: {
+        parameters: {
+            query: {
+                environment: string;
+            };
+            header?: never;
+            path: {
+                serviceID: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FunctionActivity"];
                 };
             };
             default: {

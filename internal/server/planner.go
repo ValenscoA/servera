@@ -269,6 +269,8 @@ func (s *Server) desiredStateWithSnapshot(ctx context.Context, nodeID uuid.UUID,
 	}
 
 	plan := snap.plan
+	// Serverless functions run behind their home server's gateway (ADR 0067).
+	serverless := s.planServerless(plan, snap.volumesBySvc)
 	domainsByEnv := snap.domainsByEnv
 	withDomain := snap.withDomain
 	haPrimaries := snap.haPrimaries
@@ -333,6 +335,10 @@ func (s *Server) desiredStateWithSnapshot(ctx context.Context, nodeID uuid.UUID,
 		if len(vols) > 0 {
 			replicas = 1 // a volume can be mounted by one container at a time
 		}
+		sp := serverless[d.ID]
+		if sp != nil {
+			replicas = 1 // the template of its instances; the gateway starts the others
+		}
 		// The replicas this node runs: all of them, unless they are spread across nodes (ADR 0031).
 		var mine []int
 		for i := 0; i < replicas; i++ {
@@ -382,12 +388,19 @@ func (s *Server) desiredStateWithSnapshot(ctx context.Context, nodeID uuid.UUID,
 				// A function (ADR 0067): the runtime's launcher on the prepared files.
 				spec := protocol.Function{Bundle: d.Source.Bundle, Runtime: d.Source.Runtime,
 					Project: d.service.ProjectID.String(), Mode: functionMode(cfg)}
+				if sp != nil {
+					sl := sp.spec
+					spec.Serverless = &sl
+					// Its gateway starts an instance again when one is needed; Docker restarting a
+					// crashing one would only hide the crash from it.
+					w.Restart, w.MaxRestarts = model.RestartNever, 0
+				}
 				w.Function, w.Command = &spec, nil
 			}
 			w.WaitForPort = d.service.Kind == "database" || withDomain[d.ServiceID.String()+"/"+d.EnvironmentID.String()]
 			if cfg.Deploy.HealthcheckPath != "" || cfg.Deploy.HealthcheckCommand != "" || d.service.Kind == "app" {
 				w.Healthcheck = &protocol.Healthcheck{Path: cfg.Deploy.HealthcheckPath, Command: cfg.Deploy.HealthcheckCommand,
-					Timeout: cfg.Deploy.HealthcheckTimeout, Liveness: cfg.Deploy.Liveness}
+					Timeout: cfg.Deploy.HealthcheckTimeout, Liveness: cfg.Deploy.Liveness && sp == nil} // a paused instance answers nothing
 			}
 			// The names belong to the service's address holder (ADR 0028), not its containers.
 			// The hash still covers them, so containers made before holders existed are not
@@ -545,6 +558,11 @@ func (s *Server) desiredStateWithSnapshot(ctx context.Context, nodeID uuid.UUID,
 			}
 			addr.Remote = append(addr.Remote, ips...)
 		}
+		for _, d := range deps {
+			if sp := serverless[d.ID]; sp != nil && sp.gwAddr != "" {
+				addr.Forward = sp.gwAddr // its gateway runs it on demand (ADR 0067)
+			}
+		}
 		if _, err := envNet(a.EnvironmentID); err != nil {
 			return ds, err
 		}
@@ -558,6 +576,14 @@ func (s *Server) desiredStateWithSnapshot(ctx context.Context, nodeID uuid.UUID,
 			continue
 		}
 		key := d.ServiceID.String() + "/" + d.EnvironmentID.String()
+		if sp := serverless[d.ID]; sp != nil && sp.gwAddr != "" {
+			// Through its home server's gateway, from every edge (ADR 0067).
+			upstreams[key] = append(upstreams[key], sp.gwAddr)
+			if sp.home == nodeID && withDomain[key] {
+				publicTargets[sp.gwAddr] = true
+			}
+			continue
+		}
 		if len(d.ReplicaNodes) > 0 {
 			n := replicasOf(d)
 			for i := 0; i < n; i++ {

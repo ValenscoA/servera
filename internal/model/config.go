@@ -187,6 +187,44 @@ type DeployConfig struct {
 	// has its traffic, for requests it is still answering. Unset: the draining time, as before the
 	// two were separate (ADR 0060).
 	OverlapSeconds *int `json:"overlapSeconds,omitempty" minimum:"0" maximum:"3600"`
+	// Scale, for a function that answers requests (ADR 0067): its instances follow its requests,
+	// from none while nobody calls it. Unset: it runs like any service, always on.
+	Scale *ScaleConfig `json:"scale,omitempty"`
+}
+
+// ScaleConfig is how a serverless function's instances follow its requests (ADR 0067).
+type ScaleConfig struct {
+	MinInstances int `json:"minInstances" minimum:"0" maximum:"10" description:"Instances kept running even without requests: 0 lets it stop."`
+	MaxInstances int `json:"maxInstances,omitempty" minimum:"1" maximum:"10" description:"0 = 3."`
+	Concurrency  int `json:"concurrency,omitempty" minimum:"1" maximum:"1000" description:"Requests one instance takes at once before another starts. 0 = 50."`
+	// PauseAfterSeconds and StopAfterSeconds: without a request this long, an instance is paused
+	// (it keeps its memory and resumes at once), then stopped. 0 = 60 and 900; -1 never pauses.
+	PauseAfterSeconds int `json:"pauseAfterSeconds,omitempty" minimum:"-1" maximum:"86400"`
+	StopAfterSeconds  int `json:"stopAfterSeconds,omitempty" minimum:"0" maximum:"604800"`
+	TimeoutSeconds    int `json:"timeoutSeconds,omitempty" minimum:"0" maximum:"900" description:"How long one request may take. 0 = 60."`
+}
+
+// Defaults fills a scale's unset values.
+func (s ScaleConfig) Defaults() ScaleConfig {
+	if s.MaxInstances <= 0 {
+		s.MaxInstances = 3
+	}
+	if s.MaxInstances < s.MinInstances {
+		s.MaxInstances = s.MinInstances
+	}
+	if s.Concurrency <= 0 {
+		s.Concurrency = 50
+	}
+	if s.PauseAfterSeconds == 0 {
+		s.PauseAfterSeconds = 60
+	}
+	if s.StopAfterSeconds == 0 {
+		s.StopAfterSeconds = 900
+	}
+	if s.TimeoutSeconds <= 0 {
+		s.TimeoutSeconds = 60
+	}
+	return s
 }
 
 // Overlap is how long the previous deployment keeps running once the new one is live.
@@ -333,6 +371,17 @@ func (c ServiceConfig) Validate() error {
 		}
 		if c.Source.Mode != "" && c.Source.Mode != FunctionModeHTTP && c.Source.Mode != FunctionModeWorker {
 			errs = append(errs, errors.New("source.mode must be http or worker"))
+		}
+		if sc := c.Deploy.Scale; sc != nil {
+			switch {
+			case sc.MinInstances < 0 || sc.MinInstances > 10 || sc.MaxInstances < 0 || sc.MaxInstances > 10:
+				errs = append(errs, errors.New("deploy.scale: instances are between 0 and 10"))
+			case sc.MaxInstances > 0 && sc.MaxInstances < sc.MinInstances:
+				errs = append(errs, errors.New("deploy.scale.maxInstances is below minInstances"))
+			case sc.Concurrency < 0 || sc.Concurrency > 1000 || sc.TimeoutSeconds < 0 || sc.TimeoutSeconds > 900 ||
+				sc.PauseAfterSeconds < -1 || sc.StopAfterSeconds < 0:
+				errs = append(errs, errors.New("deploy.scale has a value out of range"))
+			}
 		}
 	case "":
 		// A service without a source yet (e.g. created empty) is valid but cannot deploy.

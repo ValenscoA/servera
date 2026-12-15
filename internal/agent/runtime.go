@@ -72,6 +72,7 @@ type Runtime struct {
 	// Functions (ADR 0067): prepared volumes, the server's copies of functions' files, and how
 	// to fetch files it does not have.
 	fn             fnState
+	gw             *gateway
 	bundleDir      string
 	downloadBundle func(ctx context.Context, hash string) ([]byte, error)
 }
@@ -101,7 +102,9 @@ type healthState struct {
 func (r *Runtime) SetAgentImage(image string) { r.agentImage = image }
 
 func NewRuntime(docker *client.Client, log *slog.Logger, systemContainers []string) *Runtime {
-	return &Runtime{docker: docker, log: log, systemContainers: systemContainers, health: map[string]*healthState{}, addrs: map[string]keptAddr{}, rules: map[string]appliedRules{}}
+	r := &Runtime{docker: docker, log: log, systemContainers: systemContainers, health: map[string]*healthState{}, addrs: map[string]keptAddr{}, rules: map[string]appliedRules{}}
+	r.gw = newGateway(r, log)
+	return r
 }
 
 // Apply converges the node to the desired state. It is idempotent and safe to call
@@ -178,6 +181,9 @@ func (r *Runtime) Apply(ctx context.Context, ds protocol.DesiredState) error {
 			}
 			continue
 		}
+		if !ok && r.gw.leavesStopped(w.Name) {
+			continue // a serverless function's idle instance: its gateway starts it on demand
+		}
 		if ok && cur.Labels[LabelConfigHash] == w.ConfigHash {
 			// The restart policy changes in place: turning a database's standby on or off must not
 			// restart it (the hash leaves "supervised" and "on-failure" alike for this reason).
@@ -221,8 +227,8 @@ func (r *Runtime) Apply(ctx context.Context, ds protocol.DesiredState) error {
 
 	// Remove workloads that are no longer desired.
 	for name, cur := range existing {
-		if _, ok := want[name]; ok {
-			continue
+		if _, ok := want[name]; ok || r.gw.owns(name) {
+			continue // desired, or an instance a function's gateway added
 		}
 		r.log.Info("removing workload", "name", name)
 		r.keepAddr(cur)
@@ -254,6 +260,8 @@ func (r *Runtime) Apply(ctx context.Context, ds protocol.DesiredState) error {
 	for _, w := range ds.Workloads {
 		r.ensureHealthCheck(ctx, w)
 	}
+	// Serverless functions' gateways, now that the agent is on every network (ADR 0067).
+	r.gw.sync(ctx, ds)
 	return errors.Join(errs...)
 }
 
@@ -964,7 +972,12 @@ func (r *Runtime) Status(ctx context.Context) ([]protocol.WorkloadStatus, error)
 			h := r.health[name]
 			r.mu.Unlock()
 			_, restoring := r.restoring.Load(c.ID)
+			gwState := r.gw.state(name)
 			switch {
+			case gwState == instancePaused || c.State == container.StatePaused && gwState != "":
+				ws.State = protocol.StateIdle
+			case gwState == instanceRunning && c.State == container.StateRunning:
+				ws.State = protocol.StateHealthy
 			case restoring:
 				ws.State, ws.Detail = protocol.StateStarting, "restoring a volume backup"
 			case c.State == container.StateExited || c.State == container.StateDead:

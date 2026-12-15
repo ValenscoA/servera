@@ -466,7 +466,53 @@ function FunctionSourceSettings({ draft }: { draft: Draft }) {
           </span>
         )}
       </Setting>
+      {!cron && (c.source.mode || 'http') === 'http' && <ServerlessSettings draft={draft} />}
     </>
+  )
+}
+
+/**
+ * A serverless function's scale (ADR 0067): on, its instances follow its requests and none runs
+ * while nobody calls it; off, it runs like any service.
+ */
+function ServerlessSettings({ draft }: { draft: Draft }) {
+  const { c, set } = draft
+  const sc = c.deploy.scale
+  const num = (k: keyof NonNullable<typeof sc>, v: string) => set('deploy', { scale: { ...(sc ?? { minInstances: 0 }), [k]: v === '' ? undefined : Number(v) } })
+  return (
+    <Setting
+      title="Scale to zero"
+      keywords="serverless scale instances concurrency idle pause stop timeout cold start"
+      description={sc ? 'Instances start with its requests and stop when nobody calls it.' : 'It runs all the time, like any service.'}
+      action={<Switch label="Scale to zero" checked={!!sc} onChange={(on) => set('deploy', { scale: on ? { minInstances: 0 } : undefined })} />}
+    >
+      {sc && (
+        <div className="grid grid-cols-2 gap-x-4 gap-y-3 sm:grid-cols-3">
+          {(
+            [
+              ['minInstances', 'Always running', '0'],
+              ['maxInstances', 'At most', '3'],
+              ['concurrency', 'Requests per instance', '50'],
+              ['pauseAfterSeconds', 'Pause after (s)', '60'],
+              ['stopAfterSeconds', 'Stop after (s)', '900'],
+              ['timeoutSeconds', 'Request timeout (s)', '60'],
+            ] as const
+          ).map(([k, label, placeholder]) => (
+            <label key={k} className="flex flex-col gap-1.5">
+              <span className="text-caption text-fg-muted">{label}</span>
+              <Input
+                type="number"
+                inputMode="numeric"
+                min={k === 'pauseAfterSeconds' ? -1 : 0}
+                value={sc[k] ?? ''}
+                placeholder={placeholder}
+                onChange={(e) => num(k, e.target.value)}
+              />
+            </label>
+          ))}
+        </div>
+      )}
+    </Setting>
   )
 }
 
@@ -1095,7 +1141,8 @@ function ScaleSettings({ ctx, draft }: { ctx: ServicePanelContext; draft: Draft 
   return (
     <>
       <NodeSetting ctx={ctx} />
-      {!isDatabase && (
+      {/* A serverless function's instances follow its requests (Source → Scale to zero). */}
+      {!isDatabase && !(c.source.type === 'code' && c.deploy.scale) && (
         <Setting
           title="Replicas"
           description={

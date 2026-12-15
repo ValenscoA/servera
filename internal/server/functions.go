@@ -4,7 +4,11 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"hash/fnv"
+	"net"
 	"net/http"
+	"slices"
+	"strconv"
 	"strings"
 
 	"github.com/google/uuid"
@@ -426,4 +430,134 @@ func (s *Server) invokeFunction(w http.ResponseWriter, r *http.Request) {
 	}
 	s.audit(r, &sv.ProjectID, "service.invoke", "service", &sv.ID, map[string]any{"environment": env.ID, "method": in.Method, "path": in.Path, "status": res.Status})
 	writeJSON(w, http.StatusOK, FunctionAnswer(res))
+}
+
+// ---- serverless ------------------------------------------------------------------------------
+
+// serverlessPlan is how one serverless function's deployment runs (ADR 0067, phase 2): its spec for
+// the home server's gateway, and the gateway's address once the home agent has said where it is.
+type serverlessPlan struct {
+	spec   protocol.Serverless
+	home   uuid.UUID
+	gwAddr string // ip:port; "" until known, and the function is reached directly meanwhile
+}
+
+// gatewayPortBase is where gateway ports start: one per serverless function of an environment, on
+// the agent's address on that environment's network.
+const gatewayPortBase = 20000
+
+// planServerless finds the deployments that run serverless: a function that answers requests, with
+// a scale, on a server whose agent has a gateway, without a volume.
+func (s *Server) planServerless(plan []planDeployment, volumes map[[2]uuid.UUID][]Volume) map[uuid.UUID]*serverlessPlan {
+	out := map[uuid.UUID]*serverlessPlan{}
+	byEnv := map[uuid.UUID][]planDeployment{}
+	for _, d := range plan {
+		cfg := d.Config.Defaults()
+		if d.Source.Bundle == "" || cfg.Deploy.Scale == nil || functionMode(cfg) != protocol.FunctionServe || d.NodeID == nil ||
+			len(volumes[[2]uuid.UUID{d.ServiceID, d.EnvironmentID}]) > 0 || !s.hub.hasFeature(*d.NodeID, protocol.FeatureGateway) {
+			continue
+		}
+		byEnv[d.EnvironmentID] = append(byEnv[d.EnvironmentID], d)
+	}
+	for envID, deps := range byEnv {
+		// Ports by service, stable while the environment's functions stay: a hash, then the next
+		// free one, in service order.
+		services := map[uuid.UUID]bool{}
+		for _, d := range deps {
+			services[d.ServiceID] = true
+		}
+		ids := make([]uuid.UUID, 0, len(services))
+		for id := range services {
+			ids = append(ids, id)
+		}
+		port := gatewayPorts(ids)
+		for _, d := range deps {
+			sc := d.Config.Defaults().Deploy.Scale.Defaults()
+			pause := sc.PauseAfterSeconds
+			if pause < 0 {
+				pause = 0
+			}
+			sp := &serverlessPlan{home: *d.NodeID, spec: protocol.Serverless{GatewayPort: port[d.ServiceID], AppPort: d.port,
+				MinInstances: sc.MinInstances, MaxInstances: sc.MaxInstances, Concurrency: sc.Concurrency,
+				PauseAfter: pause, StopAfter: sc.StopAfterSeconds, TimeoutSeconds: sc.TimeoutSeconds}}
+			if st, ok := s.hub.NodeStatus(*d.NodeID); ok {
+				if ip := st.NetworkAddrs[networkName(envID)]; ip != "" {
+					sp.gwAddr = net.JoinHostPort(ip, strconv.Itoa(sp.spec.GatewayPort))
+				}
+			}
+			out[d.ID] = sp
+		}
+	}
+	return out
+}
+
+// FunctionActivity is what a serverless function is doing now, from its home server's gateway.
+type FunctionActivity struct {
+	Serverless bool `json:"serverless" description:"Whether a gateway runs it on demand; false: it runs like any service."`
+	protocol.FunctionStatus
+}
+
+func (s *Server) getFunctionActivity(w http.ResponseWriter, r *http.Request) {
+	sv, env, err := s.serviceCtx(r, routeAccess(r), true)
+	if err != nil {
+		s.fail(w, err)
+		return
+	}
+	out := FunctionActivity{FunctionStatus: protocol.FunctionStatus{ServiceID: sv.ID.String(), EnvironmentID: env.ID.String(), Recent: []protocol.Invocation{}}}
+	dep, err := s.store.ActiveDeployment(r.Context(), sv.ID, env.ID)
+	if err != nil || dep.NodeID == nil {
+		writeJSON(w, http.StatusOK, out)
+		return
+	}
+	if st, ok := s.hub.NodeStatus(*dep.NodeID); ok {
+		for _, f := range st.Functions {
+			if f.ServiceID == sv.ID.String() && f.EnvironmentID == env.ID.String() {
+				out.Serverless, out.FunctionStatus = true, f
+				if out.Recent == nil {
+					out.Recent = []protocol.Invocation{}
+				}
+			}
+		}
+	}
+	writeJSON(w, http.StatusOK, out)
+}
+
+// idleFunctions are an environment's serverless functions that run no instance now, by service,
+// from their gateways' reports.
+func (s *Server) idleFunctions(envID uuid.UUID) map[string]bool {
+	out := map[string]bool{}
+	if s.hub == nil {
+		return out
+	}
+	for _, n := range s.hub.OnlineNodes() {
+		st, ok := s.hub.NodeStatus(n)
+		if !ok {
+			continue
+		}
+		for _, f := range st.Functions {
+			if f.EnvironmentID == envID.String() && f.Running == 0 && f.Starting == 0 {
+				out[f.ServiceID] = true
+			}
+		}
+	}
+	return out
+}
+
+// gatewayPorts gives each of an environment's serverless functions a port on the agent's address:
+// a hash of the service, then the next free one in service order, so a function keeps its port
+// while the environment's functions stay.
+func gatewayPorts(ids []uuid.UUID) map[uuid.UUID]int {
+	ids = slices.Clone(ids)
+	slices.SortFunc(ids, func(a, b uuid.UUID) int { return strings.Compare(a.String(), b.String()) })
+	taken, port := map[int]bool{}, map[uuid.UUID]int{}
+	for _, id := range ids {
+		h := fnv.New32a()
+		_, _ = h.Write(id[:])
+		p := gatewayPortBase + int(h.Sum32()%10000)
+		for taken[p] {
+			p = gatewayPortBase + (p-gatewayPortBase+1)%10000
+		}
+		taken[p], port[id] = true, p
+	}
+	return port
 }

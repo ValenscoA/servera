@@ -7857,6 +7857,55 @@
         "x-servera-access": "member"
       }
     },
+    "/services/{serviceID}/function-activity": {
+      "get": {
+        "description": "A serverless function's instances, requests in flight and recent invocations, from its gateway.",
+        "operationId": "getFunctionActivity",
+        "parameters": [
+          {
+            "name": "environment",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "serviceID",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "default": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FunctionActivity"
+                }
+              }
+            }
+          }
+        },
+        "x-servera-access": "viewer"
+      }
+    },
     "/services/{serviceID}/http-logs": {
       "get": {
         "description": "",
@@ -12629,6 +12678,9 @@
             },
             "type": "array"
           },
+          "idle": {
+            "type": "boolean"
+          },
           "memoryMB": {
             "format": "double",
             "type": "number"
@@ -12673,7 +12725,8 @@
           "changes",
           "settingsChanged",
           "attention",
-          "asleep"
+          "asleep",
+          "idle"
         ],
         "type": "object"
       },
@@ -15094,6 +15147,9 @@
             ],
             "type": "string"
           },
+          "scale": {
+            "$ref": "#/components/schemas/ScaleConfig"
+          },
           "startCommand": {
             "type": "string"
           }
@@ -15933,6 +15989,78 @@
         "required": [
           "level",
           "title"
+        ],
+        "type": "object"
+      },
+      "FunctionActivity": {
+        "properties": {
+          "coldStarts": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "deploymentId": {
+            "type": "string"
+          },
+          "environmentId": {
+            "type": "string"
+          },
+          "errors": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "inFlight": {
+            "type": "integer"
+          },
+          "lastError": {
+            "type": "string"
+          },
+          "lastRequest": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "paused": {
+            "type": "integer"
+          },
+          "queued": {
+            "type": "integer"
+          },
+          "recent": {
+            "items": {
+              "$ref": "#/components/schemas/Invocation"
+            },
+            "type": "array"
+          },
+          "requests": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "running": {
+            "type": "integer"
+          },
+          "serverless": {
+            "description": "Whether a gateway runs it on demand; false: it runs like any service.",
+            "type": "boolean"
+          },
+          "serviceId": {
+            "type": "string"
+          },
+          "starting": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "serverless",
+          "serviceId",
+          "environmentId",
+          "deploymentId",
+          "running",
+          "paused",
+          "starting",
+          "inFlight",
+          "queued",
+          "requests",
+          "errors",
+          "coldStarts"
         ],
         "type": "object"
       },
@@ -17308,6 +17436,42 @@
           "role",
           "createdAt",
           "expiresAt"
+        ],
+        "type": "object"
+      },
+      "Invocation": {
+        "properties": {
+          "at": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "cold": {
+            "type": "boolean"
+          },
+          "durationMs": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "instance": {
+            "type": "integer"
+          },
+          "method": {
+            "type": "string"
+          },
+          "path": {
+            "type": "string"
+          },
+          "status": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "at",
+          "method",
+          "path",
+          "status",
+          "durationMs",
+          "instance"
         ],
         "type": "object"
       },
@@ -21324,6 +21488,48 @@
         "required": [
           "kind",
           "name"
+        ],
+        "type": "object"
+      },
+      "ScaleConfig": {
+        "properties": {
+          "concurrency": {
+            "description": "Requests one instance takes at once before another starts. 0 = 50.",
+            "maximum": 1000,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "maxInstances": {
+            "description": "0 = 3.",
+            "maximum": 10,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "minInstances": {
+            "description": "Instances kept running even without requests: 0 lets it stop.",
+            "maximum": 10,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "pauseAfterSeconds": {
+            "maximum": 86400,
+            "minimum": -1,
+            "type": "integer"
+          },
+          "stopAfterSeconds": {
+            "maximum": 604800,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "timeoutSeconds": {
+            "description": "How long one request may take. 0 = 60.",
+            "maximum": 900,
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "minInstances"
         ],
         "type": "object"
       },

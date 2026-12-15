@@ -24,10 +24,22 @@ How to write an entry:
   `invoke-function`, and the Railway import (its functions come over with their code) work with them
   ([guide](docs/guides/functions.md), [ADR 0067](docs/adr/0067-functions.md)).
 
+- **Functions scale to zero.** A new function that answers requests runs nothing while nobody calls
+  it: its server's agent fronts it with a gateway that starts an instance for the first request and
+  holds that request until it answers (about 0.2 s on Bun, 0.7 s on Python), pauses an idle instance
+  after a minute (it then answers in about 10 ms) and stops it after 15, and starts more, up to a
+  maximum, when the running ones are busy. Its private name wakes it too. Settings → Source → **Scale
+  to zero** sets or turns it off; the Overview shows what runs and its last requests
+  ([guide](docs/guides/functions.md#scaling-to-zero), [ADR 0067](docs/adr/0067-functions.md)).
+- **A domain for every web service by itself.** An app whose first deployment answers HTTP gets its
+  generated domain when it goes live; workers, cron jobs and anything that answers nothing do not, and
+  a domain you remove is not given back ([domains](docs/guides/domains.md)).
+
 ### Upgrade notes
 
 - Functions run only on servers whose agent is of this release, and go to one when there is one:
-  with none, a function's deployment fails and says to upgrade them (Settings → Updates).
+  with none, a function's deployment fails and says to upgrade them (Settings → Updates). A function
+  scales to zero only on such a server; elsewhere it runs all the time.
 
 ## v0.1.0-rc.17 (2026-12-15)
 

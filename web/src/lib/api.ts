@@ -330,6 +330,8 @@ export const api = {
   functionRuntimes: () => request<FunctionRuntime[]>('GET', '/functions/runtimes'),
   functionCode: (id: UUID, environmentId: UUID) =>
     request<FunctionCode>('GET', `/services/${id}/code`, { query: env(environmentId) }),
+  functionActivity: (id: UUID, environmentId: UUID) =>
+    request<Schemas['FunctionActivity']>('GET', `/services/${id}/function-activity`, { query: env(environmentId) }),
   invokeFunction: (id: UUID, environmentId: UUID, input: Schemas['InvokeFunctionRequest']) =>
     request<Schemas['FunctionAnswer']>('POST', `/services/${id}/invoke`, { query: env(environmentId), body: input }),
   putFunctionCode: (id: UUID, environmentId: UUID, input: Schemas['PutFunctionCodeRequest']) =>

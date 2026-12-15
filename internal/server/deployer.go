@@ -843,7 +843,7 @@ func (d *deployer) watch(ctx context.Context, dep Deployment) {
 		healthy, failed, detail := 0, false, ""
 		for _, w := range d.srv.hub.WorkloadStatuses(dep.ID) {
 			switch w.State {
-			case protocol.StateHealthy:
+			case protocol.StateHealthy, protocol.StateIdle: // idle: a serverless instance that answered, then paused
 				healthy++
 			case protocol.StateStarting:
 				// A container that keeps crashing while it starts will not become healthy.
@@ -929,7 +929,8 @@ func (s *Server) onNodeStatus(nodeID uuid.UUID, st protocol.NodeStatus) {
 		}
 		crashed := true
 		for _, w := range ws {
-			if w.State == protocol.StateHealthy || w.State == protocol.StateStarting {
+			// A serverless function's paused instance is idle, not down (ADR 0067).
+			if w.State == protocol.StateHealthy || w.State == protocol.StateStarting || w.State == protocol.StateIdle {
 				crashed = false
 			}
 		}

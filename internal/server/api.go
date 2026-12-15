@@ -853,6 +853,8 @@ type canvasService struct {
 	Attention        []Attention               `json:"attention" nullable:"false" description:"What works but needs a person, such as a domain that does not resolve."`
 	// Asleep: a preview's app that nobody asked for in a while; its first request wakes it (ADR 0066).
 	Asleep bool `json:"asleep"`
+	// Idle: a serverless function with no instance running; its next request starts one (ADR 0067).
+	Idle bool `json:"idle"`
 }
 
 type canvas struct {
@@ -938,9 +940,11 @@ func (s *Server) canvas(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	asleep, _ := s.store.AsleepInstances(r.Context())
+	idle := s.idleFunctions(envID)
 	for _, sv := range svcs {
 		n := canvasService{Service: sv, Domains: []Domain{}, Volumes: []Volume{}, Replicas: []protocol.WorkloadStatus{}}
 		_, n.Asleep = asleep[[2]uuid.UUID{sv.ID, envID}]
+		n.Idle = idle[sv.ID.String()]
 		inst, err := s.store.GetInstance(r.Context(), sv.ID, envID)
 		if errors.Is(err, ErrNotFound) {
 			continue // the service does not exist in this environment
@@ -1087,6 +1091,11 @@ func (s *Server) createService(w http.ResponseWriter, r *http.Request) {
 			if err := s.newFunctionSource(r.Context(), &ns.Config.Source, in.Files, in.Starter); err != nil {
 				s.fail(w, err)
 				return
+			}
+			if in.Starter != "cron" && ns.Config.Source.Mode != model.FunctionModeWorker {
+				// A new function that answers requests is serverless: none of it runs until called
+				// (ADR 0067).
+				ns.Config.Deploy.Scale = &model.ScaleConfig{}
 			}
 			if rt, _ := functionRuntime(ns.Config.Source.Runtime); in.Starter == "cron" && len(in.Files) == 0 {
 				for _, st := range rt.Starters {

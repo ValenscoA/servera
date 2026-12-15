@@ -15,6 +15,7 @@ export const keys = {
   cloudflare: ['settings', 'cloudflare'] as const,
   github: ['settings', 'github'] as const,
   functionRuntimes: ['functions', 'runtimes'] as const,
+  functionActivity: (serviceId: string, environmentId: string) => ['functions', 'activity', serviceId, environmentId] as const,
   functionCode: (serviceId: string, environmentId: string) => ['functions', 'code', serviceId, environmentId] as const,
   checklist: ['setup', 'checklist'] as const,
   templates: ['templates'] as const,

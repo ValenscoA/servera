@@ -212,6 +212,9 @@ type Address struct {
 	// mesh addresses of replicas on other nodes.
 	Local  []string `json:"local,omitempty"`
 	Remote []string `json:"remote,omitempty"`
+	// Forward, when set, takes every connection to the name to this ip:port instead: a serverless
+	// function's gateway (ADR 0067).
+	Forward string `json:"forward,omitempty"`
 }
 
 // Network is one private network per project environment.
@@ -345,6 +348,28 @@ type Function struct {
 	// another project's prepare wrote.
 	Project string `json:"project"`
 	Mode    string `json:"mode"` // serve | worker | run
+	// Serverless, for a function that serves (ADR 0067, phase 2): this server's agent fronts it with
+	// a gateway and runs its instances itself, from none up to MaxInstances.
+	Serverless *Serverless `json:"serverless,omitempty"`
+}
+
+// Serverless is how the gateway runs a function's instances (ADR 0067).
+type Serverless struct {
+	// GatewayPort is where the agent listens for the function, on its own address on the
+	// function's network; the edge and the function's private name are pointed there.
+	GatewayPort int `json:"gatewayPort"`
+	// AppPort is the port the function's instances listen on.
+	AppPort      int `json:"appPort"`
+	MinInstances int `json:"minInstances"`
+	MaxInstances int `json:"maxInstances"`
+	// Concurrency is how many requests one instance takes at once; more wait for a free one, or
+	// for a new instance.
+	Concurrency int `json:"concurrency"`
+	// PauseAfter and StopAfter are seconds without a request before an instance is paused, then
+	// stopped. TimeoutSeconds bounds one request.
+	PauseAfter     int `json:"pauseAfter"`
+	StopAfter      int `json:"stopAfter"`
+	TimeoutSeconds int `json:"timeoutSeconds"`
 }
 
 // Function modes: the launcher command a runtime image runs.
@@ -447,6 +472,43 @@ type NodeStatus struct {
 	// LastRequests is when the edge last served each service, by "<service id>/<environment id>",
 	// in Unix seconds (FeatureSleep).
 	LastRequests map[string]int64 `json:"lastRequests,omitempty"`
+	// NetworkAddrs is the agent's own address on each environment network it is joined to: where
+	// the gateway listens for that environment's serverless functions (FeatureGateway).
+	NetworkAddrs map[string]string `json:"networkAddrs,omitempty"`
+	// Functions are the serverless functions this node's gateway fronts (FeatureGateway).
+	Functions []FunctionStatus `json:"functions,omitempty"`
+}
+
+// FunctionStatus is what a gateway reports of one serverless function (ADR 0067).
+type FunctionStatus struct {
+	ServiceID     string `json:"serviceId"`
+	EnvironmentID string `json:"environmentId"`
+	DeploymentID  string `json:"deploymentId"`
+	Running       int    `json:"running"`
+	Paused        int    `json:"paused"`
+	Starting      int    `json:"starting"`
+	InFlight      int    `json:"inFlight"`
+	Queued        int    `json:"queued"`
+	LastRequest   int64  `json:"lastRequest,omitempty"` // Unix seconds
+	// LastError is why the latest start of an instance failed, while that is recent.
+	LastError string `json:"lastError,omitempty"`
+	// Since the gateway started: requests answered, those with a 5xx or no answer, and cold starts.
+	Requests   int64 `json:"requests"`
+	Errors     int64 `json:"errors"`
+	ColdStarts int64 `json:"coldStarts"`
+	// Recent are the last invocations, newest first.
+	Recent []Invocation `json:"recent,omitempty"`
+}
+
+// Invocation is one request a gateway passed to a function.
+type Invocation struct {
+	At         int64  `json:"at"` // Unix milliseconds
+	Method     string `json:"method"`
+	Path       string `json:"path"`
+	Status     int    `json:"status"` // 0: no answer
+	DurationMS int64  `json:"durationMs"`
+	Cold       bool   `json:"cold,omitempty"`
+	Instance   int    `json:"instance"`
 }
 
 // Workload states.
@@ -458,6 +520,9 @@ const (
 	// StateUnresponsive: running, but failing its liveness check, and not restarted (its policy
 	// says never, or the restarts ran out). Back to healthy when it answers again (ADR 0052).
 	StateUnresponsive = "unresponsive"
+	// StateIdle: a serverless function's instance paused by its gateway while nobody calls it (ADR
+	// 0067). Neither healthy nor crashed: its deployment stays live.
+	StateIdle = "idle"
 )
 
 type WorkloadStatus struct {
@@ -1121,6 +1186,9 @@ const FeatureSleep = "sleep"
 
 // FeatureFunctions: the agent prepares and runs functions (ADR 0067).
 const FeatureFunctions = "functions"
+
+// FeatureGateway: the agent fronts serverless functions with its gateway (ADR 0067, phase 2).
+const FeatureGateway = "gateway"
 
 // EventWake, from the agent: a request reached a service that sleeps; Name is "<service id>/<environment id>".
 const EventWake = "wake"

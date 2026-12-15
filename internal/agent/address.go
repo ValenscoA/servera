@@ -147,6 +147,10 @@ func (r *Runtime) applyAddress(ctx context.Context, a protocol.Address, existing
 		}
 	}
 	targets = append(targets, a.Remote...)
+	if a.Forward != "" {
+		// A serverless function's name leads to its gateway (ADR 0067), which runs it on demand.
+		targets = []string{a.Forward}
+	}
 	slices.Sort(targets)
 	targets = slices.Compact(targets)
 
@@ -160,7 +164,8 @@ func (r *Runtime) applyAddress(ctx context.Context, a protocol.Address, existing
 	var gone []string
 	for _, t := range prev.targets {
 		if !slices.Contains(targets, t) {
-			gone = append(gone, t)
+			host, _, _ := strings.Cut(t, ":") // a gateway's ip:port
+			gone = append(gone, host)
 		}
 	}
 	res, err := r.ExecCapture(ctx, protocol.ExecCaptureRequest{

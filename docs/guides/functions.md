@@ -10,7 +10,7 @@ variables, the private network, logs, metrics, cron, rollbacks, change sets, env
 
 - **Dashboard:** on a project's canvas, **Add → A Function**. Pick the runtime and what it starts
   as (an HTTP API, a webhook receiver or a cron job); it is created from that starter, deployed,
-  and opens on its **Code** tab.
+  given a domain when it answers HTTP, and opens on its **Code** tab.
 - **CLI:** `servera functions new hello --runtime bun` creates it, writes its files to `./hello`
   and deploys it.
 - **MCP:** `create-function`, with files or a starter.
@@ -98,8 +98,31 @@ parts. Something bigger belongs in a repository.
 The [Railway import](import-from-railway.md) brings Railway's functions over as Bun functions, their
 code included.
 
+## Scaling to zero
+
+A new function that answers requests is **serverless**: nothing of it runs while nobody calls it.
+Its server's agent fronts it with a gateway that every request goes through, from its domain and
+from its private name alike:
+
+- the first request after a quiet spell starts an instance and waits for it, so it is answered,
+  not refused: a few hundred milliseconds on Bun or Node, well under a second on Python;
+- an instance nobody called for a minute is **paused**: it keeps its memory, uses no CPU, and
+  answers the next request in about 10 ms;
+- one paused for 15 minutes is **stopped**, and holds nothing;
+- when every running instance has as many requests as it takes, another starts, up to the maximum;
+  requests beyond that wait for a free one.
+
+Settings → Source → **Scale to zero** turns it off (the function then runs like any service) or sets
+it: instances always running (0 lets it stop), the most it may run (3), requests one instance takes at
+once (50), when it pauses and stops, and how long one request may take (60 s, then 504). The
+Overview says what runs now (**Idle**, **1 instance**) and lists its last requests, with the ones
+that waited for a cold start marked.
+
+A function whose code fails to start answers **502** at once, without its output; the Overview shows
+why, and the logs have the rest. A serverless function's instances run on one server, the one its
+deployment is on; a cron or worker function is never serverless.
+
 ## Not yet
 
-Functions run like other services for now: always on, with the replicas you set. Scaling to zero
-while nobody calls them, scaling out with requests, and Deno, Go and PHP come next
+Deno, Go and PHP, and functions from a folder of a Git repository, come next
 ([ADR 0067](../adr/0067-functions.md#phases)).

@@ -2,8 +2,11 @@ package server
 
 import (
 	"os"
+	"slices"
 	"strings"
 	"testing"
+
+	"github.com/google/uuid"
 
 	"github.com/tayfunerbilen/servera/internal/codebundle"
 )
@@ -26,5 +29,33 @@ func TestFunctionRuntimeVersions(t *testing.T) {
 				t.Errorf("%s %s starts from %s, not %s", r.Key, st.Key, st.Files[0].Path, r.Entry)
 			}
 		}
+	}
+}
+
+// Every serverless function of an environment gets its own gateway port, in range, and keeps it
+// whatever order the functions come in and when another function joins.
+func TestGatewayPorts(t *testing.T) {
+	var ids []uuid.UUID
+	for range 300 {
+		ids = append(ids, uuid.New())
+	}
+	a := gatewayPorts(ids)
+	rev := slices.Clone(ids)
+	slices.Reverse(rev)
+	b := gatewayPorts(rev)
+	seen := map[int]bool{}
+	for _, id := range ids {
+		p := a[id]
+		if p < gatewayPortBase || p >= gatewayPortBase+10000 || seen[p] {
+			t.Fatalf("port %d out of range or taken twice", p)
+		}
+		seen[p] = true
+		if b[id] != p {
+			t.Fatal("the order of functions changed a port")
+		}
+	}
+	one := gatewayPorts(ids[:1])
+	if one[ids[0]] != gatewayPorts(ids[:1])[ids[0]] {
+		t.Fatal("not stable")
 	}
 }
