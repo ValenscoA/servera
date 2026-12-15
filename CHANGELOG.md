@@ -11,19 +11,9 @@ How to write an entry:
   upgrading (a changed default, a manual step, a deprecation). Say "Nothing to do" otherwise.
 - At release time, rename **Unreleased** to the version and date: `## v0.2.0 (2027-01-15)`.
 
-## Unreleased
+## v0.1.0-rc.17 (2026-12-15)
 
 ### Added
-
-- **Feature flag templates.** Unleash and Flagsmith, each with its Postgres, from the Template palette.
-- **The outbound address, said.** A server's page notes that its apps reach the internet from its
-  public address, and the [multi-node guide](docs/guides/multi-node.md#outbound-address) says how to
-  keep one for an API that accepts only known addresses.
-
-- **Previews sleep while nobody looks at them.** A preview's app with a domain that had no visit for
-  30 minutes stops and frees its memory; the next visit wakes it in seconds and lands where it was
-  going. Project → Settings → Previews → **Sleep after** chooses how long, or never
-  ([guide](docs/guides/previews.md#sleeping), [ADR 0066](docs/adr/0066-sleeping-previews.md)).
 
 - **Sign in with your identity provider.** Settings → Sign-in adds Google, Microsoft Entra, Okta,
   Keycloak or any OpenID Connect provider, and GitHub through the installation's app. People with an
@@ -33,24 +23,33 @@ How to write an entry:
   in the workspace menu with **Join** until then. A session through a provider lasts a day, and
   passwords can be left to administrators ([guide](docs/guides/sign-in.md),
   [ADR 0065](docs/adr/0065-sign-in-with-an-identity-provider.md)).
-
-- **The GitHub App for organizations too.** Creating it asks whether other accounts may install it,
-  and an existing app made private gets **Allow Other Accounts**, so one app reaches your
-  organizations. An account that installs it on its own waits for **Approve** before workspaces
-  with every account use it ([guide](docs/guides/github.md#set-up-one-click)).
-
 - **Deployments on GitHub.** Each deployment shows on its commit and pull request as a check,
   Building then Live or Failed, with a link to it in Servera. A service with a domain is also one of
   the repository's deployments, with **View deployment** on its pull request; a closed preview goes
   inactive. Project → Settings → **Build logs on GitHub** adds a failed build's last 50 lines to its
   check, for private repositories only, with known secrets masked
   ([guide](docs/guides/github.md#on-github), [ADR 0064](docs/adr/0064-github-deployments.md)).
+- **The GitHub App for organizations too.** Creating it asks whether other accounts may install it,
+  and an existing app made private gets **Allow Other Accounts**, so one app reaches your
+  organizations. An account that installs it on its own waits for **Approve** before workspaces
+  with every account use it ([guide](docs/guides/github.md#set-up-one-click)).
+- **Previews sleep while nobody looks at them.** A preview's app with a domain that had no visit for
+  30 minutes stops and frees its memory; the next visit wakes it in seconds and lands where it was
+  going. Project → Settings → Previews → **Sleep after** chooses how long, or never
+  ([guide](docs/guides/previews.md#sleeping), [ADR 0066](docs/adr/0066-sleeping-previews.md)).
+- **Feature flag templates.** Unleash and Flagsmith, each with its Postgres, from the Template palette.
 - **What a database supports, in the API.** A database service's `database` says its engine, and
   whether it takes an import from a URL and point-in-time recovery, so a client need not know each
   template ([guide](docs/guides/api-tokens.md#api-reference)).
+- **The outbound address, said.** A server's page notes that its apps reach the internet from its
+  public address, and the [multi-node guide](docs/guides/multi-node.md#outbound-address) says how to
+  keep one for an API that accepts only known addresses.
 
 ### Fixed
 
+- **An upgrade that changes the edge keeps sites down for about a second, not ten.** The edge was
+  started only once the control plane had stopped, and the control plane waited for open dashboard
+  streams to end; it now ends them after two seconds, and the edge restarts on its own, first.
 - **Copying MySQL, MariaDB and Redis data from Railway.** The import offered **Copy the database data
   too** only when the project also had a Postgres, MongoDB or Valkey database.
 - **A standby refuses an import or a point-in-time restore** through the API with a clear reason: its
@@ -58,17 +57,13 @@ How to write an entry:
 - **Wait for CI leaves out Servera's own checks**, so one service never waits for another's
   deployment of the same commit.
 
-- **An upgrade that changes the edge keeps sites down for about a second, not ten.** The edge was
-  started only once the control plane had stopped, and the control plane waited for open dashboard
-  streams to end; it now ends them after two seconds, and the edge restarts on its own, first.
-
 ### Upgrade notes
 
 - A GitHub App created by an earlier release keeps reporting commit statuses until it may create
   checks and deployments: Settings → Git → **Update Permissions** opens its permissions on GitHub;
   set Checks and Deployments to Read and write, then accept them for each account it is installed on.
-- Previews' apps now sleep after 30 minutes without a visit. To keep them running, set Project →
-  Settings → Previews → Sleep after to Never.
+- Previews' apps now sleep after 30 minutes without a visit, once every server's agent is of this
+  release. To keep them running, set Project → Settings → Previews → Sleep after to Never.
 - Sign-in with GitHub through an app created by an earlier release needs, in the app's settings on
   GitHub, the callback URL Settings → Sign-in shows and **Email addresses: Read-only**.
 
