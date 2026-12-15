@@ -117,7 +117,7 @@ func openAPIDocument() ([]byte, error) {
 	r.SpecEns().Info.
 		WithTitle("Servera API").
 		WithVersion("v1").
-		WithDescription("The routes described so far (ADR 0046). Each operation's x-servera-access identifies public, signed-in or role-based access.")
+		WithDescription("The routes described so far (ADR 0046). Each operation's x-servera-access identifies public, signed-in, instance-admin or role-based access.")
 	r.SpecEns().WithServers(openapi31.Server{URL: "/api/v1"})
 	// UUIDs: a string with format uuid, written in place.
 	r.JSONSchemaReflector().AddTypeMapping(uuid.UUID{}, uuidSchema(""))
@@ -181,11 +181,21 @@ func openAPIDocument() ([]byte, error) {
 		oc.SetDescription(rt.Description)
 		oc.AddReqStructure(rt.Request)
 		if rt.RequestContentType != "" {
-			oc.AddReqStructure(nil, func(cu *openapi.ContentUnit) {
-				cu.ContentType, cu.Format = rt.RequestContentType, "binary"
-			})
+			for _, mime := range strings.Split(rt.RequestContentType, ",") {
+				oc.AddReqStructure(nil, func(cu *openapi.ContentUnit) {
+					cu.ContentType, cu.Format = mime, "binary"
+				})
+			}
 		}
 		oc.AddRespStructure(rt.Response, openapi.WithHTTPStatus(rt.status()), openapi.WithCustomize(func(c openapi.ContentOrReference) {
+			if rt.ResponseContentType != "" {
+				response := c.(*openapi31.ResponseOrReference).Response
+				response.Content = make(map[string]openapi31.MediaType)
+				for _, mime := range strings.Split(rt.ResponseContentType, ",") {
+					response.Content[mime] = openapi31.MediaType{Schema: map[string]any{"type": "string", "format": "binary"}}
+				}
+				return
+			}
 			// The reflector dereferences top-level pointers. A nil result is JSON null.
 			if reflect.ValueOf(rt.Response).Kind() == reflect.Ptr {
 				content := c.(*openapi31.ResponseOrReference).Response.Content
@@ -269,8 +279,53 @@ func TestOpenAPIOperations(t *testing.T) {
 				t.Errorf("%s is missing status %d", key, status)
 			}
 		}
-		if mime := rt.RequestContentType; mime != "" && op.RequestBody.Content[mime] == nil {
-			t.Errorf("%s is missing request media type %s", key, mime)
+		if rt.RequestContentType != "" {
+			for _, mime := range strings.Split(rt.RequestContentType, ",") {
+				if op.RequestBody.Content[mime] == nil {
+					t.Errorf("%s is missing request media type %s", key, mime)
+				}
+			}
+		}
+	}
+}
+
+func TestOpenAPIWorkspaceLogos(t *testing.T) {
+	document, err := openAPIDocument()
+	if err != nil {
+		t.Fatal(err)
+	}
+	type mediaType struct {
+		Schema struct{ Type, Format string }
+	}
+	type body struct {
+		Content  map[string]mediaType
+		Required bool
+	}
+	var spec struct {
+		Paths map[string]map[string]struct {
+			RequestBody body
+			Responses   map[string]body
+		}
+	}
+	if err := json.Unmarshal(document, &spec); err != nil {
+		t.Fatal(err)
+	}
+	logo := spec.Paths["/workspaces/{workspaceID}/logo"]
+	upload := logo["put"].RequestBody
+	if !upload.Required {
+		t.Error("the logo upload body must be required")
+	}
+	for name, content := range map[string]map[string]mediaType{
+		"upload":   upload.Content,
+		"download": logo["get"].Responses["200"].Content,
+	} {
+		if len(content) != 2 {
+			t.Errorf("logo %s lists %d media types, want 2", name, len(content))
+		}
+		for _, mime := range []string{"image/png", "image/jpeg"} {
+			if schema := content[mime].Schema; schema.Type != "string" || schema.Format != "binary" {
+				t.Errorf("logo %s must describe %s as binary data, got %+v", name, mime, schema)
+			}
 		}
 	}
 }

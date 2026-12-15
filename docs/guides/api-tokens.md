@@ -23,12 +23,14 @@ and marks one that expires within a week or has expired; expired ones sit at the
 ## API reference
 
 `GET /api/v1/openapi.json` returns the OpenAPI 3.1 document built into the running version of
-Servera. You can download it without signing in. It covers project management, environments,
-services and deployments, including the database browser, backups, logs and metrics. Other route
-groups are being added. Live log streams and the terminal WebSocket are outside the document.
+Servera. You can download it without signing in. It covers workspaces, project management,
+environments, services and deployments, including the database browser, backups, logs and metrics.
+Other route groups are being added. Live log streams and the terminal WebSocket are outside the
+document.
 
-Each operation's `x-servera-access` identifies the minimum role, `signed-in` or `public`. Check the
-description for additional requirements, such as a workspace member role to create a project or
+Each operation's `x-servera-access` gives the minimum project or workspace role, or one of
+`public`, `signed-in` and `instance-admin`. Check the description for additional requirements, such
+as a workspace member role to create a project, the admin role in both workspaces to move one, or
 instance administrator access to enable writes in a database query.
 
 ## Scopes
@@ -42,9 +44,10 @@ instance administrator access to enable writes in a database query.
 | `--expires-in N` | the token stops working after N days |
 
 The role is a ceiling: a token never has more rights than its user. A token with any restriction
-also cannot create projects, import from Railway, create or list other tokens, approve CLI logins,
-or see or change installation settings (nodes and their metrics, backups, GitHub and its
-repository list). It can revoke itself.
+also cannot create projects or move them between workspaces, manage workspaces or see their
+members, import from Railway, create or list other tokens, approve CLI logins, or see or change
+installation settings (nodes and their metrics, backups, GitHub and its repository list). It can
+revoke itself.
 
 A token limited to projects can still deploy any GitHub repository the installation can read (its
 GitHub App or `SERVERA_GITHUB_TOKEN`), which an agent needs to add services. Give the installation

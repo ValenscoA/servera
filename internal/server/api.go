@@ -298,21 +298,6 @@ func (s *Server) routes() http.Handler {
 			r.Delete("/git/connections/{connectionID}", s.deleteGitConnection)
 			r.Post("/settings/control-plane-backups", s.createControlPlaneBackup)
 
-			r.Post("/workspaces", s.createWorkspace)
-			r.Patch("/workspaces/{workspaceID}", s.renameWorkspace)
-			r.Delete("/workspaces/{workspaceID}", s.deleteWorkspace)
-			r.Get("/workspaces/{workspaceID}/logo", s.workspaceLogo)
-			r.Put("/workspaces/{workspaceID}/logo", s.setWorkspaceLogo)
-			r.Delete("/workspaces/{workspaceID}/logo", s.deleteWorkspaceLogo)
-			r.Put("/workspaces/{workspaceID}/github", s.setWorkspaceGitHub)
-			r.Get("/workspaces/{workspaceID}/members", s.listMembers)
-			r.Patch("/workspaces/{workspaceID}/members/{userID}", s.setMemberRole)
-			r.Delete("/workspaces/{workspaceID}/members/{userID}", s.removeMember)
-			r.Post("/workspaces/{workspaceID}/invites", s.createInvite)
-			r.Delete("/workspaces/{workspaceID}/invites/{inviteID}", s.revokeInvite)
-
-			r.Post("/projects/{projectID}/move", s.moveProject)
-
 			r.Get("/stacks", s.listStacks)
 			r.Post("/compose/preview", s.previewCompose)
 

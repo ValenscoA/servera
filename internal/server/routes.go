@@ -24,12 +24,13 @@ import (
 type access string
 
 const (
-	accessPublic   access = "public"
-	accessSignedIn access = "signed-in"
-	accessOwner    access = "owner"
-	accessViewer   access = "viewer"
-	accessMember   access = "member"
-	accessAdmin    access = "admin" // the project's admin
+	accessPublic        access = "public"
+	accessSignedIn      access = "signed-in"
+	accessInstanceAdmin access = "instance-admin"
+	accessOwner         access = "owner"
+	accessViewer        access = "viewer"
+	accessMember        access = "member"
+	accessAdmin         access = "admin"
 )
 
 type route struct {
@@ -38,15 +39,17 @@ type route struct {
 	Access access
 	// Description says what the path does not: a stricter check that depends on the request, an
 	// error a client branches on.
-	Description        string
-	Request            any    // a value of the request type: its path, query and body
-	Response           any    // a value of the response type; nil for an empty body
-	Status             int    // the status of a success; 0 means 200
-	OptionalBody       bool   // the handler also accepts an empty request
-	RequestContentType string // a binary upload instead of JSON
-	WaitStatus         int    // a second success when the caller asks for wait=true
-	WaitResponse       any
-	Handler            func(*Server, http.ResponseWriter, *http.Request)
+	Description  string
+	Request      any  // a value of the request type: its path, query and body
+	Response     any  // a value of the response type; nil for an empty body
+	Status       int  // the status of a success; 0 means 200
+	OptionalBody bool // the handler also accepts an empty request
+	// Binary bodies list their media types, separated by commas.
+	RequestContentType  string
+	ResponseContentType string
+	WaitStatus          int // a second success when the caller asks for wait=true
+	WaitResponse        any
+	Handler             func(*Server, http.ResponseWriter, *http.Request)
 }
 
 func (rt route) status() int {
@@ -56,7 +59,7 @@ func (rt route) status() int {
 	return rt.Status
 }
 
-var declaredRoutes = slices.Concat(serviceRoutes, projectRoutes, projectToolRoutes, observabilityRoutes)
+var declaredRoutes = slices.Concat(serviceRoutes, projectRoutes, projectToolRoutes, observabilityRoutes, workspaceRoutes)
 
 var serviceRoutes = []route{
 	{Method: http.MethodGet, Path: "/openapi.json", Access: accessPublic,
@@ -298,13 +301,17 @@ type (
 
 type routeAccessKey struct{}
 
-// declaredHandler serves a declared route, with its access in the request's context.
+// declaredHandler checks instance access and passes the declaration's role to the handler.
 type declaredHandler struct {
 	s  *Server
 	rt route
 }
 
 func (h declaredHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	if h.rt.Access == accessInstanceAdmin && !h.s.isInstanceAdmin(r) {
+		h.s.fail(w, errForbidden)
+		return
+	}
 	h.rt.Handler(h.s, w, r.WithContext(context.WithValue(r.Context(), routeAccessKey{}, h.rt.Access)))
 }
 

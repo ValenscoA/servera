@@ -11,6 +11,13 @@ How to write an entry:
   upgrading (a changed default, a manual step, a deprecation). Say "Nothing to do" otherwise.
 - At release time, rename **Unreleased** to the version and date: `## v0.2.0 (2027-01-15)`.
 
+## Unreleased
+
+### Added
+
+- **Workspace management in the API reference.** Look up how to manage members, invitations, logos
+  and Git access, and move projects between workspaces in `/api/v1/openapi.json`.
+
 ## v0.1.0-rc.15 (2026-12-14)
 
 ### Added
