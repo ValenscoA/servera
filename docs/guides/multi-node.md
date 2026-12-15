@@ -49,6 +49,20 @@ Every node's edge proxy serves every domain and forwards to the nodes running th
 Point DNS at any node, or at several for redundancy: a domain whose records all point at one node is
 down while that node is, wherever its service runs.
 
+## Outbound address
+
+Apps reach the internet from the public address of the server they run on (Servers → the server →
+Public address). An API that accepts only known addresses needs that address:
+
+- A service stays on its server across deployments, so its outbound address stays too.
+- A service with a volume never moves on its own. One without can move when its server is lost, and
+  its replicas spread across servers: give the API every server's address, or keep that service to
+  one replica.
+- **Move** (Settings → Scale) puts a service on the server whose address you gave.
+
+A shared outbound address for services on several servers (a NAT gateway or floating IP your
+provider offers) is set up at the provider, outside Servera.
+
 ## Images on several nodes
 
 A service built on one node has its image copied to a second node over the mesh, so the image

@@ -1,0 +1,36 @@
+# Flagsmith with its Postgres. A Servera template (templates/README.md); `docker compose up` runs it too.
+# The first person to sign up becomes the organisation's administrator.
+x-servera:
+  name: Flagsmith
+  description: Feature flags and remote config for web, mobile and server apps, on Postgres.
+  category: Developer tools
+  website: https://www.flagsmith.com
+  license: BSD-3-Clause
+  icon: { full: true }
+
+services:
+  flagsmith:
+    image: flagsmith/flagsmith:2.299
+    x-servera: { name: Flagsmith }
+    ports: ["8000:8000"]
+    environment:
+      DATABASE_URL: postgresql://flagsmith:${POSTGRES_PASSWORD}@postgres:5432/flagsmith
+      DJANGO_ALLOWED_HOSTS: "*"
+      DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY}
+      ENVIRONMENT: production
+      FLAGSMITH_DOMAIN: ${SERVERA_PUBLIC_DOMAIN:-localhost:8000}
+      TASK_RUN_METHOD: SYNCHRONOUSLY
+    depends_on: [postgres]
+
+  postgres:
+    image: postgres:18
+    x-servera: { name: Postgres }
+    environment:
+      POSTGRES_USER: flagsmith
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: flagsmith
+    volumes:
+      - postgres:/var/lib/postgresql
+
+volumes:
+  postgres:

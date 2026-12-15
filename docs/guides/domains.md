@@ -136,6 +136,17 @@ the lock again opens it to everyone.
 
 See [ADR 0058](../adr/0058-domains-behind-sign-in.md).
 
+## Caching and a CDN
+
+Servera's edge serves every request from the app and caches nothing. For a CDN in front of a domain,
+turn on Cloudflare's proxy (the orange cloud, [Setting up with Cloudflare](#setting-up-with-cloudflare)):
+Cloudflare then caches what the app marks cacheable and serves it from near the visitor.
+
+- The app decides what is cached, with `Cache-Control` (`public, max-age=31536000, immutable` for
+  files whose names change with their content, such as a bundler's assets).
+- Behind the proxy, rate limits and access logs still see the visitor's own address
+  ([Rate limits](#rate-limits)).
+
 ## Why a domain can only be tested for real on a public server
 
 A certificate authority checks that the domain reaches the server that asks for the certificate.

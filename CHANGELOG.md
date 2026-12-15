@@ -15,6 +15,11 @@ How to write an entry:
 
 ### Added
 
+- **Feature flag templates.** Unleash and Flagsmith, each with its Postgres, from the Template palette.
+- **The outbound address, said.** A server's page notes that its apps reach the internet from its
+  public address, and the [multi-node guide](docs/guides/multi-node.md#outbound-address) says how to
+  keep one for an API that accepts only known addresses.
+
 - **Previews sleep while nobody looks at them.** A preview's app with a domain that had no visit for
   30 minutes stops and frees its memory; the next visit wakes it in seconds and lands where it was
   going. Project → Settings → Previews → **Sleep after** chooses how long, or never

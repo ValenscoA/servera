@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/Button'
 import { EmptyState, ErrorState } from '@/components/ui/EmptyState'
 import { Skeleton, SkeletonRows } from '@/components/ui/Skeleton'
 import { api, errorMessage } from '@/lib/api'
+import { InfoTip } from '@/components/ui/InfoTip'
 import { cn } from '@/lib/cn'
 import { absoluteTime, bytes, relativeTime } from '@/lib/format'
 import { keys, useIsAdmin, useNodes } from '@/lib/queries'
@@ -112,8 +113,15 @@ function NodeView({ node: n, onRemoved }: { node: ClusterNode; onRemoved: () => 
 /** What the server is: where it is reached, what it runs, since when. */
 function Facts({ node: n }: { node: ClusterNode }) {
   const c = n.capacity ?? {}
-  const facts: [string, ReactNode, string?][] = [
-    ['Public address', publicAddress(n) || '—', 'mono'],
+  const facts: [ReactNode, ReactNode, string?][] = [
+    [
+      <span key="p" className="inline-flex items-center gap-1">
+        Public address
+        <InfoTip>Apps on this server also reach the internet from this address: give it to services that only accept known addresses.</InfoTip>
+      </span>,
+      publicAddress(n) || '—',
+      'mono',
+    ],
     ['Private address', meshAddress(n) || '—', 'mono'],
     ['System', [c.os, c.arch].filter(Boolean).join(' · ') || '—'],
     ['Size', c.cpus ? `${c.cpus} vCPU · ${bytes(c.memoryBytes ?? 0)} · ${bytes(c.diskBytes ?? 0)}` : '—'],
@@ -130,8 +138,8 @@ function Facts({ node: n }: { node: ClusterNode }) {
   return (
     <Section title="Details">
     <dl className="grid grid-cols-2 gap-x-6 gap-y-5 pt-2 sm:grid-cols-4 sm:gap-x-10">
-      {facts.map(([k, v, mono]) => (
-        <div key={k} className="min-w-0">
+      {facts.map(([k, v, mono], i) => (
+        <div key={i} className="min-w-0">
           <dt className="text-caption text-fg-subtle">{k}</dt>
           <dd className={cn('mt-1 truncate text-body', mono && 'font-mono')}>{v}</dd>
         </div>
