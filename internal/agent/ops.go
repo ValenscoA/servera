@@ -125,7 +125,7 @@ func (r *Runtime) Exec(ctx context.Context, req protocol.ExecRequest, send func(
 		Env:    env,
 		Labels: map[string]string{LabelManaged: "true", LabelKind: "exec"},
 	}
-	if len(req.Command) > 0 { // otherwise the image's own entrypoint and command run
+	if len(req.Command) > 0 && req.Function == nil { // otherwise the image's own entrypoint and command run
 		cfg.Entrypoint = []string{"/bin/sh", "-c"}
 		cfg.Cmd = []string{strings.Join(req.Command, " ")}
 	}
@@ -135,6 +135,14 @@ func (r *Runtime) Exec(ctx context.Context, req protocol.ExecRequest, send func(
 	}
 	for _, m := range req.Mounts {
 		host.Mounts = append(host.Mounts, mount.Mount{Type: mount.TypeVolume, Source: m.Volume, Target: m.Path})
+	}
+	if req.Function != nil {
+		// A function's cron run (ADR 0067), on its prepared files.
+		vol, _, err := r.PrepareFunction(ctx, req.Image, req.PullAuth, *req.Function, send)
+		if err != nil {
+			return -1, err
+		}
+		functionContainer(cfg, host, vol, req.Function.Mode)
 	}
 	netCfg := &network.NetworkingConfig{EndpointsConfig: map[string]*network.EndpointSettings{req.Network: {}}}
 	_, _ = r.docker.ContainerRemove(ctx, req.Name, client.ContainerRemoveOptions{Force: true, RemoveVolumes: true})

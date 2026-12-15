@@ -1,0 +1,129 @@
+import { useQuery } from '@tanstack/react-query'
+import { ArrowLeft, Braces, Clock, Rocket } from 'lucide-react'
+import { useState } from 'react'
+import { Button } from '@/components/ui/Button'
+import { Choice } from '@/components/ui/Choice'
+import { ErrorState } from '@/components/ui/EmptyState'
+import { Field, Input } from '@/components/ui/Input'
+import { SkeletonRows } from '@/components/ui/Skeleton'
+import { api, errorMessage } from '@/lib/api'
+import { cn } from '@/lib/cn'
+import { keys } from '@/lib/queries'
+import type { CreateServiceInput } from '@/lib/types'
+
+/** What each runtime is, in a line: its language and where its packages come from. */
+const RUNTIME_TEXT: Record<string, string> = {
+  bun: 'TypeScript, packages by import',
+  node: 'TypeScript, package.json',
+  python: 'Python, requirements.txt',
+}
+
+type Starter = 'http' | 'webhook' | 'cron'
+
+/**
+ * A new function (ADR 0067): its runtime and what it starts as. It is made from the runtime's
+ * starter files and deployed at once; its Code tab opens next.
+ */
+export function NewFunctionForm({
+  pending,
+  error,
+  onBack,
+  onSubmit,
+}: {
+  pending: boolean
+  error: string | null
+  onBack: () => void
+  onSubmit: (input: CreateServiceInput) => void
+}) {
+  const runtimes = useQuery({ queryKey: keys.functionRuntimes, queryFn: api.functionRuntimes, staleTime: Infinity })
+  const [runtime, setRuntime] = useState('bun')
+  const [starter, setStarter] = useState<Starter>('http')
+  const [name, setName] = useState('')
+  const rt = runtimes.data?.find((r) => r.key === runtime)
+
+  return (
+    <form
+      className="flex flex-col"
+      onSubmit={(e) => {
+        e.preventDefault()
+        if (!rt) return
+        onSubmit({ name: name.trim() || undefined, source: { type: 'code', runtime: rt.key, autoDeploy: false }, starter })
+      }}
+    >
+      <div className="flex items-center gap-2 border-b border-border px-3 py-2.5">
+        <button
+          type="button"
+          onClick={onBack}
+          aria-label="Back"
+          className="inline-flex size-7 items-center justify-center rounded-md text-fg-muted hover:bg-surface-2 hover:text-fg"
+        >
+          <ArrowLeft className="size-4" />
+        </button>
+        <span className="flex items-center gap-2 text-lead font-medium">
+          <Braces className="size-4" />A function
+        </span>
+      </div>
+      <div className="flex flex-col gap-5 p-4">
+        {runtimes.isPending ? (
+          <SkeletonRows rows={2} />
+        ) : runtimes.isError ? (
+          <ErrorState message={errorMessage(runtimes.error)} onRetry={() => void runtimes.refetch()} />
+        ) : (
+          <>
+            <div className="grid gap-2.5 sm:grid-cols-3" role="radiogroup" aria-label="Runtime">
+              {runtimes.data.map((r) => (
+                <Choice
+                  key={r.key}
+                  on={r.key === runtime}
+                  onSelect={() => setRuntime(r.key)}
+                  title={`${r.name} ${r.version.replace(/-\d+$/, '')}`}
+                  text={RUNTIME_TEXT[r.key] ?? ''}
+                />
+              ))}
+            </div>
+            <div className="flex flex-col gap-2">
+              <span className="text-body font-medium">Starts as</span>
+              <span className="flex w-fit rounded-control bg-surface-2 p-0.5" role="radiogroup" aria-label="Starts as">
+                {(rt?.starters ?? []).map((s) => (
+                  <button
+                    key={s.key}
+                    type="button"
+                    role="radio"
+                    aria-checked={starter === s.key}
+                    onClick={() => setStarter(s.key)}
+                    className={cn(
+                      'h-7 rounded-xs px-3 text-caption font-medium',
+                      starter === s.key ? 'bg-surface text-fg shadow-sm' : 'text-fg-muted hover:text-fg',
+                    )}
+                  >
+                    {s.name}
+                  </button>
+                ))}
+              </span>
+            </div>
+          </>
+        )}
+        <Field label="Service name" htmlFor="fn-name" hint="Optional.">
+          <Input id="fn-name" maxLength={64} value={name} onChange={(e) => setName(e.target.value)} placeholder="function" />
+        </Field>
+        {error && <ErrorState message={error} />}
+      </div>
+      <div className="flex items-center justify-between border-t border-border px-4 py-3">
+        <span className="flex items-center gap-1.5 text-xs text-fg-subtle">
+          {starter === 'cron' ? (
+            <>
+              <Clock className="size-3.5" aria-hidden /> Runs every hour; change it in Settings.
+            </>
+          ) : (
+            <>
+              <Rocket className="size-3.5" aria-hidden /> Deploys to the current environment right away.
+            </>
+          )}
+        </span>
+        <Button type="submit" variant="primary" loading={pending} disabled={!rt}>
+          Create and Deploy
+        </Button>
+      </div>
+    </form>
+  )
+}

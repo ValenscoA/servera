@@ -174,10 +174,65 @@ jobs:
         if: steps.version.outputs.published != 'true'
         run: cosign sign --yes "${{ env.REGISTRY }}/servera-edge@${{ steps.build.outputs.digest }}"
 
+  functions:
+    # The function runtimes (ADR 0067), each versioned on its own (images/functions/<runtime>/VERSION)
+    # and published once per version, tested first, like the edge.
+    needs: [test]
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        runtime: [bun, node, python]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-qemu-action@v3
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - id: version
+        name: Is this runtime version published?
+        run: |
+          v=$(cat images/functions/${{ matrix.runtime }}/VERSION)
+          echo "version=$v" >> "$GITHUB_OUTPUT"
+          if docker buildx imagetools inspect "$REGISTRY/servera-function-${{ matrix.runtime }}:$v" >/dev/null 2>&1; then
+            echo "published=true" >> "$GITHUB_OUTPUT"; echo "servera-function-${{ matrix.runtime }}:$v is published already"
+          fi
+      - name: Build for the test (amd64)
+        if: steps.version.outputs.published != 'true'
+        uses: docker/build-push-action@v6
+        with:
+          context: images/functions/${{ matrix.runtime }}
+          load: true
+          tags: servera-function-test
+          cache-from: type=gha,scope=function-${{ matrix.runtime }}
+          cache-to: type=gha,mode=max,scope=function-${{ matrix.runtime }}
+      - name: Test the image
+        if: steps.version.outputs.published != 'true'
+        run: scripts/function-image-test.sh ${{ matrix.runtime }} servera-function-test
+      - id: build
+        if: steps.version.outputs.published != 'true'
+        uses: docker/build-push-action@v6
+        with:
+          context: images/functions/${{ matrix.runtime }}
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: ${{ env.REGISTRY }}/servera-function-${{ matrix.runtime }}:${{ steps.version.outputs.version }}
+          labels: org.opencontainers.image.version=${{ steps.version.outputs.version }}
+          sbom: true
+          provenance: mode=max
+          cache-from: type=gha,scope=function-${{ matrix.runtime }}
+      - uses: sigstore/cosign-installer@v3
+        if: steps.version.outputs.published != 'true'
+      - name: Sign the image
+        if: steps.version.outputs.published != 'true'
+        run: cosign sign --yes "${{ env.REGISTRY }}/servera-function-${{ matrix.runtime }}@${{ steps.build.outputs.digest }}"
+
   verify:
     # Pull the published images like a fresh server would, on both architectures, check the
     # signature and that they report the released version.
-    needs: [images, postgres, edge]
+    needs: [images, postgres, edge, functions]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -201,6 +256,13 @@ jobs:
             --certificate-identity-regexp "^https://github.com/${GITHUB_REPOSITORY}/" \
             --certificate-oidc-issuer https://token.actions.githubusercontent.com > /dev/null
           echo "signature ok: servera-edge:$edge"
+          for r in bun node python; do
+            v=$(cat "images/functions/$r/VERSION")
+            cosign verify "$REGISTRY/servera-function-$r:$v" \
+              --certificate-identity-regexp "^https://github.com/${GITHUB_REPOSITORY}/" \
+              --certificate-oidc-issuer https://token.actions.githubusercontent.com > /dev/null
+            echo "signature ok: servera-function-$r:$v"
+          done
           for t in server agent; do
             cosign verify "$REGISTRY/servera-$t:$GITHUB_REF_NAME" \
               --certificate-identity-regexp "^https://github.com/${GITHUB_REPOSITORY}/" \

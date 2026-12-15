@@ -356,6 +356,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/functions/runtimes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The runtimes a function can run on, with each one's starter files. */
+        get: operations["listFunctionRuntimes"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/git/branches": {
         parameters: {
             query?: never;
@@ -1771,6 +1788,24 @@ export interface paths {
         put?: never;
         /** @description Restores the service's own variables and settings to their deployed values. An empty or omitted body discards both. */
         post: operations["discardServiceChanges"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/services/{serviceID}/code": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description A function's files in the environment, as its config names them. */
+        get: operations["getFunctionCode"];
+        /** @description Saves a function's files as its config's in the environment; deploy them next. */
+        put: operations["putFunctionCode"];
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -3901,8 +3936,14 @@ export interface components {
             /** Format: double */
             canvasY?: number;
             deploy?: boolean;
+            files?: components["schemas"]["File"][];
             name?: string;
             source?: components["schemas"]["SourceConfig"];
+            /**
+             * @description Without files, the runtime's starter to begin from: http (the default), webhook or cron.
+             * @enum {string}
+             */
+            starter?: "http" | "webhook" | "cron" | "";
             /** @description A database or bucket template's key; empty for an app. */
             template?: string;
             variables?: {
@@ -4249,12 +4290,15 @@ export interface components {
             authorLogin?: string;
             authorName?: string;
             branch?: string;
+            bundle?: string;
             commit?: string;
             digest?: string;
             image?: string;
             message?: string;
             repo?: string;
             reuseOf?: string;
+            runtime?: string;
+            runtimeVersion?: string;
             upload?: string;
             uploadSha256?: string;
         };
@@ -4405,12 +4449,41 @@ export interface components {
             severity: "critical" | "warning" | "info";
             type: string;
         };
+        File: {
+            content: string;
+            /** @description Relative to the function's root, with / between folders. */
+            path: string;
+        };
         Finding: {
             action?: string;
             detail?: string;
             /** @enum {string} */
             level: "good" | "info" | "warning" | "critical";
             title: string;
+        };
+        FunctionCode: {
+            /** @description The sha256 of the files, as the service's config names them. */
+            bundle: string;
+            files: components["schemas"]["File"][];
+            /** @enum {string} */
+            runtime: "bun" | "node" | "python";
+            runtimeVersion: string;
+        };
+        FunctionRuntime: {
+            /** @description The file the function starts from. */
+            entry: string;
+            /** @enum {string} */
+            key: "bun" | "node" | "python";
+            name: string;
+            starters: components["schemas"]["FunctionStarter"][];
+            version: string;
+        };
+        FunctionStarter: {
+            cron?: string;
+            files: components["schemas"]["File"][];
+            /** @enum {string} */
+            key: "http" | "webhook" | "cron";
+            name: string;
         };
         GitBranchesResponse: {
             branches: string[];
@@ -5492,6 +5565,13 @@ export interface components {
             /** @description Omitting blocks or setting it to null clears the dashboard. */
             blocks?: components["schemas"]["Block"][] | null;
         };
+        PutFunctionCodeRequest: {
+            /** @description Every file of the function: a file left out is removed. */
+            files: components["schemas"]["File"][] | null;
+            /** @enum {string} */
+            runtime?: "bun" | "node" | "python" | "";
+            runtimeVersion?: string;
+        };
         PutPoolingRequest: {
             enabled: boolean;
             poolSize?: number;
@@ -6061,11 +6141,18 @@ export interface components {
             autoDeploy: boolean;
             autoUpdate?: components["schemas"]["UpdateWindow"];
             branch?: string;
+            /** @description The sha256 of the function's files; GET /services/{serviceID}/code returns them. */
+            bundle?: string;
             image?: string;
+            /** @enum {string} */
+            mode?: "http" | "worker" | "";
             repo?: string;
             rootDir?: string;
             /** @enum {string} */
-            type: "repo" | "image" | "";
+            runtime?: "bun" | "node" | "python" | "";
+            runtimeVersion?: string;
+            /** @enum {string} */
+            type: "repo" | "image" | "code" | "";
             waitForCI?: boolean;
             watchPaths?: string[];
         };
@@ -7228,6 +7315,34 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Domain"];
+                };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    listFunctionRuntimes: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FunctionRuntime"][];
                 };
             };
             default: {
@@ -10703,6 +10818,74 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ServiceChanges"];
+                };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    getFunctionCode: {
+        parameters: {
+            query: {
+                environment: string;
+            };
+            header?: never;
+            path: {
+                serviceID: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FunctionCode"];
+                };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    putFunctionCode: {
+        parameters: {
+            query: {
+                environment: string;
+            };
+            header?: never;
+            path: {
+                serviceID: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PutFunctionCodeRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FunctionCode"];
                 };
             };
             default: {

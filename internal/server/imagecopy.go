@@ -299,6 +299,9 @@ func (d *deployer) spreadReplicas(ctx context.Context, dep *Deployment, cfg mode
 		if id == primary {
 			continue
 		}
+		if cfg.Source.Type == model.SourceCode && !d.srv.hub.hasFeature(id, protocol.FeatureFunctions) {
+			continue // a function's replica runs only where the agent knows functions (ADR 0067)
+		}
 		if node, ok := d.srv.copyableNode(ctx, id); ok && node.Schedulable {
 			candidates = append(candidates, id)
 		}

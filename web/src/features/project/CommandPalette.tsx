@@ -2,7 +2,7 @@ import * as RD from '@radix-ui/react-dialog'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
 import { Command } from 'cmdk'
-import { ArrowLeft, Clock, Container, CornerDownLeft, FileCode2, Lock, Rocket, Search } from 'lucide-react'
+import { ArrowLeft, Braces, Clock, Container, CornerDownLeft, FileCode2, Lock, Rocket, Search } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { toast } from 'sonner'
 import { ServiceIcon } from '@/components/ServiceIcon'
@@ -22,9 +22,11 @@ import { relativeTime } from '@/lib/format'
 import { keys, useTemplates } from '@/lib/queries'
 import type { CanvasService, CreateServiceInput, GitHubRepo, Service, Template } from '@/lib/types'
 import { StackMark } from '@/components/StackMark'
+import type { ServiceTab } from '@/app/router'
+import { NewFunctionForm } from '../functions/NewFunctionForm'
 import { nextFreePosition } from './canvasLayout'
 
-type Mode = 'root' | 'repo' | 'image'
+type Mode = 'root' | 'repo' | 'image' | 'function'
 
 const COPYLEFT_OR_SOURCE_AVAILABLE = /^(GPL|AGPL|SSPL|BSL|BUSL)/i
 
@@ -42,7 +44,7 @@ export function CommandPalette({
   projectId: string
   environmentId: string
   services: CanvasService[]
-  onCreated: (serviceId: string, kind: string) => void
+  onCreated: (serviceId: string, kind: string, tab?: ServiceTab) => void
   onSelectService: (serviceId: string) => void
 }) {
   const [mode, setMode] = useState<Mode>('root')
@@ -84,7 +86,8 @@ export function CommandPalette({
       void qc.invalidateQueries({ queryKey: keys.projects })
       toast.success(`${svc.name} created`)
       close()
-      onCreated(svc.id, svc.kind)
+      // A function opens on its code.
+      onCreated(svc.id, svc.kind, mode === 'function' ? 'code' : undefined)
     },
     onError: (err) => {
       // Template creations have no form to show the error in.
@@ -153,6 +156,13 @@ export function CommandPalette({
                     </Tile>
                     <span className="flex-1">From a Container Image</span>
                     <span className="text-xs text-fg-subtle">Any registry</span>
+                  </Item>
+                  <Item value="function serverless code typescript javascript python bun node lambda webhook" onSelect={() => setMode('function')}>
+                    <Tile>
+                      <Braces className="size-4" />
+                    </Tile>
+                    <span className="flex-1">A Function</span>
+                    <span className="text-xs text-fg-subtle">Code written here, no repository</span>
                   </Item>
                   <Item
                     value="cron job schedule scheduled task periodic timer"
@@ -278,6 +288,16 @@ export function CommandPalette({
                 </span>
               </div>
             </Command>
+          ) : mode === 'function' ? (
+            <NewFunctionForm
+              pending={create.isPending}
+              error={create.error ? errorMessage(create.error) : null}
+              onBack={() => {
+                create.reset()
+                setMode('root')
+              }}
+              onSubmit={(input) => create.mutate({ input, deploy: true })}
+            />
           ) : (
             <SourceForm
               key={mode}

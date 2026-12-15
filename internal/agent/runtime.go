@@ -69,6 +69,11 @@ type Runtime struct {
 	// restoring are containers stopped while their volume is restored (ADR 0035): reconciliation
 	// leaves them stopped, and their status says why.
 	restoring sync.Map
+	// Functions (ADR 0067): prepared volumes, the server's copies of functions' files, and how
+	// to fetch files it does not have.
+	fn             fnState
+	bundleDir      string
+	downloadBundle func(ctx context.Context, hash string) ([]byte, error)
 }
 
 type keptAddr struct {
@@ -401,7 +406,7 @@ func (r *Runtime) createWorkload(ctx context.Context, w protocol.Workload) error
 			"dev.servera.stop-timeout": strconv.Itoa(max(w.StopTimeout, 1)),
 		},
 	}
-	if len(w.Command) > 0 {
+	if len(w.Command) > 0 && w.Function == nil {
 		cfg.Entrypoint = []string{"/bin/sh", "-c"}
 		cfg.Cmd = []string{strings.Join(w.Command, " ")}
 	}
@@ -430,6 +435,17 @@ func (r *Runtime) createWorkload(ctx context.Context, w protocol.Workload) error
 	}
 	for _, m := range w.Mounts {
 		host.Mounts = append(host.Mounts, mount.Mount{Type: mount.TypeVolume, Source: m.Volume, Target: m.Path})
+	}
+	if w.Function != nil {
+		// Prepared ahead by the deployment on its first server; another server (a replica, a move)
+		// prepares here, once.
+		vol, _, err := r.PrepareFunction(ctx, w.Image, w.PullAuth, *w.Function, func(l protocol.LogLine) {
+			r.log.Info("prepare function", "workload", w.Name, "line", l.Line)
+		})
+		if err != nil {
+			return fmt.Errorf("prepare the function: %w", err)
+		}
+		functionContainer(cfg, host, vol, w.Function.Mode)
 	}
 	start := func(ep *network.EndpointSettings) error {
 		netCfg := &network.NetworkingConfig{EndpointsConfig: map[string]*network.EndpointSettings{w.Network: ep}}

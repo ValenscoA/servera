@@ -1,0 +1,17 @@
+#!/bin/sh
+# The function launcher (ADR 0067), the same four commands in every runtime image:
+#   prepare  install requirements.txt or main.py's inline dependencies into /fn/app (cache /fn/cache)
+#   serve    answer HTTP on $PORT: main.py's app (ASGI or WSGI) or handler(request)
+#   run      run once and exit (cron): main.py's scheduled(), or its top level
+#   worker   run main.py and keep it running
+set -eu
+APP=/fn/app
+# The function's packages come first, then Servera's adapter's, then the function's own modules.
+export PYTHONPATH="$APP/.servera/py:/opt/servera/py:$APP"
+[ -f "$APP/main.py" ] || [ "${1:-serve}" = prepare ] || { echo "no entry file: add main.py" >&2; exit 64; }
+case "${1:-serve}" in
+  prepare) exec python /opt/servera/prepare.py "$APP" ;;
+  serve|run) exec python /opt/servera/servera_fn.py "$1" ;;
+  worker)  exec python "$APP/main.py" ;;
+  *) echo "usage: fn prepare|serve|run|worker" >&2; exit 64 ;;
+esac

@@ -182,7 +182,7 @@ const agentsRoute = createRoute({
   component: lazyRouteComponent(() => import('@/features/agents/AgentsPage'), 'AgentsPage'),
 })
 
-export const SERVICE_TABS = ['overview', 'database', 'deployments', 'logs', 'terminal', 'variables', 'metrics', 'settings', 'backups', 'bucket'] as const
+export const SERVICE_TABS = ['overview', 'code', 'database', 'deployments', 'logs', 'terminal', 'variables', 'metrics', 'settings', 'backups', 'bucket'] as const
 export type ServiceTab = (typeof SERVICE_TABS)[number]
 
 export interface ProjectSearch {

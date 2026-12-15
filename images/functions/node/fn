@@ -1,0 +1,23 @@
+#!/bin/sh
+# The function launcher (ADR 0067), the same four commands in every runtime image:
+#   prepare  install package.json's dependencies into /fn/app (with network, cache at /fn/cache)
+#   serve    answer HTTP on $PORT: the entry's default export's fetch, or the entry's own server
+#   run      run once and exit (cron): the default export's scheduled(), or the entry's top level
+#   worker   run the entry and keep it running
+set -eu
+APP=/fn/app
+TSX="--import=file:///opt/servera/node_modules/tsx/dist/loader.mjs"
+entry() {
+  for f in index.ts index.mts index.js index.mjs main.ts main.js; do
+    [ -f "$APP/$f" ] && { echo "$APP/$f"; return; }
+  done
+  echo "no entry file: add index.ts (or index.js, main.ts)" >&2
+  exit 64
+}
+case "${1:-serve}" in
+  prepare) exec /opt/servera/prepare.sh "$APP" ;;
+  serve)   E=$(entry); exec node "$TSX" /opt/servera/adapter.mjs serve "$E" ;;
+  run)     E=$(entry); exec node "$TSX" /opt/servera/adapter.mjs run "$E" ;;
+  worker)  E=$(entry); exec node "$TSX" "$E" ;;
+  *) echo "usage: fn prepare|serve|run|worker" >&2; exit 64 ;;
+esac

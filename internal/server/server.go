@@ -77,6 +77,9 @@ type Config struct {
 	// PostgresImage is the image of new Postgres databases (ADR 0027), with <major> and <version>
 	// (Servera's own) placeholders: ghcr.io/<owner>/servera-postgres:<major>-<version>.
 	PostgresImage string
+	// FunctionImage is the runtime image of functions (ADR 0067), with <runtime> and <version>
+	// placeholders: ghcr.io/<owner>/servera-function-<runtime>:<version>.
+	FunctionImage string
 	// UpdateCheck asks ReleasesURL for the newest release every 6 hours (ADR 0021).
 	UpdateCheck bool
 	ReleasesURL string

@@ -77,8 +77,9 @@ no network to start, so a cold start never waits for npm or PyPI and a registry 
 stop a function that was prepared before it. Prepare's output is the deployment's build log; if it
 fails, the deployment fails and the previous one keeps running.
 
-Caches are **per workspace and runtime** on each server: a function can only ever read packages
-its own workspace prepared, so one workspace cannot plant a package another one loads.
+Caches are **per project and runtime** on each server, and only prepares use them: a running
+function sees no cache at all, and a prepare reads only packages its own project's prepares wrote,
+so one project cannot plant a package another one loads. A prepared copy is per project too.
 
 Function containers run with a read-only root file system and a writable `/tmp`; a function that
 needs a disk attaches a volume like any service.
@@ -167,7 +168,7 @@ under 1 s (Go after its first prepare); a save is live in under 3 s.
 - **Firecracker microVMs.** The strongest isolation, but they need KVM, which most VPSes do not
   expose to their guests.
 - **One shared dependency cache per server.** Simpler, but a function could write a package another
-  workspace's function then loads.
+  project's function then loads.
 
 ## Consequences
 

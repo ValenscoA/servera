@@ -1,4 +1,4 @@
-import { Archive, Box, Database } from 'lucide-react'
+import { Archive, Box, Braces, Database } from 'lucide-react'
 import docker from '@/assets/logos/docker.svg'
 import mariadb from '@/assets/logos/mariadb.svg'
 import mongodb from '@/assets/logos/mongodb.svg'
@@ -82,6 +82,8 @@ export function ServiceIcon({
     content = <GitProviderMark provider={repoProvider(source.repo)} className={glyph} />
   } else if (source?.type === 'image') {
     content = <LogoMark logo={{ src: docker }} className={logoSize} />
+  } else if (source?.type === 'code') {
+    content = <Braces className={glyph} />
   } else {
     content = <Box className={glyph} />
   }

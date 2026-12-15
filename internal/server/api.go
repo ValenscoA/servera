@@ -15,6 +15,7 @@ import (
 	"github.com/go-chi/chi/v5"
 	"github.com/google/uuid"
 
+	"github.com/tayfunerbilen/servera/internal/codebundle"
 	"github.com/tayfunerbilen/servera/internal/model"
 	"github.com/tayfunerbilen/servera/internal/protocol"
 	"github.com/tayfunerbilen/servera/scripts"
@@ -205,6 +206,7 @@ func (s *Server) routes() http.Handler {
 	r.Get("/api/edge/check", s.edgeCheck)
 	r.Get("/api/edge/signin", s.edgeSignin)
 	r.Get("/api/agent/uploads/{uploadID}", s.agentDownloadUpload)
+	r.Get("/api/agent/bundles/{hash}", s.agentDownloadBundle)
 	r.Get("/install.sh", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "text/x-shellscript; charset=utf-8")
 		_, _ = w.Write(scripts.Installer)
@@ -1034,6 +1036,9 @@ type createServiceRequest struct {
 	CanvasX   float64             `json:"canvasX,omitempty"`
 	CanvasY   float64             `json:"canvasY,omitempty"`
 	Deploy    bool                `json:"deploy,omitempty"`
+	// A function's first files (source.type code, ADR 0067): these, or the runtime's starter.
+	Files   []codebundle.File `json:"files,omitempty"`
+	Starter string            `json:"starter,omitempty" enum:"http,webhook,cron," description:"Without files, the runtime's starter to begin from: http (the default), webhook or cron."`
 }
 
 func (s *Server) createService(w http.ResponseWriter, r *http.Request) {
@@ -1077,6 +1082,19 @@ func (s *Server) createService(w http.ResponseWriter, r *http.Request) {
 		if in.Source != nil {
 			ns.Config.Source = *in.Source
 			ns.Config.Source.AutoDeploy = in.Source.Type == model.SourceRepo
+		}
+		if ns.Config.Source.Type == model.SourceCode {
+			if err := s.newFunctionSource(r.Context(), &ns.Config.Source, in.Files, in.Starter); err != nil {
+				s.fail(w, err)
+				return
+			}
+			if rt, _ := functionRuntime(ns.Config.Source.Runtime); in.Starter == "cron" && len(in.Files) == 0 {
+				for _, st := range rt.Starters {
+					if st.Key == "cron" {
+						ns.Config.Deploy.CronSchedule = st.Cron
+					}
+				}
+			}
 		}
 		if ns.Name == "" {
 			ns.Name = defaultServiceName(ns.Config.Source)
@@ -1159,6 +1177,8 @@ func defaultServiceName(src model.SourceConfig) string {
 			name = name[:i]
 		}
 		return name
+	case model.SourceCode:
+		return "function"
 	}
 	return "service"
 }

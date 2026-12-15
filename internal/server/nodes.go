@@ -266,6 +266,23 @@ func (s *Server) pickNode(ctx context.Context, except uuid.UUID) (uuid.UUID, err
 	return s.leastLoaded(candidates), nil
 }
 
+// pickNodeWith chooses a schedulable online node whose agent has the feature, with the most free
+// memory; without one, any schedulable online node.
+func (s *Server) pickNodeWith(ctx context.Context, feature string) (uuid.UUID, error) {
+	if feature != "" {
+		var candidates []uuid.UUID
+		for _, id := range s.hub.OnlineNodes() {
+			if n, err := s.store.GetNode(ctx, id); err == nil && n.Schedulable && s.hub.hasFeature(id, feature) {
+				candidates = append(candidates, id)
+			}
+		}
+		if len(candidates) > 0 {
+			return s.leastLoaded(candidates), nil
+		}
+	}
+	return s.pickNode(ctx, uuid.Nil)
+}
+
 // ---- moving a service ----------------------------------------------------------------------
 
 type moveServiceRequest struct {

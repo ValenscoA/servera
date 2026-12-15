@@ -57,10 +57,28 @@ func (d *DatabaseConfig) PoolSize() int {
 const (
 	SourceRepo  = "repo"  // a Git repository
 	SourceImage = "image" // a prebuilt container image
+	// SourceCode is a function's files, written in the dashboard or pushed by the CLI, run on a
+	// runtime image without a build (ADR 0067).
+	SourceCode = "code"
+)
+
+// Function runtimes (ADR 0067).
+const (
+	RuntimeBun    = "bun"
+	RuntimeNode   = "node"
+	RuntimePython = "python"
+)
+
+// Runtimes are the runtimes a function can run on.
+var Runtimes = []string{RuntimeBun, RuntimeNode, RuntimePython}
+
+var (
+	bundleRe         = regexp.MustCompile(`^[0-9a-f]{64}$`)
+	runtimeVersionRe = regexp.MustCompile(`^[0-9]+(\.[0-9]+){0,2}(-[0-9]+)?$`)
 )
 
 type SourceConfig struct {
-	Type string `json:"type" enum:"repo,image,"` // repo | image; empty: no source yet
+	Type string `json:"type" enum:"repo,image,code,"` // repo | image | code; empty: no source yet
 	// Repo source.
 	Repo       string   `json:"repo,omitempty"`       // https clone URL or owner/name for GitHub
 	Branch     string   `json:"branch,omitempty"`     // default: repository default branch
@@ -73,7 +91,21 @@ type SourceConfig struct {
 	// AutoUpdate takes a newer image of the tag by itself, inside its window (ADR 0053). Unset:
 	// updates wait for Update.
 	AutoUpdate *UpdateWindow `json:"autoUpdate,omitempty"`
+	// Code source (a function, ADR 0067): the runtime it runs on, the runtime's version (empty: the
+	// newest this release offers), and the hash of its files.
+	Runtime        string `json:"runtime,omitempty" enum:"bun,node,python,"`
+	RuntimeVersion string `json:"runtimeVersion,omitempty"`
+	Bundle         string `json:"bundle,omitempty" description:"The sha256 of the function's files; GET /services/{serviceID}/code returns them."`
+	// Mode, for a function: http (the default) answers requests, worker keeps running. A function
+	// with a cron schedule runs once per tick.
+	Mode string `json:"mode,omitempty" enum:"http,worker,"`
 }
+
+// Function modes (ADR 0067).
+const (
+	FunctionModeHTTP   = "http"
+	FunctionModeWorker = "worker"
+)
 
 // UpdateWindow is when an image update may be applied by itself: on the days listed (none: every
 // day), from StartHour to EndHour, in UTC. A window whose end is not after its start runs past
@@ -288,6 +320,19 @@ func (c ServiceConfig) Validate() error {
 	case SourceImage:
 		if !imageRe.MatchString(c.Source.Image) {
 			errs = append(errs, errors.New("source.image is not a valid image reference"))
+		}
+	case SourceCode:
+		if !slices.Contains(Runtimes, c.Source.Runtime) {
+			errs = append(errs, fmt.Errorf("source.runtime must be one of %s", strings.Join(Runtimes, ", ")))
+		}
+		if c.Source.RuntimeVersion != "" && !runtimeVersionRe.MatchString(c.Source.RuntimeVersion) {
+			errs = append(errs, errors.New("source.runtimeVersion is not a version"))
+		}
+		if c.Source.Bundle != "" && !bundleRe.MatchString(c.Source.Bundle) {
+			errs = append(errs, errors.New("source.bundle is not a sha256"))
+		}
+		if c.Source.Mode != "" && c.Source.Mode != FunctionModeHTTP && c.Source.Mode != FunctionModeWorker {
+			errs = append(errs, errors.New("source.mode must be http or worker"))
 		}
 	case "":
 		// A service without a source yet (e.g. created empty) is valid but cannot deploy.

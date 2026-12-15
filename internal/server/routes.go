@@ -88,6 +88,17 @@ var serviceRoutes = []route{
 		Description: "Changing a database's image or start command needs the project's admin.",
 		Request:     putConfigRequest{}, Response: model.ServiceConfig{}, Handler: (*Server).putConfig},
 
+	// Functions (ADR 0067).
+	{Method: http.MethodGet, Path: "/functions/runtimes", Access: accessSignedIn,
+		Description: "The runtimes a function can run on, with each one's starter files.",
+		Response:    []FunctionRuntime{}, Handler: (*Server).listFunctionRuntimes},
+	{Method: http.MethodGet, Path: "/services/{serviceID}/code", Access: accessViewer,
+		Description: "A function's files in the environment, as its config names them.",
+		Request:     serviceEnvParams{}, Response: FunctionCode{}, Handler: (*Server).getFunctionCode},
+	{Method: http.MethodPut, Path: "/services/{serviceID}/code", Access: accessMember,
+		Description: "Saves a function's files as its config's in the environment; deploy them next.",
+		Request:     putFunctionCodeRequest{}, Response: FunctionCode{}, Handler: (*Server).putFunctionCode},
+
 	// Deployments.
 	{Method: http.MethodGet, Path: "/services/{serviceID}/deployments", Access: accessViewer,
 		Request: listDeploymentsRequest{}, Response: []Deployment{}, Handler: (*Server).listDeployments},

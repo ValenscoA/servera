@@ -120,6 +120,27 @@ jobs:
       - if: steps.changed.outputs.image == 'true'
         run: scripts/edge-image-test.sh servera-edge-test
 
+  function-images:
+    # The function runtimes (ADR 0067): each built and tested on every change to it.
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        runtime: [bun, node, python]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dorny/paths-filter@v3
+        id: changed
+        with:
+          filters: |
+            image:
+              - images/functions/${{ matrix.runtime }}/**
+              - scripts/function-image-test.sh
+      - if: steps.changed.outputs.image == 'true'
+        run: docker build -t servera-function-test images/functions/${{ matrix.runtime }}
+      - if: steps.changed.outputs.image == 'true'
+        run: scripts/function-image-test.sh ${{ matrix.runtime }} servera-function-test
+
   web:
     runs-on: ubuntu-latest
     defaults:

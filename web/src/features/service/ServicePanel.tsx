@@ -14,6 +14,7 @@ import { serviceKindLabel } from '@/lib/serviceKind'
 import type { CanvasService, Environment } from '@/lib/types'
 import { useIsProjectAdmin } from '@/lib/workspace'
 import { DatabaseTab } from '../database/DatabaseTab'
+import { CodeTab } from '../functions/CodeTab'
 import { BackupsTab } from './BackupsTab'
 import { BucketTab } from './BucketTab'
 import { ChangesBar } from './ChangesBar'
@@ -36,7 +37,7 @@ export interface ServicePanelContext {
 }
 
 /** The sections a service shows, in order: the first one always answers "is it OK?". */
-function sectionsFor(kind: string, standby = false, projectAdmin = false): Array<{ id: ServiceTab; label: string }> {
+function sectionsFor(kind: string, standby = false, projectAdmin = false, isFunction = false): Array<{ id: ServiceTab; label: string }> {
   if (kind === 'bucket') {
     return [
       { id: 'overview', label: 'Overview' },
@@ -58,6 +59,8 @@ function sectionsFor(kind: string, standby = false, projectAdmin = false): Array
   }
   return [
     { id: 'overview', label: 'Overview' },
+    // A function's files (ADR 0067), next to whether it runs.
+    ...(isFunction ? [{ id: 'code' as ServiceTab, label: 'Code' }] : []),
     { id: 'deployments', label: 'Deployments' },
     { id: 'logs', label: 'Logs' },
     { id: 'terminal', label: 'Terminal' },
@@ -103,7 +106,7 @@ export function ServicePanel({
   const pending = edited || changes.any
   const deploy = useDeployChanges(projectId, environment.id)
   const projectAdmin = useIsProjectAdmin(projectId)
-  const tabs = sectionsFor(service.kind, !!service.standbyOf, projectAdmin)
+  const tabs = sectionsFor(service.kind, !!service.standbyOf, projectAdmin, config.source.type === 'code')
   const wanted = aliases[tab] ?? tab
   const activeTab = tabs.some((t) => t.id === wanted) ? wanted : tabs[0].id
   const ctx: ServicePanelContext = {
@@ -161,7 +164,7 @@ export function ServicePanel({
         // but a margin; from a laptop up it is a sheet beside the canvas (ADR 0049).
         'absolute inset-0 z-40 flex flex-col overflow-hidden bg-surface animate-slide-in transition-[width] duration-300 ease-out sm:inset-3 sm:rounded-panel sm:shadow-[0_30px_80px_-20px_rgb(0_0_0/0.45),0_0_0_0.5px_var(--border-strong)] lg:left-auto',
         // Data needs room: the Database tab widens the sheet; the canvas stays in view on the left.
-        activeTab === 'database' ? 'lg:w-[clamp(640px,74vw,1320px)]' : 'lg:w-[clamp(560px,58vw,1040px)]',
+        activeTab === 'database' || activeTab === 'code' ? 'lg:w-[clamp(640px,74vw,1320px)]' : 'lg:w-[clamp(560px,58vw,1040px)]',
       )}
     >
       <header className="flex items-center gap-3 px-4 pt-4 pb-3 sm:gap-3.5 sm:px-7 sm:pt-6 sm:pb-4">
@@ -245,6 +248,9 @@ export function ServicePanel({
           </TabsContent>
           {!isBucket && (
             <>
+              <TabsContent value="code" className="h-full focus:outline-none">
+                <CodeTab ctx={ctx} />
+              </TabsContent>
               <TabsContent value="deployments" className="h-full overflow-y-auto focus:outline-none">
                 <DeploymentsTab ctx={ctx} onOpen={onDeploymentChange} />
               </TabsContent>

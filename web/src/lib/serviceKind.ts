@@ -10,6 +10,9 @@ const engines: Record<string, { label: string; color: string }> = {
   mongo: { label: 'MongoDB', color: '#3fa037' },
 }
 
+/** A function's runtime, by name (ADR 0067). */
+const RUNTIMES: Record<string, string> = { bun: 'Bun', node: 'Node', python: 'Python' }
+
 export function engineInfo(service: Pick<Service, 'template' | 'icon'>): { label: string; color: string } | undefined {
   return engines[service.template] ?? engines[service.icon]
 }
@@ -23,5 +26,6 @@ export function serviceKindLabel(service: Pick<Service, 'template' | 'icon'>, so
     return `${p === 'git' ? 'Git' : GIT_PROVIDER_NAMES[p]} repository`
   }
   if (source?.type === 'image') return 'Docker image'
+  if (source?.type === 'code') return `${RUNTIMES[source.runtime ?? ''] ?? 'A'} function`
   return 'Empty service'
 }

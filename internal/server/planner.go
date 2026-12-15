@@ -378,6 +378,12 @@ func (s *Server) desiredStateWithSnapshot(ctx context.Context, nodeID uuid.UUID,
 			if cfg.Deploy.StartCommand != "" {
 				w.Command = []string{cfg.Deploy.StartCommand}
 			}
+			if d.Source.Bundle != "" {
+				// A function (ADR 0067): the runtime's launcher on the prepared files.
+				spec := protocol.Function{Bundle: d.Source.Bundle, Runtime: d.Source.Runtime,
+					Project: d.service.ProjectID.String(), Mode: functionMode(cfg)}
+				w.Function, w.Command = &spec, nil
+			}
 			w.WaitForPort = d.service.Kind == "database" || withDomain[d.ServiceID.String()+"/"+d.EnvironmentID.String()]
 			if cfg.Deploy.HealthcheckPath != "" || cfg.Deploy.HealthcheckCommand != "" || d.service.Kind == "app" {
 				w.Healthcheck = &protocol.Healthcheck{Path: cfg.Deploy.HealthcheckPath, Command: cfg.Deploy.HealthcheckCommand,

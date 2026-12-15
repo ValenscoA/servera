@@ -1,0 +1,24 @@
+#!/bin/sh
+# The function launcher (ADR 0067), the same four commands in every runtime image:
+#   prepare  install what the files in /fn/app import, into /fn/app (with network, cache at /fn/cache)
+#   serve    answer HTTP on $PORT: the entry's default export's fetch, or the entry's own server
+#   run      run once and exit (cron): the default export's scheduled(), or the entry's top level
+#   worker   run the entry and keep it running
+set -eu
+APP=/fn/app
+# Packages live with the function, so a running function needs neither the network nor the cache.
+export BUN_INSTALL_CACHE_DIR="$APP/.servera/bun"
+entry() {
+  for f in index.ts index.tsx index.js index.mjs main.ts main.js; do
+    [ -f "$APP/$f" ] && { echo "$APP/$f"; return; }
+  done
+  echo "no entry file: add index.ts (or index.js, main.ts)" >&2
+  exit 64
+}
+case "${1:-serve}" in
+  prepare) exec bun /opt/servera/prepare.ts "$APP" ;;
+  serve)   E=$(entry); exec bun --prefer-offline run /opt/servera/run.ts serve "$E" ;;
+  run)     E=$(entry); exec bun --prefer-offline run /opt/servera/run.ts run "$E" ;;
+  worker)  E=$(entry); exec bun --prefer-offline run "$E" ;;
+  *) echo "usage: fn prepare|serve|run|worker" >&2; exit 64 ;;
+esac

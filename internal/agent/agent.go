@@ -107,6 +107,8 @@ func New(cfg Config, log *slog.Logger) (*Agent, error) {
 	}
 	rt := NewRuntime(docker, log, cfg.SystemContainers)
 	rt.SetAgentImage(cfg.AgentImage)
+	rt.bundleDir = cfg.DataDir + "/functions"
+	rt.downloadBundle = bundleDownloader(serverHTTP(cfg.ServerURL), cfg.Token)
 	rt.networkGrace = cfg.NetworkGrace
 	a := &Agent{
 		meshPrivate: priv,
@@ -190,7 +192,7 @@ func (a *Agent) session(ctx context.Context) error {
 		WGPublicKey:     a.meshPublic,
 		MeshEndpoint:    a.cfg.MeshEndpoint,
 		Witness:         a.cfg.Witness,
-		Features:        []string{protocol.FeatureAddresses, protocol.FeatureUpgrader, protocol.FeatureImageCopy, protocol.FeatureImageGC, protocol.FeatureVolumeGC, protocol.FeatureSupervised, protocol.FeatureNetworkPrune, protocol.FeatureTakeover, protocol.FeatureStaticBuild, protocol.FeatureEdgeAuth, protocol.FeaturePooler, protocol.FeatureSleep},
+		Features:        []string{protocol.FeatureAddresses, protocol.FeatureUpgrader, protocol.FeatureImageCopy, protocol.FeatureImageGC, protocol.FeatureVolumeGC, protocol.FeatureSupervised, protocol.FeatureNetworkPrune, protocol.FeatureTakeover, protocol.FeatureStaticBuild, protocol.FeatureEdgeAuth, protocol.FeaturePooler, protocol.FeatureSleep, protocol.FeatureFunctions},
 	}); err != nil {
 		return err
 	}
@@ -416,6 +418,13 @@ func (a *Agent) handleRequest(ctx context.Context, conn *wire.Conn, id string, r
 		var p protocol.LogsRequest
 		if err = json.Unmarshal(req.Payload, &p); err == nil {
 			err = a.runtime.StreamLogs(ctx, p, send)
+		}
+	case protocol.RequestPrepareFunction:
+		var p protocol.PrepareFunctionRequest
+		if err = json.Unmarshal(req.Payload, &p); err == nil {
+			var res protocol.PrepareFunctionResult
+			res.Volume, res.Prepared, err = a.runtime.PrepareFunction(ctx, p.Image, p.PullAuth, p.Function, send)
+			data = res
 		}
 	case protocol.RequestExec:
 		var p protocol.ExecRequest

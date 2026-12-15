@@ -322,6 +322,9 @@ type Workload struct {
 	CPUs        float64 `json:"cpus,omitempty"`
 	MemoryMB    int     `json:"memoryMB,omitempty"`
 	StopTimeout int     `json:"stopTimeout,omitempty"`
+	// Function, for a service whose source is code (ADR 0067): Image is the runtime, and the agent
+	// runs it on the prepared files, read-only.
+	Function *Function `json:"function,omitempty"`
 	// ConfigHash changes whenever anything above changes; the agent recreates the
 	// container when the hash differs from the running container's label.
 	ConfigHash string `json:"configHash"`
@@ -330,6 +333,40 @@ type Workload struct {
 type Mount struct {
 	Volume string `json:"volume"`
 	Path   string `json:"path"`
+}
+
+// Function is what the agent needs to run a function (ADR 0067): its files by hash, which it
+// fetches from the control plane and prepares once per server into a volume the function mounts
+// read-only, and how to run them.
+type Function struct {
+	Bundle  string `json:"bundle"`  // sha256 of the files
+	Runtime string `json:"runtime"` // bun | node | python
+	// Project names the package cache prepares use: a project's functions never read packages
+	// another project's prepare wrote.
+	Project string `json:"project"`
+	Mode    string `json:"mode"` // serve | worker | run
+}
+
+// Function modes: the launcher command a runtime image runs.
+const (
+	FunctionServe  = "serve"
+	FunctionWorker = "worker"
+	FunctionRun    = "run"
+)
+
+// PrepareFunctionRequest prepares a function's files on a node ahead of starting it, so a
+// deployment shows the prepare's output and fails on it before anything is replaced.
+type PrepareFunctionRequest struct {
+	DeploymentID string   `json:"deploymentId"`
+	Image        string   `json:"image"`
+	PullAuth     string   `json:"pullAuth,omitempty"`
+	Function     Function `json:"function"`
+}
+
+// PrepareFunctionResult says whether the files were prepared now or had been already.
+type PrepareFunctionResult struct {
+	Volume   string `json:"volume"`
+	Prepared bool   `json:"prepared"` // false: an earlier prepare is reused
 }
 
 type Healthcheck struct {
@@ -473,6 +510,8 @@ const (
 	RequestTakeoverLease   = "takeover_lease"   // how long since the voter heard the primary
 	RequestTakeoverPromote = "takeover_promote" // promote the standby, through the gate
 	RequestTakeoverForget  = "takeover_forget"  // drop a register's state
+	// RequestPrepareFunction fetches a function's files and prepares them (ADR 0067).
+	RequestPrepareFunction = "prepare_function"
 )
 
 // Durable reports whether a request is a finite job that finishes, and reports its result, even
@@ -480,7 +519,7 @@ const (
 // Streams and interactive sessions end with their connection.
 func Durable(kind string) bool {
 	switch kind {
-	case RequestBuild, RequestBackup, RequestRestore, RequestExec, RequestImportDB, RequestOffsiteUpload,
+	case RequestBuild, RequestBackup, RequestRestore, RequestExec, RequestImportDB, RequestOffsiteUpload, RequestPrepareFunction,
 		RequestDeleteBackup, RequestShipWAL, RequestPITR, RequestRestart, RequestRestoreDrill:
 		return true
 	}
@@ -744,6 +783,8 @@ type ExecRequest struct {
 	Mounts   []Mount `json:"mounts,omitempty"`
 	Timeout  int     `json:"timeout"`
 	MemoryMB int     `json:"memoryMB,omitempty"`
+	// Function runs a function once (its cron) instead of Command (ADR 0067).
+	Function *Function `json:"function,omitempty"`
 }
 
 type ExecResult struct {
@@ -1051,6 +1092,9 @@ const FeatureEdgeAuth = "edge-auth"
 
 // FeatureSleep: the agent reports LastRequests and wakes asleep routes (ADR 0066).
 const FeatureSleep = "sleep"
+
+// FeatureFunctions: the agent prepares and runs functions (ADR 0067).
+const FeatureFunctions = "functions"
 
 // EventWake, from the agent: a request reached a service that sleeps; Name is "<service id>/<environment id>".
 const EventWake = "wake"

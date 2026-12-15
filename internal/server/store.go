@@ -304,6 +304,10 @@ type DeploymentSource struct {
 	// ReuseOf is the deployment whose built image this one runs unchanged (a move, ADR 0031):
 	// nothing is built when the image can be copied to the node.
 	ReuseOf string `json:"reuseOf,omitempty"`
+	// A function's (ADR 0067): its runtime and version, and its files' hash.
+	Runtime        string `json:"runtime,omitempty"`
+	RuntimeVersion string `json:"runtimeVersion,omitempty"`
+	Bundle         string `json:"bundle,omitempty"`
 }
 
 type Variable struct {

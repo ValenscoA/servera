@@ -566,6 +566,10 @@ func (d *deployer) process(parent context.Context, dep Deployment) {
 			env["PORT"] = strconv.Itoa(insp.ExposedPorts[0])
 			d.logf(dep.ID, "build", "Image exposes port %d; routing traffic there (set a port in settings to override)", insp.ExposedPorts[0])
 		}
+	case model.SourceCode:
+		if !d.deployFunction(ctx, &dep, cfg, sv, nodeID) {
+			return
+		}
 	default:
 		d.fail(dep, errors.New("the service has no source; connect a repository or an image"))
 		return
@@ -992,12 +996,18 @@ func (s *Server) placeService(ctx context.Context, serviceID, envID uuid.UUID) (
 			return *v.NodeID, nil
 		}
 	}
+	// A function runs only where the agent knows functions (ADR 0067); other servers are its last
+	// resort, where its deployment says to upgrade them.
+	need := ""
+	if inst.Config.Source.Type == model.SourceCode {
+		need = protocol.FeatureFunctions
+	}
 	var node uuid.UUID
-	if inst.NodeID != nil && s.hub.Online(*inst.NodeID) {
+	if inst.NodeID != nil && s.hub.Online(*inst.NodeID) && (need == "" || s.hub.hasFeature(*inst.NodeID, need)) {
 		node = *inst.NodeID // stays where it is, even on a cordoned node
 	} else {
 		var err error
-		if node, err = s.pickNode(ctx, uuid.Nil); err != nil {
+		if node, err = s.pickNodeWith(ctx, need); err != nil {
 			return uuid.Nil, fmt.Errorf("%w: no schedulable node is online to run this deployment", errNoNodeOnline)
 		}
 	}
@@ -1145,10 +1155,19 @@ func (s *Server) runCron(ctx context.Context, si ServiceInstance, trigger string
 	out := newTailBuffer(cronOutputMax)
 	var res protocol.ExecResult
 	auth, _ := s.pullAuthFor(ctx, s.workspaceOfService(ctx, dep.ServiceID), dep.Image)
-	err = s.hub.RequestOK(ctx, *dep.NodeID, protocol.RequestExec, protocol.ExecRequest{
+	req := protocol.ExecRequest{
 		Name: "srv-cron-" + compactID(dep.ID), Image: dep.Image, PullAuth: auth, Command: cmd, Mounts: mounts,
 		Env: env, Network: networkName(dep.EnvironmentID), Subnet: s.envSubnet(ctx, *dep.NodeID, dep.EnvironmentID), Timeout: 24 * 3600, MemoryMB: cfg.Deploy.Resources.MemoryMB,
-	}, func(lines []protocol.LogLine) {
+	}
+	if dep.Source.Bundle != "" {
+		// A function's run: scheduled(), or its top level, on its prepared files (ADR 0067).
+		if sv, err := s.store.GetService(ctx, dep.ServiceID); err == nil {
+			spec := s.functionSpec(sv, cfg, dep.Source.Bundle)
+			spec.Mode = protocol.FunctionRun
+			req.Function, req.Command = &spec, nil
+		}
+	}
+	err = s.hub.RequestOK(ctx, *dep.NodeID, protocol.RequestExec, req, func(lines []protocol.LogLine) {
 		ls := make([]LogLine, len(lines))
 		for i, l := range lines {
 			ls[i] = LogLine{TS: l.TS, Stream: "deploy", Line: l.Line}

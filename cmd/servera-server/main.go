@@ -74,6 +74,7 @@ func run(log *slog.Logger) error {
 		PublicIPs:                env.List("SERVERA_PUBLIC_IPS", nil),
 		DNSResolvers:             env.List("SERVERA_DNS_RESOLVERS", []string{"1.1.1.1:53", "8.8.8.8:53"}),
 		PostgresImage:            env.String("SERVERA_POSTGRES_IMAGE", "ghcr.io/tayfunerbilen/servera-postgres:<major>-<version>"),
+		FunctionImage:            env.String("SERVERA_FUNCTION_IMAGE", "ghcr.io/tayfunerbilen/servera-function-<runtime>:<version>"),
 		UpdateCheck:              updateCheck(),
 		ReleasesURL:              env.String("SERVERA_RELEASES_URL", "https://api.github.com/repos/tayfunerbilen/servera/releases?per_page=30"),
 		CloudflareAPI:            env.String("SERVERA_CLOUDFLARE_API", "https://api.cloudflare.com/client/v4"),

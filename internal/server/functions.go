@@ -1,0 +1,363 @@
+package server
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"net/http"
+	"strings"
+
+	"github.com/google/uuid"
+
+	"github.com/tayfunerbilen/servera/internal/codebundle"
+	"github.com/tayfunerbilen/servera/internal/model"
+	"github.com/tayfunerbilen/servera/internal/protocol"
+)
+
+// Functions (ADR 0067): services whose source is a few files, run on a runtime image Servera
+// publishes, without a build. The files are stored by hash in code_bundles; a service's config
+// names its runtime and its files' hash.
+
+// FunctionRuntime is a runtime a function can run on, as this release offers it.
+type FunctionRuntime struct {
+	Key  string `json:"key" enum:"bun,node,python"`
+	Name string `json:"name"`
+	// Version is the runtime image's tag this release runs new functions on: the runtime's version
+	// and Servera's revision of the image (images/functions/<key>/VERSION).
+	Version  string            `json:"version"`
+	Entry    string            `json:"entry" description:"The file the function starts from."`
+	Starters []FunctionStarter `json:"starters" nullable:"false"`
+}
+
+// FunctionStarter is a new function's first files.
+type FunctionStarter struct {
+	Key   string            `json:"key" enum:"http,webhook,cron"`
+	Name  string            `json:"name"`
+	Files []codebundle.File `json:"files" nullable:"false"`
+	// Cron is the schedule the starter is meant for; empty for one that answers requests.
+	Cron string `json:"cron,omitempty"`
+}
+
+// functionRuntimes are this release's runtimes. Their versions match images/functions/*/VERSION
+// (TestFunctionRuntimeVersions).
+var functionRuntimes = []FunctionRuntime{
+	{Key: model.RuntimeBun, Name: "Bun", Version: "1.3.14-1", Entry: "index.ts", Starters: []FunctionStarter{
+		{Key: "http", Name: "HTTP API", Files: []codebundle.File{{Path: "index.ts", Content: bunHTTP}}},
+		{Key: "webhook", Name: "Webhook receiver", Files: []codebundle.File{{Path: "index.ts", Content: bunWebhook}}},
+		{Key: "cron", Name: "Cron job", Cron: "0 * * * *", Files: []codebundle.File{{Path: "index.ts", Content: bunCron}}},
+	}},
+	{Key: model.RuntimeNode, Name: "Node", Version: "24-1", Entry: "index.ts", Starters: []FunctionStarter{
+		{Key: "http", Name: "HTTP API", Files: []codebundle.File{{Path: "index.ts", Content: nodeHTTP}}},
+		{Key: "webhook", Name: "Webhook receiver", Files: []codebundle.File{{Path: "index.ts", Content: nodeWebhook}}},
+		{Key: "cron", Name: "Cron job", Cron: "0 * * * *", Files: []codebundle.File{{Path: "index.ts", Content: nodeCron}}},
+	}},
+	{Key: model.RuntimePython, Name: "Python", Version: "3.13-1", Entry: "main.py", Starters: []FunctionStarter{
+		{Key: "http", Name: "HTTP API", Files: []codebundle.File{{Path: "main.py", Content: pyHTTP}}},
+		{Key: "webhook", Name: "Webhook receiver", Files: []codebundle.File{{Path: "main.py", Content: pyWebhook}}},
+		{Key: "cron", Name: "Cron job", Cron: "0 * * * *", Files: []codebundle.File{{Path: "main.py", Content: pyCron}}},
+	}},
+}
+
+func functionRuntime(key string) (FunctionRuntime, bool) {
+	for _, r := range functionRuntimes {
+		if r.Key == key {
+			return r, true
+		}
+	}
+	return FunctionRuntime{}, false
+}
+
+// functionImage is the runtime image a function runs on: SERVERA_FUNCTION_IMAGE with <runtime> and
+// <version> filled in.
+func (s *Server) functionImage(runtime, version string) string {
+	ref := s.cfg.FunctionImage
+	if ref == "" {
+		ref = "ghcr.io/tayfunerbilen/servera-function-<runtime>:<version>"
+	}
+	if version == "" {
+		r, _ := functionRuntime(runtime)
+		version = r.Version
+	}
+	return strings.NewReplacer("<runtime>", runtime, "<version>", version).Replace(ref)
+}
+
+// functionMode is how a function's container runs: once for a cron, a worker that keeps running,
+// or a server.
+func functionMode(cfg model.ServiceConfig) string {
+	switch {
+	case cfg.Deploy.CronSchedule != "":
+		return protocol.FunctionRun
+	case cfg.Source.Mode == model.FunctionModeWorker:
+		return protocol.FunctionWorker
+	default:
+		return protocol.FunctionServe
+	}
+}
+
+// saveFunctionFiles stores files and returns their hash.
+func (s *Server) saveFunctionFiles(ctx context.Context, files []codebundle.File) (string, error) {
+	hash, archive, err := codebundle.Pack(files)
+	if err != nil {
+		return "", validationError{err}
+	}
+	if err := s.store.SaveBundle(ctx, hash, archive, codebundle.Size(files), len(files)); err != nil {
+		return "", err
+	}
+	return hash, nil
+}
+
+// SaveBundle stores a function's files; files already stored are kept as they are.
+func (s *Store) SaveBundle(ctx context.Context, hash string, archive []byte, size, files int) error {
+	_, err := s.db.Exec(ctx, `INSERT INTO code_bundles (hash,archive,size,files) VALUES ($1,$2,$3,$4) ON CONFLICT (hash) DO NOTHING`,
+		hash, archive, size, files)
+	return err
+}
+
+// BundleArchive returns a function's files as stored, a gzipped tar.
+func (s *Store) BundleArchive(ctx context.Context, hash string) ([]byte, error) {
+	var b []byte
+	err := s.db.QueryRow(ctx, `SELECT archive FROM code_bundles WHERE hash=$1`, hash).Scan(&b)
+	return b, mapErr(err)
+}
+
+// FunctionFiles returns a function's files.
+func (s *Store) FunctionFiles(ctx context.Context, hash string) ([]codebundle.File, error) {
+	b, err := s.BundleArchive(ctx, hash)
+	if err != nil {
+		return nil, err
+	}
+	return codebundle.Unpack(b, hash)
+}
+
+// ---- API ----------------------------------------------------------------------------------------
+
+func (s *Server) listFunctionRuntimes(w http.ResponseWriter, r *http.Request) {
+	writeJSON(w, http.StatusOK, functionRuntimes)
+}
+
+// FunctionCode is a function's files in an environment, and what runs them.
+type FunctionCode struct {
+	Runtime        string            `json:"runtime" enum:"bun,node,python"`
+	RuntimeVersion string            `json:"runtimeVersion"`
+	Bundle         string            `json:"bundle" description:"The sha256 of the files, as the service's config names them."`
+	Files          []codebundle.File `json:"files" nullable:"false"`
+}
+
+func (s *Server) getFunctionCode(w http.ResponseWriter, r *http.Request) {
+	sv, env, err := s.serviceCtx(r, routeAccess(r), true)
+	if err != nil {
+		s.fail(w, err)
+		return
+	}
+	inst, err := s.store.GetInstance(r.Context(), sv.ID, env.ID)
+	if err != nil {
+		s.fail(w, err)
+		return
+	}
+	src := inst.Config.Source
+	if src.Type != model.SourceCode {
+		writeError(w, http.StatusUnprocessableEntity, "this service is not a function: its source is not code")
+		return
+	}
+	out := FunctionCode{Runtime: src.Runtime, RuntimeVersion: src.RuntimeVersion, Bundle: src.Bundle, Files: []codebundle.File{}}
+	if src.Bundle != "" {
+		if out.Files, err = s.store.FunctionFiles(r.Context(), src.Bundle); err != nil {
+			s.fail(w, err)
+			return
+		}
+	}
+	writeJSON(w, http.StatusOK, out)
+}
+
+type putFunctionCodeRequest struct {
+	serviceEnvParams
+	Files []codebundle.File `json:"files" required:"true" description:"Every file of the function: a file left out is removed."`
+	// Runtime moves the function to another runtime, or another version of it; empty keeps it.
+	Runtime        string `json:"runtime,omitempty" enum:"bun,node,python,"`
+	RuntimeVersion string `json:"runtimeVersion,omitempty"`
+}
+
+// putFunctionCode saves a function's files as its config's, like any change to its settings:
+// deploying them is the next step (POST /services/{id}/deployments), or a change set's.
+func (s *Server) putFunctionCode(w http.ResponseWriter, r *http.Request) {
+	sv, env, err := s.serviceCtx(r, routeAccess(r), true)
+	if err != nil {
+		s.fail(w, err)
+		return
+	}
+	var in putFunctionCodeRequest
+	if err := decode(r, &in); err != nil {
+		s.fail(w, err)
+		return
+	}
+	inst, err := s.store.GetInstance(r.Context(), sv.ID, env.ID)
+	if err != nil {
+		s.fail(w, err)
+		return
+	}
+	cfg := inst.Config
+	if sv.Kind != "app" || (cfg.Source.Type != model.SourceCode && cfg.Source.Type != "") {
+		writeError(w, http.StatusUnprocessableEntity, "only a function's code can be written: this service's source is not code")
+		return
+	}
+	cfg.Source.Type = model.SourceCode
+	if in.Runtime != "" && in.Runtime != cfg.Source.Runtime {
+		cfg.Source.Runtime, cfg.Source.RuntimeVersion = in.Runtime, ""
+	}
+	if in.RuntimeVersion != "" {
+		cfg.Source.RuntimeVersion = in.RuntimeVersion
+	}
+	if rt, ok := functionRuntime(cfg.Source.Runtime); ok && cfg.Source.RuntimeVersion == "" {
+		cfg.Source.RuntimeVersion = rt.Version
+	}
+	hash, err := s.saveFunctionFiles(r.Context(), in.Files)
+	if err != nil {
+		s.fail(w, err)
+		return
+	}
+	cfg.Source.Bundle = hash
+	if err := cfg.Validate(); err != nil {
+		writeError(w, http.StatusUnprocessableEntity, err.Error())
+		return
+	}
+	if err := s.store.UpdateInstanceConfig(r.Context(), sv.ID, env.ID, cfg); err != nil {
+		s.fail(w, err)
+		return
+	}
+	s.audit(r, &sv.ProjectID, "service.config.update", "service", &sv.ID, map[string]any{"environment": env.ID, "config": cfg})
+	out := FunctionCode{Runtime: cfg.Source.Runtime, RuntimeVersion: cfg.Source.RuntimeVersion, Bundle: hash, Files: in.Files}
+	writeJSON(w, http.StatusOK, out)
+}
+
+// newFunctionSource fills in a new function's source: the runtime's version, and its files (the
+// given ones, or the runtime's first starter's).
+func (s *Server) newFunctionSource(ctx context.Context, src *model.SourceConfig, files []codebundle.File, starter string) error {
+	rt, ok := functionRuntime(src.Runtime)
+	if !ok {
+		return validationError{errors.New("source.runtime must be bun, node or python")}
+	}
+	if src.RuntimeVersion == "" {
+		src.RuntimeVersion = rt.Version
+	}
+	if len(files) == 0 && src.Bundle == "" {
+		files = rt.Starters[0].Files
+		for _, st := range rt.Starters {
+			if st.Key == starter {
+				files = st.Files
+			}
+		}
+	}
+	if len(files) > 0 {
+		hash, err := s.saveFunctionFiles(ctx, files)
+		if err != nil {
+			return err
+		}
+		src.Bundle = hash
+	}
+	return nil
+}
+
+// agentDownloadBundle serves a function's files to a node that runs a deployment of them: the
+// files are not every node's to read.
+func (s *Server) agentDownloadBundle(w http.ResponseWriter, r *http.Request) {
+	tok := strings.TrimPrefix(r.Header.Get("Authorization"), "Bearer ")
+	node, err := s.store.NodeByToken(r.Context(), hashToken(tok))
+	if err != nil || tok == "" {
+		http.Error(w, "invalid node token", http.StatusUnauthorized)
+		return
+	}
+	hash := chiParam(r, "hash")
+	var runs bool
+	_ = s.store.db.QueryRow(r.Context(), `SELECT EXISTS (SELECT 1 FROM deployments WHERE source->>'bundle'=$1
+		AND (node_id=$2 OR $2 = ANY(replica_nodes)) AND status `+sqlIn(inUseStatuses())+`)`, hash, node.ID).Scan(&runs)
+	if !runs {
+		http.NotFound(w, r)
+		return
+	}
+	b, err := s.store.BundleArchive(r.Context(), hash)
+	if err != nil {
+		http.NotFound(w, r)
+		return
+	}
+	w.Header().Set("Content-Type", "application/gzip")
+	_, _ = w.Write(b)
+}
+
+// ---- deploying ----------------------------------------------------------------------------------
+
+// deployFunction resolves a function's runtime image on the node and prepares its files there, so
+// the deployment shows the packages installed, and fails before anything is replaced when they
+// cannot be (ADR 0067). It reports whether the deployment goes on.
+func (d *deployer) deployFunction(ctx context.Context, dep *Deployment, cfg model.ServiceConfig, sv Service, nodeID uuid.UUID) bool {
+	src := cfg.Source
+	if src.Bundle == "" {
+		d.fail(*dep, errors.New("the function has no files yet: write them in its Code tab, or push them with servera functions push"))
+		return false
+	}
+	if !d.srv.hub.hasFeature(nodeID, protocol.FeatureFunctions) {
+		d.fail(*dep, errors.New("this server's agent is older than functions: upgrade Servera on it (Settings → Updates → Upgrade Servers), then deploy again"))
+		return false
+	}
+	image := d.srv.functionImage(src.Runtime, src.RuntimeVersion)
+	pull := !localRef(image)
+	var insp protocol.InspectImageResult
+	if err := d.srv.hub.RequestOK(ctx, nodeID, protocol.RequestInspectImage, protocol.InspectImageRequest{Image: image, Pull: pull},
+		func(lines []protocol.LogLine) {
+			for _, l := range lines {
+				d.logf(dep.ID, "build", "%s", l.Line)
+			}
+		}, &insp); err != nil {
+		if ctx.Err() == nil {
+			d.fail(*dep, fmt.Errorf("pull the %s runtime: %w", src.Runtime, err))
+		}
+		return false
+	}
+	dep.Image = image
+	if insp.Digest != "" && pull {
+		dep.Image = pinImage(image, insp.Digest)
+	}
+	rt, _ := functionRuntime(src.Runtime)
+	dep.Source = DeploymentSource{Runtime: src.Runtime, RuntimeVersion: src.RuntimeVersion, Bundle: src.Bundle,
+		Message: firstNonEmpty(dep.Source.Message, "Function code")}
+	d.logf(dep.ID, "build", "Preparing the function's files on %s %s", rt.Name, src.RuntimeVersion)
+	// The prepare is asked of the node now that the deployment names the files: the node may fetch
+	// them only then.
+	if err := d.srv.store.SetDeploymentBuilt(ctx, dep.ID, dep.Image, dep.Source); err != nil {
+		d.fail(*dep, err)
+		return false
+	}
+	var res protocol.PrepareFunctionResult
+	err := d.srv.hub.RequestOK(ctx, nodeID, protocol.RequestPrepareFunction, protocol.PrepareFunctionRequest{
+		DeploymentID: dep.ID.String(), Image: dep.Image, Function: d.srv.functionSpec(sv, cfg, src.Bundle),
+	}, func(lines []protocol.LogLine) {
+		out := make([]LogLine, len(lines))
+		for i, l := range lines {
+			out[i] = LogLine{TS: l.TS, Stream: "build", Line: l.Line}
+		}
+		_ = d.srv.store.AppendLogs(context.Background(), dep.ID, "build", out)
+	}, &res)
+	if err != nil {
+		if ctx.Err() != nil {
+			d.logf(dep.ID, "build", "Cancelled")
+			return false
+		}
+		d.fail(*dep, err)
+		return false
+	}
+	if !res.Prepared {
+		d.logf(dep.ID, "build", "These files were prepared on this server already")
+	}
+	return true
+}
+
+// functionSpec is what an agent needs to run a function's files.
+func (s *Server) functionSpec(sv Service, cfg model.ServiceConfig, bundle string) protocol.Function {
+	return protocol.Function{Bundle: bundle, Runtime: cfg.Source.Runtime, Project: sv.ProjectID.String(), Mode: functionMode(cfg)}
+}
+
+// localRef reports whether an image reference names no registry: an image built on the server
+// (the dev stack's runtimes), never pulled.
+func localRef(ref string) bool {
+	first, _, ok := strings.Cut(imageName(ref), "/")
+	return ok && !strings.ContainsAny(first, ".:") && first != "localhost" && first != "docker.io"
+}

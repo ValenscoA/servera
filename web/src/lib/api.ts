@@ -49,6 +49,8 @@ import type {
   ImportPlan,
   ImportRequest,
   ImportResult,
+  FunctionCode,
+  FunctionRuntime,
   Me,
   MoveResult,
   NodeJoin,
@@ -324,6 +326,12 @@ export const api = {
     }),
   config: (id: UUID, environmentId: UUID) =>
     request<ServiceConfig>('GET', `/services/${id}/config`, { query: env(environmentId) }),
+  /** The runtimes a function can run on, with their starter files (ADR 0067). */
+  functionRuntimes: () => request<FunctionRuntime[]>('GET', '/functions/runtimes'),
+  functionCode: (id: UUID, environmentId: UUID) =>
+    request<FunctionCode>('GET', `/services/${id}/code`, { query: env(environmentId) }),
+  putFunctionCode: (id: UUID, environmentId: UUID, input: Schemas['PutFunctionCodeRequest']) =>
+    request<FunctionCode>('PUT', `/services/${id}/code`, { query: env(environmentId), body: input }),
   observability: (projectId: UUID, environmentId: UUID, metric: ObsMetric, since: string, services?: UUID[]) =>
     request<SeriesResult>('GET', `/projects/${projectId}/observability`, {
       query: { ...env(environmentId), metric, since, services: services?.join(',') || undefined },

@@ -34,6 +34,9 @@ export type Invitation = Schemas['Invitation']
 
 export type Me = Schemas['MeResponse']
 export type MyInvitation = Schemas['MyInvitation']
+export type FunctionRuntime = Schemas['FunctionRuntime']
+export type FunctionCode = Schemas['FunctionCode']
+export type CodeFile = Schemas['File']
 
 export type Project = Schemas['Project']
 

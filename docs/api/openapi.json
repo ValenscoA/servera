@@ -943,6 +943,38 @@
         "x-servera-access": "admin"
       }
     },
+    "/functions/runtimes": {
+      "get": {
+        "description": "The runtimes a function can run on, with each one's starter files.",
+        "operationId": "listFunctionRuntimes",
+        "responses": {
+          "default": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/FunctionRuntime"
+                  },
+                  "type": "array"
+                }
+              }
+            }
+          }
+        },
+        "x-servera-access": "signed-in"
+      }
+    },
     "/git/branches": {
       "get": {
         "description": "Lists a repository's branches. Requires a member of the given workspace and excludes restricted tokens.",
@@ -5976,6 +6008,112 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ServiceChanges"
+                }
+              }
+            }
+          }
+        },
+        "x-servera-access": "member"
+      }
+    },
+    "/services/{serviceID}/code": {
+      "get": {
+        "description": "A function's files in the environment, as its config names them.",
+        "operationId": "getFunctionCode",
+        "parameters": [
+          {
+            "name": "environment",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "serviceID",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "default": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FunctionCode"
+                }
+              }
+            }
+          }
+        },
+        "x-servera-access": "viewer"
+      },
+      "put": {
+        "description": "Saves a function's files as its config's in the environment; deploy them next.",
+        "operationId": "putFunctionCode",
+        "parameters": [
+          {
+            "name": "environment",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "serviceID",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PutFunctionCodeRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "default": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FunctionCode"
                 }
               }
             }
@@ -13834,11 +13972,27 @@
           "deploy": {
             "type": "boolean"
           },
+          "files": {
+            "items": {
+              "$ref": "#/components/schemas/File"
+            },
+            "type": "array"
+          },
           "name": {
             "type": "string"
           },
           "source": {
             "$ref": "#/components/schemas/SourceConfig"
+          },
+          "starter": {
+            "description": "Without files, the runtime's starter to begin from: http (the default), webhook or cron.",
+            "enum": [
+              "http",
+              "webhook",
+              "cron",
+              ""
+            ],
+            "type": "string"
           },
           "template": {
             "description": "A database or bucket template's key; empty for an app.",
@@ -15078,6 +15232,9 @@
           "branch": {
             "type": "string"
           },
+          "bundle": {
+            "type": "string"
+          },
           "commit": {
             "type": "string"
           },
@@ -15094,6 +15251,12 @@
             "type": "string"
           },
           "reuseOf": {
+            "type": "string"
+          },
+          "runtime": {
+            "type": "string"
+          },
+          "runtimeVersion": {
             "type": "string"
           },
           "upload": {
@@ -15671,6 +15834,22 @@
         ],
         "type": "object"
       },
+      "File": {
+        "properties": {
+          "content": {
+            "type": "string"
+          },
+          "path": {
+            "description": "Relative to the function's root, with / between folders.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "path",
+          "content"
+        ],
+        "type": "object"
+      },
       "Finding": {
         "properties": {
           "action": {
@@ -15695,6 +15874,104 @@
         "required": [
           "level",
           "title"
+        ],
+        "type": "object"
+      },
+      "FunctionCode": {
+        "properties": {
+          "bundle": {
+            "description": "The sha256 of the files, as the service's config names them.",
+            "type": "string"
+          },
+          "files": {
+            "items": {
+              "$ref": "#/components/schemas/File"
+            },
+            "type": "array"
+          },
+          "runtime": {
+            "enum": [
+              "bun",
+              "node",
+              "python"
+            ],
+            "type": "string"
+          },
+          "runtimeVersion": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "runtime",
+          "runtimeVersion",
+          "bundle",
+          "files"
+        ],
+        "type": "object"
+      },
+      "FunctionRuntime": {
+        "properties": {
+          "entry": {
+            "description": "The file the function starts from.",
+            "type": "string"
+          },
+          "key": {
+            "enum": [
+              "bun",
+              "node",
+              "python"
+            ],
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "starters": {
+            "items": {
+              "$ref": "#/components/schemas/FunctionStarter"
+            },
+            "type": "array"
+          },
+          "version": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "name",
+          "version",
+          "entry",
+          "starters"
+        ],
+        "type": "object"
+      },
+      "FunctionStarter": {
+        "properties": {
+          "cron": {
+            "type": "string"
+          },
+          "files": {
+            "items": {
+              "$ref": "#/components/schemas/File"
+            },
+            "type": "array"
+          },
+          "key": {
+            "enum": [
+              "http",
+              "webhook",
+              "cron"
+            ],
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "name",
+          "files"
         ],
         "type": "object"
       },
@@ -19602,6 +19879,37 @@
         },
         "type": "object"
       },
+      "PutFunctionCodeRequest": {
+        "properties": {
+          "files": {
+            "description": "Every file of the function: a file left out is removed.",
+            "items": {
+              "$ref": "#/components/schemas/File"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "runtime": {
+            "enum": [
+              "bun",
+              "node",
+              "python",
+              ""
+            ],
+            "type": "string"
+          },
+          "runtimeVersion": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "files",
+          "files"
+        ],
+        "type": "object"
+      },
       "PutPoolingRequest": {
         "properties": {
           "enabled": {
@@ -21623,7 +21931,19 @@
           "branch": {
             "type": "string"
           },
+          "bundle": {
+            "description": "The sha256 of the function's files; GET /services/{serviceID}/code returns them.",
+            "type": "string"
+          },
           "image": {
+            "type": "string"
+          },
+          "mode": {
+            "enum": [
+              "http",
+              "worker",
+              ""
+            ],
             "type": "string"
           },
           "repo": {
@@ -21632,10 +21952,23 @@
           "rootDir": {
             "type": "string"
           },
+          "runtime": {
+            "enum": [
+              "bun",
+              "node",
+              "python",
+              ""
+            ],
+            "type": "string"
+          },
+          "runtimeVersion": {
+            "type": "string"
+          },
           "type": {
             "enum": [
               "repo",
               "image",
+              "code",
               ""
             ],
             "type": "string"
