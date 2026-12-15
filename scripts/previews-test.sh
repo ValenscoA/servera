@@ -8,6 +8,8 @@
 #      follows the pull request's branch, with its own domain, an empty database under a new
 #      password, and the app answers there
 #   2. a pull request from a fork gets none, nor one aimed at a branch the project does not build
+#   2b. approved at its head commit, a fork's pull request gets a preview that builds exactly that
+#      commit; a newer commit waits for approval, and Deploy still builds the approved one
 #   3. over the limit, a pull request waits; when one closes, its preview goes and the waiting one
 #      gets a preview
 #   4. a preview deleted by hand is not made again while its pull request stays open
@@ -119,6 +121,29 @@ step "2. Forks and other branches get no preview"
 expect "#8, from a fork, is listed as such" "$(echo "$OUT" | json '[p["state"] for p in d["previews"] if p["number"]==8][0]')" "fork"
 expect "#9, aimed at another branch, is not listed" "$(echo "$OUT" | json 'len([p for p in d["previews"] if p["number"]==9])')" "0"
 expect "only pr-7 was made" "$(api GET "/projects/$P" | json 'len([e for e in d["environments"] if e.get("preview")])')" "1"
+
+step "2b. Approving a pull request from a fork"
+pulls "$(pr 7 v0.44.0 "$SHA44" v0.45.0 "$REPO")" "$(pr 8 feature "$SHA43" v0.45.0 someone/railpack)"
+OUT=$(api PUT "/projects/$P/previews" '{"enabled":true,"limit":2}')
+PV8=$(echo "$OUT" | json '[p["id"] for p in d["previews"] if p["number"]==8][0]')
+expect "#8 waits for approval" "$(echo "$OUT" | json '[p["state"] for p in d["previews"] if p["number"]==8][0]')" "fork"
+code=$(curl -s -o /dev/null -w '%{http_code}' -b "$JAR" -X POST "$URL/api/v1/projects/$P/previews/$PV8/approve" -H "Content-Type: application/json" -H "Origin: $URL" -d "{\"sha\":\"$SHA44\"}")
+expect "a commit other than its head is refused" "$code" "409"
+OUT=$(api POST "/projects/$P/previews/$PV8/approve" "{\"sha\":\"$SHA43\"}")
+expect "approved, #8 is previewed" "$(echo "$OUT" | json '[p["state"] for p in d["previews"] if p["number"]==8][0]')" "active"
+PR8=$(api GET "/projects/$P" | json '[e["id"] for e in d["environments"] if (e.get("preview") or {}).get("number")==8][0]')
+CFG=$(api GET "/services/$WEB/config?environment=$PR8")
+expect "its app builds the pull request's ref, without following it" "$(echo "$CFG" | json '(d["source"]["branch"], d["source"].get("autoDeploy", False))')" "('refs/pull/8/head', False)"
+wait_active "$WEB" "$PR8"
+expect "the preview runs the approved commit" "$(api GET "/services/$WEB/deployments?environment=$PR8&limit=1" | json 'd[0]["source"]["commit"]')" "$SHA43"
+pulls "$(pr 7 v0.44.0 "$SHA44" v0.45.0 "$REPO")" "$(pr 8 feature "$SHA44" v0.45.0 someone/railpack)"
+OUT=$(api POST "/projects/$P/previews/sync")
+expect "a new commit waits for approval" "$(echo "$OUT" | json '[p["state"] for p in d["previews"] if p["number"]==8][0]')" "approval"
+api POST "/services/$WEB/deployments?environment=$PR8" >/dev/null
+expect "Deploy still builds the approved commit" "$(api GET "/services/$WEB/deployments?environment=$PR8&limit=1" | json 'd[0]["source"]["commit"]')" "$SHA43"
+pulls "$(pr 7 v0.44.0 "$SHA44" v0.45.0 "$REPO")"
+OUT=$(api PUT "/projects/$P/previews" '{"enabled":true,"limit":1}')
+expect "#8 closed: its preview is gone" "$(api GET "/projects/$P" | json "len([e for e in d['environments'] if e['id']=='$PR8'])")" "0"
 
 step "3. The limit, and a pull request closing"
 pulls "$(pr 7 v0.44.0 "$SHA44" v0.45.0 "$REPO")" "$(pr 10 v0.43.0 "$SHA43" v0.45.0 "$REPO")"

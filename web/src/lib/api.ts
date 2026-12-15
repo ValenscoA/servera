@@ -286,6 +286,9 @@ export const api = {
   setPreviews: (projectId: UUID, settings: Schemas['PutPreviewsRequest']) =>
     request<ProjectPreviews>('PUT', `/projects/${projectId}/previews`, { body: settings }),
   syncPreviews: (projectId: UUID) => request<ProjectPreviews>('POST', `/projects/${projectId}/previews/sync`),
+  /** Lets a fork's pull request run its preview, at exactly this commit (ADR 0059). */
+  approvePreview: (projectId: UUID, previewId: UUID, sha: string) =>
+    request<ProjectPreviews>('POST', `/projects/${projectId}/previews/${previewId}/approve`, { body: { sha } }),
   canvas: (projectId: UUID, environmentId: UUID) =>
     request<Canvas>('GET', `/projects/${projectId}/canvas`, { query: env(environmentId) }),
   createService: (projectId: UUID, input: CreateServiceInput) =>

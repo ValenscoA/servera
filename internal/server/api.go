@@ -1511,6 +1511,15 @@ func (s *Server) enqueueDeploymentIn(ctx context.Context, serviceID, envID uuid.
 	if cs != nil {
 		d.ChangeSetID, d.ChangeMessage = &cs.ID, cs.Message
 	}
+	// A fork's preview builds only the commit a project admin approved, whoever presses Deploy
+	// (ADR 0059): its branch is the change request's ref, whose head may be anything since.
+	if inst.Config.Source.Type == model.SourceRepo && isChangeRef(inst.Config.Source.Branch) {
+		sha, err := s.store.ApprovedCommit(ctx, envID)
+		if err != nil || sha == "" {
+			return Deployment{}, validationError{errors.New("this preview runs a pull request from a fork: approve its commit in the project's Previews settings")}
+		}
+		d.Source = DeploymentSource{Repo: inst.Config.Source.Repo, Branch: inst.Config.Source.Branch, Commit: sha}
+	}
 	isBucket := false
 	if inst.Config.Source.Type == "" {
 		if sv, err := s.store.GetService(ctx, serviceID); err == nil && sv.Kind == "bucket" {

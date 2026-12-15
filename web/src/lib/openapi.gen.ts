@@ -1392,6 +1392,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/projects/{projectID}/previews/{previewID}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Lets a pull request from a fork run its preview, at exactly the commit given; later commits wait for another approval. */
+        post: operations["approvePreview"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/projects/{projectID}/references": {
         parameters: {
             query?: never;
@@ -3066,6 +3083,10 @@ export interface components {
         ApplyDomainCloudflareRequest: {
             /** @description The hash returned by the Cloudflare plan. */
             hash: string;
+        };
+        ApprovePreviewRequest: {
+            /** @description The head commit being approved, as the preview list shows it. */
+            sha: string;
         };
         ArrangeCanvasResponse: {
             before: {
@@ -5057,6 +5078,8 @@ export interface components {
             since: string;
         };
         Preview: {
+            approvedBy?: string;
+            approvedSha?: string;
             author: string;
             baseRef: string;
             /** Format: uuid */
@@ -5068,7 +5091,7 @@ export interface components {
             number: number;
             repo: string;
             /** @enum {string} */
-            state: "active" | "waiting" | "fork" | "dismissed";
+            state: "active" | "waiting" | "fork" | "approval" | "dismissed";
             title: string;
             /** Format: date-time */
             updatedAt: string;
@@ -9358,6 +9381,41 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PreviewsOut"];
+                };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    approvePreview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                projectID: string;
+                previewID: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ApprovePreviewRequest"];
+            };
+        };
         responses: {
             /** @description OK */
             200: {

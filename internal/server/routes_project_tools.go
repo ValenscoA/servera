@@ -10,6 +10,9 @@ var projectToolRoutes = []route{
 		Request:     putPreviewsRequest{}, Response: previewsOut{}, Handler: (*Server).putPreviews},
 	{Method: http.MethodPost, Path: "/projects/{projectID}/previews/sync", Access: accessMember,
 		Request: projectParams{}, Response: previewsOut{}, Handler: (*Server).syncPreviews},
+	{Method: http.MethodPost, Path: "/projects/{projectID}/previews/{previewID}/approve", Access: accessAdmin,
+		Description: "Lets a pull request from a fork run its preview, at exactly the commit given; later commits wait for another approval.",
+		Request:     approvePreviewRequest{}, Response: previewsOut{}, Handler: (*Server).approvePreview},
 
 	{Method: http.MethodPost, Path: "/projects/{projectID}/arrange", Access: accessMember,
 		Description: "Arranges the canvas and returns the previous service positions.",

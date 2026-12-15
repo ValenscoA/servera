@@ -26,6 +26,7 @@ export const keys = {
   tokens: ['tokens'] as const,
   projects: ['projects'] as const,
   project: (id: UUID) => ['project', id] as const,
+  previews: (projectId: UUID) => ['project', projectId, 'previews'] as const,
   allCanvases: ['canvas'] as const,
   projectCanvases: (projectId: UUID) => ['canvas', projectId] as const,
   canvas: (projectId: UUID, envId: UUID) => ['canvas', projectId, envId] as const,

@@ -12,6 +12,7 @@ import { api, errorMessage } from '@/lib/api'
 import { repoLabel } from '@/lib/github'
 import { relativeTime } from '@/lib/format'
 import { keys, useIsAdmin } from '@/lib/queries'
+import { useIsProjectAdmin } from '@/lib/workspace'
 import type { Environment, PreviewSettings, ProjectPreviews, PullRequestPreview } from '@/lib/types'
 import { SectionHeader } from './SettingsPage'
 
@@ -23,7 +24,7 @@ const LIMITS = [1, 2, 3, 5, 10, 20]
  */
 export function PreviewsSection({ projectId, environments }: { projectId: string; environments: Environment[] }) {
   const qc = useQueryClient()
-  const key = ['project', projectId, 'previews'] as const
+  const key = keys.previews(projectId)
   const data = useQuery({ queryKey: key, queryFn: () => api.previews(projectId), refetchInterval: 15_000 })
   const done = (d: ProjectPreviews) => {
     qc.setQueryData(key, d)
@@ -83,7 +84,7 @@ export function PreviewsSection({ projectId, environments }: { projectId: string
                 <p className="text-lead font-medium">Preview every pull request</p>
                 <p className="mt-0.5 text-caption leading-relaxed text-fg-subtle">
                   {ready || settings.enabled
-                    ? "Pull requests from forks get none: their code would run with a copy of this project's variables."
+                    ? 'A pull request from a fork runs only once a project admin approves its commit.'
                     : 'Available once the steps above are done.'}
                 </p>
               </div>
@@ -152,7 +153,7 @@ export function PreviewsSection({ projectId, environments }: { projectId: string
             </p>
           )}
           {settings.enabled && ready && <Watching data={d} syncing={sync.isPending} onSync={() => sync.mutate()} />}
-          {settings.enabled && ready && <PullRequests projectId={projectId} previews={d.previews} />}
+          {settings.enabled && ready && <PullRequests projectId={projectId} previews={d.previews} baseName={d.base?.name ?? 'production'} />}
         </div>
       )}
       <ConfirmDialog
@@ -343,11 +344,26 @@ const STATE: Record<PullRequestPreview['state'], { label: string; tone: 'success
   active: { label: 'Preview', tone: 'success' },
   waiting: { label: 'Waiting for a Slot', tone: 'warning' },
   fork: { label: 'From a Fork', tone: 'neutral' },
+  approval: { label: 'New Commit', tone: 'warning' },
   dismissed: { label: 'Dismissed', tone: 'neutral' },
 }
 
-function PullRequests({ projectId, previews }: { projectId: string; previews: PullRequestPreview[] }) {
+function PullRequests({ projectId, previews, baseName }: { projectId: string; previews: PullRequestPreview[]; baseName: string }) {
   const navigate = useNavigate()
+  const admin = useIsProjectAdmin(projectId)
+  const qc = useQueryClient()
+  const [approving, setApproving] = useState<PullRequestPreview | null>(null)
+  // Approves the commit shown, never "whatever the head is now" (ADR 0059).
+  const approve = useMutation({
+    mutationFn: (p: PullRequestPreview) => api.approvePreview(projectId, p.id, p.headSha),
+    onSuccess: (out, p) => {
+      qc.setQueryData(keys.previews(projectId), out)
+      void qc.invalidateQueries({ queryKey: keys.project(projectId) })
+      setApproving(null)
+      toast.success(p.state === 'approval' ? `Deploying the new commit of #${p.number}` : `#${p.number} gets its preview`)
+    },
+    onError: (e) => toast.error(errorMessage(e)),
+  })
   if (previews.length === 0) {
     return (
       <p className="rounded-panel bg-surface-2/60 px-5 py-8 text-center text-body text-fg-muted">
@@ -375,7 +391,12 @@ function PullRequests({ projectId, previews }: { projectId: string; previews: Pu
               </p>
             </div>
             <Badge tone={st.tone}>{st.label}</Badge>
-            {p.state === 'active' && p.environmentId && (
+            {admin && (p.state === 'fork' || p.state === 'approval') && (
+              <Button size="sm" onClick={() => setApproving(p)}>
+                {p.state === 'fork' ? 'Run Preview…' : 'Run New Commit…'}
+              </Button>
+            )}
+            {(p.state === 'active' || p.state === 'approval') && p.environmentId && (
               <Button
                 size="sm"
                 onClick={() => void navigate({ to: '/projects/$projectId', params: { projectId }, search: { env: p.environmentId } })}
@@ -395,6 +416,30 @@ function PullRequests({ projectId, previews }: { projectId: string; previews: Pu
           </li>
         )
       })}
+      <ConfirmDialog
+        open={!!approving}
+        onOpenChange={(o) => !o && setApproving(null)}
+        title={approving?.state === 'approval' ? `Run the new commit of #${approving.number}?` : `Run #${approving?.number} from ${approving?.author}’s fork?`}
+        description={
+          approving &&
+          `Commit ${approving.headSha.slice(0, 7)} runs with a copy of ${baseName}'s variables, except sealed ones. Read its changes first; later commits wait for your approval again.`
+        }
+        confirmLabel={approving?.state === 'approval' ? 'Run New Commit' : 'Run Preview'}
+        loading={approve.isPending}
+        onConfirm={() => approving && approve.mutate(approving)}
+      >
+        {approving && (
+          <a
+            href={approving.url}
+            target="_blank"
+            rel="noreferrer"
+            className="inline-flex items-center gap-1.5 text-body font-medium text-fg hover:underline"
+          >
+            Read #{approving.number}’s changes
+            <ExternalLink className="size-3.5 text-fg-muted" aria-hidden />
+          </a>
+        )}
+      </ConfirmDialog>
     </ul>
   )
 }

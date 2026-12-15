@@ -4577,6 +4577,65 @@
         "x-servera-access": "member"
       }
     },
+    "/projects/{projectID}/previews/{previewID}/approve": {
+      "post": {
+        "description": "Lets a pull request from a fork run its preview, at exactly the commit given; later commits wait for another approval.",
+        "operationId": "approvePreview",
+        "parameters": [
+          {
+            "name": "projectID",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "previewID",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApprovePreviewRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "default": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PreviewsOut"
+                }
+              }
+            }
+          }
+        },
+        "x-servera-access": "admin"
+      }
+    },
     "/projects/{projectID}/references": {
       "get": {
         "description": "Lists the names of variables that can be referenced in this environment.",
@@ -11182,6 +11241,18 @@
         },
         "required": [
           "hash"
+        ],
+        "type": "object"
+      },
+      "ApprovePreviewRequest": {
+        "properties": {
+          "sha": {
+            "description": "The head commit being approved, as the preview list shows it.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "sha"
         ],
         "type": "object"
       },
@@ -18284,6 +18355,12 @@
       },
       "Preview": {
         "properties": {
+          "approvedBy": {
+            "type": "string"
+          },
+          "approvedSha": {
+            "type": "string"
+          },
           "author": {
             "type": "string"
           },
@@ -18315,6 +18392,7 @@
               "active",
               "waiting",
               "fork",
+              "approval",
               "dismissed"
             ],
             "type": "string"

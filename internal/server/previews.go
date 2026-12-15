@@ -44,16 +44,21 @@ func (ps PreviewSettings) limit() int {
 
 // Preview is one open pull request a project sees, and what became of it.
 type Preview struct {
-	ID            uuid.UUID  `json:"id"`
-	Repo          string     `json:"repo"`
-	Number        int        `json:"number"`
-	Title         string     `json:"title"`
-	URL           string     `json:"url"`
-	Author        string     `json:"author"`
-	HeadRef       string     `json:"headRef"`
-	HeadSHA       string     `json:"headSha"`
-	BaseRef       string     `json:"baseRef"`
-	State         string     `json:"state" enum:"active,waiting,fork,dismissed"`
+	ID      uuid.UUID `json:"id"`
+	Repo    string    `json:"repo"`
+	Number  int       `json:"number"`
+	Title   string    `json:"title"`
+	URL     string    `json:"url"`
+	Author  string    `json:"author"`
+	HeadRef string    `json:"headRef"`
+	HeadSHA string    `json:"headSha"`
+	BaseRef string    `json:"baseRef"`
+	// State: active (has an environment), waiting (over the limit), fork (from a fork, not
+	// approved), approval (a fork's preview whose newer commits wait for approval), dismissed.
+	State string `json:"state" enum:"active,waiting,fork,approval,dismissed"`
+	// ApprovedSHA is the commit of a fork's pull request a project admin let run (ADR 0059).
+	ApprovedSHA   string     `json:"approvedSha,omitempty"`
+	ApprovedBy    string     `json:"approvedBy,omitempty"`
 	EnvironmentID *uuid.UUID `json:"environmentId,omitempty"`
 	UpdatedAt     time.Time  `json:"updatedAt"`
 	commentID     *int64
@@ -78,17 +83,19 @@ func (s *Store) setPreviewSettings(ctx context.Context, projectID uuid.UUID, ps 
 	return err
 }
 
-const previewCols = `id,repo,number,title,url,author,head_ref,head_sha,base_ref,state,environment_id,comment_id,comment_body,updated_at`
+const previewCols = `p.id,p.repo,p.number,p.title,p.url,p.author,p.head_ref,p.head_sha,p.base_ref,p.state,p.environment_id,p.comment_id,
+	p.comment_body,p.updated_at,p.approved_sha,coalesce(nullif(u.name, ''), u.email, '')`
 
 func (s *Store) listPreviews(ctx context.Context, projectID uuid.UUID) ([]Preview, error) {
-	rows, err := s.db.Query(ctx, `SELECT `+previewCols+` FROM previews WHERE project_id=$1 ORDER BY number`, projectID)
+	rows, err := s.db.Query(ctx, `SELECT `+previewCols+` FROM previews p LEFT JOIN users u ON u.id = p.approved_by
+		WHERE p.project_id=$1 ORDER BY p.number`, projectID)
 	if err != nil {
 		return nil, err
 	}
 	return pgx.CollectRows(rows, func(r pgx.CollectableRow) (Preview, error) {
 		var p Preview
 		return p, r.Scan(&p.ID, &p.Repo, &p.Number, &p.Title, &p.URL, &p.Author, &p.HeadRef, &p.HeadSHA, &p.BaseRef,
-			&p.State, &p.EnvironmentID, &p.commentID, &p.commentBody, &p.UpdatedAt)
+			&p.State, &p.EnvironmentID, &p.commentID, &p.commentBody, &p.UpdatedAt, &p.ApprovedSHA, &p.ApprovedBy)
 	})
 }
 
@@ -211,6 +218,7 @@ func (s *Server) reconcilePreviews(ctx context.Context, projectID uuid.UUID, ano
 	type openChange struct {
 		repo string // repoKey, as a new preview stores it
 		cr   changeRequest
+		host gitHost
 	}
 	listed := map[string]gitHost{} // repositories whose change requests were read, with their host
 	var open []openChange
@@ -229,7 +237,7 @@ func (s *Server) reconcilePreviews(ctx context.Context, projectID uuid.UUID, ano
 		repo, _ := repoKey(src.source)
 		for _, cr := range crs {
 			if src.branches[cr.BaseRef] || (src.branches[""] && cr.BaseRef == cr.DefaultBranch) {
-				open = append(open, openChange{repo: repo, cr: cr})
+				open = append(open, openChange{repo: repo, cr: cr, host: host})
 			}
 		}
 	}
@@ -271,15 +279,32 @@ func (s *Server) reconcilePreviews(ctx context.Context, projectID uuid.UUID, ano
 		headMoved := row.HeadRef != "" && row.HeadRef != pr.HeadRef
 		row.Title, row.URL, row.Author, row.HeadRef, row.HeadSHA, row.BaseRef = pr.Title, pr.URL, pr.Author, pr.HeadRef, pr.HeadSHA, pr.BaseRef
 		switch {
-		case pr.Fork:
-			row.State = "fork"
 		case row.State == "dismissed":
+		case pr.Fork && row.EnvironmentID != nil:
+			// A fork's preview runs the commit approved; a newer one waits for approval (ADR 0059).
+			row.State = "active"
+			if pr.HeadSHA != row.ApprovedSHA {
+				row.State = "approval"
+			}
+		case pr.Fork && (row.ApprovedSHA == "" || row.ApprovedSHA != pr.HeadSHA):
+			row.State = "fork"
+		case pr.Fork && active < ps.limit():
+			envID, err := s.createPreview(ctx, p, base, row.Repo, pr, &forkPin{ref: o.host.changeRef(pr.Number), sha: row.ApprovedSHA})
+			if err != nil {
+				s.log.Warn("previews: create", "repo", row.Repo, "number", pr.Number, "err", err)
+				row.State = "waiting"
+				break
+			}
+			row.State, row.EnvironmentID = "active", &envID
+			active++
+		case pr.Fork:
+			row.State = "waiting"
 		case row.State == "active" && row.EnvironmentID != nil:
 			if headMoved {
 				s.followBranch(ctx, projectID, *row.EnvironmentID, row.Repo, pr)
 			}
 		case active < ps.limit():
-			envID, err := s.createPreview(ctx, p, base, row.Repo, pr)
+			envID, err := s.createPreview(ctx, p, base, row.Repo, pr, nil)
 			if err != nil {
 				s.log.Warn("previews: create", "repo", row.Repo, "number", pr.Number, "err", err)
 				row.State = "waiting"
@@ -295,7 +320,7 @@ func (s *Server) reconcilePreviews(ctx context.Context, projectID uuid.UUID, ano
 		}
 	}
 	for _, row := range rows {
-		if row.State == "active" && row.EnvironmentID != nil {
+		if (row.State == "active" || row.State == "approval") && row.EnvironmentID != nil {
 			s.updatePreviewComment(ctx, p, row)
 		}
 	}
@@ -307,10 +332,14 @@ func sameBranch(branch, base, defaultBranch string) bool {
 	return branch == base || branch == "" && base == defaultBranch
 }
 
+// forkPin is how a fork's approved pull request is built: from the base repository's ref for the
+// change request, at exactly the approved commit, never following later pushes (ADR 0059).
+type forkPin struct{ ref, sha string }
+
 // createPreview makes a change request's environment: a copy of base whose services built from the
-// change request's repository follow its branch, with empty databases under new passwords and a
-// generated domain wherever base has one, and deploys it.
-func (s *Server) createPreview(ctx context.Context, p Project, base Environment, repo string, pr changeRequest) (uuid.UUID, error) {
+// change request's repository follow its branch (or, for a fork, build its approved commit), with
+// empty databases under new passwords and a generated domain wherever base has one, and deploys it.
+func (s *Server) createPreview(ctx context.Context, p Project, base Environment, repo string, pr changeRequest, pin *forkPin) (uuid.UUID, error) {
 	env, err := s.store.CreateEnvironment(ctx, p.ID, fmt.Sprintf("pr-%d", pr.Number), &base.ID)
 	if err != nil {
 		return uuid.Nil, err
@@ -320,6 +349,7 @@ func (s *Server) createPreview(ctx context.Context, p Project, base Environment,
 		return env.ID, err
 	}
 	var deploy []Service
+	pinned := map[uuid.UUID]bool{}
 	for _, sv := range svcs {
 		inst, err := s.store.GetInstance(ctx, sv.ID, env.ID)
 		if err != nil {
@@ -329,6 +359,11 @@ func (s *Server) createPreview(ctx context.Context, p Project, base Environment,
 		if cfg.Source.Type == model.SourceRepo {
 			if sameRepo(cfg.Source.Repo, repo) && sameBranch(cfg.Source.Branch, pr.BaseRef, pr.DefaultBranch) {
 				cfg.Source.Branch, cfg.Source.AutoDeploy = pr.HeadRef, true
+				if pin != nil {
+					// Pushes to a fork deploy nothing: each commit is approved first.
+					cfg.Source.Branch, cfg.Source.AutoDeploy = pin.ref, false
+					pinned[sv.ID] = true
+				}
 				if err := s.store.UpdateInstanceConfig(ctx, sv.ID, env.ID, cfg); err != nil {
 					return env.ID, err
 				}
@@ -362,7 +397,13 @@ func (s *Server) createPreview(ctx context.Context, p Project, base Environment,
 		}
 	}
 	for _, sv := range deploy {
-		if _, err := s.enqueueDeployment(ctx, sv.ID, env.ID, "create", nil); err != nil {
+		var err error
+		if pinned[sv.ID] {
+			_, err = s.enqueueCommit(ctx, sv.ID, env.ID, "create", nil, pin.sha)
+		} else {
+			_, err = s.enqueueDeployment(ctx, sv.ID, env.ID, "create", nil)
+		}
+		if err != nil {
 			s.log.Warn("previews: deploy", "service", sv.Name, "err", err)
 		}
 	}
@@ -429,6 +470,9 @@ func (s *Server) previewCommentBody(ctx context.Context, p Project, row *Preview
 	}
 	var b strings.Builder
 	sha := row.HeadSHA
+	if row.ApprovedSHA != "" {
+		sha = row.ApprovedSHA // a fork's preview runs the commit approved (ADR 0059)
+	}
 	if len(sha) > 7 {
 		sha = sha[:7]
 	}
@@ -453,6 +497,9 @@ func (s *Server) previewCommentBody(ctx context.Context, p Project, row *Preview
 			word = string(st)
 		}
 		fmt.Fprintf(&b, "| %s | %s | %s |\n", sv.Name, link, word)
+	}
+	if row.State == "approval" {
+		fmt.Fprintf(&b, "\nNewer commits of this %s come from a fork: they run once a maintainer of the project approves them in Servera.\n", change)
 	}
 	fmt.Fprintf(&b, "\n[Open in Servera](%s/projects/%s?env=%s) · The preview starts with empty databases and is deleted when the %s is closed.\n",
 		s.publicURL(), p.ID, envID, change)
@@ -698,4 +745,127 @@ func (s *Server) syncPreviews(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, http.StatusOK, out)
+}
+
+// ---- approving a fork's pull request (ADR 0059) -------------------------------------------------
+
+type approvePreviewRequest struct {
+	projectParams
+	PreviewID uuid.UUID `path:"previewID" json:"-"`
+	// SHA is the commit the person looked at: the approval holds only while it is the pull
+	// request's head, so nothing pushed after they looked runs on it.
+	SHA string `json:"sha" description:"The head commit being approved, as the preview list shows it."`
+}
+
+// approvePreview lets a fork's pull request run, at exactly the commit shown: its preview is made
+// (or, already running, deploys that commit). A later push waits for another approval.
+func (s *Server) approvePreview(w http.ResponseWriter, r *http.Request) {
+	p, err := s.projectFromURL(r, routeAccess(r))
+	if err != nil {
+		s.fail(w, err)
+		return
+	}
+	var in approvePreviewRequest
+	if err := decode(r, &in); err != nil {
+		s.fail(w, err)
+		return
+	}
+	id, err := uuidParam(r, "previewID")
+	if err != nil {
+		s.fail(w, err)
+		return
+	}
+	previewMu.Lock()
+	rows, err := s.store.listPreviews(r.Context(), p.ID)
+	if err != nil {
+		previewMu.Unlock()
+		s.fail(w, err)
+		return
+	}
+	var row *Preview
+	for i := range rows {
+		if rows[i].ID == id {
+			row = &rows[i]
+		}
+	}
+	switch {
+	case row == nil:
+		previewMu.Unlock()
+		s.fail(w, ErrNotFound)
+		return
+	case row.State != "fork" && row.State != "approval":
+		previewMu.Unlock()
+		s.fail(w, validationError{errors.New("only a pull request from a fork waits for approval")})
+		return
+	case in.SHA == "" || in.SHA != row.HeadSHA:
+		previewMu.Unlock()
+		s.fail(w, conflictError{errors.New("the pull request has new commits since this list was loaded: look at them, then approve again")})
+		return
+	}
+	uid := principal(r.Context()).UserID
+	if _, err := s.store.db.Exec(r.Context(), `UPDATE previews SET approved_sha=$2, approved_by=$3, approved_at=now() WHERE id=$1`, row.ID, in.SHA, uid); err != nil {
+		previewMu.Unlock()
+		s.fail(w, err)
+		return
+	}
+	// Already running: its pinned services build the approved commit now.
+	if row.EnvironmentID != nil {
+		svcs, _ := s.store.ListServices(r.Context(), p.ID)
+		for _, sv := range svcs {
+			inst, err := s.store.GetInstance(r.Context(), sv.ID, *row.EnvironmentID)
+			if err != nil || inst.Config.Source.Type != model.SourceRepo || !strings.HasPrefix(inst.Config.Source.Branch, "refs/") || !sameRepo(inst.Config.Source.Repo, row.Repo) {
+				continue
+			}
+			if _, err := s.enqueueCommit(r.Context(), sv.ID, *row.EnvironmentID, "redeploy", &uid, in.SHA); err != nil {
+				s.log.Warn("previews: deploy approved commit", "service", sv.Name, "err", err)
+			}
+		}
+		_, _ = s.store.db.Exec(r.Context(), `UPDATE previews SET state='active', updated_at=now() WHERE id=$1`, row.ID)
+	}
+	previewMu.Unlock()
+	s.audit(r, &p.ID, "preview.approve", "project", &p.ID, map[string]any{"repo": row.Repo, "number": row.Number, "sha": in.SHA, "author": row.Author})
+	if row.EnvironmentID == nil {
+		ctx, cancel := context.WithTimeout(r.Context(), time.Minute)
+		defer cancel()
+		if err := s.reconcilePreviews(ctx, p.ID, true); err != nil {
+			s.fail(w, err)
+			return
+		}
+	}
+	out, err := s.previewsOf(r.Context(), p.ID)
+	if err != nil {
+		s.fail(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, out)
+}
+
+// isChangeRef says a branch is a change request's ref, as a fork's preview builds (ADR 0059).
+func isChangeRef(branch string) bool {
+	return strings.HasPrefix(branch, "refs/pull/") || strings.HasPrefix(branch, "refs/merge-requests/")
+}
+
+// ApprovedCommit is the approved commit of the fork's pull request whose preview envID is.
+func (s *Store) ApprovedCommit(ctx context.Context, envID uuid.UUID) (string, error) {
+	var sha string
+	err := s.db.QueryRow(ctx, `SELECT approved_sha FROM previews WHERE environment_id=$1`, envID).Scan(&sha)
+	return sha, mapErr(err)
+}
+
+// enqueueCommit deploys one commit of a service's repository, without following its branch.
+func (s *Server) enqueueCommit(ctx context.Context, serviceID, envID uuid.UUID, trigger string, by *uuid.UUID, sha string) (Deployment, error) {
+	inst, err := s.store.GetInstance(ctx, serviceID, envID)
+	if err != nil {
+		return Deployment{}, err
+	}
+	if inst.Config.Source.Type != model.SourceRepo {
+		return Deployment{}, validationError{errors.New("the service is not built from a repository")}
+	}
+	d := Deployment{ServiceID: serviceID, EnvironmentID: envID, Trigger: trigger, TriggeredBy: by, Config: inst.Config, NodeID: inst.NodeID,
+		Source: DeploymentSource{Repo: inst.Config.Source.Repo, Branch: inst.Config.Source.Branch, Commit: sha}}
+	if err := s.store.CreateDeployment(ctx, &d); err != nil {
+		return d, err
+	}
+	s.deployer.kick()
+	return d, nil
 }

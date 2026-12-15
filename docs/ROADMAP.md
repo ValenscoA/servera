@@ -133,6 +133,8 @@ lists what is done (✅) and what remains.
   review and deploy there ([guide](guides/changes.md#sync-from-another-environment), [ADR 0057](adr/0057-environment-sync.md))
 - ✅ Domains for the team only: a domain behind Servera's sign-in, open only to people who can see
   its project ([guide](guides/domains.md#only-the-team), [ADR 0058](adr/0058-domains-behind-sign-in.md))
+- ✅ Previews for pull requests from forks, each commit approved by a project admin
+  ([guide](guides/previews.md#which-pull-requests), [ADR 0059](adr/0059-approving-pull-requests-from-forks.md))
 - ✅ An audit log for workspace admins, with the installation's own entries for its administrator
   ([workspaces guide](guides/workspaces.md#audit-log), [ADR 0054](adr/0054-audit-log.md))
 - ✅ Automatic image updates in a window, once per image ([images guide](guides/images.md#update-automatically),

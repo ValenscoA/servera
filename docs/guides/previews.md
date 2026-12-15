@@ -25,8 +25,8 @@ says so with a link to install it.
   the project; a pull request over the limit waits and gets a preview when another closes.
 
 The list below shows every open pull request the project sees and what became of it: **Preview**
-(with **Open** to switch to its environment), **Waiting for a Slot**, **From a Fork** or
-**Dismissed**. **Check Now** looks at the Git servers at once.
+(with **Open** to switch to its environment), **Waiting for a Slot**, **From a Fork**, **New Commit**
+or **Dismissed**. **Check Now** looks at the Git servers at once.
 
 ## Which pull requests
 
@@ -34,11 +34,20 @@ A pull request gets a preview when it is open (drafts too), on a repository a se
 environment builds, and aimed at the branch that service follows (`main` for a service that
 follows `main`).
 
-**Pull requests from forks get none.** A preview runs the pull request's code with a copy of the
-base environment's variables, and anyone can open a pull request from a fork. The same is true of
-the branches of the repository itself: anyone who can push one runs code with those variables
-before review. If the base environment holds secrets your repository's collaborators must not
-reach, copy from a staging environment instead, or keep previews off.
+**A pull request from a fork runs only once a project admin approves it.** A preview runs the pull
+request's code with a copy of the base environment's variables (not sealed ones), and anyone can
+open a pull request from a fork. Its row says **From a Fork**; read its changes, then **Run Preview…**
+approves the commit shown, and only that commit
+([ADR 0059](../adr/0059-approving-pull-requests-from-forks.md)):
+
+- the preview builds exactly the approved commit, and a push to the fork deploys nothing;
+- a newer commit leaves the preview on the approved one, listed as **New Commit**, until
+  **Run New Commit…**; the pull request's comment says so;
+- Deploy in the preview builds the approved commit too.
+
+The branches of the repository itself need no approval: anyone who can push one runs code with
+those variables before review. If the base environment holds secrets your repository's
+collaborators must not reach, copy from a staging environment instead, or keep previews off.
 
 ## What a preview is
 

@@ -64,6 +64,7 @@ record supersedes an earlier one.
 | [0056](0056-change-sets.md) | Change sets | Accepted |
 | [0057](0057-environment-sync.md) | Environment sync | Accepted |
 | [0058](0058-domains-behind-sign-in.md) | Domains behind sign-in | Accepted |
+| [0059](0059-approving-pull-requests-from-forks.md) | Approving pull requests from forks | Accepted |
 
 ## Template
 

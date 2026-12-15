@@ -44,6 +44,9 @@ type gitHost interface {
 	ciHint() string
 	// changeName is what the host calls a change request.
 	changeName() string
+	// changeRef is the ref of the base repository that holds a change request's head, the way to
+	// its commits when they live in a fork (ADR 0059).
+	changeRef(number int) string
 }
 
 // repoKey is how previews name a repository: owner/name on GitHub, otherwise its clone URL
@@ -211,6 +214,8 @@ func (h *githubHost) linksOpen() bool { return h.s.reachableFromInternet() }
 
 func (h *githubHost) changeName() string { return "pull request" }
 
+func (h *githubHost) changeRef(number int) string { return fmt.Sprintf("refs/pull/%d/head", number) }
+
 func (h *githubHost) ciHint() string {
 	return "give the GitHub App read access to Checks and Commit statuses"
 }
@@ -255,6 +260,13 @@ func (h *connHost) changeName() string {
 		return "merge request"
 	}
 	return "pull request"
+}
+
+func (h *connHost) changeRef(number int) string {
+	if h.c.Kind == gitKindGitLab {
+		return fmt.Sprintf("refs/merge-requests/%d/head", number)
+	}
+	return fmt.Sprintf("refs/pull/%d/head", number)
 }
 
 func (h *connHost) ciHint() string {

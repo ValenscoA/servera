@@ -15,6 +15,10 @@ How to write an entry:
 
 ### Added
 
+- **Previews for pull requests from forks, once approved.** A project admin reads a fork's pull
+  request and runs its preview with **Run Preview…**: it builds exactly that commit, a newer one
+  waits for **Run New Commit…**, and pushes to the fork deploy nothing by themselves
+  ([guide](docs/guides/previews.md#which-pull-requests), [ADR 0059](docs/adr/0059-approving-pull-requests-from-forks.md)).
 - **Domains for the team only.** The lock beside a domain puts it behind Servera's sign-in: only
   people who can see the project get through, which suits previews, staging and internal tools. It
   applies at once, and people removed from the workspace are shut out within a minute

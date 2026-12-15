@@ -337,7 +337,20 @@ func gitCheckout(ctx context.Context, dir string, req protocol.BuildRequest, log
 		return "", "", gitAuthor{}, err
 	}
 	ref := firstNonEmpty(req.Commit, req.Branch, "HEAD")
-	if _, err := run("fetch", "-q", "--depth", "1", "origin", ref); err != nil {
+	_, err := run("fetch", "-q", "--depth", "1", "origin", ref)
+	if err != nil && req.Commit != "" && req.Branch != "" {
+		// A server that gives no commit by its id: fetch the branch (a fork's pull request ref,
+		// ADR 0059) and build it only if its head is exactly that commit.
+		if _, berr := run("fetch", "-q", "--depth", "1", "origin", req.Branch); berr == nil {
+			head, herr := run("rev-parse", "FETCH_HEAD")
+			if herr == nil && strings.HasPrefix(head, req.Commit) {
+				err = nil
+			} else if herr == nil {
+				return "", "", gitAuthor{}, fmt.Errorf("%s is now at %.7s, not the commit %.7s this deployment builds; deploy again from the dashboard", req.Branch, head, req.Commit)
+			}
+		}
+	}
+	if err != nil {
 		msg := err.Error()
 		switch {
 		case strings.Contains(msg, "could not read Username"), strings.Contains(msg, "Authentication failed"), strings.Contains(msg, "Repository not found"):
