@@ -7,7 +7,9 @@ import (
 	"net"
 	"net/url"
 	"regexp"
+	"slices"
 	"strings"
+	"time"
 
 	"github.com/robfig/cron/v3"
 )
@@ -47,6 +49,40 @@ type SourceConfig struct {
 	WaitForCI  bool     `json:"waitForCI,omitempty"`  // a push deploys once the commit's CI passes (ADR 0045)
 	// Image source.
 	Image string `json:"image,omitempty"`
+	// AutoUpdate takes a newer image of the tag by itself, inside its window (ADR 0053). Unset:
+	// updates wait for Update.
+	AutoUpdate *UpdateWindow `json:"autoUpdate,omitempty"`
+}
+
+// UpdateWindow is when an image update may be applied by itself: on the days listed (none: every
+// day), from StartHour to EndHour, in UTC. A window whose end is not after its start runs past
+// midnight into the next day; start equal to end is the whole day.
+type UpdateWindow struct {
+	Days      []int `json:"days,omitempty" description:"0 is Sunday, 6 Saturday; empty is every day."`
+	StartHour int   `json:"startHour" minimum:"0" maximum:"23"`
+	EndHour   int   `json:"endHour" minimum:"0" maximum:"23"`
+}
+
+// Contains says whether t falls inside the window. Past midnight, the day is the one it began on.
+func (w UpdateWindow) Contains(t time.Time) bool {
+	t = t.UTC()
+	h := t.Hour()
+	day := int(t.Weekday())
+	switch {
+	case w.StartHour == w.EndHour:
+	case w.StartHour < w.EndHour:
+		if h < w.StartHour || h >= w.EndHour {
+			return false
+		}
+	default: // past midnight
+		if h < w.StartHour && h >= w.EndHour {
+			return false
+		}
+		if h < w.EndHour {
+			day = (day + 6) % 7 // it began the day before
+		}
+	}
+	return len(w.Days) == 0 || slices.Contains(w.Days, day)
 }
 
 // Builders.
@@ -252,6 +288,19 @@ func (c ServiceConfig) Validate() error {
 	}
 	if strings.ContainsAny(c.Deploy.HealthcheckCommand, "\r\n") || len(c.Deploy.HealthcheckCommand) > 1000 {
 		errs = append(errs, errors.New("deploy.healthcheckCommand must be one line of at most 1000 characters"))
+	}
+	if w := c.Source.AutoUpdate; w != nil {
+		if w.StartHour < 0 || w.StartHour > 23 || w.EndHour < 0 || w.EndHour > 23 {
+			errs = append(errs, errors.New("source.autoUpdate: hours are 0 to 23, in UTC"))
+		}
+		seen := map[int]bool{}
+		for _, d := range w.Days {
+			if d < 0 || d > 6 || seen[d] {
+				errs = append(errs, errors.New("source.autoUpdate.days: each day once, 0 (Sunday) to 6 (Saturday)"))
+				break
+			}
+			seen[d] = true
+		}
 	}
 	if c.Deploy.Liveness && c.Deploy.HealthcheckPath == "" && c.Deploy.HealthcheckCommand == "" {
 		errs = append(errs, errors.New("deploy.liveness needs a health check path or command to keep checking"))

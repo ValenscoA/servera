@@ -29,9 +29,9 @@ continuous health checks (HTTP, TCP or a command) with restarts governed by the 
 4. **Unresponsive is a crash to the control plane.** The deployment is marked crashed with the
    check's error and the existing Crashed alert goes out; Recovered follows when it answers again.
    No new event type: subscribers to crashes are the ones who want to know.
-5. **The settings are outside the workload's hash.** Changing what is checked, or turning Keep
-   checking on or off, applies to the running replicas without recreating them, as the startup
-   check's settings already do.
+5. **The settings are outside the workload's hash**, as the startup check's are: they reach the
+   nodes with a deployment, like every deploy setting, and the agent applies a change to what it
+   checks without recreating the container.
 
 ## Consequences
 

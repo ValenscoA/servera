@@ -58,6 +58,7 @@ record supersedes an earlier one.
 | [0050](0050-private-registries.md) | Private container registries | Accepted |
 | [0051](0051-sealed-variables.md) | Sealed variables | Accepted |
 | [0052](0052-liveness-checks.md) | Liveness checks | Accepted |
+| [0053](0053-automatic-image-updates.md) | Automatic image updates in a window | Accepted |
 
 ## Template
 

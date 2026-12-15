@@ -3,6 +3,7 @@ package server
 import (
 	"context"
 	"errors"
+	"fmt"
 	"net/http"
 	"time"
 
@@ -14,7 +15,8 @@ import (
 // Image updates (ADR 0029). A deployment of an image runs it by digest; every six hours the
 // control plane asks each registry what the tags in use name now. A tag that moved is an update a
 // person applies with Update: a deployment of its own (trigger image-update), which for a database
-// goes through the checks of ADR 0027. Nothing is applied by itself.
+// goes through the checks of ADR 0027. A service with an update window takes it by itself, inside
+// the window (ADR 0053).
 
 const imageCheckEvery = 6 * time.Hour
 
@@ -270,42 +272,153 @@ func (s *Server) applyImageUpdate(w http.ResponseWriter, r *http.Request) {
 		s.fail(w, err)
 		return
 	}
-	if inst.Config.Source.Type != model.SourceImage {
-		s.fail(w, validationError{errors.New("the service does not run an image")})
-		return
-	}
-	if tag, digest := splitImage(inst.Config.Source.Image); digest != "" {
-		// A digest written in the settings is the person's pin: Update moves it to the newest.
-		ups, err := s.store.ImageUpdates(r.Context(), sv.ProjectID, env.ID)
-		if err != nil {
-			s.fail(w, err)
-			return
-		}
-		moved := false
-		for _, u := range ups {
-			if u.ServiceID == sv.ID && u.Image == tag {
-				cfg := inst.Config
-				cfg.Source.Image = pinImage(tag, u.LatestDigest)
-				if err := s.store.UpdateInstanceConfig(r.Context(), sv.ID, env.ID, cfg); err != nil {
-					s.fail(w, err)
-					return
-				}
-				moved = true
-			}
-		}
-		if !moved {
-			s.fail(w, conflictError{errors.New("no newer image of " + tag + " is known: the next check looks again")})
-			return
-		}
-	}
 	uid := principal(r.Context()).UserID
-	d, err := s.enqueueDeployment(r.Context(), sv.ID, env.ID, "image-update", &uid)
+	d, err := s.startImageUpdate(r.Context(), sv, env.ID, inst, true, triggerImageUpdate, &uid)
 	if err != nil {
 		s.fail(w, err)
 		return
 	}
 	s.audit(r, &sv.ProjectID, "service.image_update", "service", &sv.ID, map[string]string{"image": inst.Config.Source.Image})
 	writeJSON(w, http.StatusAccepted, d)
+}
+
+// The deployments that take a newer image of the tag: by hand (Update), or by the service's update
+// window (ADR 0053). A database is restarted on either only after the checks of ADR 0027.
+const (
+	triggerImageUpdate     = "image-update"
+	triggerImageAutoUpdate = "image-auto-update"
+)
+
+func isImageUpdate(trigger string) bool {
+	return trigger == triggerImageUpdate || trigger == triggerImageAutoUpdate
+}
+
+// startImageUpdate deploys the newest image of a service's tag. A digest written in the settings is
+// the person's pin: by hand, Update moves it to the newest; movePin false leaves it, and nothing is
+// deployed.
+func (s *Server) startImageUpdate(ctx context.Context, sv Service, envID uuid.UUID, inst ServiceInstance, movePin bool, trigger string, by *uuid.UUID) (Deployment, error) {
+	if inst.Config.Source.Type != model.SourceImage {
+		return Deployment{}, validationError{errors.New("the service does not run an image")}
+	}
+	if tag, digest := splitImage(inst.Config.Source.Image); digest != "" {
+		if !movePin {
+			return Deployment{}, conflictError{errors.New("the image is pinned to a digest in the settings")}
+		}
+		ups, err := s.store.ImageUpdates(ctx, sv.ProjectID, envID)
+		if err != nil {
+			return Deployment{}, err
+		}
+		moved := false
+		for _, u := range ups {
+			if u.ServiceID == sv.ID && u.Image == tag {
+				cfg := inst.Config
+				cfg.Source.Image = pinImage(tag, u.LatestDigest)
+				if err := s.store.UpdateInstanceConfig(ctx, sv.ID, envID, cfg); err != nil {
+					return Deployment{}, err
+				}
+				moved = true
+			}
+		}
+		if !moved {
+			return Deployment{}, conflictError{errors.New("no newer image of " + tag + " is known: the next check looks again")}
+		}
+	}
+	return s.enqueueDeployment(ctx, sv.ID, envID, trigger, by)
+}
+
+// ---- automatic updates (ADR 0053) ----------------------------------------------------------------
+
+const autoUpdateEvery = 5 * time.Minute
+
+// runAutoImageUpdates applies, every few minutes, the image updates of services whose update window
+// is open.
+func (s *Server) runAutoImageUpdates(ctx context.Context) {
+	t := time.NewTicker(autoUpdateEvery)
+	defer t.Stop()
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case <-t.C:
+			if n, err := s.applyDueImageUpdates(ctx, time.Now()); err != nil && ctx.Err() == nil {
+				s.log.Warn("automatic image updates", "err", err)
+			} else if n > 0 {
+				s.log.Info("automatic image updates started", "deployments", n)
+			}
+		}
+	}
+}
+
+// applyDueImageUpdates starts a deployment for every known update whose service's window holds now,
+// once per newer image: a deployment of it that fails (or a database check that refuses it) is not
+// tried again until the tag moves on, and its failure goes out as any failed deployment's does.
+func (s *Server) applyDueImageUpdates(ctx context.Context, now time.Time) (int, error) {
+	ups, err := s.store.untriedImageUpdates(ctx)
+	if err != nil {
+		return 0, err
+	}
+	started := 0
+	for _, u := range ups {
+		inst, err := s.store.GetInstance(ctx, u.ServiceID, u.EnvironmentID)
+		if err != nil {
+			continue
+		}
+		w := inst.Config.Source.AutoUpdate
+		if w == nil || !w.Contains(now) || inst.Config.Source.Type != model.SourceImage {
+			continue
+		}
+		if tag, _ := splitImage(inst.Config.Source.Image); tag != u.Image {
+			continue // the tag was changed in the settings since the check
+		}
+		dep, err := s.store.ActiveDeployment(ctx, u.ServiceID, u.EnvironmentID)
+		if err != nil {
+			continue
+		}
+		if _, digest := splitImage(dep.Image); digest == u.LatestDigest {
+			continue // taken already
+		}
+		sv, err := s.store.GetService(ctx, u.ServiceID)
+		if err != nil {
+			continue
+		}
+		if err := s.store.markImageUpdateTried(ctx, u); err != nil {
+			return started, err
+		}
+		d, err := s.startImageUpdate(ctx, sv, u.EnvironmentID, inst, false, triggerImageAutoUpdate, nil)
+		if err != nil {
+			s.log.Info("automatic image update not started", "service", sv.Name, "err", err)
+			continue
+		}
+		s.store.AppendLogs(ctx, d.ID, "build", []LogLine{{TS: time.Now(), Stream: "build", //nolint:errcheck
+			Line: fmt.Sprintf("Updating %s to its newest image, in the service's update window", u.Image)}})
+		started++
+	}
+	return started, nil
+}
+
+// untriedImageUpdates are the known updates the automatic updater has not tried yet.
+func (s *Store) untriedImageUpdates(ctx context.Context) ([]ImageUpdate, error) {
+	rows, err := s.db.Query(ctx, `SELECT u.service_id, u.environment_id, u.image, u.current_digest, u.latest_digest, u.current_version, u.latest_version, u.found_at
+		FROM image_updates u JOIN services sv ON sv.id = u.service_id AND sv.deleted_at IS NULL
+		WHERE u.auto_tried <> u.latest_digest`)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var out []ImageUpdate
+	for rows.Next() {
+		var u ImageUpdate
+		if err := rows.Scan(&u.ServiceID, &u.EnvironmentID, &u.Image, &u.CurrentDigest, &u.LatestDigest, &u.CurrentVersion, &u.LatestVersion, &u.FoundAt); err != nil {
+			return nil, err
+		}
+		out = append(out, u)
+	}
+	return out, rows.Err()
+}
+
+func (s *Store) markImageUpdateTried(ctx context.Context, u ImageUpdate) error {
+	_, err := s.db.Exec(ctx, `UPDATE image_updates SET auto_tried = $3 WHERE service_id = $1 AND environment_id = $2`, u.ServiceID, u.EnvironmentID, u.LatestDigest)
+	return err
 }
 
 // POST /image-updates/check: check every image now (installation admins).

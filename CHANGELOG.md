@@ -15,6 +15,10 @@ How to write an entry:
 
 ### Added
 
+- **Automatic image updates.** Under a service's image, **Update automatically** takes a newer image of
+  its tag by itself inside the days and hours you choose; a database is checked first, as with Update.
+  Each new image is tried once ([images guide](docs/guides/images.md#update-automatically),
+  [ADR 0053](docs/adr/0053-automatic-image-updates.md)).
 - **Keep checking after deploy.** A health check can now also be a command, and with Keep checking
   on, every replica is checked every 20 seconds after it goes live: one that stops answering is
   restarted as the restart policy allows, or marked unresponsive with a Crashed alert

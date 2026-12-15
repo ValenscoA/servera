@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/Button'
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
 import { api, errorMessage } from '@/lib/api'
 import { relativeTime } from '@/lib/format'
+import { nextWindow } from '@/lib/updateWindow'
 import type { ServicePanelContext } from '../ServicePanel'
 import { ImageCard, UpdateStrip } from './ImageCard'
 import { Setting } from './primitives'
@@ -18,8 +19,8 @@ function short(d?: string) {
 
 /**
  * The exact image a service runs (ADR 0029), and a newer one when its tag moved: Update deploys
- * it. A database restarts on it after the checks of ADR 0027, so it asks first; nothing is
- * applied by itself.
+ * it. A database restarts on it after the checks of ADR 0027, so it asks first. With an update
+ * window, it is applied by itself there (ADR 0053).
  */
 export function ImageUpdate({ ctx }: { ctx: ServicePanelContext }) {
   const { service, deployment } = ctx.node
@@ -29,6 +30,9 @@ export function ImageUpdate({ ctx }: { ctx: ServicePanelContext }) {
   const updates = useQuery({ queryKey: ['image-updates', ctx.projectId, envId], queryFn: () => api.imageUpdates(ctx.projectId, envId) })
   const update = updates.data?.find((u) => u.serviceId === service.id)
   const isDatabase = service.kind === 'database'
+  // With an update window (ADR 0053), when the newer image will be taken without Update.
+  const window = ctx.node.config?.source?.autoUpdate
+  const auto = window ? nextWindow(window) : undefined
   const apply = useMutation({
     mutationFn: () => api.applyImageUpdate(service.id, envId),
     meta: { silent: true },
@@ -58,7 +62,7 @@ export function ImageUpdate({ ctx }: { ctx: ServicePanelContext }) {
     <UpdateStrip
       alone={!isDatabase}
       title={`A newer image: ${change}`}
-      detail={`found ${relativeTime(update.foundAt)}`}
+      detail={`found ${relativeTime(update.foundAt)}${auto ? ` · applied by itself ${auto === 'now' ? 'within minutes' : `from ${auto}`}` : ''}`}
       action={
         <Button size="sm" variant="outline" loading={apply.isPending && !isDatabase} onClick={() => (isDatabase ? setConfirm(true) : apply.mutate())}>
           Update

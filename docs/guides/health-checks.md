@@ -28,8 +28,8 @@ running. With **Keep checking** on (it needs a path or a command), every replica
 | Never | The replica is marked **unresponsive**: the deployment shows as crashed and the **Crashed** alert goes out. It is healthy again, with a **Recovered** alert, once it answers. |
 
 A replica that is restarted counts in its restarts, and its deployment says why. Restarts that run
-out leave it unresponsive, as with Never. Turning Keep checking on or off, or changing what it
-checks, applies to the running replicas without restarting them.
+out leave it unresponsive, as with Never. Like the other deploy settings, a change to the health
+check takes effect with the next deployment.
 
 Databases are not checked this way: a database with a standby is watched by automatic takeover
 ([high availability](high-availability.md)).

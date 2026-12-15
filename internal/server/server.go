@@ -201,6 +201,7 @@ func (s *Server) Run(ctx context.Context) error {
 	}()
 	go s.runUpdateChecks(ctx)
 	go s.runImageChecks(ctx)
+	go s.runAutoImageUpdates(ctx)
 	go s.runStandbyWatch(ctx)
 	go s.runTakeovers(ctx)
 	go s.runMonitors(ctx)

@@ -28,7 +28,8 @@ or a new version you choose, moves it. An image whose tag already names a digest
 ## Updates
 
 Every six hours Servera asks each registry what the tags in use point to now: one request per tag,
-anonymous, that counts against no pull limit. A tag that moved shows up:
+that counts against no pull limit (signed in with the workspace's credentials for a private
+registry). A tag that moved shows up:
 
 - in the service's **Settings → Image** (a database's **Settings → Database → Image**): "A newer
   image of mysql:9.7 is available: 9.7.4 → 9.7.5", with **Update**;
@@ -37,8 +38,25 @@ anonymous, that counts against no pull limit. A tag that moved shows up:
 
 **Update** deploys the newest image. A database restarts on it after the checks of the
 [databases guide](databases.md) (an image that cannot open the data is refused with the database left
-running; MySQL and MariaDB are backed up first). Nothing is updated by itself: you choose when a
-database restarts. If the image's tag in Settings names a digest, Update moves it to the new one.
+running; MySQL and MariaDB are backed up first). If the image's tag in Settings names a digest,
+Update moves it to the new one.
+
+### Update automatically
+
+Turn on **Update automatically** (under the image, or a database's **Settings → Database**) to have a
+newer image taken by itself inside a window: the days and hours you pick, in UTC (the browser's own
+time is shown beside them). A window whose end is before its start runs past midnight
+([ADR 0053](../adr/0053-automatic-image-updates.md)).
+
+- Within a few minutes of the window opening, a service with a known newer image is deployed on it,
+  as **Update** would; a database goes through the same checks first.
+- Each newer image is tried once. A deployment of it that fails, or a database check that refuses it,
+  is not retried; the service keeps its image, and the failed deployment is reported as any other.
+  The next image of the tag is tried in its turn.
+- An image pinned to a digest in the settings is left alone.
+- The window applies when saved, without a deploy. The deployment says it was an automatic update.
+
+Without a window, nothing is updated by itself: you choose when a service restarts on a new image.
 
 The release versions come from the image itself (`PG_VERSION`, `MYSQL_VERSION`, `VALKEY_VERSION`,
 `MONGO_VERSION`, or the `org.opencontainers.image.version` label); an image that says none is shown

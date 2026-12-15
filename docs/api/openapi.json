@@ -12570,6 +12570,9 @@
           "autoDeploy": {
             "type": "boolean"
           },
+          "autoUpdate": {
+            "$ref": "#/components/schemas/UpdateWindow"
+          },
           "branch": {
             "type": "string"
           },
@@ -12870,6 +12873,32 @@
             "type": "string"
           }
         },
+        "type": "object"
+      },
+      "UpdateWindow": {
+        "properties": {
+          "days": {
+            "description": "0 is Sunday, 6 Saturday; empty is every day.",
+            "items": {
+              "type": "integer"
+            },
+            "type": "array"
+          },
+          "endHour": {
+            "maximum": 23,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "startHour": {
+            "maximum": 23,
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "startHour",
+          "endHour"
+        ],
         "type": "object"
       },
       "Usage": {

@@ -1,6 +1,9 @@
 package model
 
-import "testing"
+import (
+	"testing"
+	"time"
+)
 
 func TestPrivateGitHost(t *testing.T) {
 	for host, want := range map[string]bool{
@@ -56,5 +59,36 @@ func TestValidateHealthAndLiveness(t *testing.T) {
 		if err := (ServiceConfig{Deploy: tc.d}).Validate(); (err == nil) != tc.ok {
 			t.Errorf("%+v: err = %v, want ok %v", tc.d, err, tc.ok)
 		}
+	}
+}
+
+func TestUpdateWindowContains(t *testing.T) {
+	at := func(day time.Weekday, hour int) time.Time {
+		// 2026-12-13 is a Sunday.
+		return time.Date(2026, 12, 13+int(day), hour, 30, 0, 0, time.UTC)
+	}
+	night := UpdateWindow{Days: []int{0, 6}, StartHour: 22, EndHour: 4} // weekend nights, past midnight
+	cases := []struct {
+		w    UpdateWindow
+		t    time.Time
+		want bool
+	}{
+		{UpdateWindow{StartHour: 2, EndHour: 5}, at(time.Wednesday, 3), true},
+		{UpdateWindow{StartHour: 2, EndHour: 5}, at(time.Wednesday, 5), false},
+		{UpdateWindow{StartHour: 0, EndHour: 0}, at(time.Monday, 13), true}, // the whole day
+		{night, at(time.Saturday, 23), true},
+		{night, at(time.Sunday, 3), true},   // began on Saturday
+		{night, at(time.Monday, 2), true},   // began on Sunday
+		{night, at(time.Tuesday, 2), false}, // began on Monday
+		{night, at(time.Sunday, 12), false},
+	}
+	for _, tc := range cases {
+		if got := tc.w.Contains(tc.t); got != tc.want {
+			t.Errorf("%+v at %s: got %v", tc.w, tc.t.Format("Mon 15:04"), got)
+		}
+	}
+	bad := ServiceConfig{Source: SourceConfig{Type: SourceImage, Image: "nginx", AutoUpdate: &UpdateWindow{Days: []int{7}, StartHour: 2, EndHour: 4}}}
+	if bad.Validate() == nil {
+		t.Error("day 7 accepted")
 	}
 }

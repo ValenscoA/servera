@@ -72,6 +72,8 @@ export type Service = Schemas['Service']
 // ---- service config (model.ServiceConfig) ----
 
 export type SourceConfig = Schemas['SourceConfig']
+/** When an image update is applied by itself (ADR 0053). */
+export type UpdateWindow = Schemas['UpdateWindow']
 export type BuildConfig = Schemas['BuildConfig']
 export type Resources = Schemas['Resources']
 export type DeployConfig = Schemas['DeployConfig']

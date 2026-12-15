@@ -84,7 +84,7 @@ func (d *deployer) imageToRun(ctx context.Context, dep Deployment, sv Service, r
 	if dep.Source.Digest != "" && imageName(dep.Source.Image) == ref {
 		return pinImage(ref, dep.Source.Digest), false
 	}
-	if sv.Kind == "database" && dep.Trigger != "image-update" {
+	if sv.Kind == "database" && !isImageUpdate(dep.Trigger) {
 		if cur, err := d.srv.store.ActiveDeployment(ctx, dep.ServiceID, dep.EnvironmentID); err == nil && cur.ID != dep.ID {
 			if name, _ := splitImage(cur.Image); name == ref {
 				// Its digest; or, for a database deployed before digests were recorded, the image

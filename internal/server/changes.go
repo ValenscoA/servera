@@ -8,6 +8,8 @@ import (
 	"slices"
 
 	"github.com/google/uuid"
+
+	"github.com/tayfunerbilen/servera/internal/model"
 )
 
 // ServiceChanges is what a service has changed since its deployment and would get on the next
@@ -41,6 +43,12 @@ func (serviceChangeSection) Enum() []any {
 var settingsSections = []serviceChangeSection{changeSource, changeBuild, changeDeploy, changeNetworking}
 
 func configSections(c any) map[serviceChangeSection]string {
+	// The update window is the control plane's, read from the settings as they are: changing it
+	// needs no deploy (ADR 0053).
+	if sc, ok := c.(model.ServiceConfig); ok {
+		sc.Source.AutoUpdate = nil
+		c = sc
+	}
 	raw, _ := json.Marshal(c)
 	var m map[serviceChangeSection]json.RawMessage
 	_ = json.Unmarshal(raw, &m)

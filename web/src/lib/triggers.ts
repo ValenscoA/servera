@@ -15,6 +15,7 @@ export function triggerName(trigger: string): string {
     failover: 'took over after its server was lost',
     'standby-follow': 'to follow its database',
     'image-update': 'to a newer image',
+    'image-auto-update': 'to a newer image, in its update window',
     schedule: 'on schedule',
     'data-import': 'after its data was imported',
     'password-rotation': 'after a password change',

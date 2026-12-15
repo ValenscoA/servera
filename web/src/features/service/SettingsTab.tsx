@@ -44,6 +44,7 @@ import { Skeleton, SkeletonRows } from '@/components/ui/Skeleton'
 import { api, errorMessage } from '@/lib/api'
 import { githubReposQuery, useWorkspace } from '@/lib/workspace'
 import { cn } from '@/lib/cn'
+import { AutoUpdateSetting } from './settings/AutoUpdate'
 import { ImageRegistry } from './settings/ImageRegistry'
 import { ImageUpdate } from './settings/ImageUpdate'
 import { BranchPicker, RepoPicker } from './settings/SourcePickers'
@@ -278,6 +279,11 @@ function ConfigEditor({ ctx, initial, onDeleted }: { ctx: ServicePanelContext; i
   const [epoch, setEpoch] = useState(0)
   const put = usePutConfig(ctx.projectId, service.id, ctx.environment.id)
   const dirty = JSON.stringify(normalize(c)) !== JSON.stringify(normalize(initial))
+  // Only the update window changed: the control plane reads it as saved, no deploy needed (ADR 0053).
+  const windowOnly =
+    dirty &&
+    JSON.stringify(normalize({ ...c, source: { ...c.source, autoUpdate: undefined } })) ===
+      JSON.stringify(normalize({ ...initial, source: { ...initial.source, autoUpdate: undefined } }))
   const isRepo = c.source.type === 'repo'
   const draft: Draft = {
     c,
@@ -322,6 +328,7 @@ function ConfigEditor({ ctx, initial, onDeleted }: { ctx: ServicePanelContext; i
                 {(ctx.node.service.template === 'valkey' || ctx.node.service.template === 'redis') && <RedisVersionSetting ctx={ctx} />}
                 {(ctx.node.service.template === 'mysql' || ctx.node.service.template === 'mariadb') && <MySQLVersionSetting ctx={ctx} />}
                 <ImageUpdate ctx={ctx} />
+                <AutoUpdateSetting isDatabase value={draft.c.source.autoUpdate} onChange={(w) => draft.set('source', { autoUpdate: w })} />
                 {ctx.node.service.template === 'postgres' && <ExtensionsSetting ctx={ctx} />}
               </>
             ),
@@ -343,7 +350,7 @@ function ConfigEditor({ ctx, initial, onDeleted }: { ctx: ServicePanelContext; i
             <span className="flex items-center gap-2 text-body">
               <span className="size-2 rounded-full bg-change" aria-hidden />
               Unsaved changes
-              <span className="text-fg-muted">· apply on the next deploy</span>
+              <span className="text-fg-muted">· {windowOnly ? 'apply when saved' : 'apply on the next deploy'}</span>
             </span>
             <div className="flex gap-1.5">
               <Button
@@ -486,7 +493,11 @@ function SourceSettings({ draft, ctx }: { draft: Draft; ctx: ServicePanelContext
         )}
         {!editing && c.source.type === 'image' && c.source.image && <ImageRegistry image={c.source.image} />}
         {!editing && c.source.type === 'image' && <ImageUpdate ctx={ctx} />}
-        <ConfirmDialog
+      </Setting>
+      {!editing && c.source.type === 'image' && (
+        <AutoUpdateSetting isDatabase={false} value={c.source.autoUpdate} onChange={(w) => set('source', { autoUpdate: w })} />
+      )}
+      <ConfirmDialog
           open={disconnect}
           onOpenChange={setDisconnect}
           title={isRepo ? `Disconnect ${repo}?` : 'Disconnect the image?'}
@@ -499,7 +510,6 @@ function SourceSettings({ draft, ctx }: { draft: Draft; ctx: ServicePanelContext
             setEditing(true)
           }}
         />
-      </Setting>
 
       {isRepo && (
         <>

@@ -3207,6 +3207,7 @@ export interface components {
         };
         SourceConfig: {
             autoDeploy: boolean;
+            autoUpdate?: components["schemas"]["UpdateWindow"];
             branch?: string;
             image?: string;
             repo?: string;
@@ -3294,6 +3295,12 @@ export interface components {
             canvasY?: number;
             icon?: string;
             name?: string;
+        };
+        UpdateWindow: {
+            /** @description 0 is Sunday, 6 Saturday; empty is every day. */
+            days?: number[];
+            endHour: number;
+            startHour: number;
         };
         Usage: {
             /** Format: double */
