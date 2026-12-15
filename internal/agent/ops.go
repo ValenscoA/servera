@@ -106,7 +106,7 @@ func splitTimestamp(s string) (time.Time, string) {
 // Exec runs a one-off container to completion (pre-deploy commands, cron runs) and
 // streams its output. The container is removed afterwards.
 func (r *Runtime) Exec(ctx context.Context, req protocol.ExecRequest, send func(protocol.LogLine)) (int, error) {
-	if err := r.ensureImage(ctx, req.Image); err != nil {
+	if err := r.ensureImageAuth(ctx, req.Image, req.PullAuth); err != nil {
 		return -1, err
 	}
 	if req.Network != "" {
@@ -743,16 +743,16 @@ func parseImportCounts(out string) []protocol.ImportCount {
 }
 
 // InspectImage pulls the image if needed and returns its exposed TCP ports, lowest first.
-func (r *Runtime) InspectImage(ctx context.Context, ref string, pull bool, logf LogFunc) (*protocol.InspectImageResult, error) {
+func (r *Runtime) InspectImage(ctx context.Context, ref string, pull bool, auth string, logf LogFunc) (*protocol.InspectImageResult, error) {
 	if pull && !strings.Contains(ref, "@") && !localOnly(ref) {
 		// The newest image the tag names, even if the node has an older one (ADR 0029).
 		logf("system", "Pulling "+ref)
-		err := r.pullImage(ctx, ref, func(msg string) { logf("system", msg) })
+		err := r.pullImage(ctx, ref, auth, func(msg string) { logf("system", msg) })
 		if err != nil {
 			// An image that is in no registry (built here, or loaded from an offline bundle) runs
 			// as the node has it.
 			if _, ierr := r.docker.ImageInspect(ctx, ref); ierr != nil || ctx.Err() != nil {
-				return nil, pullError(ref, err)
+				return nil, pullError(ref, auth != "", err)
 			}
 			logf("system", fmt.Sprintf("Could not pull %s (%v); using the image this server has", ref, err))
 		}
@@ -760,7 +760,7 @@ func (r *Runtime) InspectImage(ctx context.Context, ref string, pull bool, logf 
 		if _, err := r.docker.ImageInspect(ctx, ref); err != nil {
 			logf("system", "Pulling "+ref)
 		}
-		if err := r.ensureImage(ctx, ref); err != nil {
+		if err := r.ensureImageAuth(ctx, ref, auth); err != nil {
 			return nil, err
 		}
 	}

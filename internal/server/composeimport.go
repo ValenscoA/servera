@@ -194,10 +194,16 @@ func (s *Server) readImages(ctx context.Context, plan *compose.Plan) {
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
-			cfg, err := s.registry.Config(ctx, sv.Image)
-			if imageMissing(err) {
-				sv.NotCarried = append([]compose.Note{{What: "image " + sv.Image,
-					Why: "its registry does not have it, or it needs a login: the deployment fails until it can be pulled. Check the name and tag, or use another image"}}, sv.NotCarried...)
+			cred := credentialFor(workspaceRegistriesOf(ctx), sv.Image)
+			cfg, err := s.registry.Config(withRegistryCredential(ctx, cred), sv.Image)
+			if imageMissing(err) || err != nil && strings.Contains(err.Error(), "refused the credentials") {
+				why := "its registry does not have it, or it is private: the deployment fails until it can be pulled. Check the name " +
+					"and tag; for a private image, add the registry's credentials under Settings → Registries"
+				if cred != nil {
+					why = "the registry did not hand it over with the credentials saved for " + cred.Registry +
+						": check the name and tag, and that those credentials can read it"
+				}
+				sv.NotCarried = append([]compose.Note{{What: "image " + sv.Image, Why: why}}, sv.NotCarried...)
 			}
 			if sv.NeedsEntrypoint {
 				switch {
@@ -251,7 +257,11 @@ func (s *Server) previewCompose(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
-	out, err := s.planCompose(r.Context(), in, existing)
+	ctx := r.Context()
+	if in.ProjectID != nil {
+		ctx = s.withWorkspaceRegistries(ctx, s.workspaceOfProject(ctx, *in.ProjectID))
+	}
+	out, err := s.planCompose(ctx, in, existing)
 	if err != nil {
 		s.fail(w, err)
 		return
@@ -281,7 +291,7 @@ func (s *Server) importCompose(w http.ResponseWriter, r *http.Request) {
 		s.fail(w, err)
 		return
 	}
-	pv, err := s.planCompose(r.Context(), in.composeRequest, existing)
+	pv, err := s.planCompose(s.withWorkspaceRegistries(r.Context(), p.WorkspaceID), in.composeRequest, existing)
 	if err != nil {
 		s.fail(w, err)
 		return

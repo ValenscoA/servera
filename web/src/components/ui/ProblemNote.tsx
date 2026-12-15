@@ -1,0 +1,24 @@
+import { useEffect, useRef } from 'react'
+import { ErrorDetails } from '@/components/ui/ErrorDetails'
+import type { ChannelProblem } from '@/lib/types'
+
+/**
+ * Why a check did not go through (a test message, a registry sign-in), and what to do; the other
+ * side's own answer folds away below it.
+ */
+export function ProblemNote({ problem, raw }: { problem: ChannelProblem; raw?: string }) {
+  // It appears under the form, often below the fold of the dialog: bring it into view.
+  const ref = useRef<HTMLDivElement>(null)
+  // A block body: scrollIntoView returns a promise in newer browsers, and an effect may only return
+  // its clean-up.
+  useEffect(() => {
+    ref.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
+  }, [problem.summary])
+  return (
+    <div ref={ref} role="alert" className="flex flex-col gap-1.5 rounded-control bg-danger-soft px-3.5 py-3">
+      <p className="text-body font-medium text-danger">{problem.summary.charAt(0).toUpperCase() + problem.summary.slice(1)}</p>
+      {problem.fix && <p className="text-body text-fg">{problem.fix}</p>}
+      {raw && raw !== problem.summary && <ErrorDetails text={raw} label="What it answered" />}
+    </div>
+  )
+}

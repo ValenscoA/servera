@@ -15,6 +15,12 @@ How to write an entry:
 
 ### Added
 
+- **Private container registries.** Settings → Registries keeps credentials for GitHub, Docker Hub,
+  GitLab or your own registry, for all of it or one namespace; a service whose image comes from there
+  pulls with them, on every server, for deploys, cron runs and pre-deploy commands. Saving signs in
+  first and says what is wrong; the token is stored encrypted and never shown again. A refused pull
+  says whether to add credentials or check the saved ones, and the update check now sees private
+  images' new releases ([ADR 0050](docs/adr/0050-private-registries.md)).
 - **Telegram without looking up a chat ID.** Paste the bot's token and Servera shows which bot it is
   and the chats it is in; message the bot or add it to a group, and pick the chat. A group that
   becomes a supergroup keeps getting alerts.
@@ -68,6 +74,9 @@ How to write an entry:
   with a picture to add, not a placeholder.
 
 ### Fixed
+
+- **A failed check in the notification dialog no longer breaks the page** in browsers whose scrolling
+  returns a promise.
 
 - **The project canvas has its margin back**: since the canvas library's version 13 its fit padding
   was read as pixels, and the cards touched the canvas's edges.

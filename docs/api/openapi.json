@@ -6610,6 +6610,193 @@
         },
         "x-servera-access": "admin"
       }
+    },
+    "/workspaces/{workspaceID}/registries": {
+      "get": {
+        "description": "",
+        "operationId": "listRegistries",
+        "parameters": [
+          {
+            "name": "workspaceID",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "default": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RegistriesResponse"
+                }
+              }
+            }
+          }
+        },
+        "x-servera-access": "member"
+      },
+      "post": {
+        "description": "Signs in to the registry with the credentials first, unless skipCheck is set; a refused sign-in is reported in problem and nothing is saved.",
+        "operationId": "createRegistry",
+        "parameters": [
+          {
+            "name": "workspaceID",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveRegistryRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "default": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SaveRegistryResponse"
+                }
+              }
+            }
+          }
+        },
+        "x-servera-access": "admin"
+      }
+    },
+    "/workspaces/{workspaceID}/registries/{registryID}": {
+      "delete": {
+        "description": "Containers that run keep running; a new server or a redeploy can no longer pull the images it covered.",
+        "operationId": "deleteRegistry",
+        "parameters": [
+          {
+            "name": "workspaceID",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "registryID",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "default": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "No Content"
+          }
+        },
+        "x-servera-access": "admin"
+      },
+      "patch": {
+        "description": "Changes the username or the token; a token left empty keeps the saved one. Checked like a new set.",
+        "operationId": "updateRegistry",
+        "parameters": [
+          {
+            "name": "workspaceID",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "registryID",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateRegistryRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "default": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SaveRegistryResponse"
+                }
+              }
+            }
+          }
+        },
+        "x-servera-access": "admin"
+      }
     }
   },
   "components": {
@@ -7149,6 +7336,20 @@
           "content",
           "proxied",
           "ttl"
+        ],
+        "type": "object"
+      },
+      "ChannelProblem": {
+        "properties": {
+          "fix": {
+            "type": "string"
+          },
+          "summary": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "summary"
         ],
         "type": "object"
       },
@@ -11608,6 +11809,56 @@
         ],
         "type": "object"
       },
+      "RegistriesResponse": {
+        "properties": {
+          "registries": {
+            "items": {
+              "$ref": "#/components/schemas/RegistryCredential"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "registries"
+        ],
+        "type": "object"
+      },
+      "RegistryCredential": {
+        "properties": {
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "registry": {
+            "description": "A host, or a host and namespace: ghcr.io, ghcr.io/acme, docker.io/acme.",
+            "type": "string"
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "usedBy": {
+            "description": "How many services in the workspace run an image these credentials pull.",
+            "type": "integer"
+          },
+          "username": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "registry",
+          "username",
+          "usedBy",
+          "createdAt",
+          "updatedAt"
+        ],
+        "type": "object"
+      },
       "RenameEnvironmentRequest": {
         "properties": {
           "name": {
@@ -11888,6 +12139,56 @@
         },
         "required": [
           "status"
+        ],
+        "type": "object"
+      },
+      "SaveRegistryRequest": {
+        "properties": {
+          "password": {
+            "description": "The password or an access token; never returned.",
+            "type": "string"
+          },
+          "registry": {
+            "type": "string"
+          },
+          "skipCheck": {
+            "description": "Save without signing in to the registry first.",
+            "type": "boolean"
+          },
+          "username": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "registry",
+          "username",
+          "password"
+        ],
+        "type": "object"
+      },
+      "SaveRegistryResponse": {
+        "properties": {
+          "error": {
+            "description": "The registry's answer to a refused sign-in.",
+            "type": "string"
+          },
+          "problem": {
+            "$ref": "#/components/schemas/ChannelProblem",
+            "description": "error said plainly, with what to do."
+          },
+          "registry": {
+            "anyOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/RegistryCredential"
+              }
+            ]
+          }
+        },
+        "required": [
+          "registry"
         ],
         "type": "object"
       },
@@ -12506,6 +12807,20 @@
             "type": "string"
           },
           "name": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "UpdateRegistryRequest": {
+        "properties": {
+          "password": {
+            "type": "string"
+          },
+          "skipCheck": {
+            "type": "boolean"
+          },
+          "username": {
             "type": "string"
           }
         },

@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { Archive, ArrowUpCircle, Bell, Cloud, GitBranch, KeyRound, LayoutGrid, ShieldAlert, UserRound, Users } from 'lucide-react'
+import { Archive, ArrowUpCircle, Bell, Cloud, GitBranch, KeyRound, LayoutGrid, Package, ShieldAlert, UserRound, Users } from 'lucide-react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { PageHeader } from '@/components/Pane'
 import { EmptyState } from '@/components/ui/EmptyState'
@@ -13,10 +13,11 @@ import { CloudflareSection } from './CloudflareSection'
 import { GitHubSection } from './GitHubSection'
 import { MembersSection } from './MembersSection'
 import { NotificationsSection } from './NotificationsSection'
+import { RegistriesSection } from './RegistriesSection'
 import { UpdatesSection } from './UpdatesSection'
 import { WorkspaceSection } from './WorkspaceSection'
 
-type Pane = 'workspace' | 'members' | 'backups' | 'github' | 'cloudflare' | 'notifications' | 'updates' | 'account' | 'tokens'
+type Pane = 'workspace' | 'members' | 'registries' | 'backups' | 'github' | 'cloudflare' | 'notifications' | 'updates' | 'account' | 'tokens'
 
 interface PaneInfo {
   id: Pane
@@ -44,6 +45,13 @@ const panes: PaneInfo[] = [
     title: 'Members',
     icon: <Users />,
     summary: 'Who is in this workspace, with which role, and who is invited.',
+    group: 'workspace',
+  },
+  {
+    id: 'registries',
+    title: 'Registries',
+    icon: <Package />,
+    summary: 'Credentials for private container images, used whenever a service pulls one.',
     group: 'workspace',
   },
   {
@@ -106,9 +114,19 @@ export function SettingsPage() {
   const isAdmin = me.data?.user.admin ?? false
   const { current: workspace } = useWorkspace()
   const manages = workspace?.role === 'owner' || workspace?.role === 'admin'
-  // The workspace's General pane is its owners' and admins'; Members is everyone's in it.
+  // The workspace's General pane is its owners' and admins'; Members is everyone's in it; Registries
+  // is for those who deploy (viewers do not).
+  const deploys = !!workspace && workspace.role !== 'viewer'
   const visible = panes.filter((p) =>
-    p.group === 'installation' ? isAdmin : p.id === 'workspace' ? manages : p.id === 'members' ? !!workspace : true,
+    p.group === 'installation'
+      ? isAdmin
+      : p.id === 'workspace'
+        ? manages
+        : p.id === 'members'
+          ? !!workspace
+          : p.id === 'registries'
+            ? deploys
+            : true,
   )
   const fromHash = () => (window.location.hash.slice(1) as Pane) || visible[0]?.id || 'tokens'
   const [pane, setPane] = useState<Pane>(fromHash)
@@ -167,6 +185,7 @@ export function SettingsPage() {
               <div>
                 {current.id === 'workspace' && workspace && <WorkspaceSection key={workspace.id} workspace={workspace} />}
                 {current.id === 'members' && workspace && <MembersSection key={workspace.id} workspace={workspace} />}
+                {current.id === 'registries' && workspace && <RegistriesSection key={workspace.id} workspace={workspace} />}
                 {current.id === 'backups' && (
                   <BackupsPane />
                 )}

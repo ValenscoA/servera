@@ -29,6 +29,9 @@ export type Member = Schemas['Member']
 /** A pending invitation to a workspace. */
 export type Invite = Schemas['Invite']
 
+/** A workspace's credentials for a private registry; never the token (ADR 0050). */
+export type RegistryCredential = Schemas['RegistryCredential']
+
 /** What the invitation page shows before anyone signs in. */
 export interface Invitation {
   workspace: string

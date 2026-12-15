@@ -33,15 +33,17 @@ type ImageUpdate struct {
 // imagedDeployment is a running deployment of an image source.
 type imagedDeployment struct {
 	ServiceID, EnvironmentID uuid.UUID
+	WorkspaceID              uuid.UUID
 	NodeID                   *uuid.UUID
 	Image                    string // tag@digest, or the tag alone for one deployed before digests were recorded
 }
 
 // ImagedDeployments are the running deployments of image sources.
 func (s *Store) ImagedDeployments(ctx context.Context) ([]imagedDeployment, error) {
-	rows, err := s.db.Query(ctx, `SELECT DISTINCT ON (d.service_id, d.environment_id) d.service_id, d.environment_id, d.node_id, d.image
+	rows, err := s.db.Query(ctx, `SELECT DISTINCT ON (d.service_id, d.environment_id) d.service_id, d.environment_id, p.workspace_id, d.node_id, d.image
 		FROM deployments d
 		JOIN services sv ON sv.id = d.service_id AND sv.deleted_at IS NULL AND sv.standby_of IS NULL
+		JOIN projects p ON p.id = sv.project_id
 		JOIN environments e ON e.id = d.environment_id AND e.deleted_at IS NULL
 		WHERE d.status `+sqlIn(currentStatuses())+` AND coalesce(d.source->>'image', '') <> '' AND d.image <> ''
 		ORDER BY d.service_id, d.environment_id, d.created_at DESC`)
@@ -52,7 +54,7 @@ func (s *Store) ImagedDeployments(ctx context.Context) ([]imagedDeployment, erro
 	var out []imagedDeployment
 	for rows.Next() {
 		var d imagedDeployment
-		if err := rows.Scan(&d.ServiceID, &d.EnvironmentID, &d.NodeID, &d.Image); err != nil {
+		if err := rows.Scan(&d.ServiceID, &d.EnvironmentID, &d.WorkspaceID, &d.NodeID, &d.Image); err != nil {
 			return nil, err
 		}
 		out = append(out, d)
@@ -124,14 +126,20 @@ func (s *Server) checkImages(ctx context.Context) (int, error) {
 		digest string
 		err    error
 	}
+	creds, err := s.store.AllRegistryCredentials(ctx)
+	if err != nil {
+		return 0, err
+	}
+	// A tag is asked about once per set of credentials: a private image only answers with them, and
+	// two workspaces may see different images under one name (ADR 0050).
 	latest := map[string]answer{}
 	versions := map[string]string{}
-	version := func(tag, digest string) string {
-		key := tag + "@" + digest
+	version := func(cred *RegistryCredential, tag, digest string) string {
+		key := credKey(cred) + tag + "@" + digest
 		if v, ok := versions[key]; ok {
 			return v
 		}
-		vctx, cancel := context.WithTimeout(ctx, 30*time.Second)
+		vctx, cancel := context.WithTimeout(withRegistryCredential(ctx, cred), 30*time.Second)
 		defer cancel()
 		v, _ := s.registry.Version(vctx, tag, digest)
 		versions[key] = v
@@ -153,14 +161,16 @@ func (s *Server) checkImages(ctx context.Context) (int, error) {
 				continue
 			}
 		}
-		a, ok := latest[tag]
+		cred := credentialFor(creds[d.WorkspaceID], tag)
+		a, ok := latest[credKey(cred)+tag]
 		if !ok {
-			dctx, cancel := context.WithTimeout(ctx, 30*time.Second)
+			dctx, cancel := context.WithTimeout(withRegistryCredential(ctx, cred), 30*time.Second)
 			a.digest, a.err = s.registry.Digest(dctx, tag)
 			cancel()
-			latest[tag] = a
+			latest[credKey(cred)+tag] = a
 			if a.err != nil {
-				// Usually an image in no registry (built from source, loaded offline) or a private one.
+				// Usually an image in no registry (built from source, loaded offline), or a private one
+				// the workspace has no credentials for.
 				s.log.Debug("image updates: could not ask the registry", "image", tag, "err", a.err)
 			}
 		}
@@ -172,13 +182,21 @@ func (s *Server) checkImages(ctx context.Context) (int, error) {
 			continue
 		}
 		u := ImageUpdate{ServiceID: d.ServiceID, EnvironmentID: d.EnvironmentID, Image: tag, CurrentDigest: current,
-			LatestDigest: a.digest, CurrentVersion: version(tag, current), LatestVersion: version(tag, a.digest)}
+			LatestDigest: a.digest, CurrentVersion: version(cred, tag, current), LatestVersion: version(cred, tag, a.digest)}
 		if err := s.store.PutImageUpdate(ctx, u); err != nil {
 			return found, err
 		}
 		found++
 	}
 	return found, nil
+}
+
+// credKey tells sets of credentials apart in a map key; "" for none.
+func credKey(c *RegistryCredential) string {
+	if c == nil {
+		return ""
+	}
+	return c.ID.String() + "|"
 }
 
 // localDigest asks a node for the registry digest of an image it has; "" when it cannot say (an

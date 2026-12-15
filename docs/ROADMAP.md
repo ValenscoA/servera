@@ -126,6 +126,8 @@ lists what is done (✅) and what remains.
 - ✅ File browse/download for services and volumes from the CLI
 - ✅ Config as code: typed `servera.ts` (or `servera.json`) and `railway.json` ([guide](guides/config-as-code.md))
 - ✅ Scoped API tokens with revocation ([guide](guides/api-tokens.md))
+- ✅ Private container registries per workspace or namespace, used for every pull and the update check
+  ([images guide](guides/images.md#private-registries), [ADR 0050](adr/0050-private-registries.md))
 - ✅ Automated restore drills (weekly, off-site copy first, alert on failure) ([backups](guides/backups.md#restore-drills))
 - ✅ Stored metrics history (7 days) for nodes and services
 - ✅ Notification channels (Slack, Discord, Telegram, email, webhook) and platform alerts
@@ -244,7 +246,7 @@ change only in ways that keep working, and anything to remove is deprecated for 
 ## M4: Build pipeline
 
 - GitHub App: install, repo access, push and PR webhooks, commit statuses
-- Builders: Railpack (zero-config), Dockerfile, static sites ([ADR 0048](adr/0048-static-builder.md)), prebuilt image (public and private registries)
+- Builders: Railpack (zero-config), Dockerfile, static sites ([ADR 0048](adr/0048-static-builder.md)), prebuilt image (public and private registries, [ADR 0050](adr/0050-private-registries.md))
 - Monorepo support: root directory, watch paths
 - Build cache, build logs streamed live, build timeouts and resource limits
 - Internal registry with garbage collection

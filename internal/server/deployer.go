@@ -467,8 +467,12 @@ func (d *deployer) process(parent context.Context, dep Deployment) {
 			return
 		}
 		ref, pull := d.imageToRun(ctx, dep, sv, cfg.Source.Image)
+		auth, cred := d.srv.pullAuthFor(ctx, d.srv.workspaceOfService(ctx, dep.ServiceID), ref)
+		if cred != nil {
+			d.logf(dep.ID, "build", "Signing in to %s as %s", cred.Registry, cred.Username)
+		}
 		var insp protocol.InspectImageResult
-		if err := d.srv.hub.RequestOK(ctx, nodeID, protocol.RequestInspectImage, protocol.InspectImageRequest{Image: ref, Pull: pull},
+		if err := d.srv.hub.RequestOK(ctx, nodeID, protocol.RequestInspectImage, protocol.InspectImageRequest{Image: ref, Pull: pull, PullAuth: auth},
 			func(lines []protocol.LogLine) {
 				for _, l := range lines {
 					d.logf(dep.ID, "build", "%s", l.Line)
@@ -558,8 +562,9 @@ func (d *deployer) process(parent context.Context, dep Deployment) {
 	if cfg.Deploy.PreDeployCommand != "" {
 		d.logf(dep.ID, "deploy", "Running pre-deploy command: %s", cfg.Deploy.PreDeployCommand)
 		var res protocol.ExecResult
+		auth, _ := d.srv.pullAuthFor(ctx, d.srv.workspaceOfService(ctx, dep.ServiceID), dep.Image)
 		err := d.srv.hub.RequestOK(ctx, nodeID, protocol.RequestExec, protocol.ExecRequest{
-			Name: "srv-predeploy-" + compactID(dep.ID), Image: dep.Image, Command: []string{cfg.Deploy.PreDeployCommand},
+			Name: "srv-predeploy-" + compactID(dep.ID), Image: dep.Image, PullAuth: auth, Command: []string{cfg.Deploy.PreDeployCommand},
 			Env: env, Network: networkName(dep.EnvironmentID), Subnet: d.srv.envSubnet(ctx, nodeID, dep.EnvironmentID), Timeout: 1800, MemoryMB: cfg.Deploy.Resources.MemoryMB,
 		}, func(lines []protocol.LogLine) {
 			out := make([]LogLine, len(lines))
@@ -1050,8 +1055,9 @@ func (s *Server) runCron(ctx context.Context, si ServiceInstance) {
 	}
 	s.store.AppendLogs(ctx, dep.ID, "deploy", []LogLine{{TS: time.Now(), Stream: "deploy", Line: "Cron run started"}}) //nolint:errcheck
 	var res protocol.ExecResult
+	auth, _ := s.pullAuthFor(ctx, s.workspaceOfService(ctx, dep.ServiceID), dep.Image)
 	err = s.hub.RequestOK(ctx, *dep.NodeID, protocol.RequestExec, protocol.ExecRequest{
-		Name: "srv-cron-" + compactID(dep.ID), Image: dep.Image, Command: cmd, Mounts: mounts,
+		Name: "srv-cron-" + compactID(dep.ID), Image: dep.Image, PullAuth: auth, Command: cmd, Mounts: mounts,
 		Env: env, Network: networkName(dep.EnvironmentID), Subnet: s.envSubnet(ctx, *dep.NodeID, dep.EnvironmentID), Timeout: 24 * 3600, MemoryMB: cfg.Deploy.Resources.MemoryMB,
 	}, func(lines []protocol.LogLine) {
 		out := make([]LogLine, len(lines))

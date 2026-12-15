@@ -17,6 +17,8 @@ export const keys = {
   nodeMetrics: (id: UUID, since: string) => ['node', id, 'metrics', since] as const,
   nodeContents: (id: UUID) => ['node', id, 'contents'] as const,
   workspaceMembers: (id: UUID) => ['workspace', id, 'members'] as const,
+  /** The workspace's credentials for private registries (ADR 0050). */
+  registries: (id: UUID) => ['workspace', id, 'registries'] as const,
   tokens: ['tokens'] as const,
   projects: ['projects'] as const,
   project: (id: UUID) => ['project', id] as const,

@@ -44,6 +44,7 @@ import { Skeleton, SkeletonRows } from '@/components/ui/Skeleton'
 import { api, errorMessage } from '@/lib/api'
 import { githubReposQuery, useWorkspace } from '@/lib/workspace'
 import { cn } from '@/lib/cn'
+import { ImageRegistry } from './settings/ImageRegistry'
 import { ImageUpdate } from './settings/ImageUpdate'
 import { BranchPicker, RepoPicker } from './settings/SourcePickers'
 import { CRON_PRESETS } from '@/lib/cron'
@@ -483,6 +484,7 @@ function SourceSettings({ draft, ctx }: { draft: Draft; ctx: ServicePanelContext
             </Button>
           </div>
         )}
+        {!editing && c.source.type === 'image' && c.source.image && <ImageRegistry image={c.source.image} />}
         {!editing && c.source.type === 'image' && <ImageUpdate ctx={ctx} />}
         <ConfirmDialog
           open={disconnect}

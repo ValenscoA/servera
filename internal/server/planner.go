@@ -93,9 +93,10 @@ func serviceAliases(slug string, extra []string) []string {
 // planDeployment is a running deployment with everything the planner needs.
 type planDeployment struct {
 	Deployment
-	service Service
-	env     map[string]string
-	port    int
+	service  Service
+	env      map[string]string
+	port     int
+	pullAuth string // credentials for a private registry's image (ADR 0050)
 }
 
 // clusterSnapshot holds the read-only cluster-wide state loaded once per PushAll and shared
@@ -144,6 +145,10 @@ func (s *Server) loadClusterSnapshot(ctx context.Context) (*clusterSnapshot, err
 	if err != nil {
 		return nil, err
 	}
+	pullAuth, err := s.pullAuths(ctx, nonCron, services)
+	if err != nil {
+		return nil, err
+	}
 	plan := make([]planDeployment, 0, len(nonCron))
 	for _, d := range nonCron {
 		sv, ok := services[d.ServiceID]
@@ -155,7 +160,7 @@ func (s *Server) loadClusterSnapshot(ctx context.Context) (*clusterSnapshot, err
 			return nil, err
 		}
 		cfg := d.Config.Defaults()
-		pd := planDeployment{Deployment: d, service: sv, env: env, port: servicePort(cfg.Networking.Port, env)}
+		pd := planDeployment{Deployment: d, service: sv, env: env, port: servicePort(cfg.Networking.Port, env), pullAuth: pullAuth[d.ID]}
 		if _, ok := env["PORT"]; !ok && sv.Kind == "app" {
 			env["PORT"] = strconv.Itoa(pd.port)
 		}
@@ -197,6 +202,34 @@ func (s *Server) loadClusterSnapshot(ctx context.Context) (*clusterSnapshot, err
 		haPrimaries:  haPrimaries,
 		takeovers:    takeovers,
 	}, nil
+}
+
+// pullAuths are the registry credentials each deployment's image is pulled with, by deployment:
+// none for an image from a public registry or one Servera built (ADR 0050).
+func (s *Server) pullAuths(ctx context.Context, deps []Deployment, services map[uuid.UUID]Service) (map[uuid.UUID]string, error) {
+	out := map[uuid.UUID]string{}
+	creds, err := s.store.AllRegistryCredentials(ctx)
+	if err != nil || len(creds) == 0 {
+		return out, err
+	}
+	projects := make([]uuid.UUID, 0, len(services))
+	for _, sv := range services {
+		projects = append(projects, sv.ProjectID)
+	}
+	workspaces, err := s.store.ProjectWorkspaces(ctx, projects)
+	if err != nil {
+		return out, err
+	}
+	for _, d := range deps {
+		sv, ok := services[d.ServiceID]
+		if !ok || s.localImage(d.Image) {
+			continue
+		}
+		if c := credentialFor(creds[workspaces[sv.ProjectID]], d.Image); c != nil {
+			out[d.ID] = c.dockerAuth()
+		}
+	}
+	return out, nil
 }
 
 // desiredState computes everything that must run on a node, from the database and the
@@ -305,6 +338,7 @@ func (s *Server) desiredStateWithSnapshot(ctx context.Context, nodeID uuid.UUID,
 				EnvironmentID: d.EnvironmentID.String(),
 				Replica:       i,
 				Image:         d.Image,
+				PullAuth:      d.pullAuth,
 				Env:           d.env,
 				Network:       net.Name,
 				Aliases:       serviceAliases(d.service.Slug, cfg.Networking.Aliases),
@@ -652,6 +686,7 @@ func (s *Server) tlsMode(host string) string {
 // settings are applied by the agent and must not restart running containers.
 func hashWorkload(w protocol.Workload) string {
 	w.ConfigHash = ""
+	w.PullAuth = "" // a new token pulls the next image; the running one stays
 	w.SyncStandby = ""
 	w.Healthcheck = nil
 	w.WaitForPort = false

@@ -1542,6 +1542,41 @@ export interface paths {
         patch: operations["setMemberRole"];
         trace?: never;
     };
+    "/workspaces/{workspaceID}/registries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listRegistries"];
+        put?: never;
+        /** @description Signs in to the registry with the credentials first, unless skipCheck is set; a refused sign-in is reported in problem and nothing is saved. */
+        post: operations["createRegistry"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/workspaces/{workspaceID}/registries/{registryID}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** @description Containers that run keep running; a new server or a redeploy can no longer pull the images it covered. */
+        delete: operations["deleteRegistry"];
+        options?: never;
+        head?: never;
+        /** @description Changes the username or the token; a token left empty keeps the saved one. Checked like a new set. */
+        patch: operations["updateRegistry"];
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1699,6 +1734,10 @@ export interface components {
             proxied: boolean;
             ttl: number;
             type: string;
+        };
+        ChannelProblem: {
+            fix?: string;
+            summary: string;
         };
         CloudflarePlan: {
             changes: components["schemas"]["CfChange"][] | null;
@@ -2960,6 +2999,22 @@ export interface components {
             services: components["schemas"]["ReferenceScope"][];
             shared: string[];
         };
+        RegistriesResponse: {
+            registries: components["schemas"]["RegistryCredential"][];
+        };
+        RegistryCredential: {
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: uuid */
+            id: string;
+            /** @description A host, or a host and namespace: ghcr.io, ghcr.io/acme, docker.io/acme. */
+            registry: string;
+            /** Format: date-time */
+            updatedAt: string;
+            /** @description How many services in the workspace run an image these credentials pull. */
+            usedBy: number;
+            username: string;
+        };
         RenameEnvironmentRequest: {
             name: string;
         };
@@ -3036,6 +3091,21 @@ export interface components {
         RunCronResponse: {
             /** @enum {string} */
             status: "started";
+        };
+        SaveRegistryRequest: {
+            /** @description The password or an access token; never returned. */
+            password: string;
+            registry: string;
+            /** @description Save without signing in to the registry first. */
+            skipCheck?: boolean;
+            username: string;
+        };
+        SaveRegistryResponse: {
+            /** @description The registry's answer to a refused sign-in. */
+            error?: string;
+            /** @description error said plainly, with what to do. */
+            problem?: components["schemas"]["ChannelProblem"];
+            registry: null | components["schemas"]["RegistryCredential"];
         };
         Series: {
             /** Format: uuid */
@@ -3204,6 +3274,11 @@ export interface components {
         UpdateProjectRequest: {
             description?: string;
             name?: string;
+        };
+        UpdateRegistryRequest: {
+            password?: string;
+            skipCheck?: boolean;
+            username?: string;
         };
         UpdateServiceRequest: {
             canvasX?: number;
@@ -7488,6 +7563,134 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    listRegistries: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspaceID: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RegistriesResponse"];
+                };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    createRegistry: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspaceID: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveRegistryRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SaveRegistryResponse"];
+                };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    deleteRegistry: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspaceID: string;
+                registryID: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    updateRegistry: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspaceID: string;
+                registryID: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateRegistryRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SaveRegistryResponse"];
+                };
             };
             default: {
                 headers: {

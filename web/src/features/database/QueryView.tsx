@@ -64,7 +64,9 @@ export function QueryView({ serviceId, envId, engine, canEdit }: { serviceId: st
   const submit = () => {
     if (text.trim()) run.mutate(text)
   }
-  useEffect(() => area.current?.focus(), [])
+  useEffect(() => {
+    area.current?.focus()
+  }, [])
 
   const r = run.data
   const sql = r && 'columns' in r ? r : undefined

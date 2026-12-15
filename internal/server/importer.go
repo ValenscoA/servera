@@ -134,17 +134,21 @@ type rwService struct {
 		WatchPatterns  []string `json:"watchPatterns"`
 	} `json:"build"`
 	Deploy struct {
-		StartCommand            string                    `json:"startCommand"`
-		PreDeployCommand        json.RawMessage           `json:"preDeployCommand"`
-		HealthcheckPath         string                    `json:"healthcheckPath"`
-		HealthcheckTimeout      int                       `json:"healthcheckTimeout"`
-		RestartPolicyType       string                    `json:"restartPolicyType"`
-		RestartPolicyMaxRetries int                       `json:"restartPolicyMaxRetries"`
-		CronSchedule            string                    `json:"cronSchedule"`
-		SleepApplication        bool                      `json:"sleepApplication"`
-		DrainingSeconds         int                       `json:"drainingSeconds"`
-		NumReplicas             int                       `json:"numReplicas"`
-		MultiRegionConfig       map[string]map[string]int `json:"multiRegionConfig"`
+		StartCommand            string          `json:"startCommand"`
+		PreDeployCommand        json.RawMessage `json:"preDeployCommand"`
+		HealthcheckPath         string          `json:"healthcheckPath"`
+		HealthcheckTimeout      int             `json:"healthcheckTimeout"`
+		RestartPolicyType       string          `json:"restartPolicyType"`
+		RestartPolicyMaxRetries int             `json:"restartPolicyMaxRetries"`
+		CronSchedule            string          `json:"cronSchedule"`
+		SleepApplication        bool            `json:"sleepApplication"`
+		// RegistryCredentials: Railway gives out the username, never the password (ADR 0050).
+		RegistryCredentials *struct {
+			Username string `json:"username"`
+		} `json:"registryCredentials"`
+		DrainingSeconds   int                       `json:"drainingSeconds"`
+		NumReplicas       int                       `json:"numReplicas"`
+		MultiRegionConfig map[string]map[string]int `json:"multiRegionConfig"`
 	} `json:"deploy"`
 	Networking struct {
 		ServiceDomains map[string]struct {
@@ -460,6 +464,10 @@ func mapRailwayService(name string, rs rwService) ImportServicePlan {
 		}
 		if len(d.MultiRegionConfig) > 1 {
 			sp.Warnings = append(sp.Warnings, "multi-region replicas run on one node for now")
+		}
+		if c := d.RegistryCredentials; c != nil && c.Username != "" && sp.Config.Source.Type == model.SourceImage {
+			sp.Warnings = append(sp.Warnings, fmt.Sprintf("pulls its image from a private registry as %s: Railway does not give out "+
+				"the password, so add the registry's credentials under Settings → Registries before the first deploy", c.Username))
 		}
 		if d.SleepApplication {
 			sp.Warnings = append(sp.Warnings, "app sleeping is not supported yet; the service will run continuously")

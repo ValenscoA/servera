@@ -270,19 +270,22 @@ type Volume struct {
 
 // Workload is one container of a deployment.
 type Workload struct {
-	Name          string            `json:"name"` // container name, unique per node
-	DeploymentID  string            `json:"deploymentId"`
-	ServiceID     string            `json:"serviceId"`
-	EnvironmentID string            `json:"environmentId"`
-	Replica       int               `json:"replica"`
-	Image         string            `json:"image"`
-	Command       []string          `json:"command,omitempty"` // shell form start command, run with sh -c
-	Env           map[string]string `json:"env"`
-	Network       string            `json:"network"`
-	Aliases       []string          `json:"aliases"` // private DNS names
-	Edge          bool              `json:"edge"`    // attach to the edge network (has public routes)
-	Mounts        []Mount           `json:"mounts,omitempty"`
-	Port          int               `json:"port,omitempty"`
+	Name          string `json:"name"` // container name, unique per node
+	DeploymentID  string `json:"deploymentId"`
+	ServiceID     string `json:"serviceId"`
+	EnvironmentID string `json:"environmentId"`
+	Replica       int    `json:"replica"`
+	Image         string `json:"image"`
+	// PullAuth is the X-Registry-Auth that pulls Image from a private registry (ADR 0050). Never
+	// part of the hash, logged or written to disk: a changed token must not restart anything.
+	PullAuth string            `json:"pullAuth,omitempty"`
+	Command  []string          `json:"command,omitempty"` // shell form start command, run with sh -c
+	Env      map[string]string `json:"env"`
+	Network  string            `json:"network"`
+	Aliases  []string          `json:"aliases"` // private DNS names
+	Edge     bool              `json:"edge"`    // attach to the edge network (has public routes)
+	Mounts   []Mount           `json:"mounts,omitempty"`
+	Port     int               `json:"port,omitempty"`
 	// WaitForPort makes the health check wait until Port accepts connections (services that
 	// receive traffic). Workers without one are healthy once they keep running.
 	WaitForPort bool         `json:"waitForPort,omitempty"`
@@ -683,11 +686,12 @@ type ShippedLog struct {
 
 // ExecRequest runs a one-off container (pre-deploy command, cron run).
 type ExecRequest struct {
-	Name    string            `json:"name"`
-	Image   string            `json:"image"`
-	Command []string          `json:"command"`
-	Env     map[string]string `json:"env"`
-	Network string            `json:"network"`
+	Name     string            `json:"name"`
+	Image    string            `json:"image"`
+	PullAuth string            `json:"pullAuth,omitempty"` // as Workload.PullAuth
+	Command  []string          `json:"command"`
+	Env      map[string]string `json:"env"`
+	Network  string            `json:"network"`
 	// Subnet is the network's routable subnet on multi-node installs; the agent creates the
 	// network if this is the environment's first container on the node.
 	Subnet   string  `json:"subnet,omitempty"`
@@ -841,6 +845,8 @@ type Result struct {
 
 type InspectImageRequest struct {
 	Image string `json:"image"`
+	// PullAuth pulls from a private registry (ADR 0050).
+	PullAuth string `json:"pullAuth,omitempty"`
 	// Pull pulls the tag even when the node has an image of that name: the deployment takes the
 	// newest image the tag names (ADR 0029). Without it, an image already present is used.
 	Pull bool `json:"pull,omitempty"`

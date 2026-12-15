@@ -374,7 +374,7 @@ func (r *Runtime) listWorkloads(ctx context.Context) (map[string]container.Summa
 }
 
 func (r *Runtime) createWorkload(ctx context.Context, w protocol.Workload) error {
-	if err := r.ensureImage(ctx, w.Image); err != nil {
+	if err := r.ensureImageAuth(ctx, w.Image, w.PullAuth); err != nil {
 		return err
 	}
 	env := make([]string, 0, len(w.Env))
@@ -548,6 +548,11 @@ func startsInit(command, entrypoint, cmd []string) bool {
 // ensureImage pulls an image unless it is already present. Images built by Servera are
 // always present locally (they are loaded right after the build).
 func (r *Runtime) ensureImage(ctx context.Context, ref string) error {
+	return r.ensureImageAuth(ctx, ref, "")
+}
+
+// ensureImageAuth is ensureImage with the credentials of a private registry (ADR 0050).
+func (r *Runtime) ensureImageAuth(ctx context.Context, ref, auth string) error {
 	if _, err := r.docker.ImageInspect(ctx, ref); err == nil {
 		return nil
 	}
@@ -555,9 +560,9 @@ func (r *Runtime) ensureImage(ctx context.Context, ref string) error {
 		return fmt.Errorf("%s is not on this server: Servera's own images are built or copied here, never pulled "+
 			"(on an installation built from source, build this server from the control plane's commit)", ref)
 	}
-	r.log.Info("pulling image", "image", ref)
-	if err := r.pullImage(ctx, ref, nil); err != nil {
-		return pullError(ref, err)
+	r.log.Info("pulling image", "image", ref, "private", auth != "")
+	if err := r.pullImage(ctx, ref, auth, nil); err != nil {
+		return pullError(ref, auth != "", err)
 	}
 	return nil
 }
@@ -570,9 +575,9 @@ var pullBackoff = []time.Duration{3 * time.Second, 7 * time.Second, 15 * time.Se
 // a dropped connection): registries limit pulls per minute, and a deploy that pulls several images
 // at once, or a CI run, meets that limit for a second. An image or tag that does not exist, or a
 // refused login, fails at once. note, when set, tells the deploy log about each wait.
-func (r *Runtime) pullImage(ctx context.Context, ref string, note func(string)) error {
+func (r *Runtime) pullImage(ctx context.Context, ref, auth string, note func(string)) error {
 	for attempt := 0; ; attempt++ {
-		resp, err := r.docker.ImagePull(ctx, ref, client.ImagePullOptions{})
+		resp, err := r.docker.ImagePull(ctx, ref, client.ImagePullOptions{RegistryAuth: auth})
 		if err == nil {
 			err = resp.Wait(ctx)
 		}
@@ -609,12 +614,34 @@ func transientPullError(err error) bool {
 
 // pullError explains a failed pull. A registry without a build for this node's processor answers
 // with a platform string ("no matching manifest for linux/arm64/v8"); say it in words, with what to do.
-func pullError(ref string, err error) error {
-	if strings.Contains(err.Error(), "no matching manifest") {
+// A refused pull says whether credentials were sent: without them the image is private or missing,
+// with them the registry did not take them (ADR 0050).
+func pullError(ref string, private bool, err error) error {
+	msg := err.Error()
+	switch {
+	case strings.Contains(msg, "no matching manifest"):
 		return fmt.Errorf("%s has no build for this server's processor (%s): run it on a server with one it has, "+
 			"or pick a tag or image built for %s", ref, goruntime.GOARCH, goruntime.GOARCH)
+	case refusedPull(msg) && private:
+		return fmt.Errorf("the registry refused the saved credentials for %s, or they cannot read it: check them under "+
+			"Settings → Registries (%w)", ref, err)
+	case refusedPull(msg):
+		return fmt.Errorf("%s is private or does not exist: if it is private, add the registry's credentials under "+
+			"Settings → Registries (%w)", ref, err)
 	}
 	return fmt.Errorf("pull %s: %w", ref, err)
+}
+
+// refusedPull says a registry would not hand the image over: unauthorized, denied, or (as Docker Hub
+// says it for a private repository) not found behind a login.
+func refusedPull(msg string) bool {
+	m := strings.ToLower(msg)
+	for _, s := range []string{"unauthorized", "denied", "authentication required", "may require 'docker login'", "no basic auth credentials"} {
+		if strings.Contains(m, s) {
+			return true
+		}
+	}
+	return false
 }
 
 // localOnly reports whether ref names one of Servera's own images: an app's build

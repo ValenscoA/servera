@@ -186,7 +186,9 @@ function LogStream({
   const hasMore = olderCursor ? olderCursor.more : (page?.hasMore ?? false)
   const lines = useMemo(() => [...older, ...(page?.entries ?? []), ...newer], [older, page, newer])
   const shown = context?.lines ?? lines
-  useEffect(() => onLines(shown), [shown, onLines])
+  useEffect(() => {
+    onLines(shown)
+  }, [shown, onLines])
 
   const openContext = useCallback(
     async (id: number) => {

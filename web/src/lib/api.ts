@@ -263,6 +263,13 @@ export const api = {
   createInvite: (id: UUID, email: string, role: Role) =>
     request<Schemas['CreateInviteResponse']>('POST', `/workspaces/${id}/invites`, { body: { email, role } satisfies Schemas['CreateInviteRequest'] }),
   revokeInvite: (id: UUID, inviteId: UUID) => request<void>('DELETE', `/workspaces/${id}/invites/${inviteId}`),
+  // private registries (ADR 0050)
+  registries: (id: UUID) => request<Schemas['RegistriesResponse']>('GET', `/workspaces/${id}/registries`),
+  createRegistry: (id: UUID, input: Schemas['SaveRegistryRequest']) =>
+    request<Schemas['SaveRegistryResponse']>('POST', `/workspaces/${id}/registries`, { body: input }),
+  updateRegistry: (id: UUID, registryId: UUID, input: Schemas['UpdateRegistryRequest']) =>
+    request<Schemas['SaveRegistryResponse']>('PATCH', `/workspaces/${id}/registries/${registryId}`, { body: input }),
+  deleteRegistry: (id: UUID, registryId: UUID) => request<void>('DELETE', `/workspaces/${id}/registries/${registryId}`),
   invitation: (token: string) => request<Invitation>('GET', `/invites/${encodeURIComponent(token)}`),
   acceptInvitation: (token: string, input?: { name: string; password: string }) =>
     request<{ workspaceId: UUID }>('POST', `/invites/${encodeURIComponent(token)}/accept`, { body: input ?? {} }),

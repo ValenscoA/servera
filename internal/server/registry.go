@@ -34,6 +34,22 @@ type registryToken struct {
 	expires time.Time
 }
 
+// registryCredentialKey carries the credentials a registry request signs in with (ADR 0050): the
+// set the workspace keeps for the image's registry. Without it, requests are anonymous.
+type registryCredentialKey struct{}
+
+func withRegistryCredential(ctx context.Context, c *RegistryCredential) context.Context {
+	if c == nil {
+		return ctx
+	}
+	return context.WithValue(ctx, registryCredentialKey{}, c)
+}
+
+func registryCredentialOf(ctx context.Context) *RegistryCredential {
+	c, _ := ctx.Value(registryCredentialKey{}).(*RegistryCredential)
+	return c
+}
+
 func newRegistryClient(h *http.Client) *registryClient {
 	return &registryClient{http: h, tokens: map[string]registryToken{}}
 }
@@ -218,13 +234,17 @@ func imageMissing(err error) bool {
 func (c *registryClient) do(ctx context.Context, method string, repo registryRepo, path, accept string) (*http.Response, error) {
 	u := "https://" + repo.host + "/v2/" + repo.path + path
 	key := ""
+	cred := registryCredentialOf(ctx)
+	basic := false // the registry asked for the credentials themselves, not a token
 	for attempt := 0; attempt < 2; attempt++ {
 		req, err := http.NewRequestWithContext(ctx, method, u, nil)
 		if err != nil {
 			return nil, err
 		}
 		req.Header.Set("Accept", accept)
-		if key != "" {
+		if basic {
+			req.SetBasicAuth(cred.Username, cred.secret)
+		} else if key != "" {
 			c.mu.Lock()
 			if t, ok := c.tokens[key]; ok {
 				req.Header.Set("Authorization", "Bearer "+t.value)
@@ -238,6 +258,10 @@ func (c *registryClient) do(ctx context.Context, method string, repo registryRep
 		if resp.StatusCode == http.StatusUnauthorized && attempt == 0 {
 			challenge := resp.Header.Get("WWW-Authenticate")
 			resp.Body.Close()
+			if scheme, _, _ := strings.Cut(challenge, " "); strings.EqualFold(scheme, "Basic") && cred != nil {
+				basic = true
+				continue
+			}
 			if key, err = c.token(ctx, challenge, repo); err != nil {
 				return nil, err
 			}
@@ -254,11 +278,14 @@ func (c *registryClient) do(ctx context.Context, method string, repo registryRep
 
 var challengeRe = regexp.MustCompile(`(\w+)="([^"]*)"`)
 
-// token gets an anonymous pull token for the challenge of a 401, and returns its cache key.
+// token gets a pull token for the challenge of a 401, and returns its cache key: anonymous, or
+// signed in with the context's registry credentials. A token got with credentials is cached apart,
+// under them, so it never answers an anonymous request or another workspace's.
 func (c *registryClient) token(ctx context.Context, challenge string, repo registryRepo) (string, error) {
+	cred := registryCredentialOf(ctx)
 	scheme, params, _ := strings.Cut(challenge, " ")
 	if !strings.EqualFold(scheme, "Bearer") {
-		return "", fmt.Errorf("%s needs credentials, which Servera does not send", repo.host)
+		return "", fmt.Errorf("%s needs credentials: add them under Settings → Registries", repo.host)
 	}
 	p := map[string]string{}
 	for _, m := range challengeRe.FindAllStringSubmatch(params, -1) {
@@ -273,6 +300,9 @@ func (c *registryClient) token(ctx context.Context, challenge string, repo regis
 		scope = "repository:" + repo.path + ":pull"
 	}
 	key := realm.String() + "|" + p["service"] + "|" + scope
+	if cred != nil {
+		key += "|" + cred.ID.String() + "|" + cred.UpdatedAt.String()
+	}
 	c.mu.Lock()
 	t, ok := c.tokens[key]
 	c.mu.Unlock()
@@ -289,12 +319,18 @@ func (c *registryClient) token(ctx context.Context, challenge string, repo regis
 	if err != nil {
 		return "", err
 	}
+	if cred != nil {
+		req.SetBasicAuth(cred.Username, cred.secret)
+	}
 	resp, err := c.http.Do(req)
 	if err != nil {
 		return "", err
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode != http.StatusOK {
+		if cred != nil {
+			return "", fmt.Errorf("%s refused the credentials for %s (%s)", repo.host, cred.Registry, resp.Status)
+		}
 		return "", fmt.Errorf("%s gave no anonymous token (%s): the image may be private", repo.host, resp.Status)
 	}
 	var tok struct {

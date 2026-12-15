@@ -1,13 +1,14 @@
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { Check, Megaphone, User, Users } from 'lucide-react'
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useState } from 'react'
 import { Button } from '@/components/ui/Button'
 import { Choice } from '@/components/ui/Choice'
 import { CopyField } from '@/components/ui/CopyField'
 import { DialogContent, DialogFooter, DialogRoot } from '@/components/ui/Dialog'
-import { ErrorDetails } from '@/components/ui/ErrorDetails'
 import { Field, Input } from '@/components/ui/Input'
+import { ProblemNote } from '@/components/ui/ProblemNote'
 import { Spinner } from '@/components/ui/Spinner'
+import { Ext, Steps } from '@/components/ui/Steps'
 import { listClass } from '@/components/Pane'
 import { api, errorMessage } from '@/lib/api'
 import { cn } from '@/lib/cn'
@@ -392,43 +393,5 @@ function ChatOption({ chat, on, onSelect }: { chat: TelegramChat; on: boolean; o
       </span>
       {on && <Check className="size-4 shrink-0 text-accent" aria-hidden />}
     </button>
-  )
-}
-
-/** Why the test message did not arrive, and what to do; the reply itself folds away below. */
-export function ProblemNote({ problem, raw }: { problem: ChannelProblem; raw?: string }) {
-  // It appears under the form, often below the fold of the dialog: bring it into view.
-  const ref = useRef<HTMLDivElement>(null)
-  useEffect(() => ref.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }), [problem.summary])
-  return (
-    <div ref={ref} role="alert" className="flex flex-col gap-1.5 rounded-control bg-danger-soft px-3.5 py-3">
-      <p className="text-body font-medium text-danger">{problem.summary.charAt(0).toUpperCase() + problem.summary.slice(1)}</p>
-      {problem.fix && <p className="text-body text-fg">{problem.fix}</p>}
-      {raw && raw !== problem.summary && <ErrorDetails text={raw} label="What it answered" />}
-    </div>
-  )
-}
-
-/** A few numbered steps: where the URL or token comes from. */
-function Steps({ children }: { children: ReactNode[] }) {
-  return (
-    <ol className="flex flex-col gap-2 text-body text-fg-muted">
-      {children.map((c, i) => (
-        <li key={i} className="flex items-start gap-3">
-          <span aria-hidden className="mt-px grid size-5 shrink-0 place-items-center rounded-full bg-surface-2 text-caption font-medium text-fg">
-            {i + 1}
-          </span>
-          <span className="min-w-0">{c}</span>
-        </li>
-      ))}
-    </ol>
-  )
-}
-
-function Ext({ href, children }: { href: string; children: ReactNode }) {
-  return (
-    <a href={href} target="_blank" rel="noreferrer" className="font-medium text-fg underline decoration-border-strong underline-offset-2 hover:decoration-fg">
-      {children}
-    </a>
   )
 }

@@ -44,10 +44,40 @@ The release versions come from the image itself (`PG_VERSION`, `MYSQL_VERSION`, 
 `MONGO_VERSION`, or the `org.opencontainers.image.version` label); an image that says none is shown
 by its digest.
 
+## Private registries
+
+An image on a private registry is pulled with credentials the workspace keeps under **Settings →
+Registries** ([ADR 0050](../adr/0050-private-registries.md)). Add one set per registry, or per
+namespace in it; an image uses the set whose registry its name starts with, the longest first.
+
+| Registry | Registry to enter | Username | Password |
+|---|---|---|---|
+| GitHub Container Registry | `ghcr.io`, or `ghcr.io/<owner>` | your GitHub username | a personal access token (classic) with `read:packages` |
+| Docker Hub | `docker.io`, or `docker.io/<namespace>` | your Docker Hub username | a personal access token with read-only access |
+| GitLab | `registry.gitlab.com/<group>` | the deploy token's username | a deploy token with `read_registry` |
+| Your own | `registry.example.com[:port][/namespace]` | its user | its password |
+
+Saving signs in to the registry first and says why when it refuses. A registry that only your
+servers can reach (on a private network) cannot be checked from the control plane: use **Save
+Anyway**. The service's Source setting says which credentials its image is pulled with. The token
+is stored encrypted and never shown again; to change it, use **Change Credentials** and enter a new
+one. Members see which registries are set up; owners and admins change them.
+
+A pull the registry refuses fails the deployment with what to do: add credentials (the image is
+private, or the name is wrong), or check the saved ones (the token was revoked or cannot read the
+image). Running containers keep running when credentials are removed or stop working; the next
+deploy, or a move to another server, needs them.
+
+The same credentials let the [update check](#updates) see a private image's new releases, and a
+Compose file's private images be read on import. Builds do not use them yet: a Dockerfile whose
+`FROM` is a private image cannot be built. Registries with tokens that expire within hours (AWS
+ECR) are not supported.
+
+Through the API: `GET`, `POST /api/v1/workspaces/{id}/registries`, `PATCH` and `DELETE
+…/registries/{registryID}` (see the API reference).
+
 ## What to know
 
-- **Private registries:** Servera does not send registry credentials yet, so private images are
-  pinned like any other but their updates are not found.
 - **A deleted image:** a registry that deletes an old image makes its digest impossible to pull. A
   move to a server that does not have it then fails with that error, instead of quietly running
   another version: **Update** moves the service to the tag's current image.
