@@ -57,7 +57,7 @@ func TestDiffVariables(t *testing.T) {
 	then := map[string]string{"A": "1", "B": "2", "C": "3"}
 	now := map[string]string{"A": "1", "B": "two", "D": "4"}
 	got := diffVariables(then, now)
-	want := []VariableChange{{"B", "edited"}, {"C", "removed"}, {"D", "added"}}
+	want := []VariableChange{{Key: "B", Change: "edited"}, {Key: "C", Change: "removed"}, {Key: "D", Change: "added"}}
 	if len(got) != len(want) {
 		t.Fatalf("got %v, want %v", got, want)
 	}

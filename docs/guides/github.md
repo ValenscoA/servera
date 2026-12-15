@@ -13,7 +13,12 @@ Forgejo connect with an access token instead: [their guide](git-servers.md).
    install page. Choose **All repositories** or select repositories, then **Install**.
 4. You land back on Settings → Git providers showing the connected app and its installations.
 
-Install the app on more accounts or organizations with **Install on another account**.
+Install the app on more accounts or organizations with **Install on another account**. Servera
+creates the app private, and GitHub installs a private app only on the account that owns it: to
+install an app made on your personal account on one of your organizations, first open the app on
+GitHub (Settings → Developer settings → GitHub Apps → the app → Advanced) and choose **Make public**.
+That lets other accounts install it on their own repositories only; it gives them nothing of yours.
+Then give the organization to a workspace under Git providers, unless it has every account.
 
 With more than one workspace, Settings → Git providers → **Workspaces** says which accounts each workspace
 may use: its members list, build and preview only those accounts' private repositories. The token in

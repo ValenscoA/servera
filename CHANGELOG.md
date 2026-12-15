@@ -15,6 +15,11 @@ How to write an entry:
 
 ### Added
 
+- **Review changes before deploying.** **Review**, on the canvas bar or a service's bar, lists every
+  change waiting: each setting with its running and saved value, each variable by name, who made it
+  and when. Put back one change, leave a service out, add a note, and deploy them together; the
+  Activity popover keeps each deploy with its note and what it changed, and deployments show the
+  note ([guide](docs/guides/changes.md), [ADR 0056](docs/adr/0056-change-sets.md)).
 - **Cron run history.** A cron service's Overview lists its runs: scheduled or by whom, how each
   ended, how long it took and the end of its output, with when the next is due. A failed run sends
   the new Cron run failed alert ([guide](docs/guides/cron-jobs.md), [ADR 0055](docs/adr/0055-cron-runs.md)).
@@ -97,6 +102,13 @@ How to write an entry:
 
 ### Fixed
 
+- **Deploy shows at once that it started.** Changes stopped showing as waiting only when the new
+  deployment went live, so after Deploy the bar and the blue card stayed as if nothing had happened.
+  They clear the moment Deploy is pressed, and the card shows the new deployment building while the
+  running one keeps serving; if it fails, its changes wait again.
+- **The GitHub guide no longer says the app installs on organizations as it is.** Servera creates
+  its GitHub App private, which GitHub installs only on the account that owns it; the guide says how
+  to make it public first.
 - **A failed check in the notification dialog no longer breaks the page** in browsers whose scrolling
   returns a promise.
 

@@ -20,6 +20,8 @@ type ServiceChanges struct {
 	Shared       []VariableChange `json:"shared" nullable:"false"`
 	// Settings lists the changed sections.
 	Settings []serviceChangeSection `json:"settings" nullable:"false"`
+	// Fields are the changed settings one by one, with their values (ADR 0056).
+	Fields []SettingChange `json:"fields" nullable:"false"`
 	// VariablesRestorable: the deployment kept a snapshot, so variable changes can be discarded.
 	VariablesRestorable bool `json:"variablesRestorable"`
 }
@@ -59,22 +61,36 @@ func configSections(c any) map[serviceChangeSection]string {
 	return out
 }
 
-// pendingDeployment is the deployment changes are measured against: the one the canvas shows.
+// pendingDeployment is the deployment changes are measured against: the one the canvas shows, or
+// a newer one on its way, which already carries what was changed before it. Once that one fails,
+// its changes count as waiting again: they never ran.
 func (s *Server) pendingDeployment(ctx context.Context, serviceID, envID uuid.UUID) (*Deployment, error) {
 	latest, err := s.store.LatestDeployments(ctx, envID)
 	if err != nil {
 		return nil, err
 	}
+	inflight, err := s.store.InFlightDeployments(ctx, envID)
+	if err != nil {
+		return nil, err
+	}
 	for i := range latest {
 		if latest[i].ServiceID == serviceID && latest[i].Status != StatusRemoved {
-			return &latest[i], nil
+			return changesBase(latest[i], inflight), nil
 		}
 	}
 	return nil, nil
 }
 
+// changesBase is d, or the service's deployment on its way when that is newer.
+func changesBase(d Deployment, inflight map[uuid.UUID]Deployment) *Deployment {
+	if f, ok := inflight[d.ServiceID]; ok && f.CreatedAt.After(d.CreatedAt) {
+		return &f
+	}
+	return &d
+}
+
 func (s *Server) serviceChanges(ctx context.Context, sv Service, envID uuid.UUID) (ServiceChanges, *VariablesSnapshot, error) {
-	out := ServiceChanges{Variables: []VariableChange{}, Shared: []VariableChange{}, Settings: []serviceChangeSection{}}
+	out := ServiceChanges{Variables: []VariableChange{}, Shared: []VariableChange{}, Settings: []serviceChangeSection{}, Fields: []SettingChange{}}
 	dep, err := s.pendingDeployment(ctx, sv.ID, envID)
 	if err != nil || dep == nil || sv.Kind == "bucket" {
 		return out, nil, err
@@ -96,6 +112,7 @@ func (s *Server) serviceChanges(ctx context.Context, sv Service, envID uuid.UUID
 			out.Settings = append(out.Settings, k)
 		}
 	}
+	out.Fields = settingChanges(base, inst.Config)
 	// Declared extensions need a deploy only when the libraries loaded at start change (ADR 0027).
 	if !slices.Equal(pgPreloads(inst.Config), pgPreloads(base)) {
 		out.Settings = append(out.Settings, changeDatabase)
@@ -152,6 +169,10 @@ type discardServiceChangesRequest struct {
 	serviceEnvParams
 	Variables *bool `json:"variables,omitempty" default:"true"`
 	Settings  *bool `json:"settings,omitempty" default:"true"`
+	// Keys and Paths put back only these variables and settings; when either is given, nothing
+	// else is touched (ADR 0056).
+	Keys  []string `json:"keys,omitempty" description:"Only these variables of the service."`
+	Paths []string `json:"paths,omitempty" description:"Only these settings, as fields lists them: deploy.replicas."`
 }
 
 // discardServiceChanges puts a service's own variables and its settings back to what its
@@ -169,8 +190,12 @@ func (s *Server) discardServiceChanges(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
+	targeted := len(in.Keys) > 0 || len(in.Paths) > 0
 	wantVars := in.Variables == nil || *in.Variables
 	wantSettings := in.Settings == nil || *in.Settings
+	if targeted {
+		wantVars, wantSettings = len(in.Keys) > 0, len(in.Paths) > 0
+	}
 
 	changes, snap, err := s.serviceChanges(r.Context(), sv, env.ID)
 	if err != nil {
@@ -200,12 +225,28 @@ func (s *Server) discardServiceChanges(w http.ResponseWriter, r *http.Request) {
 			s.fail(w, err)
 			return
 		}
-		cfg.Source, cfg.Build, cfg.Deploy, cfg.Networking = base.Source, base.Build, base.Deploy, base.Networking
+		if targeted {
+			for _, p := range in.Paths {
+				if !slices.ContainsFunc(changes.Fields, func(f SettingChange) bool { return f.Path == p }) {
+					s.fail(w, validationError{errors.New(p + " has not changed")})
+					return
+				}
+				if cfg, err = restoreSetting(cfg, base, p); err != nil {
+					s.fail(w, err)
+					return
+				}
+			}
+			discarded["settings"] = in.Paths
+		} else {
+			autoUpdate := cfg.Source.AutoUpdate // applies without a deploy (ADR 0053), so not a change
+			cfg.Source, cfg.Build, cfg.Deploy, cfg.Networking = base.Source, base.Build, base.Deploy, base.Networking
+			cfg.Source.AutoUpdate = autoUpdate
+			discarded["settings"] = changes.Settings
+		}
 		if err := s.store.UpdateInstanceConfig(r.Context(), sv.ID, env.ID, cfg); err != nil {
 			s.fail(w, err)
 			return
 		}
-		discarded["settings"] = changes.Settings
 	}
 	if wantVars && len(changes.Variables) > 0 {
 		if snap == nil {
@@ -214,19 +255,38 @@ func (s *Server) discardServiceChanges(w http.ResponseWriter, r *http.Request) {
 		}
 		set := map[string]string{}
 		var remove []string
-		for _, c := range changes.Variables {
+		restore := changes.Variables
+		if targeted {
+			restore = nil
+			for _, k := range in.Keys {
+				i := slices.IndexFunc(changes.Variables, func(c VariableChange) bool { return c.Key == k })
+				if i < 0 {
+					s.fail(w, validationError{errors.New(k + " has not changed")})
+					return
+				}
+				restore = append(restore, changes.Variables[i])
+			}
+		}
+		for _, c := range restore {
 			if c.Change == "added" {
 				remove = append(remove, c.Key)
 			} else {
 				set[c.Key] = snap.Own[c.Key]
 			}
 		}
-		if err := s.store.UpsertVariables(r.Context(), sv.ProjectID, env.ID, &sv.ID, set, remove); err != nil {
+		// A removed sealed variable comes back sealed, in the same transaction.
+		var seal []string
+		for _, c := range restore {
+			if c.Change == "removed" && slices.Contains(snap.Sealed, c.Key) {
+				seal = append(seal, c.Key)
+			}
+		}
+		if err := s.store.UpsertVariablesSealing(r.Context(), sv.ProjectID, env.ID, &sv.ID, set, remove, seal); err != nil {
 			s.fail(w, err)
 			return
 		}
-		keys := make([]string, 0, len(changes.Variables))
-		for _, c := range changes.Variables {
+		keys := make([]string, 0, len(restore))
+		for _, c := range restore {
 			keys = append(keys, c.Key)
 		}
 		discarded["variables"] = keys

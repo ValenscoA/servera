@@ -95,6 +95,15 @@ export type VariableChange = Schemas['VariableChange']
 /** What a service changed since its deployment (internal/server/changes.go). */
 export type ServiceChanges = Schemas['ServiceChanges']
 
+/** One setting that differs from the running deployment's, with both values (ADR 0056). */
+export type SettingChange = Schemas['SettingChange']
+
+/** Every service of an environment with changes waiting for a deploy. */
+export type EnvironmentChanges = Schemas['EnvironmentChanges']
+
+/** Changes deployed together, with their note (ADR 0056). */
+export type ChangeSet = Schemas['ChangeSet']
+
 export type VariablesPatch = Schemas['PatchVariablesRequest']
 
 export type Volume = Schemas['Volume']

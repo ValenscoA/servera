@@ -61,6 +61,7 @@ record supersedes an earlier one.
 | [0053](0053-automatic-image-updates.md) | Automatic image updates in a window | Accepted |
 | [0054](0054-audit-log.md) | Reading the audit log | Accepted |
 | [0055](0055-cron-runs.md) | Cron run history | Accepted |
+| [0056](0056-change-sets.md) | Change sets | Accepted |
 
 ## Template
 

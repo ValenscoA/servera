@@ -477,8 +477,12 @@ saved at once but only reaches the running containers on the next deploy. Until 
 is blue everywhere it appears: its card turns blue with an "Edited" tag and "N Changes" in place of
 its state, the sidebar shows "Changed", the changed section in the inspector carries a dot, and a
 bar at the top of the inspector offers **Deploy Now**. Over the canvas, a blue bar reads "Apply N
-changes" with **Details** (which services, how many changes each), **Deploy** (⇧↵) and a menu to
-discard everything. The server tells variables apart by
+changes" with **Review**, **Deploy** (⇧↵) and a menu to discard everything. Review lists every
+change by service: a setting with its running and saved value (`not set → /health`), a variable by
+name with added, edited or removed, who made it and when, and **Put back** for each; a service can be
+left out, and a note says what the changes are for. Deploy makes them one change set (ADR 0056),
+listed in Activity with its note; the moment it is pressed the changes stop waiting and the card
+shows the new deployment building. The server tells variables apart by
 a fingerprint taken when each deployment is built, so a value edited and put back is no change.
 
 The inspector's bar names each change (`DATABASE_URL edited`, `Deploy settings`); in Variables,

@@ -2,15 +2,13 @@ import { useState } from 'react'
 import { Link, Outlet, useRouterState } from '@tanstack/react-router'
 import { Activity, Bell, ChartNoAxesColumn, ChevronRight, Network, ScrollText, Settings, TriangleAlert } from 'lucide-react'
 import type { ReactNode } from 'react'
-import { StatusDot } from '@/components/ui/Badge'
 import { PopoverContent, PopoverRoot, PopoverTrigger } from '@/components/ui/Popover'
 import { Tooltip } from '@/components/ui/Tooltip'
 import { attentionPlace, useOpenAttention } from '@/features/service/openAttention'
 import { cn } from '@/lib/cn'
-import { pluralize, relativeTime } from '@/lib/format'
+import { pluralize } from '@/lib/format'
 import { useCanvas, useProject } from '@/lib/queries'
-import { deploymentStatusInfo } from '@/lib/status'
-import { triggerName } from '@/lib/triggers'
+import { ActivityFeed } from '@/features/project/ActivityFeed'
 import { AccountMenu } from './AppShell'
 import { Logo } from './Logo'
 import { EnvironmentPicker, ProjectPicker } from './ProjectPickers'
@@ -258,12 +256,6 @@ function AttentionButton({ projectId, envId }: { projectId: string; envId: strin
 }
 
 function ActivityButton({ projectId, envId }: { projectId: string; envId: string }) {
-  const canvas = useCanvas(projectId, envId)
-  const items = (canvas.data?.services ?? [])
-    .filter((s) => s.deployment)
-    .map((s) => ({ name: s.service.name, d: s.deployment! }))
-    .sort((a, b) => b.d.createdAt.localeCompare(a.d.createdAt))
-    .slice(0, 12)
   return (
     <PopoverRoot>
       <Tooltip content="Activity" side="bottom">
@@ -271,32 +263,9 @@ function ActivityButton({ projectId, envId }: { projectId: string; envId: string
           <Activity />
         </PopoverTrigger>
       </Tooltip>
-      <PopoverContent align="end" className="w-80">
+      <PopoverContent align="end" className="w-96">
         <h2 className="border-b border-border px-4 py-3 text-body font-semibold">Activity</h2>
-        {items.length === 0 ? (
-          <p className="px-4 py-8 text-center text-body text-fg-muted">Nothing has happened here yet.</p>
-        ) : (
-          <ul className="max-h-96 overflow-y-auto p-1.5">
-            {items.map(({ name, d }) => {
-              const info = deploymentStatusInfo(d.status)
-              return (
-                <li key={d.id} className="flex items-start gap-3 rounded-control px-2.5 py-2">
-                  <StatusDot info={info} className="mt-1.5" />
-                  <div className="min-w-0 flex-1 text-body">
-                    <p className="truncate">
-                      <span className="font-medium">{name}</span>{' '}
-                      <span className="text-fg-muted">{info.label.toLowerCase()}</span>
-                    </p>
-                    <p className="mt-0.5 text-caption text-fg-subtle">
-                      <span className="first-letter:uppercase">{triggerName(d.trigger)}</span> ·{' '}
-                      {relativeTime(d.createdAt)}
-                    </p>
-                  </div>
-                </li>
-              )
-            })}
-          </ul>
-        )}
+        <ActivityFeed projectId={projectId} envId={envId} />
       </PopoverContent>
     </PopoverRoot>
   )

@@ -375,14 +375,16 @@ const ServiceNode = memo(function ServiceNode({ data, selected }: NodeProps<Serv
   const cardSelected = selected && !volumeOpen
   const openVolume = useContext(OpenVolume)
   const { service, config, deployment, domains, volumes } = item
-  const status = serviceStatusInfo(deployment, !!config.deploy.cronSchedule)
+  // A newer deployment on its way shows as the card's state: something started the moment Deploy was pressed.
+  const current = item.next ?? deployment
+  const status = serviceStatusInfo(current, !!config.deploy.cronSchedule)
   const domain = domains[0]
   const volume = volumes[0]
   const failed = status.tone === 'danger'
   const busy = status.busy
   const pending = pendingChanges(item)
   const changed = pending.any && !busy
-  const elapsed = useElapsed(deployment?.buildStartedAt ?? deployment?.createdAt, busy)
+  const elapsed = useElapsed(current?.buildStartedAt ?? current?.createdAt, busy)
   const subtitle = domain?.hostname ?? (service.kind === 'app' && !config.source.type ? 'No source yet' : '')
   const tone = changed ? 'text-change' : failed ? 'text-danger' : busy ? 'text-warning' : status.tone === 'success' ? 'text-success' : 'text-fg-muted'
   // Amber, still: works, but something needs a person (a domain not pointing here, a variable

@@ -7,6 +7,7 @@ import { errorMessage } from '@/lib/api'
 import type { PendingChanges } from '@/lib/pending'
 import { useDiscardChanges, useServiceChanges } from '@/lib/queries'
 import type { ServiceChanges, VariableChange } from '@/lib/types'
+import { ReviewChangesDialog } from '../project/ReviewChangesDialog'
 
 const sectionNames: Record<ServiceChanges['settings'][number], string> = {
   source: 'Source',
@@ -20,8 +21,8 @@ const sectionNames: Record<ServiceChanges['settings'][number], string> = {
 const changeWords: Record<VariableChange['change'], string> = { added: 'added', edited: 'edited', removed: 'removed' }
 
 /**
- * Saved, not deployed (experience.md, "Change"): what changed, by name, with the two ways
- * out: deploy it, or discard it and go back to what is running.
+ * Saved, not deployed (experience.md, "Change"): what changed, by name, with the ways out: review
+ * it change by change (ADR 0056), deploy it, or discard it and go back to what is running.
  */
 export function ChangesBar({
   projectId,
@@ -31,6 +32,7 @@ export function ChangesBar({
   pending,
   deploying,
   onDeploy,
+  onDeployed,
   onDiscarded,
 }: {
   projectId: string
@@ -40,11 +42,13 @@ export function ChangesBar({
   pending: PendingChanges
   deploying: boolean
   onDeploy: () => void
+  onDeployed: () => void
   onDiscarded: () => void
 }) {
   const changes = useServiceChanges(serviceId, environmentId, true)
   const discard = useDiscardChanges(projectId, environmentId)
   const [confirm, setConfirm] = useState(false)
+  const [review, setReview] = useState(false)
   const c = changes.data
   const own = c?.variables ?? []
   const shared = c?.shared ?? []
@@ -61,7 +65,13 @@ export function ChangesBar({
   return (
     <div role="status" className="mx-6 mb-3 flex items-center gap-3 rounded-card bg-change-soft py-1.5 pr-1.5 pl-4 text-body">
       <span className="size-2 shrink-0 rounded-full bg-change" aria-hidden />
-      <div className="flex min-w-0 flex-1 items-center gap-2 overflow-hidden">
+      <button
+        type="button"
+        onClick={() => setReview(true)}
+        disabled={items.length === 0}
+        aria-label="Review changes"
+        className="-my-1 -ml-2 flex min-w-0 flex-1 items-center gap-2 overflow-hidden rounded-control py-1 pl-2 text-left transition-colors enabled:hover:bg-change-soft"
+      >
         <span className="shrink-0 font-semibold text-change">{pending.label || 'Changes saved'}</span>
         {items.length > 0 && (
           <ul className="flex min-w-0 gap-1 overflow-hidden" aria-label="Changes">
@@ -77,13 +87,13 @@ export function ChangesBar({
             {items.length > 3 && <li className="shrink-0 px-1 py-0.5 text-micro text-fg-muted">+{items.length - 3}</li>}
           </ul>
         )}
-        {own.length > 0 && c && !c.variablesRestorable && (
-          <InfoTip>
-            These variable edits were made before Servera kept a copy of the running deployment&apos;s variables, so they
-            cannot be discarded. Change them back by hand, or deploy.
-          </InfoTip>
-        )}
-      </div>
+      </button>
+      {own.length > 0 && c && !c.variablesRestorable && (
+        <InfoTip>
+          These variable edits were made before Servera kept a copy of the running deployment&apos;s variables, so they
+          cannot be discarded. Change them back by hand, or deploy.
+        </InfoTip>
+      )}
       <span className="flex shrink-0 items-center gap-1">
         {canDiscard && (
           <button
@@ -106,6 +116,14 @@ export function ChangesBar({
         </button>
       </span>
 
+      <ReviewChangesDialog
+        open={review}
+        onOpenChange={setReview}
+        projectId={projectId}
+        environmentId={environmentId}
+        serviceId={serviceId}
+        onDeployed={onDeployed}
+      />
       <ConfirmDialog
         open={confirm}
         onOpenChange={setConfirm}

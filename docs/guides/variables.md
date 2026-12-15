@@ -4,7 +4,7 @@ A service's variables are encrypted at rest and set in its containers at deploy.
 service's **Variables** tab (one at a time, or all at once with **Edit as Text** in `.env` form);
 **shared variables**, which every service of an environment receives, are in the project's
 Settings. A service variable with the same name as a shared one wins. Changes apply on the next
-deploy.
+deploy: [review and deploy them](changes.md) together, with a note.
 
 ## Sealed variables
 

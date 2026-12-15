@@ -87,7 +87,7 @@ function Heading({ children, aside }: { children: ReactNode; aside?: ReactNode }
 
 function StatusHero({ ctx, onShowLogs }: { ctx: ServicePanelContext; onShowLogs: () => void }) {
   const { service, deployment: d, domains, config, replicas } = ctx.node
-  const info = serviceStatusInfo(d, !!config.deploy.cronSchedule)
+  const info = serviceStatusInfo(ctx.node.next ?? d, !!config.deploy.cronSchedule)
   const redeploy = useRedeploy(ctx.projectId, ctx.environment.id)
   const deploy = useDeploy(ctx.projectId, ctx.environment.id)
   const failed = d && (d.status === 'failed' || d.status === 'crashed')

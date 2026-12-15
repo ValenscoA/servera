@@ -53,6 +53,9 @@ func snapshotOf(vars []Variable, serviceID uuid.UUID) VariablesSnapshot {
 			snap.Shared[v.Key] = v.Value
 		case *v.ServiceID == serviceID:
 			snap.Own[v.Key] = v.Value
+			if v.Sealed {
+				snap.Sealed = append(snap.Sealed, v.Key)
+			}
 		}
 	}
 	return snap
@@ -73,6 +76,9 @@ func (s *Server) recordVariables(ctx context.Context, dep Deployment) error {
 type VariableChange struct {
 	Key    string `json:"key"`
 	Change string `json:"change" enum:"added,edited,removed"`
+	// By and At: who changed it last and when, where the audit log says (ADR 0056).
+	By string     `json:"by,omitempty"`
+	At *time.Time `json:"at,omitempty"`
 }
 
 // diffVariables lists how `now` differs from `then`, by key.
@@ -82,14 +88,14 @@ func diffVariables(then, now map[string]string) []VariableChange {
 		old, ok := then[k]
 		switch {
 		case !ok:
-			out = append(out, VariableChange{k, "added"})
+			out = append(out, VariableChange{Key: k, Change: "added"})
 		case old != v:
-			out = append(out, VariableChange{k, "edited"})
+			out = append(out, VariableChange{Key: k, Change: "edited"})
 		}
 	}
 	for k := range then {
 		if _, ok := now[k]; !ok {
-			out = append(out, VariableChange{k, "removed"})
+			out = append(out, VariableChange{Key: k, Change: "removed"})
 		}
 	}
 	slices.SortFunc(out, func(a, b VariableChange) int { return strings.Compare(a.Key, b.Key) })

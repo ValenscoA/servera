@@ -2605,6 +2605,172 @@
         "x-servera-access": "viewer"
       }
     },
+    "/projects/{projectID}/change-sets": {
+      "get": {
+        "description": "The environment's deployed change sets, newest first, 30 at a time; pass before for older ones.",
+        "operationId": "listChangeSets",
+        "parameters": [
+          {
+            "name": "environment",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "before",
+            "in": "query",
+            "description": "The createdAt of the last set of the previous page.",
+            "schema": {
+              "description": "The createdAt of the last set of the previous page.",
+              "type": "string"
+            }
+          },
+          {
+            "name": "projectID",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "default": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChangeSetsResponse"
+                }
+              }
+            }
+          }
+        },
+        "x-servera-access": "viewer"
+      }
+    },
+    "/projects/{projectID}/changes": {
+      "get": {
+        "description": "Every service with changes waiting for a deploy in the environment, in detail.",
+        "operationId": "environmentChangesHandler",
+        "parameters": [
+          {
+            "name": "environment",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "projectID",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "default": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EnvironmentChanges"
+                }
+              }
+            }
+          }
+        },
+        "x-servera-access": "viewer"
+      }
+    },
+    "/projects/{projectID}/changes/deploy": {
+      "post": {
+        "description": "Deploys the listed services (every service with changes when none is listed) as one change set, with its note.",
+        "operationId": "deployChanges",
+        "parameters": [
+          {
+            "name": "environment",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "projectID",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeployChangesRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "default": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeployChangesResponse"
+                }
+              }
+            }
+          }
+        },
+        "x-servera-access": "member"
+      }
+    },
     "/projects/{projectID}/compose": {
       "post": {
         "description": "Imports services from inline Compose content or an HTTPS URL.",
@@ -11423,7 +11589,7 @@
             "type": "array"
           },
           "changes": {
-            "description": "The number of changes waiting for the next deploy, including shared variables and settings sections.",
+            "description": "The number of changes waiting for the next deploy: each setting and variable, shared ones included.",
             "type": "integer"
           },
           "config": {
@@ -11452,6 +11618,9 @@
           "memoryMB": {
             "format": "double",
             "type": "number"
+          },
+          "next": {
+            "$ref": "#/components/schemas/Deployment"
           },
           "replicas": {
             "items": {
@@ -11637,6 +11806,116 @@
         "required": [
           "current",
           "new"
+        ],
+        "type": "object"
+      },
+      "ChangeSet": {
+        "properties": {
+          "author": {
+            "type": "string"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "deployments": {
+            "items": {
+              "$ref": "#/components/schemas/ChangeSetDeploy"
+            },
+            "type": "array"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "summary": {
+            "items": {
+              "$ref": "#/components/schemas/ChangeSetService"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "message",
+          "createdAt",
+          "summary",
+          "deployments"
+        ],
+        "type": "object"
+      },
+      "ChangeSetDeploy": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "serviceId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/DeploymentStatus"
+          }
+        },
+        "required": [
+          "id",
+          "serviceId",
+          "status"
+        ],
+        "type": "object"
+      },
+      "ChangeSetService": {
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "serviceId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "settings": {
+            "items": {
+              "$ref": "#/components/schemas/SettingChange"
+            },
+            "type": "array"
+          },
+          "shared": {
+            "items": {
+              "$ref": "#/components/schemas/VariableChange"
+            },
+            "type": "array"
+          },
+          "variables": {
+            "items": {
+              "$ref": "#/components/schemas/VariableChange"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "serviceId",
+          "name",
+          "settings",
+          "variables",
+          "shared"
+        ],
+        "type": "object"
+      },
+      "ChangeSetsResponse": {
+        "properties": {
+          "changeSets": {
+            "items": {
+              "$ref": "#/components/schemas/ChangeSet"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "changeSets"
         ],
         "type": "object"
       },
@@ -13665,6 +13944,48 @@
         ],
         "type": "object"
       },
+      "DeployChangesRequest": {
+        "properties": {
+          "message": {
+            "description": "What the changes are for, at most 500 characters.",
+            "type": "string"
+          },
+          "services": {
+            "description": "The services to deploy; every service with changes when empty.",
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "DeployChangesResponse": {
+        "properties": {
+          "changeSet": {
+            "$ref": "#/components/schemas/ChangeSet"
+          },
+          "deployments": {
+            "items": {
+              "$ref": "#/components/schemas/Deployment"
+            },
+            "type": "array"
+          },
+          "failed": {
+            "items": {
+              "$ref": "#/components/schemas/DeployFailure"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "changeSet",
+          "deployments",
+          "failed"
+        ],
+        "type": "object"
+      },
       "DeployConfig": {
         "properties": {
           "cronSchedule": {
@@ -13715,6 +14036,26 @@
         ],
         "type": "object"
       },
+      "DeployFailure": {
+        "properties": {
+          "error": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "serviceId": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "serviceId",
+          "name",
+          "error"
+        ],
+        "type": "object"
+      },
       "DeployRequest": {
         "properties": {
           "commit": {
@@ -13740,6 +14081,13 @@
               "null",
               "string"
             ]
+          },
+          "changeMessage": {
+            "type": "string"
+          },
+          "changeSetId": {
+            "format": "uuid",
+            "type": "string"
           },
           "config": {
             "$ref": "#/components/schemas/ServiceConfig"
@@ -13935,6 +14283,20 @@
       },
       "DiscardServiceChangesRequest": {
         "properties": {
+          "keys": {
+            "description": "Only these variables of the service.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "paths": {
+            "description": "Only these settings, as fields lists them: deploy.replicas.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
           "settings": {
             "default": true,
             "type": "boolean"
@@ -14279,6 +14641,20 @@
           "name",
           "slug",
           "createdAt"
+        ],
+        "type": "object"
+      },
+      "EnvironmentChanges": {
+        "properties": {
+          "services": {
+            "items": {
+              "$ref": "#/components/schemas/ServiceChangesEntry"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "services"
         ],
         "type": "object"
       },
@@ -19493,6 +19869,12 @@
               "string"
             ]
           },
+          "fields": {
+            "items": {
+              "$ref": "#/components/schemas/SettingChange"
+            },
+            "type": "array"
+          },
           "settings": {
             "items": {
               "$ref": "#/components/schemas/ServiceChangeSection"
@@ -19520,7 +19902,23 @@
           "variables",
           "shared",
           "settings",
+          "fields",
           "variablesRestorable"
+        ],
+        "type": "object"
+      },
+      "ServiceChangesEntry": {
+        "properties": {
+          "changes": {
+            "$ref": "#/components/schemas/ServiceChanges"
+          },
+          "service": {
+            "$ref": "#/components/schemas/Service"
+          }
+        },
+        "required": [
+          "service",
+          "changes"
         ],
         "type": "object"
       },
@@ -19683,6 +20081,34 @@
             "type": "array"
           }
         },
+        "type": "object"
+      },
+      "SettingChange": {
+        "properties": {
+          "at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "by": {
+            "description": "Who changed it last, when the audit log says.",
+            "type": "string"
+          },
+          "from": {
+            "description": "Its value in the running deployment; null when it was not set."
+          },
+          "path": {
+            "description": "The setting, as in the service's configuration: deploy.replicas, build.builder.",
+            "type": "string"
+          },
+          "to": {
+            "description": "Its saved value; null when it is no longer set."
+          }
+        },
+        "required": [
+          "path",
+          "from",
+          "to"
+        ],
         "type": "object"
       },
       "SetupRequest": {
@@ -20868,6 +21294,13 @@
       },
       "VariableChange": {
         "properties": {
+          "at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "by": {
+            "type": "string"
+          },
           "change": {
             "enum": [
               "added",

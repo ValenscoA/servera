@@ -151,7 +151,6 @@ export function ProjectPage() {
               projectId={projectId}
               environmentId={env.id}
               services={services}
-              onSelect={(id) => selectService(id, 'overview')}
             />
             <MigrationPanel
               projectId={projectId}

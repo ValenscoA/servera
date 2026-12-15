@@ -2,35 +2,34 @@ import { Ellipsis, Undo2 } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { toast } from 'sonner'
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
-import { MenuContent, MenuItem, MenuLabel, MenuRoot, MenuTrigger } from '@/components/ui/Menu'
+import { MenuContent, MenuItem, MenuRoot, MenuTrigger } from '@/components/ui/Menu'
 import { errorMessage } from '@/lib/api'
 import { pluralize } from '@/lib/format'
 import { isTypingTarget } from '@/lib/platform'
 import { pendingChanges } from '@/lib/pending'
-import { useDeploy, useDiscardChanges } from '@/lib/queries'
+import { useDeployChanges, useDiscardChanges } from '@/lib/queries'
 import { isInProgress } from '@/lib/status'
 import type { CanvasService } from '@/lib/types'
+import { ReviewChangesDialog } from './ReviewChangesDialog'
 
 /**
- * Saved but not deployed (experience.md, "Change"): a blue bar over the canvas names the
- * services waiting for a deploy and deploys them in one go.
+ * Saved but not deployed (experience.md, "Change"): a blue bar over the canvas counts what waits,
+ * opens the review of every change (ADR 0056), and deploys them in one go as one change set.
  */
 export function PendingChangesBar({
   projectId,
   environmentId,
   services,
-  onSelect,
 }: {
   projectId: string
   environmentId: string
   services: CanvasService[]
-  onSelect: (id: string) => void
 }) {
-  const deploy = useDeploy(projectId, environmentId)
+  const deploy = useDeployChanges(projectId, environmentId)
   const discard = useDiscardChanges(projectId, environmentId)
-  const [deploying, setDeploying] = useState(false)
   const [discarding, setDiscarding] = useState(false)
   const [confirm, setConfirm] = useState(false)
+  const [review, setReview] = useState(false)
   const waiting = services.filter((s) => pendingChanges(s).any && !isInProgress(s.deployment?.status ?? ''))
   const count = waiting.length
   // ⇧↵ deploys what waits, from anywhere on the canvas (not while typing or in a dialog).
@@ -47,14 +46,19 @@ export function PendingChangesBar({
   }, [count])
   if (waiting.length === 0) return null
 
-  const deployAll = async () => {
-    setDeploying(true)
-    const results = await Promise.allSettled(waiting.map((s) => deploy.mutateAsync(s.service.id)))
-    setDeploying(false)
-    const failed = results.filter((r) => r.status === 'rejected')
-    if (failed.length > 0) toast.error(errorMessage((failed[0] as PromiseRejectedResult).reason))
-    else toast.success(waiting.length === 1 ? `Deploying ${waiting[0].service.name}` : `Deploying ${waiting.length} services`)
-  }
+  const deployAll = () =>
+    deploy.mutate(
+      { services: waiting.map((s) => s.service.id) },
+      {
+        onSuccess: (res) => {
+          for (const f of res.failed) toast.error(`${f.name}: ${f.error}`)
+          if (res.deployments.length > 0) {
+            toast.success(res.deployments.length === 1 ? `Deploying ${waiting[0].service.name}` : `Deploying ${res.deployments.length} services`)
+          }
+        },
+        onError: (e) => toast.error(errorMessage(e)),
+      },
+    )
 
   const discardAll = async () => {
     setDiscarding(true)
@@ -80,31 +84,21 @@ export function PendingChangesBar({
       <p className="mr-3 text-lead font-semibold whitespace-nowrap text-change">
         Apply {pluralize(total, 'change')}
       </p>
-      <MenuRoot>
-        <MenuTrigger className="inline-flex h-8 items-center rounded-control px-3 text-body font-medium text-fg shadow-[inset_0_0_0_1px_var(--border-strong)] transition-colors hover:bg-surface-2">
-          Details
-        </MenuTrigger>
-        <MenuContent align="start" className="min-w-60">
-          <MenuLabel>Waiting for a deploy</MenuLabel>
-          {waiting.map((s) => {
-            const p = pendingChanges(s)
-            return (
-              <MenuItem key={s.service.id} onSelect={() => onSelect(s.service.id)}>
-                <span className="flex-1">{s.service.name}</span>
-                <span className="text-caption text-change">{pluralize(p.count, 'change')}</span>
-              </MenuItem>
-            )
-          })}
-        </MenuContent>
-      </MenuRoot>
       <button
         type="button"
-        onClick={() => void deployAll()}
-        disabled={deploying}
+        onClick={() => setReview(true)}
+        className="inline-flex h-8 items-center rounded-control px-3 text-body font-medium text-fg shadow-[inset_0_0_0_1px_var(--border-strong)] transition-colors hover:bg-surface-2"
+      >
+        Review
+      </button>
+      <button
+        type="button"
+        onClick={deployAll}
+        disabled={deploy.isPending}
         aria-keyshortcuts="Shift+Enter"
         className="inline-flex h-8 shrink-0 items-center gap-2 rounded-control bg-change px-3.5 text-body font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-60"
       >
-        {deploying ? 'Deploying…' : 'Deploy'}
+        {deploy.isPending ? 'Deploying…' : 'Deploy'}
         <kbd className="font-sans text-micro font-medium opacity-75">⇧↵</kbd>
       </button>
       <MenuRoot>
@@ -120,6 +114,7 @@ export function PendingChangesBar({
           </MenuItem>
         </MenuContent>
       </MenuRoot>
+      <ReviewChangesDialog open={review} onOpenChange={setReview} projectId={projectId} environmentId={environmentId} />
       <ConfirmDialog
         open={confirm}
         onOpenChange={setConfirm}

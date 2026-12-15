@@ -373,6 +373,7 @@ function TimelineRow({
           {word && !lead && <span className={cn('shrink-0 text-caption font-medium', word.className)}>{word.text}</span>}
         </span>
         <span className="block truncate text-caption text-fg-muted">{meta.join(' · ')}</span>
+        {d.changeMessage && <span className="block truncate text-caption text-fg">“{d.changeMessage}”</span>}
         {reason && <span className={cn('block truncate text-caption', reason.danger ? 'text-danger' : 'text-fg-muted')}>{reason.text}</span>}
         {busy && <Steps d={d} />}
       </button>
@@ -489,6 +490,7 @@ export function DeploymentSheet({
                 {absoluteTime(d.createdAt)} · {triggerName(d.trigger)}
               </p>
             )}
+            {d?.changeMessage && <p className="mt-1 text-body break-words text-fg">“{d.changeMessage}”</p>}
           </div>
           {d && <DeploymentMenu d={d} isLive={isLive} actions={actions} />}
           <button

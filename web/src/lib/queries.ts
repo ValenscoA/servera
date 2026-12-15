@@ -2,7 +2,7 @@
 import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api, isApiError } from './api'
 import { withViewTransition } from './motion'
-import type { APIToken, Backup, Canvas, Service, ServiceConfig, UUID, VariablesPatch } from './types'
+import type { APIToken, Backup, Canvas, Deployment, Service, ServiceConfig, UUID, VariablesPatch } from './types'
 
 // An `all…` or `project…` key is a prefix: invalidating it reaches every key that starts with it.
 export const keys = {
@@ -29,6 +29,9 @@ export const keys = {
   allCanvases: ['canvas'] as const,
   projectCanvases: (projectId: UUID) => ['canvas', projectId] as const,
   canvas: (projectId: UUID, envId: UUID) => ['canvas', projectId, envId] as const,
+  // Under the canvas's key: whatever refreshes the canvas refreshes these too.
+  environmentChanges: (projectId: UUID, envId: UUID) => ['canvas', projectId, envId, 'changes'] as const,
+  changeSets: (projectId: UUID, envId: UUID) => ['canvas', projectId, envId, 'change-sets'] as const,
   migration: (projectId: UUID) => ['project', projectId, 'migration'] as const,
   sharedVariables: (projectId: UUID, envId: UUID) => ['shared-variables', projectId, envId] as const,
   allReferences: ['references'] as const,
@@ -197,11 +200,41 @@ function useInvalidateService() {
   }
 }
 
+/**
+ * Shows deployments that just started on the canvas at once, instead of after its next poll: the
+ * service stops showing its changes the moment Deploy is pressed (the server, too, measures them
+ * against the deployment on its way).
+ */
+function useShowStarted() {
+  const qc = useQueryClient()
+  return (projectId: UUID, envId: UUID, started: Deployment[]) => {
+    const by = new Map(started.map((d) => [d.serviceId, d]))
+    qc.setQueryData<Canvas>(keys.canvas(projectId, envId), (c) =>
+      c && {
+        ...c,
+        services: c.services.map((s) => {
+          const d = by.get(s.service.id)
+          // The canvas keeps showing the running deployment until the new one is live (as the
+          // server does); only a service with none shows the new one.
+          if (!d) return s
+          return s.deployment && s.deployment.status !== 'removed'
+            ? { ...s, next: d, variablesChanged: false, settingsChanged: false, changes: 0 }
+            : { ...s, deployment: d, variablesChanged: false, settingsChanged: false, changes: 0 }
+        }),
+      },
+    )
+  }
+}
+
 export function useDeploy(projectId: UUID, envId: UUID) {
   const invalidate = useInvalidateService()
+  const showStarted = useShowStarted()
   return useMutation({
     mutationFn: (serviceId: UUID) => api.deploy(serviceId, envId),
-    onSuccess: (_d, serviceId) => invalidate(serviceId, envId, projectId),
+    onSuccess: (d, serviceId) => {
+      showStarted(projectId, envId, [d])
+      invalidate(serviceId, envId, projectId)
+    },
   })
 }
 
@@ -241,6 +274,42 @@ export function useServiceChanges(serviceId: UUID, envId: UUID, enabled: boolean
     queryKey: keys.changes(serviceId, envId),
     queryFn: () => api.serviceChanges(serviceId, envId),
     enabled,
+  })
+}
+
+export function useEnvironmentChanges(projectId: UUID, envId: UUID, enabled = true) {
+  return useQuery({
+    queryKey: keys.environmentChanges(projectId, envId),
+    queryFn: () => api.environmentChanges(projectId, envId),
+    enabled,
+  })
+}
+
+export function useChangeSets(projectId: UUID, envId: UUID, enabled = true) {
+  return useQuery({ queryKey: keys.changeSets(projectId, envId), queryFn: () => api.changeSets(projectId, envId), enabled })
+}
+
+/** Deploys reviewed changes together; with no services listed, every service with changes. */
+export function useDeployChanges(projectId: UUID, envId: UUID) {
+  const qc = useQueryClient()
+  const showStarted = useShowStarted()
+  return useMutation({
+    mutationFn: (body: { services?: UUID[]; message?: string }) => api.deployChanges(projectId, envId, body),
+    onSuccess: (res) => {
+      showStarted(projectId, envId, res.deployments)
+      for (const d of res.deployments) void qc.invalidateQueries({ queryKey: keys.serviceScoped(d.serviceId, envId) })
+      void qc.invalidateQueries({ queryKey: keys.canvas(projectId, envId) })
+    },
+  })
+}
+
+/** Puts some of a service's changes back: variables by key, settings by path. */
+export function useDiscardSome(projectId: UUID, envId: UUID) {
+  const invalidate = useInvalidateService()
+  return useMutation({
+    mutationFn: (v: { serviceId: UUID; keys?: string[]; paths?: string[] }) =>
+      api.discardChanges(v.serviceId, envId, { keys: v.keys, paths: v.paths }),
+    onSuccess: (_d, v) => invalidate(v.serviceId, envId, projectId),
   })
 }
 

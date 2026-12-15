@@ -926,6 +926,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/projects/{projectID}/change-sets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The environment's deployed change sets, newest first, 30 at a time; pass before for older ones. */
+        get: operations["listChangeSets"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/projects/{projectID}/changes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Every service with changes waiting for a deploy in the environment, in detail. */
+        get: operations["environmentChangesHandler"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/projects/{projectID}/changes/deploy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Deploys the listed services (every service with changes when none is listed) as one change set, with its note. */
+        post: operations["deployChanges"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/projects/{projectID}/compose": {
         parameters: {
             query?: never;
@@ -3147,7 +3198,7 @@ export interface components {
         CanvasService: {
             /** @description What works but needs a person, such as a domain that does not resolve. */
             attention: components["schemas"]["Attention"][];
-            /** @description The number of changes waiting for the next deploy, including shared variables and settings sections. */
+            /** @description The number of changes waiting for the next deploy: each setting and variable, shared ones included. */
             changes: number;
             config: components["schemas"]["ServiceConfig"];
             /** Format: double */
@@ -3156,6 +3207,7 @@ export interface components {
             domains: components["schemas"]["Domain"][];
             /** Format: double */
             memoryMB: number;
+            next?: components["schemas"]["Deployment"];
             replicas: components["schemas"]["WorkloadStatus"][];
             service: components["schemas"]["Service"];
             /** @description Whether settings differ from those deployed, including libraries loaded at startup. */
@@ -3202,6 +3254,34 @@ export interface components {
         ChangePasswordRequest: {
             current: string;
             new: string;
+        };
+        ChangeSet: {
+            author?: string;
+            /** Format: date-time */
+            createdAt: string;
+            deployments: components["schemas"]["ChangeSetDeploy"][];
+            /** Format: uuid */
+            id: string;
+            message: string;
+            summary: components["schemas"]["ChangeSetService"][];
+        };
+        ChangeSetDeploy: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            serviceId: string;
+            status: components["schemas"]["DeploymentStatus"];
+        };
+        ChangeSetService: {
+            name: string;
+            /** Format: uuid */
+            serviceId: string;
+            settings: components["schemas"]["SettingChange"][];
+            shared: components["schemas"]["VariableChange"][];
+            variables: components["schemas"]["VariableChange"][];
+        };
+        ChangeSetsResponse: {
+            changeSets: components["schemas"]["ChangeSet"][];
         };
         ChannelProblem: {
             fix?: string;
@@ -3796,6 +3876,17 @@ export interface components {
             /** @description Delete even when the database's final backup fails (409 final_backup_failed). */
             skipFinalBackup?: boolean;
         };
+        DeployChangesRequest: {
+            /** @description What the changes are for, at most 500 characters. */
+            message?: string;
+            /** @description The services to deploy; every service with changes when empty. */
+            services?: string[];
+        };
+        DeployChangesResponse: {
+            changeSet: components["schemas"]["ChangeSet"];
+            deployments: components["schemas"]["Deployment"][];
+            failed: components["schemas"]["DeployFailure"][];
+        };
         DeployConfig: {
             cronSchedule?: string;
             drainSeconds?: number;
@@ -3811,6 +3902,12 @@ export interface components {
             restartPolicy?: "always" | "on-failure" | "never" | "";
             startCommand?: string;
         };
+        DeployFailure: {
+            error: string;
+            name: string;
+            /** Format: uuid */
+            serviceId: string;
+        };
         DeployRequest: {
             /** @description A commit of the service's repository to deploy, without pinning it. The body may be left out. */
             commit?: string;
@@ -3820,6 +3917,9 @@ export interface components {
             buildFinishedAt: null | string;
             /** Format: date-time */
             buildStartedAt: null | string;
+            changeMessage?: string;
+            /** Format: uuid */
+            changeSetId?: string;
             config: components["schemas"]["ServiceConfig"];
             /** Format: date-time */
             createdAt: string;
@@ -3873,6 +3973,10 @@ export interface components {
             password: string;
         };
         DiscardServiceChangesRequest: {
+            /** @description Only these variables of the service. */
+            keys?: string[];
+            /** @description Only these settings, as fields lists them: deploy.replicas. */
+            paths?: string[];
             /** @default true */
             settings?: boolean;
             /** @default true */
@@ -3963,6 +4067,9 @@ export interface components {
             /** Format: uuid */
             projectId: string;
             slug: string;
+        };
+        EnvironmentChanges: {
+            services: components["schemas"]["ServiceChangesEntry"][];
         };
         EnvironmentPreview: {
             headRef: string;
@@ -5409,10 +5516,15 @@ export interface components {
         ServiceChanges: {
             /** Format: uuid */
             deploymentId: null | string;
+            fields: components["schemas"]["SettingChange"][];
             settings: components["schemas"]["ServiceChangeSection"][];
             shared: components["schemas"]["VariableChange"][];
             variables: components["schemas"]["VariableChange"][];
             variablesRestorable: boolean;
+        };
+        ServiceChangesEntry: {
+            changes: components["schemas"]["ServiceChanges"];
+            service: components["schemas"]["Service"];
         };
         ServiceConfig: {
             backup: components["schemas"]["BackupConfig"];
@@ -5458,6 +5570,18 @@ export interface components {
         SetWorkspaceGitHubRequest: {
             /** @description GitHub logins, Git connection identifiers, @token, or *; defaults to no accounts. */
             accounts?: string[];
+        };
+        SettingChange: {
+            /** Format: date-time */
+            at?: string;
+            /** @description Who changed it last, when the audit log says. */
+            by?: string;
+            /** @description Its value in the running deployment; null when it was not set. */
+            from: unknown;
+            /** @description The setting, as in the service's configuration: deploy.replicas, build.builder. */
+            path: string;
+            /** @description Its saved value; null when it is no longer set. */
+            to: unknown;
         };
         SetupRequest: {
             email: string;
@@ -5803,6 +5927,9 @@ export interface components {
             value: string;
         };
         VariableChange: {
+            /** Format: date-time */
+            at?: string;
+            by?: string;
             /** @enum {string} */
             change: "added" | "edited" | "removed";
             key: string;
@@ -7938,6 +8065,108 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Canvas"];
+                };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    listChangeSets: {
+        parameters: {
+            query: {
+                environment: string;
+                /** @description The createdAt of the last set of the previous page. */
+                before?: string;
+            };
+            header?: never;
+            path: {
+                projectID: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChangeSetsResponse"];
+                };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    environmentChangesHandler: {
+        parameters: {
+            query: {
+                environment: string;
+            };
+            header?: never;
+            path: {
+                projectID: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EnvironmentChanges"];
+                };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    deployChanges: {
+        parameters: {
+            query: {
+                environment: string;
+            };
+            header?: never;
+            path: {
+                projectID: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DeployChangesRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeployChangesResponse"];
                 };
             };
             default: {

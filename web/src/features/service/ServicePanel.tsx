@@ -8,7 +8,8 @@ import { TabsContent, TabsRoot } from '@/components/ui/Tabs'
 import { cn } from '@/lib/cn'
 import { isTypingTarget } from '@/lib/platform'
 import { pendingChanges } from '@/lib/pending'
-import { useDeploy } from '@/lib/queries'
+import { errorMessage } from '@/lib/api'
+import { useDeployChanges } from '@/lib/queries'
 import { serviceKindLabel } from '@/lib/serviceKind'
 import type { CanvasService, Environment } from '@/lib/types'
 import { useIsProjectAdmin } from '@/lib/workspace'
@@ -100,7 +101,7 @@ export function ServicePanel({
   const [edited, setEdited] = useState(false)
   const changes = pendingChanges(node)
   const pending = edited || changes.any
-  const deploy = useDeploy(projectId, environment.id)
+  const deploy = useDeployChanges(projectId, environment.id)
   const projectAdmin = useIsProjectAdmin(projectId)
   const tabs = sectionsFor(service.kind, !!service.standbyOf, projectAdmin)
   const wanted = aliases[tab] ?? tab
@@ -128,14 +129,26 @@ export function ServicePanel({
     return () => window.removeEventListener('keydown', onKey)
   })
 
+  const afterDeploy = () => {
+    setEdited(false)
+    if (!isBucket) onTabChange('deployments')
+  }
+  // Deploys what this service changed as a change set of its own (ADR 0056).
   const runDeploy = () =>
-    deploy.mutate(service.id, {
-      onSuccess: () => {
-        setEdited(false)
-        toast.success(`Deploying ${service.name}`)
-        if (!isBucket) onTabChange('deployments')
+    deploy.mutate(
+      { services: [service.id] },
+      {
+        onSuccess: (res) => {
+          if (res.failed.length > 0) {
+            toast.error(res.failed[0].error)
+            return
+          }
+          toast.success(`Deploying ${service.name}`)
+          afterDeploy()
+        },
+        onError: (e) => toast.error(errorMessage(e)),
       },
-    })
+    )
 
   const domain = domains[0]
 
@@ -192,6 +205,7 @@ export function ServicePanel({
           pending={changes}
           deploying={deploy.isPending}
           onDeploy={runDeploy}
+          onDeployed={afterDeploy}
           onDiscarded={() => setEdited(false)}
         />
       )}

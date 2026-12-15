@@ -369,6 +369,14 @@ export const api = {
     request<ServiceChanges>('GET', `/services/${id}/changes`, { query: env(environmentId) }),
   discardChanges: (id: UUID, environmentId: UUID, what?: Schemas['DiscardServiceChangesRequest']) =>
     request<ServiceChanges>('POST', `/services/${id}/changes/discard`, { query: env(environmentId), body: what ?? {} }),
+  /** Every service of the environment with changes waiting, in detail (ADR 0056). */
+  environmentChanges: (projectId: UUID, environmentId: UUID) =>
+    request<Schemas['EnvironmentChanges']>('GET', `/projects/${projectId}/changes`, { query: env(environmentId) }),
+  /** Deploys changes together, as one change set with its note. */
+  deployChanges: (projectId: UUID, environmentId: UUID, body: Omit<Schemas['DeployChangesRequest'], 'environment'>) =>
+    request<Schemas['DeployChangesResponse']>('POST', `/projects/${projectId}/changes/deploy`, { query: env(environmentId), body }),
+  changeSets: (projectId: UUID, environmentId: UUID) =>
+    request<Schemas['ChangeSetsResponse']>('GET', `/projects/${projectId}/change-sets`, { query: env(environmentId) }),
   /** A cron job's run outside its schedule. */
   runCron: (id: UUID, environmentId: UUID) => request<Schemas['RunCronResponse']>('POST', `/services/${id}/cron/run`, { query: env(environmentId) }),
   cronRuns: (id: UUID, environmentId: UUID) => request<Schemas['CronRunsResponse']>('GET', `/services/${id}/cron-runs`, { query: env(environmentId) }),

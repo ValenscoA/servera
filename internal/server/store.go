@@ -249,6 +249,9 @@ type Deployment struct {
 	// ReplicaNodes is the node of each replica when they are spread across nodes (ADR 0031);
 	// empty means every replica runs on NodeID.
 	ReplicaNodes []uuid.UUID `json:"replicaNodes,omitempty"`
+	// ChangeSetID and ChangeMessage: the reviewed changes it deployed, and their note (ADR 0056).
+	ChangeSetID   *uuid.UUID `json:"changeSetId,omitempty"`
+	ChangeMessage string     `json:"changeMessage,omitempty"`
 }
 
 // NodeOf is the node replica i runs on.
@@ -1515,14 +1518,14 @@ func (s *Store) GetDomain(ctx context.Context, id uuid.UUID) (Domain, error) {
 
 const deploymentCols = `id,service_id,environment_id,node_id,status,status_detail,trigger,triggered_by,config,source,image,
 	created_at,updated_at,build_started_at,build_finished_at,started_at,finished_at,live_at,COALESCE(settings_config,config),
-	COALESCE(replica_nodes,'{}')`
+	COALESCE(replica_nodes,'{}'),change_set_id,change_message`
 
 func scanDeployment(r pgx.Row) (Deployment, error) {
 	var d Deployment
 	var cfg, src, settings []byte
 	err := r.Scan(&d.ID, &d.ServiceID, &d.EnvironmentID, &d.NodeID, &d.Status, &d.StatusDetail, &d.Trigger, &d.TriggeredBy,
 		&cfg, &src, &d.Image, &d.CreatedAt, &d.UpdatedAt, &d.BuildStartedAt, &d.BuildFinishedAt, &d.StartedAt, &d.FinishedAt, &d.LiveAt, &settings,
-		&d.ReplicaNodes)
+		&d.ReplicaNodes, &d.ChangeSetID, &d.ChangeMessage)
 	if err != nil {
 		return d, mapErr(err)
 	}
@@ -1600,6 +1603,23 @@ func (s *Store) ListDeployments(ctx context.Context, serviceID, envID uuid.UUID,
 		return nil, err
 	}
 	return pgx.CollectRows(rows, func(r pgx.CollectableRow) (Deployment, error) { return scanDeployment(r) })
+}
+
+// InFlightDeployments returns, per service of an environment, its newest deployment that is waiting
+// or on its way: the one that already carries the changes made before it.
+func (s *Store) InFlightDeployments(ctx context.Context, envID uuid.UUID) (map[uuid.UUID]Deployment, error) {
+	statuses := append(inProgressStatuses(), StatusWaiting)
+	rows, err := s.db.Query(ctx, `SELECT DISTINCT ON (service_id) `+deploymentCols+` FROM deployments
+		WHERE environment_id=$1 AND status = ANY($2) ORDER BY service_id, created_at DESC`, envID, statuses)
+	if err != nil {
+		return nil, err
+	}
+	deps, err := pgx.CollectRows(rows, func(r pgx.CollectableRow) (Deployment, error) { return scanDeployment(r) })
+	out := map[uuid.UUID]Deployment{}
+	for _, d := range deps {
+		out[d.ServiceID] = d
+	}
+	return out, err
 }
 
 // LatestDeployments returns the newest deployment per service in an environment.
@@ -1694,6 +1714,9 @@ func (s *Store) SetDeploymentEnv(ctx context.Context, id uuid.UUID, env map[stri
 type VariablesSnapshot struct {
 	Own    map[string]string `json:"own"`
 	Shared map[string]string `json:"shared"`
+	// Sealed names the service's own variables that were sealed (ADR 0051), so discarding a
+	// removal brings a sealed variable back sealed. Absent in snapshots made before.
+	Sealed []string `json:"sealed,omitempty"`
 }
 
 func varsSnapshotAAD(id uuid.UUID) []byte { return append(id[:], "vars"...) }

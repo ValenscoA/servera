@@ -806,16 +806,19 @@ func (s *Server) createEnvironment(w http.ResponseWriter, r *http.Request) {
 }
 
 type canvasService struct {
-	Service          Service                   `json:"service"`
-	Config           model.ServiceConfig       `json:"config"`
-	Deployment       *Deployment               `json:"deployment"`
+	Service    Service             `json:"service"`
+	Config     model.ServiceConfig `json:"config"`
+	Deployment *Deployment         `json:"deployment"`
+	// Next is a newer deployment on its way while Deployment still serves: the card shows it
+	// building or deploying, and the changes it carries no longer wait (ADR 0056).
+	Next             *Deployment               `json:"next,omitempty"`
 	Domains          []Domain                  `json:"domains" nullable:"false"`
 	Volumes          []Volume                  `json:"volumes" nullable:"false"`
 	CPU              float64                   `json:"cpuPercent"`
 	MemoryMB         float64                   `json:"memoryMB"`
 	Replicas         []protocol.WorkloadStatus `json:"replicas" nullable:"false"`
 	VariablesChanged bool                      `json:"variablesChanged" description:"Whether variables differ from those used for the latest deployment."`
-	Changes          int                       `json:"changes" description:"The number of changes waiting for the next deploy, including shared variables and settings sections."`
+	Changes          int                       `json:"changes" description:"The number of changes waiting for the next deploy: each setting and variable, shared ones included."`
 	SettingsChanged  bool                      `json:"settingsChanged" description:"Whether settings differ from those deployed, including libraries loaded at startup."`
 	Attention        []Attention               `json:"attention" nullable:"false" description:"What works but needs a person, such as a domain that does not resolve."`
 }
@@ -867,8 +870,16 @@ func (s *Server) canvas(w http.ResponseWriter, r *http.Request) {
 		s.fail(w, err)
 		return
 	}
-	depIDs := make([]uuid.UUID, 0, len(latest))
+	inflight, err := s.store.InFlightDeployments(r.Context(), envID)
+	if err != nil {
+		s.fail(w, err)
+		return
+	}
+	depIDs := make([]uuid.UUID, 0, len(latest)+len(inflight))
 	for _, d := range latest {
+		depIDs = append(depIDs, d.ID)
+	}
+	for _, d := range inflight {
 		depIDs = append(depIDs, d.ID)
 	}
 	hashes, err := s.store.DeploymentVarsHashes(r.Context(), depIDs)
@@ -913,9 +924,17 @@ func (s *Server) canvas(w http.ResponseWriter, r *http.Request) {
 				d.Config = d.Settings
 				n.Deployment = &d
 				if d.Status != StatusRemoved && sv.Kind != "bucket" {
-					n.VariablesChanged = variablesChangedSince(vars, sv.ID, hashes[d.ID], d.CreatedAt)
-					now, then := configSections(inst.Config), configSections(d.Settings)
-					settingsChanged := !slices.Equal(pgPreloads(inst.Config), pgPreloads(d.Settings))
+					// Changes are measured against a newer deployment on its way, if there is one: they
+					// stop showing the moment Deploy is pressed, not when the new one goes live.
+					base := changesBase(d, inflight)
+					if base.ID != d.ID {
+						next := *base
+						next.Config = next.Settings
+						n.Next = &next
+					}
+					n.VariablesChanged = variablesChangedSince(vars, sv.ID, hashes[base.ID], base.CreatedAt)
+					now, then := configSections(inst.Config), configSections(base.Settings)
+					settingsChanged := !slices.Equal(pgPreloads(inst.Config), pgPreloads(base.Settings))
 					for _, k := range settingsSections {
 						settingsChanged = settingsChanged || now[k] != then[k]
 					}
@@ -923,7 +942,7 @@ func (s *Server) canvas(w http.ResponseWriter, r *http.Request) {
 					// Only services with something waiting pay for the detailed count.
 					if n.VariablesChanged || settingsChanged {
 						if c, _, err := s.serviceChanges(r.Context(), sv, envID); err == nil {
-							n.Changes = len(c.Variables) + len(c.Shared) + len(c.Settings)
+							n.Changes = c.count()
 						}
 					}
 				}
@@ -1278,7 +1297,8 @@ func (s *Server) putConfig(w http.ResponseWriter, r *http.Request) {
 	if cfg.Source.Type == model.SourceRepo {
 		s.kickGitHooks() // a repository followed or not any more: its webhook (ADR 0044)
 	}
-	s.audit(r, &sv.ProjectID, "service.config.update", "service", &sv.ID, cfg)
+	// The environment is recorded so the review of changes can say who made each one (ADR 0056).
+	s.audit(r, &sv.ProjectID, "service.config.update", "service", &sv.ID, map[string]any{"environment": env.ID, "config": cfg})
 	writeJSON(w, http.StatusOK, cfg)
 }
 
@@ -1398,7 +1418,7 @@ func (s *Server) patchVariables(w http.ResponseWriter, r *http.Request) {
 	for k := range in.Set {
 		keys = append(keys, k)
 	}
-	s.audit(r, &sv.ProjectID, "variables.update", "service", &sv.ID, map[string]any{"set": keys, "remove": in.Remove, "seal": in.Seal})
+	s.audit(r, &sv.ProjectID, "variables.update", "service", &sv.ID, map[string]any{"environment": env.ID, "set": keys, "remove": in.Remove, "seal": in.Seal})
 	w.WriteHeader(http.StatusNoContent)
 }
 

@@ -127,6 +127,8 @@ lists what is done (✅) and what remains.
 - ✅ Config as code: typed `servera.ts` (or `servera.json`) and `railway.json` ([guide](guides/config-as-code.md))
 - ✅ Scoped API tokens with revocation ([guide](guides/api-tokens.md))
 - ✅ Cron run history with a Cron run failed alert ([guide](guides/cron-jobs.md), [ADR 0055](adr/0055-cron-runs.md))
+- ✅ Change sets: every waiting change reviewed with its values and author, put back one at a time,
+  and deployed together with a note kept in Activity ([guide](guides/changes.md), [ADR 0056](adr/0056-change-sets.md))
 - ✅ An audit log for workspace admins, with the installation's own entries for its administrator
   ([workspaces guide](guides/workspaces.md#audit-log), [ADR 0054](adr/0054-audit-log.md))
 - ✅ Automatic image updates in a window, once per image ([images guide](guides/images.md#update-automatically),
@@ -182,6 +184,11 @@ loses data. The release candidates move toward it on four tracks; 1.0 ships when
 - 🚧 25 or more templates, most from contributors: 33 today, 13 of them from contributors
   ([templates/README.md](../templates/README.md))
 - ○ Sign-in through an identity provider (OIDC) for teams
+- ○ GitHub organizations: the GitHub App is created private, and GitHub installs a private app only
+  on the account that owns it, so an app made on a personal account cannot reach that person's
+  organizations (today's workaround: make the app public on GitHub, then Install on another
+  account). Create it public, and keep an installation from an account the administrator has not
+  approved out of every workspace, "all accounts" included, until they do
 
 **Community**
 - ✅ Contributors' pull requests reviewed and tested end to end ([CONTRIBUTING.md](../CONTRIBUTING.md))
