@@ -34,6 +34,9 @@ How to write an entry:
 
 ### Changed
 
+- **Secondary text is easier to read.** The two greys for secondary text (dates, commit details,
+  hints) now pass WCAG AA contrast on every surface, in both themes. Past deployments are no longer
+  faded on top of that: their titles read like the rest, the grey dot says they are past.
 - **Adding or editing a channel sends a test message first.** A channel that cannot be reached is
   not saved by mistake; the dialog says why, and Save Anyway keeps it regardless.
 - **Failed notifications say what went wrong in plain words**, with what to do (the bot cannot see

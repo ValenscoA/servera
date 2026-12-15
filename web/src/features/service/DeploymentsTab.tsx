@@ -298,7 +298,7 @@ export function DeploymentsTab({ ctx, onOpen }: { ctx: ServicePanelContext; onOp
       )}
       {days.map((g) => (
         <section key={g.label} aria-label={g.label}>
-          <h3 className="mb-1 text-caption font-medium text-fg-subtle">{g.label}</h3>
+          <h3 className="mb-1 text-caption font-medium text-fg-muted">{g.label}</h3>
           <ul className="-mx-2.5">
             {g.items.map((d) => (
               <TimelineRow key={d.id} d={d} service={service} actions={actions} onOpen={() => onOpen(d.id)} />
@@ -369,29 +369,29 @@ function TimelineRow({
       : busy
         ? 'bg-fg animate-pulse-dot'
         : past
-          ? 'bg-fg-subtle/40'
+          ? 'bg-fg-subtle'
           : 'shadow-[inset_0_0_0_1.5px_var(--fg-subtle)]'
   return (
     <li
       className={cn(
         'group flex items-start gap-3 rounded-control px-2.5 py-2 transition-colors',
-        lead ? 'bg-success-soft/30 py-3 hover:bg-success-soft/45' : 'hover:bg-surface-2 has-[[data-state=open]]:bg-surface-2',
+        lead ? 'bg-success-soft/70 py-3 hover:bg-success-soft' : 'hover:bg-surface-2 has-[[data-state=open]]:bg-surface-2',
       )}
     >
       <span className={cn('mt-[7px] size-2 shrink-0 rounded-full', dot, lead && 'shadow-[0_0_0_3px_color-mix(in_oklab,var(--success)_25%,transparent)]')} aria-hidden />
-      <SourceMark d={d} service={service} small className={past ? 'opacity-60' : undefined} />
+      <SourceMark d={d} service={service} small />
       <button type="button" onClick={onOpen} className="min-w-0 flex-1 text-left">
         <span className="flex items-baseline gap-2">
-          <span className={cn('truncate', lead ? 'text-lead font-medium' : 'text-body', past ? 'text-fg-muted' : 'text-fg')}>{src.title}</span>
+          <span className={cn('truncate text-fg', lead ? 'text-lead font-medium' : 'text-body')}>{src.title}</span>
           {word && !lead && <span className={cn('shrink-0 text-caption font-medium', word.className)}>{word.text}</span>}
         </span>
-        <span className="block truncate text-caption text-fg-subtle">{meta.join(' · ')}</span>
+        <span className="block truncate text-caption text-fg-muted">{meta.join(' · ')}</span>
         {reason && <span className={cn('block truncate text-caption', reason.danger ? 'text-danger' : 'text-fg-muted')}>{reason.text}</span>}
         {busy && <Steps d={d} />}
       </button>
       <span className="flex h-6 shrink-0 items-center gap-1">
         {!lead && (
-          <time dateTime={d.createdAt} title={absoluteTime(d.createdAt)} className="text-caption text-fg-subtle tabular-nums group-focus-within:hidden group-hover:hidden group-has-[[data-state=open]]:hidden">
+          <time dateTime={d.createdAt} title={absoluteTime(d.createdAt)} className="text-caption text-fg-muted tabular-nums group-focus-within:hidden group-hover:hidden group-has-[[data-state=open]]:hidden">
             {new Date(d.createdAt).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}
           </time>
         )}

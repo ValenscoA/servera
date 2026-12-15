@@ -442,9 +442,13 @@ dark mode**. Primary buttons, selection and focus use it; everything else is gre
 | Raised (rows, controls) | #f5f5f7 | #1c1c1e |
 | Separator | rgba(0,0,0,.08) | rgba(255,255,255,.09) |
 | Primary text | #1d1d1f | #f5f5f7 |
-| Secondary text | #6e6e73 | #a1a1a6 |
-| Tertiary text | #86868b | #6e6e73 |
+| Secondary text | #58585d | #aeaeb2 |
+| Tertiary text | #6e6e73 | #8e8e93 |
 | Accent | #000000 | #ffffff |
+
+Secondary and tertiary text pass WCAG AA (4.5:1) on every surface they sit on. Hierarchy comes from
+size, weight and those two greys; text that has to be read is not faded further with opacity
+(disabled controls aside).
 
 Meaningful colour, used only for state: green (#34c759 / #30d158) healthy, amber (#a65f00 / #ff9f0a) in
 progress or attention, blue (#007aff / #0a84ff) changed but not deployed, red (#ff3b30 / #ff453a)
