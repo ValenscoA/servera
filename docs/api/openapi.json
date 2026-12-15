@@ -1133,6 +1133,38 @@
         "x-servera-access": "instance-admin"
       }
     },
+    "/github/approve": {
+      "post": {
+        "description": "Lets workspaces with all accounts use an account that installed the GitHub App by itself.",
+        "operationId": "approveGitHubInstallation",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApproveGitHubAccountRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "default": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "No Content"
+          }
+        },
+        "x-servera-access": "instance-admin"
+      }
+    },
     "/github/branches": {
       "get": {
         "description": "Alias for GET /git/branches. Requires a member of the given workspace and excludes restricted tokens.",
@@ -1181,6 +1213,35 @@
           }
         },
         "x-servera-access": "member"
+      }
+    },
+    "/github/install": {
+      "post": {
+        "description": "Where to install the GitHub App on another account; the installation it makes is approved for workspaces with all accounts.",
+        "operationId": "githubInstallLink",
+        "responses": {
+          "default": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GithubInstallLinkResponse"
+                }
+              }
+            }
+          }
+        },
+        "x-servera-access": "instance-admin"
       }
     },
     "/github/manifest": {
@@ -11303,6 +11364,18 @@
         ],
         "type": "object"
       },
+      "ApproveGitHubAccountRequest": {
+        "properties": {
+          "account": {
+            "description": "The GitHub account (organization or person) the app is installed on.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "account"
+        ],
+        "type": "object"
+      },
       "ApprovePreviewRequest": {
         "properties": {
           "sha": {
@@ -15431,6 +15504,9 @@
       },
       "GithubAppSummary": {
         "properties": {
+          "advancedUrl": {
+            "type": "string"
+          },
           "htmlUrl": {
             "type": "string"
           },
@@ -15443,6 +15519,9 @@
           "permissionsUrl": {
             "type": "string"
           },
+          "public": {
+            "type": "boolean"
+          },
           "slug": {
             "type": "string"
           }
@@ -15452,7 +15531,19 @@
           "name",
           "owner",
           "htmlUrl",
-          "permissionsUrl"
+          "permissionsUrl",
+          "advancedUrl"
+        ],
+        "type": "object"
+      },
+      "GithubInstallLinkResponse": {
+        "properties": {
+          "url": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "url"
         ],
         "type": "object"
       },
@@ -15463,6 +15554,9 @@
           },
           "accountType": {
             "type": "string"
+          },
+          "approved": {
+            "type": "boolean"
           },
           "htmlUrl": {
             "type": "string"
@@ -15486,7 +15580,8 @@
           "account",
           "accountType",
           "repositorySelection",
-          "htmlUrl"
+          "htmlUrl",
+          "approved"
         ],
         "type": "object"
       },
@@ -15494,6 +15589,10 @@
         "properties": {
           "organization": {
             "type": "string"
+          },
+          "public": {
+            "description": "Let other accounts (organizations, people) install the app. A workspace uses an account's repositories only once the installation's administrator allows it.",
+            "type": "boolean"
           },
           "returnTo": {
             "description": "The page to return to after setup, welcome or settings.",

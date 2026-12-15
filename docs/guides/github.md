@@ -6,19 +6,24 @@ Forgejo connect with an access token instead: [their guide](git-servers.md).
 
 ## Set up (one click)
 
-1. Settings → Git providers → **Create GitHub App** (optionally for an organization).
+1. Settings → Git providers → **Create GitHub App**, for your personal account or an organization.
+   Tick **Other accounts can install it** to use it on more than one organization or person.
 2. GitHub shows the app Servera prepared. Confirm with **Create GitHub App for <account>**.
    GitHub may ask you to re-authenticate first (sudo mode).
 3. GitHub sends the app's credentials back to Servera, which stores them encrypted, and opens the
    install page. Choose **All repositories** or select repositories, then **Install**.
 4. You land back on Settings → Git providers showing the connected app and its installations.
 
-Install the app on more accounts or organizations with **Install on another account**. Servera
-creates the app private, and GitHub installs a private app only on the account that owns it: to
-install an app made on your personal account on one of your organizations, first open the app on
-GitHub (Settings → Developer settings → GitHub Apps → the app → Advanced) and choose **Make public**.
-That lets other accounts install it on their own repositories only; it gives them nothing of yours.
-Then give the organization to a workspace under Git providers, unless it has every account.
+Install the app on more accounts or organizations with **Install on Another Account**. GitHub
+installs a private app only on the account that owns it: for an app made private (the default, and
+every app made before v0.1.0-rc.17), **Allow Other Accounts** opens its settings on GitHub, where
+**Make public** lets other accounts install it on their own repositories only; it gives them
+nothing of yours.
+
+Anyone can then install it, so an account that installs it by itself is not used by workspaces
+with every account until you **Approve** it in Settings → Git providers. Installations made with
+Install on Another Account, the app's own account and the accounts it was installed on before are
+approved. A workspace given an account by name may use it either way.
 
 With more than one workspace, Settings → Git providers → **Workspaces** says which accounts each workspace
 may use: its members list, build and preview only those accounts' private repositories. The token in

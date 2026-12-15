@@ -20,7 +20,9 @@ import (
 	"net/url"
 	"path"
 	"regexp"
+	"slices"
 	"sort"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -66,6 +68,9 @@ type githubInstallation struct {
 	// MissingPermissions are the permissions Servera asks for that this installation has not
 	// accepted yet (an app created by an older release, ADR 0064).
 	MissingPermissions []string `json:"missingPermissions,omitempty"`
+	// Approved: workspaces with all accounts may use it. An account that installed a public app by
+	// itself is not, until the administrator approves it.
+	Approved bool `json:"approved"`
 }
 
 // wantedPermissions are the app permissions Servera reports deployments with (ADR 0064); without
@@ -81,6 +86,9 @@ type ghClient struct {
 	tokens    map[int64]cachedToken
 	installs  []githubInstallation
 	installAt time.Time
+	// public is whether the app may be installed on other accounts, as GitHub last said.
+	public   map[string]bool
+	publicAt time.Time
 }
 
 type cachedToken struct {
@@ -89,7 +97,7 @@ type cachedToken struct {
 }
 
 func newGHClient(s *Server) *ghClient {
-	return &ghClient{srv: s, http: &http.Client{Timeout: 30 * time.Second}, states: map[string]githubFlow{}, tokens: map[int64]cachedToken{}}
+	return &ghClient{srv: s, http: &http.Client{Timeout: 30 * time.Second}, states: map[string]githubFlow{}, tokens: map[int64]cachedToken{}, public: map[string]bool{}}
 }
 
 func (g *ghClient) app(ctx context.Context) (*githubApp, error) {
@@ -167,6 +175,33 @@ func (g *ghClient) do(ctx context.Context, method, path, auth string, body any, 
 		return json.Unmarshal(raw, out)
 	}
 	return nil
+}
+
+// appPublic is whether other accounts may install the app: GitHub shows a public app to anyone and
+// a private one to nobody without its credentials. Cached for ten minutes; nil when GitHub cannot
+// be asked.
+func (g *ghClient) appPublic(ctx context.Context, slug string) *bool {
+	g.mu.Lock()
+	if v, ok := g.public[slug]; ok && time.Since(g.publicAt) < 10*time.Minute {
+		g.mu.Unlock()
+		return &v
+	}
+	g.mu.Unlock()
+	err := g.do(ctx, http.MethodGet, "/apps/"+url.PathEscape(slug), "", nil, nil)
+	var ge *githubError
+	var public bool
+	switch {
+	case err == nil:
+		public = true
+	case errors.As(err, &ge) && ge.Status == http.StatusNotFound:
+		public = false
+	default:
+		return nil
+	}
+	g.mu.Lock()
+	g.public[slug], g.publicAt = public, time.Now()
+	g.mu.Unlock()
+	return &public
 }
 
 // installations lists the app's installations (cached for a minute).
@@ -266,7 +301,7 @@ func (s *Server) tokenForRepo(ctx context.Context, workspace uuid.UUID, repo str
 	if !ok || workspace == uuid.Nil {
 		return ""
 	}
-	grant, err := s.store.GitHubAccess(ctx, workspace)
+	grant, err := s.githubAccess(ctx, workspace)
 	if err != nil {
 		return ""
 	}
@@ -402,6 +437,11 @@ type githubAppSummary struct {
 	HTMLURL string `json:"htmlUrl"`
 	// PermissionsURL is where the app's owner changes its permissions on GitHub.
 	PermissionsURL string `json:"permissionsUrl"`
+	// Public: other accounts (organizations, people) may install it; unset when GitHub could not
+	// be asked. A private app installs only on its owner's account.
+	Public *bool `json:"public,omitempty"`
+	// AdvancedURL is where the owner makes it public.
+	AdvancedURL string `json:"advancedUrl"`
 }
 
 func (s *Server) githubStatus(w http.ResponseWriter, r *http.Request) {
@@ -426,7 +466,9 @@ func (s *Server) githubStatus(w http.ResponseWriter, r *http.Request) {
 	}
 	if a != nil {
 		out.App = &githubAppSummary{Slug: a.Slug, Name: a.Name, Owner: a.Owner, HTMLURL: a.HTMLURL,
-			PermissionsURL: "https://github.com/settings/apps/" + a.Slug + "/permissions"}
+			PermissionsURL: "https://github.com/settings/apps/" + a.Slug + "/permissions",
+			AdvancedURL:    "https://github.com/settings/apps/" + a.Slug + "/advanced",
+			Public:         s.github.appPublic(r.Context(), a.Slug)}
 		out.InstallURL = "https://github.com/apps/" + a.Slug + "/installations/new"
 		insts, err := s.github.installations(r.Context(), true)
 		if err != nil {
@@ -436,10 +478,15 @@ func (s *Server) githubStatus(w http.ResponseWriter, r *http.Request) {
 		if insts == nil {
 			insts = []githubInstallation{}
 		}
+		approved := s.approvedGitHubAccounts(r.Context())
+		for i := range insts {
+			insts[i].Approved = strings.EqualFold(insts[i].Account, a.Owner) || slices.Contains(approved, strings.ToLower(insts[i].Account))
+		}
 		for _, in := range insts {
 			// An app an organization owns is changed in the organization's settings.
 			if strings.EqualFold(in.Account, a.Owner) && in.AccountType == "Organization" {
-				out.App.PermissionsURL = "https://github.com/organizations/" + a.Owner + "/settings/apps/" + a.Slug + "/permissions"
+				settings := "https://github.com/organizations/" + a.Owner + "/settings/apps/" + a.Slug
+				out.App.PermissionsURL, out.App.AdvancedURL = settings+"/permissions", settings+"/advanced"
 			}
 		}
 		out.Installations = &insts
@@ -449,7 +496,9 @@ func (s *Server) githubStatus(w http.ResponseWriter, r *http.Request) {
 
 type githubManifestRequest struct {
 	Organization string `json:"organization,omitempty"`
-	ReturnTo     string `json:"returnTo,omitempty" description:"The page to return to after setup, welcome or settings."`
+	// Public lets other accounts install the app: more than one organization, or people.
+	Public   bool   `json:"public,omitempty" description:"Let other accounts (organizations, people) install the app. A workspace uses an account's repositories only once the installation's administrator allows it."`
+	ReturnTo string `json:"returnTo,omitempty" description:"The page to return to after setup, welcome or settings."`
 }
 
 type githubManifestResponse struct {
@@ -495,7 +544,8 @@ func (s *Server) githubManifest(w http.ResponseWriter, r *http.Request) {
 		RedirectURL:   base + "/api/v1/github/manifest/callback",
 		SetupURL:      base + "/api/v1/github/setup",
 		SetupOnUpdate: true,
-		Public:        false,
+		// Private unless asked: then only the owner's account can install it (ADR 0042).
+		Public: in.Public,
 		DefaultPermissions: map[string]string{
 			// Pull requests: write lets previews keep one comment with their links (ADR 0041). Checks and
 			// deployments: write report each deployment on GitHub (ADR 0064).
@@ -513,7 +563,7 @@ func (s *Server) githubManifest(w http.ResponseWriter, r *http.Request) {
 	if in.Organization != "" {
 		target = "https://github.com/organizations/" + url.PathEscape(in.Organization) + "/settings/apps/new?state=" + state
 	}
-	s.audit(r, nil, "github.app.manifest", "settings", nil, map[string]any{"organization": in.Organization, "webhooks": webhooks})
+	s.audit(r, nil, "github.app.manifest", "settings", nil, map[string]any{"organization": in.Organization, "public": in.Public, "webhooks": webhooks})
 	writeJSON(w, http.StatusOK, githubManifestResponse{URL: target, Manifest: manifest, Webhooks: webhooks})
 }
 
@@ -572,9 +622,121 @@ func (s *Server) githubManifestCallback(w http.ResponseWriter, r *http.Request) 
 // githubSetup is where GitHub sends the browser after the app was installed or changed. A change
 // made later on GitHub (repository access) carries no state and lands on Settings → Git.
 func (s *Server) githubSetup(w http.ResponseWriter, r *http.Request) {
-	_, _ = s.github.installations(r.Context(), true)
-	flow, _ := s.github.takeFlow(r.URL.Query().Get("state"))
+	insts, _ := s.github.installations(r.Context(), true)
+	flow, ok := s.github.takeFlow(r.URL.Query().Get("state"))
+	// An installation the administrator set out to make from Servera is approved with it; one GitHub
+	// sends here without that trip waits for approval.
+	if ok && s.isInstanceAdmin(r) {
+		id, _ := strconv.ParseInt(r.URL.Query().Get("installation_id"), 10, 64)
+		for _, in := range insts {
+			if in.ID == id {
+				_ = s.approveGitHubAccount(r.Context(), in.Account)
+			}
+		}
+	}
 	http.Redirect(w, r, githubReturn(flow.returnTo, "installed"), http.StatusFound)
+}
+
+// githubInstallLink is where the administrator installs the app on another account: the trip
+// carries a state, so the installation it makes comes back approved.
+func (s *Server) githubInstallLink(w http.ResponseWriter, r *http.Request) {
+	a, err := s.github.app(r.Context())
+	if err != nil || a == nil {
+		s.fail(w, validationError{errors.New("no GitHub App is connected")})
+		return
+	}
+	writeJSON(w, http.StatusOK, githubInstallLinkResponse{URL: "https://github.com/apps/" + a.Slug + "/installations/new?state=" + s.github.newFlow("settings")})
+}
+
+type githubInstallLinkResponse struct {
+	URL string `json:"url"`
+}
+
+type approveGitHubAccountRequest struct {
+	Account string `json:"account" description:"The GitHub account (organization or person) the app is installed on."`
+}
+
+// approveGitHubInstallation lets every workspace with all accounts use an account that installed
+// the app by itself.
+func (s *Server) approveGitHubInstallation(w http.ResponseWriter, r *http.Request) {
+	var in approveGitHubAccountRequest
+	if err := decode(r, &in); err != nil {
+		s.fail(w, err)
+		return
+	}
+	insts, err := s.github.installations(r.Context(), false)
+	if err != nil {
+		s.fail(w, err)
+		return
+	}
+	if !slices.ContainsFunc(insts, func(i githubInstallation) bool { return strings.EqualFold(i.Account, in.Account) }) {
+		s.fail(w, validationError{errors.New("the app is not installed on " + in.Account)})
+		return
+	}
+	if err := s.approveGitHubAccount(r.Context(), in.Account); err != nil {
+		s.fail(w, err)
+		return
+	}
+	s.audit(r, nil, "github.account.approve", "settings", nil, map[string]string{"account": in.Account})
+	w.WriteHeader(http.StatusNoContent)
+}
+
+// approvedGitHubSetting holds the accounts approved for workspaces with all accounts.
+const approvedGitHubSetting = "github.approvedAccounts"
+
+// approvedGitHubAccounts are the accounts the administrator approved. The first time, every account
+// the app is installed on is: until then only the administrator could install it (a private app),
+// so nothing that worked stops.
+func (s *Server) approvedGitHubAccounts(ctx context.Context) []string {
+	var list []string
+	err := s.store.GetSetting(ctx, approvedGitHubSetting, &list)
+	if err == nil {
+		return list
+	}
+	if !errors.Is(err, ErrNotFound) {
+		return nil
+	}
+	insts, err := s.github.installations(ctx, false)
+	if err != nil {
+		return nil // asked again next time
+	}
+	list = []string{}
+	add := func(login string) {
+		if login = strings.ToLower(login); login != "" && !slices.Contains(list, login) {
+			list = append(list, login)
+		}
+	}
+	for _, in := range insts {
+		add(in.Account)
+	}
+	if a, err := s.github.app(ctx); err == nil && a != nil {
+		add(a.Owner)
+	}
+	_ = s.store.SetSetting(ctx, approvedGitHubSetting, list)
+	return list
+}
+
+func (s *Server) approveGitHubAccount(ctx context.Context, login string) error {
+	list := s.approvedGitHubAccounts(ctx)
+	if slices.Contains(list, strings.ToLower(login)) {
+		return nil
+	}
+	return s.store.SetSetting(ctx, approvedGitHubSetting, append(list, strings.ToLower(login)))
+}
+
+// githubAccess is a workspace's GitHub grant with the approved accounts, which "all accounts" covers.
+func (s *Server) githubAccess(ctx context.Context, workspace uuid.UUID) (githubGrant, error) {
+	g, err := s.store.GitHubAccess(ctx, workspace)
+	if err != nil || !g[githubAll] {
+		return g, err
+	}
+	for _, a := range s.approvedGitHubAccounts(ctx) {
+		g[approvedKey(a)] = true
+	}
+	if a, err := s.github.app(ctx); err == nil && a != nil {
+		g[approvedKey(a.Owner)] = true // the app's own account is never a stranger
+	}
+	return g, nil
 }
 
 // githubFlow is one browser trip through GitHub: when it started and where it comes back to.
@@ -652,7 +814,7 @@ func (s *Server) githubRepos(w http.ResponseWriter, r *http.Request) {
 		s.fail(w, err)
 		return
 	}
-	grant, err := s.store.GitHubAccess(r.Context(), ws)
+	grant, err := s.githubAccess(r.Context(), ws)
 	if err != nil {
 		s.fail(w, err)
 		return

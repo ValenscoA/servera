@@ -405,6 +405,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/github/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Lets workspaces with all accounts use an account that installed the GitHub App by itself. */
+        post: operations["approveGitHubInstallation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/github/branches": {
         parameters: {
             query?: never;
@@ -416,6 +433,23 @@ export interface paths {
         get: operations["githubBranchesLegacy"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/github/install": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Where to install the GitHub App on another account; the installation it makes is approved for workspaces with all accounts. */
+        post: operations["githubInstallLink"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3101,6 +3135,10 @@ export interface components {
             /** @description The hash returned by the Cloudflare plan. */
             hash: string;
         };
+        ApproveGitHubAccountRequest: {
+            /** @description The GitHub account (organization or person) the app is installed on. */
+            account: string;
+        };
         ApprovePreviewRequest: {
             /** @description The head commit being approved, as the preview list shows it. */
             sha: string;
@@ -4277,15 +4315,21 @@ export interface components {
             url: string;
         };
         GithubAppSummary: {
+            advancedUrl: string;
             htmlUrl: string;
             name: string;
             owner: string;
             permissionsUrl: string;
+            public?: boolean;
             slug: string;
+        };
+        GithubInstallLinkResponse: {
+            url: string;
         };
         GithubInstallation: {
             account: string;
             accountType: string;
+            approved: boolean;
             htmlUrl: string;
             /** Format: int64 */
             id: number;
@@ -4294,6 +4338,8 @@ export interface components {
         };
         GithubManifestRequest: {
             organization?: string;
+            /** @description Let other accounts (organizations, people) install the app. A workspace uses an account's repositories only once the installation's administrator allows it. */
+            public?: boolean;
             /** @description The page to return to after setup, welcome or settings. */
             returnTo?: string;
         };
@@ -7094,6 +7140,36 @@ export interface operations {
             };
         };
     };
+    approveGitHubInstallation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ApproveGitHubAccountRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
     githubBranchesLegacy: {
         parameters: {
             query: {
@@ -7114,6 +7190,34 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["GitBranchesResponse"];
+                };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    githubInstallLink: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GithubInstallLinkResponse"];
                 };
             };
             default: {

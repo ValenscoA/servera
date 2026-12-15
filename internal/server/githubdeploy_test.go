@@ -94,3 +94,51 @@ func TestGitHubCommitChecksLeaveOutServera(t *testing.T) {
 		t.Fatalf("checks: %+v %v", checks, err)
 	}
 }
+
+// A private app is hidden from anonymous lookups: GitHub's 404 says it installs only on its
+// owner's account; a failure says nothing.
+func TestGitHubAppPublic(t *testing.T) {
+	status := http.StatusOK
+	gh := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Header.Get("Authorization") != "" {
+			t.Error("the lookup must be anonymous")
+		}
+		w.WriteHeader(status)
+		_, _ = w.Write([]byte(`{}`))
+	}))
+	defer gh.Close()
+	old := githubAPI
+	githubAPI = gh.URL
+	defer func() { githubAPI = old }()
+	for _, c := range []struct {
+		status int
+		want   string
+	}{{http.StatusOK, "true"}, {http.StatusNotFound, "false"}, {http.StatusBadGateway, "unknown"}} {
+		srv := &Server{}
+		srv.github = newGHClient(srv)
+		status = c.status
+		got := "unknown"
+		if p := srv.github.appPublic(t.Context(), "my-app"); p != nil {
+			got = fmt.Sprint(*p)
+		}
+		if got != c.want {
+			t.Errorf("%d: %s, want %s", c.status, got, c.want)
+		}
+	}
+}
+
+// "All accounts" covers the accounts the administrator approved; an account that installed a
+// public app by itself is in no workspace until then, unless a workspace was given it by name.
+func TestGitHubGrantApproval(t *testing.T) {
+	all := githubGrant{githubAll: true, approvedKey("Acme"): true}
+	if !all.account("acme") || all.account("stranger") {
+		t.Fatal("all accounts")
+	}
+	named := githubGrant{"stranger": true}
+	if !named.account("Stranger") || named.account("acme") {
+		t.Fatal("named accounts")
+	}
+	if !all.token() {
+		t.Fatal("the static token is still every account's")
+	}
+}

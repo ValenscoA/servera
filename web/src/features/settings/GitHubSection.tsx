@@ -38,6 +38,8 @@ export function GitHubSection() {
   const qc = useQueryClient()
   const status = useQuery({ queryKey, queryFn: api.github })
   const [org, setOrg] = useState('')
+  // Other accounts may install it: more than one organization, or people (ADR 0042).
+  const [shared, setShared] = useState(false)
   const [confirmDisconnect, setConfirmDisconnect] = useState(false)
 
   // Feedback after returning from GitHub (?github=installed|error|invalid-state).
@@ -56,9 +58,22 @@ export function GitHubSection() {
   const create = useMutation({
     // GitHub sends the browser back to where this started: a welcome step or Settings.
     mutationFn: () =>
-      api.githubManifest(org.trim() || undefined, window.location.pathname.startsWith('/welcome') ? 'welcome' : 'settings'),
+      api.githubManifest(org.trim() || undefined, window.location.pathname.startsWith('/welcome') ? 'welcome' : 'settings', shared),
     meta: { silent: true },
     onSuccess: (m) => postManifest(m.url, m.manifest),
+    onError: (err) => toast.error(errorMessage(err)),
+  })
+  const install = useMutation({
+    mutationFn: api.githubInstallLink,
+    onSuccess: (l) => window.location.assign(l.url),
+    onError: (err) => toast.error(errorMessage(err)),
+  })
+  const approve = useMutation({
+    mutationFn: api.githubApprove,
+    onSuccess: (_, account) => {
+      toast.success(`${account} can be used by workspaces with every account`)
+      void qc.invalidateQueries({ queryKey })
+    },
     onError: (err) => toast.error(errorMessage(err)),
   })
   const disconnect = useMutation({
@@ -77,11 +92,21 @@ export function GitHubSection() {
         title="GitHub"
         info="A private GitHub App that you own gives Servera read access to the repositories you choose, deploys on every push, and shows each deployment's result next to its commit. Public repositories build without it."
         action={
-          st?.configured && (
-            <a href={st.installUrl} className="inline-flex">
-              <Button size="sm">Install on Another Account</Button>
-            </a>
-          )
+          st?.configured &&
+          (st.app?.public === false ? (
+            // GitHub installs a private app only on its owner's account: it is made public there first.
+            <Tooltip content={`GitHub installs a private app only on ${st.app.owner}. Make it public on GitHub, then install it.`}>
+              <a href={st.app.advancedUrl} target="_blank" rel="noreferrer" className="inline-flex">
+                <Button size="sm" icon={<ExternalLink className="size-3.5" />}>
+                  Allow Other Accounts
+                </Button>
+              </a>
+            </Tooltip>
+          ) : (
+            <Button size="sm" loading={install.isPending} onClick={() => install.mutate()}>
+              Install on Another Account
+            </Button>
+          ))
         }
       >
         {status.isPending ? (
@@ -109,6 +134,21 @@ export function GitHubSection() {
                 Create GitHub App
               </Button>
             </form>
+            <button
+              type="button"
+              role="checkbox"
+              aria-checked={shared}
+              onClick={() => setShared((v) => !v)}
+              className="-mt-2 flex max-w-sm items-start gap-2.5 text-left"
+            >
+              <span className="mt-0.5">
+                <CheckboxMark checked={shared} />
+              </span>
+              <span>
+                <span className="block text-body font-medium">Other accounts can install it</span>
+                <span className="block text-caption text-fg-muted">For more than one organization or person.</span>
+              </span>
+            </button>
             {!st!.webhooks && (
               <p className="flex items-start gap-2 text-caption text-fg-muted">
                 <Webhook className="mt-0.5 size-3.5 shrink-0" />
@@ -181,8 +221,16 @@ export function GitHubSection() {
                           {i.accountType === 'Organization' ? 'Organization' : 'Personal account'} ·{' '}
                           {i.repositorySelection === 'all' ? 'all repositories' : 'selected repositories'}
                           {i.missingPermissions?.length ? <span className="text-warning"> · permissions to accept</span> : null}
+                          {!i.approved && <span className="text-warning"> · installed by itself</span>}
                         </p>
                       </div>
+                      {!i.approved && (
+                        <Tooltip content="It installed the app on its own. Workspaces with every account use it once approved.">
+                          <Button size="sm" variant="outline" loading={approve.isPending && approve.variables === i.account} onClick={() => approve.mutate(i.account)}>
+                            Approve
+                          </Button>
+                        </Tooltip>
+                      )}
                       <Tooltip content="Choose repositories on GitHub">
                         <a
                           href={i.htmlUrl}

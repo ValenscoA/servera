@@ -195,13 +195,9 @@ loses data. The release candidates move toward it on four tracks; 1.0 ships when
 - 🚧 25 or more templates, most from contributors: 33 today, 13 of them from contributors
   ([templates/README.md](../templates/README.md))
 - ○ Sign-in through an identity provider (OIDC) for teams
-- ○ GitHub organizations: the GitHub App is created private, and GitHub installs a private app only
-  on the account that owns it, so an app made on a personal account cannot reach that person's
-  organizations (today's workaround: make the app public on GitHub, then Install on another
-  account). Create it public, and keep an installation from an account the administrator has not
-  approved out of every workspace, "all accounts" included, until they do
-
-**Community**
+- ✅ GitHub organizations: the one-click app can be made for other accounts, an existing one made
+  public from Settings → Git, and an account that installs it by itself waits for approval
+  ([guide](guides/github.md#set-up-one-click), [ADR 0042](adr/0042-workspaces.md))
 - ✅ Contributors' pull requests reviewed and tested end to end ([CONTRIBUTING.md](../CONTRIBUTING.md))
 - ✅ Good first issues open for newcomers: twelve templates; ○ guides
 - ○ GitHub Discussions for questions

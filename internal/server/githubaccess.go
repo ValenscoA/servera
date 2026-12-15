@@ -22,8 +22,15 @@ const (
 
 type githubGrant map[string]bool
 
-func (g githubGrant) account(login string) bool { return g[githubAll] || g[strings.ToLower(login)] }
-func (g githubGrant) token() bool               { return g[githubAll] || g[githubToken] }
+// account: given by name, or with every account once the administrator approved it. An account
+// that installed a public app by itself is in no workspace until then.
+func (g githubGrant) account(login string) bool {
+	return g[strings.ToLower(login)] || (g[githubAll] && g[approvedKey(login)])
+}
+
+// approvedKey marks, in a grant, an account the installation's administrator approved.
+func approvedKey(login string) string { return "approved:" + strings.ToLower(login) }
+func (g githubGrant) token() bool     { return g[githubAll] || g[githubToken] }
 
 // connection says whether a workspace was given a GitLab, Gitea or Forgejo connection (ADR 0044).
 func (g githubGrant) connection(c GitConnection) bool { return g[githubAll] || g[c.grantName()] }

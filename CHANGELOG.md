@@ -15,6 +15,11 @@ How to write an entry:
 
 ### Added
 
+- **The GitHub App for organizations too.** Creating it asks whether other accounts may install it,
+  and an existing app made private gets **Allow Other Accounts**, so one app reaches your
+  organizations. An account that installs it on its own waits for **Approve** before workspaces
+  with every account use it ([guide](docs/guides/github.md#set-up-one-click)).
+
 - **Deployments on GitHub.** Each deployment shows on its commit and pull request as a check,
   Building then Live or Failed, with a link to it in Servera. A service with a domain is also one of
   the repository's deployments, with **View deployment** on its pull request; a closed preview goes

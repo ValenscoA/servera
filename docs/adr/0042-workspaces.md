@@ -96,3 +96,20 @@ user had never exposed. Decided and done:
 - **Events and invitations.** The live changes stream sends a workspace's events to its members
   only, rechecks membership every few seconds, and gives project-scoped tokens only their projects'
   events. Invitations are limited to 30 an hour per person.
+
+## Amendment: GitHub Apps other accounts can install (2026-12-15)
+
+The one-click GitHub App was always private, and GitHub installs a private app only on its owner's
+account: an app made on a personal account could not reach that person's organizations. Creating
+it now asks whether other accounts may install it, and Settings → Git offers **Allow Other
+Accounts** for an existing private app (GitHub's own Make public).
+
+A public app can be installed by anyone, on their own repositories only: it gives them nothing of
+the installation's. But "all accounts" would then include a stranger's account in every workspace
+that has it. So "all accounts" covers only **approved** accounts: those the app was installed on
+when this shipped (only the administrator could install a private app), the app's owner, an
+installation the administrator makes through **Install on Another Account** (its trip through
+GitHub carries a state), and one the administrator approves in Settings → Git. A workspace given an
+account by name is not affected: naming it is the approval. The credentials never leave the
+installation: a shared app run by Servera would need one private key for every installation, held
+by a service everyone depends on, and is left to a hosted offering.

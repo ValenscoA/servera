@@ -576,11 +576,15 @@ export const api = {
 
   // GitHub App
   github: () => request<GitHubStatus>('GET', '/github'),
-  githubManifest: (organization?: string, returnTo?: 'welcome' | 'settings') =>
+  githubManifest: (organization?: string, returnTo?: 'welcome' | 'settings', isPublic?: boolean) =>
     request<GitHubManifest>('POST', '/github/manifest', {
-      body: { organization: organization ?? '', returnTo } satisfies Schemas['GithubManifestRequest'],
+      body: { organization: organization ?? '', returnTo, public: isPublic } satisfies Schemas['GithubManifestRequest'],
     }),
   githubDisconnect: () => request<void>('DELETE', '/github'),
+  /** Where to install the app on another account; that installation comes back approved. */
+  githubInstallLink: () => request<Schemas['GithubInstallLinkResponse']>('POST', '/github/install'),
+  /** Lets workspaces with all accounts use an account that installed the app by itself. */
+  githubApprove: (account: string) => request<void>('POST', '/github/approve', { body: { account } }),
   // The GitHub accounts a workspace was given (ADR 0042): its repositories, and a repository's branches.
   githubRepos: (workspace: UUID) => request<GitHubRepo[]>('GET', '/git/repos', { query: { workspace } }),
   githubBranches: (repo: string, workspace: UUID) =>
