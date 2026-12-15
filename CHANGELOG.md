@@ -11,7 +11,7 @@ How to write an entry:
   upgrading (a changed default, a manual step, a deprecation). Say "Nothing to do" otherwise.
 - At release time, rename **Unreleased** to the version and date: `## v0.2.0 (2027-01-15)`.
 
-## Unreleased
+## v0.1.0-rc.16 (2026-12-15)
 
 ### Added
 
@@ -156,8 +156,8 @@ How to write an entry:
 - A domain made Team only is served only by servers whose agent is of this release: on a server
   still running an older agent it answers 404 rather than open to anyone, until that agent is
   upgraded too (Settings → Updates lists each server's agent version).
-- Likewise, the names under a wildcard domain get their certificates only from servers whose agent
-  is of this release.
+- Likewise, the names under a wildcard domain get their certificates, a database gets its connection
+  pooler and a domain its rate limit only from servers whose agent is of this release.
 - The edge is now Servera's own image (Caddy with the rate limit module), so this upgrade restarts it
   once on each server: open connections drop for a few seconds. Later upgrades restart it only when
   the edge itself changes. An installation that builds from source builds it too.
