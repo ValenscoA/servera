@@ -28,8 +28,10 @@ How to write an entry:
 - **Sign in with your identity provider.** Settings → Sign-in adds Google, Microsoft Entra, Okta,
   Keycloak or any OpenID Connect provider, and GitHub through the installation's app. People with an
   invitation, or of a domain you allow, sign in with the account they already have. The dialog says
-  where to register Servera with each provider and works out the issuer itself; a session
-  through a provider lasts a day, and passwords can be left to administrators ([guide](docs/guides/sign-in.md),
+  where to register Servera with each provider and works out the issuer itself. An invitation for
+  someone who already has an account joins its workspace at their next provider sign-in, and waits
+  in the workspace menu with **Join** until then. A session through a provider lasts a day, and
+  passwords can be left to administrators ([guide](docs/guides/sign-in.md),
   [ADR 0065](docs/adr/0065-sign-in-with-an-identity-provider.md)).
 
 - **The GitHub App for organizations too.** Creating it asks whether other accounts may install it,

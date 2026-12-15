@@ -12,6 +12,7 @@ import { useLiveChanges } from '@/lib/liveChanges'
 import { meQuery } from '@/lib/queries'
 import { useTheme, type ThemePreference } from '@/lib/theme'
 import { HeaderSlotContext, type HeaderSlots } from './headerSlotContext'
+import { useJoinedNote } from '@/lib/joinedNote'
 import { HomeBar } from './HomeBar'
 import { ProjectLayout } from './ProjectLayout'
 import { ShortcutsDialog } from './ShortcutsDialog'
@@ -29,6 +30,7 @@ export function AppShell() {
   const leftRef = useCallback((el: HTMLDivElement | null) => setSlots((s) => (s.left === el ? s : { ...s, left: el })), [])
   const rightRef = useCallback((el: HTMLDivElement | null) => setSlots((s) => (s.right === el ? s : { ...s, right: el })), [])
   useLiveChanges()
+  useJoinedNote()
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {

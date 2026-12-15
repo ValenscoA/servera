@@ -46,6 +46,14 @@ var accountRoutes = []route{
 		Description: "Requires a dashboard session.",
 		Request:     accountSessionParams{}, Status: http.StatusNoContent, Handler: (*Server).deleteAccountSession},
 
+	// Open invitations for the account's own address.
+	{Method: http.MethodPost, Path: "/me/invites/{inviteID}/accept", Access: accessSignedIn,
+		Description: "Requires a dashboard session. Joins the workspace of an open invitation for the account's address.",
+		Request:     myInviteParams{}, Response: acceptedInvite{}, Handler: (*Server).acceptMyInvite},
+	{Method: http.MethodPost, Path: "/me/invites/{inviteID}/decline", Access: accessSignedIn,
+		Description: "Requires a dashboard session.",
+		Request:     myInviteParams{}, Status: http.StatusNoContent, Handler: (*Server).declineMyInvite},
+
 	// Invitation links are public credentials.
 	{Method: http.MethodGet, Path: "/invites/{token}", Access: accessPublic,
 		Request: inviteParams{}, Response: invitation{}, Handler: (*Server).getInvite},

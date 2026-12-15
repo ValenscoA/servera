@@ -33,6 +33,7 @@ export type CronRun = Schemas['CronRun']
 export type Invitation = Schemas['Invitation']
 
 export type Me = Schemas['MeResponse']
+export type MyInvitation = Schemas['MyInvitation']
 
 export type Project = Schemas['Project']
 

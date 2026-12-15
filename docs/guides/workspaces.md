@@ -51,6 +51,12 @@ Servera emails it too. It works for 7 days, once, and only for that address:
   (which does not administer the installation) is signed in, already in the workspace;
 - with one, it asks to sign in, and the workspace is added to that account.
 
+The link is not the only way in for someone who already has an account: their open invitations wait
+at the top of the workspace menu (a dot on the workspace's name says so), with **Join** and a
+decline button, and signing in through an identity provider joins them on its own
+([sign-in](sign-in.md)). A declined invitation leaves the workspace's pending ones, like a revoked
+one.
+
 Pending invitations are listed with the members and can be revoked. Owners and admins change roles
 and remove people; only an owner makes or unmakes an owner, and a workspace always keeps one.
 Anyone else can leave a workspace from the same list. There is no open sign-up: an account comes

@@ -543,3 +543,133 @@ func (s *Server) acceptInvite(w http.ResponseWriter, r *http.Request) {
 	s.startSession(w, r, u.ID)
 	writeJSON(w, http.StatusCreated, createdInviteAccount{User: *u, WorkspaceID: inv.WorkspaceID})
 }
+
+// ---- invitations for the signed-in account ------------------------------------------------------
+
+// MyInvitation is an open invitation for the signed-in account's own address: it joins from the
+// dashboard without the link, since the address is already proven (an invitation link, or a
+// provider that checked it, ADR 0065).
+type MyInvitation struct {
+	ID          uuid.UUID `json:"id"`
+	WorkspaceID uuid.UUID `json:"workspaceId"`
+	Workspace   string    `json:"workspace"`
+	Role        string    `json:"role" enum:"owner,admin,member,viewer"`
+	InvitedBy   string    `json:"invitedBy,omitempty"`
+	ExpiresAt   time.Time `json:"expiresAt"`
+}
+
+// OpenInvitesFor returns the pending invitations for an address, to workspaces its account is not
+// already in with the same or a higher role.
+func (s *Store) OpenInvitesFor(ctx context.Context, userID uuid.UUID, email string) ([]MyInvitation, error) {
+	rows, err := s.db.Query(ctx, `SELECT i.id,i.workspace_id,w.name,i.role,coalesce(u.name,u.email,''),i.expires_at
+		FROM workspace_invites i JOIN workspaces w ON w.id=i.workspace_id AND w.deleted_at IS NULL
+		LEFT JOIN users u ON u.id=i.invited_by
+		LEFT JOIN workspace_members m ON m.workspace_id=i.workspace_id AND m.user_id=$2
+		WHERE lower(i.email)=lower($1) AND i.accepted_at IS NULL AND i.revoked_at IS NULL AND i.expires_at > now()
+		  AND (m.role IS NULL OR array_position(ARRAY['viewer','member','admin','owner'], i.role) >
+		                         array_position(ARRAY['viewer','member','admin','owner'], m.role))
+		ORDER BY i.created_at`, email, userID)
+	if err != nil {
+		return nil, err
+	}
+	return pgx.CollectRows(rows, func(r pgx.CollectableRow) (MyInvitation, error) {
+		var i MyInvitation
+		return i, r.Scan(&i.ID, &i.WorkspaceID, &i.Workspace, &i.Role, &i.InvitedBy, &i.ExpiresAt)
+	})
+}
+
+// openInviteFor is one of the account's open invitations, or ErrNotFound: someone else's id
+// finds nothing.
+func (s *Server) openInviteFor(ctx context.Context, u *User, id uuid.UUID) (MyInvitation, error) {
+	invs, err := s.store.OpenInvitesFor(ctx, u.ID, u.Email)
+	if err != nil {
+		return MyInvitation{}, err
+	}
+	for _, i := range invs {
+		if i.ID == id {
+			return i, nil
+		}
+	}
+	return MyInvitation{}, ErrNotFound
+}
+
+// DeclineInvite closes an invitation without joining; its workspace sees it gone from the pending
+// ones, as if revoked.
+func (s *Store) DeclineInvite(ctx context.Context, id uuid.UUID) error {
+	_, err := s.db.Exec(ctx, `UPDATE workspace_invites SET revoked_at=now() WHERE id=$1 AND accepted_at IS NULL AND revoked_at IS NULL`, id)
+	return err
+}
+
+type myInviteParams struct {
+	InviteID uuid.UUID `path:"inviteID" json:"-"`
+}
+
+func (s *Server) myInvite(w http.ResponseWriter, r *http.Request) (*User, MyInvitation, bool) {
+	p, ok := s.sessionPrincipal(w, r)
+	if !ok {
+		return nil, MyInvitation{}, false
+	}
+	id, err := uuid.Parse(chi.URLParam(r, "inviteID"))
+	if err != nil {
+		s.fail(w, ErrNotFound)
+		return nil, MyInvitation{}, false
+	}
+	u, err := s.store.UserByID(r.Context(), p.UserID)
+	if err != nil {
+		s.fail(w, err)
+		return nil, MyInvitation{}, false
+	}
+	inv, err := s.openInviteFor(r.Context(), u, id)
+	if err != nil {
+		s.fail(w, err)
+		return nil, MyInvitation{}, false
+	}
+	return u, inv, true
+}
+
+func (s *Server) acceptMyInvite(w http.ResponseWriter, r *http.Request) {
+	u, inv, ok := s.myInvite(w, r)
+	if !ok {
+		return
+	}
+	if err := s.store.AcceptInvite(r.Context(), inv.ID, u.ID); err != nil {
+		s.fail(w, err)
+		return
+	}
+	s.store.Audit(r.Context(), &inv.WorkspaceID, &u.ID, "user", "workspace.invite.accept", "workspace", &inv.WorkspaceID, nil)
+	writeJSON(w, http.StatusOK, acceptedInvite{WorkspaceID: inv.WorkspaceID})
+}
+
+func (s *Server) declineMyInvite(w http.ResponseWriter, r *http.Request) {
+	u, inv, ok := s.myInvite(w, r)
+	if !ok {
+		return
+	}
+	if err := s.store.DeclineInvite(r.Context(), inv.ID); err != nil {
+		s.fail(w, err)
+		return
+	}
+	s.store.Audit(r.Context(), &inv.WorkspaceID, &u.ID, "user", "workspace.invite.decline", "workspace", &inv.WorkspaceID, nil)
+	w.WriteHeader(http.StatusNoContent)
+}
+
+// acceptOpenInvites joins every workspace an open invitation for the account's address asks it
+// to, when a provider has just vouched for that address: the same proof a new account gets them
+// with (CreateSSOUser). It returns the names of the workspaces joined.
+func (s *Server) acceptOpenInvites(ctx context.Context, u *User) []string {
+	invs, err := s.store.OpenInvitesFor(ctx, u.ID, u.Email)
+	if err != nil {
+		s.log.Warn("sign-in invitations", "err", err)
+		return nil
+	}
+	var joined []string
+	for _, inv := range invs {
+		if err := s.store.AcceptInvite(ctx, inv.ID, u.ID); err != nil {
+			s.log.Warn("sign-in invitation", "invite", inv.ID, "err", err)
+			continue
+		}
+		s.store.Audit(ctx, &inv.WorkspaceID, &u.ID, "user", "workspace.invite.accept", "workspace", &inv.WorkspaceID, map[string]string{"through": "sign-in"})
+		joined = append(joined, inv.Workspace)
+	}
+	return joined
+}

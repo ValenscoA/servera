@@ -224,6 +224,8 @@ export const api = {
     request<Schemas['SignInProvider']>('PATCH', `/settings/sign-in/providers/${id}`, { body: input }),
   deleteSignInProvider: (id: UUID) => request<void>('DELETE', `/settings/sign-in/providers/${id}`),
   me: () => request<Me>('GET', '/me'),
+  acceptMyInvite: (id: string) => request<Schemas['AcceptedInvite']>('POST', `/me/invites/${id}/accept`),
+  declineMyInvite: (id: string) => request<void>('POST', `/me/invites/${id}/decline`),
   cliLoginInfo: (code: string) =>
     request<Schemas['CliLoginInfoResponse']>('GET', '/cli/login-info', {
       query: { code },

@@ -692,6 +692,40 @@ export interface paths {
         patch: operations["updateMe"];
         trace?: never;
     };
+    "/me/invites/{inviteID}/accept": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Requires a dashboard session. Joins the workspace of an open invitation for the account's address. */
+        post: operations["acceptMyInvite"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/invites/{inviteID}/decline": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Requires a dashboard session. */
+        post: operations["declineMyInvite"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/me/password": {
         parameters: {
             query?: never;
@@ -4803,6 +4837,7 @@ export interface components {
         };
         MeResponse: {
             baseDomain: string;
+            invitations: components["schemas"]["MyInvitation"][];
             user: components["schemas"]["User"];
             workspaces: components["schemas"]["Workspace"][];
         };
@@ -4948,6 +4983,18 @@ export interface components {
             node: string;
             /** @enum {string} */
             status: "moving";
+        };
+        MyInvitation: {
+            /** Format: date-time */
+            expiresAt: string;
+            /** Format: uuid */
+            id: string;
+            invitedBy?: string;
+            /** @enum {string} */
+            role: "owner" | "admin" | "member" | "viewer";
+            workspace: string;
+            /** Format: uuid */
+            workspaceId: string;
         };
         MySQLRecovery: {
             /** Format: date-time */
@@ -7908,6 +7955,64 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["User"];
                 };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    acceptMyInvite: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                inviteID: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AcceptedInvite"];
+                };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    declineMyInvite: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                inviteID: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             default: {
                 headers: {

@@ -1892,6 +1892,79 @@
         "x-servera-access": "signed-in"
       }
     },
+    "/me/invites/{inviteID}/accept": {
+      "post": {
+        "description": "Requires a dashboard session. Joins the workspace of an open invitation for the account's address.",
+        "operationId": "acceptMyInvite",
+        "parameters": [
+          {
+            "name": "inviteID",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "default": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AcceptedInvite"
+                }
+              }
+            }
+          }
+        },
+        "x-servera-access": "signed-in"
+      }
+    },
+    "/me/invites/{inviteID}/decline": {
+      "post": {
+        "description": "Requires a dashboard session.",
+        "operationId": "declineMyInvite",
+        "parameters": [
+          {
+            "name": "inviteID",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "default": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "No Content"
+          }
+        },
+        "x-servera-access": "signed-in"
+      }
+    },
     "/me/password": {
       "post": {
         "description": "Requires a dashboard session. Signs out the account's other sessions.",
@@ -17174,6 +17247,12 @@
           "baseDomain": {
             "type": "string"
           },
+          "invitations": {
+            "items": {
+              "$ref": "#/components/schemas/MyInvitation"
+            },
+            "type": "array"
+          },
           "user": {
             "$ref": "#/components/schemas/User"
           },
@@ -17187,7 +17266,8 @@
         "required": [
           "baseDomain",
           "user",
-          "workspaces"
+          "workspaces",
+          "invitations"
         ],
         "type": "object"
       },
@@ -17667,6 +17747,45 @@
         "required": [
           "status",
           "node"
+        ],
+        "type": "object"
+      },
+      "MyInvitation": {
+        "properties": {
+          "expiresAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "invitedBy": {
+            "type": "string"
+          },
+          "role": {
+            "enum": [
+              "owner",
+              "admin",
+              "member",
+              "viewer"
+            ],
+            "type": "string"
+          },
+          "workspace": {
+            "type": "string"
+          },
+          "workspaceId": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "workspaceId",
+          "workspace",
+          "role",
+          "expiresAt"
         ],
         "type": "object"
       },

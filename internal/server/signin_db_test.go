@@ -87,6 +87,7 @@ func TestSignInWithProvider(t *testing.T) {
 		t.Fatal(err)
 	}
 
+	var joinedNote string // the workspaces the last sign-in joined, as the dashboard reads them
 	// signIn walks the browser trip and returns where it ends and the session cookie it got.
 	signIn := func(claims map[string]any, tamper bool) (string, *http.Cookie) {
 		t.Helper()
@@ -116,9 +117,13 @@ func TestSignInWithProvider(t *testing.T) {
 		rec = httptest.NewRecorder()
 		mux.ServeHTTP(rec, req)
 		var session *http.Cookie
+		joinedNote = ""
 		for _, c := range rec.Result().Cookies() {
 			if c.Name == sessionCookie && c.Value != "" {
 				session = c
+			}
+			if c.Name == joinedCookie {
+				joinedNote, _ = url.QueryUnescape(c.Value)
 			}
 		}
 		return rec.Header().Get("Location"), session
@@ -184,6 +189,80 @@ func TestSignInWithProvider(t *testing.T) {
 	// It has no password to sign in with.
 	if checkPassword(u.hash, "") {
 		t.Fatal("an empty password works")
+	}
+
+	// An invitation for an existing account's address joins its workspace at the next sign-in: the
+	// provider vouches for the address as it did for the new account.
+	projects, err := store.CreateWorkspace(ctx, owner.ID, "Projects")
+	if err != nil {
+		t.Fatal(err)
+	}
+	invite := func(ws uuid.UUID, email, role string) uuid.UUID {
+		t.Helper()
+		id := uuid.New()
+		if _, err := store.db.Exec(ctx, `INSERT INTO workspace_invites (id,workspace_id,email,role,token_hash,invited_by,expires_at)
+			VALUES ($1,$2,$3,$4,$5,$6,now()+interval '1 day')`, id, ws, email, role, id[:], owner.ID); err != nil {
+			t.Fatal(err)
+		}
+		return id
+	}
+	invite(projects.ID, "NEW@example.com", "member")
+	if loc, session = signIn(map[string]any{"sub": "u2", "email": "new@example.com", "email_verified": true}, false); session == nil {
+		t.Fatalf("existing invited: %s", loc)
+	}
+	if role, _ := store.WorkspaceRole(ctx, u.ID, projects.ID); role != "member" {
+		t.Fatalf("joined at sign-in as %q", role)
+	}
+	if joinedNote != `["Projects"]` {
+		t.Fatalf("joined note %q", joinedNote)
+	}
+	// Nothing left to join: no note.
+	if signIn(map[string]any{"sub": "u2", "email": "new@example.com", "email_verified": true}, false); joinedNote != "" {
+		t.Fatalf("note without joining: %q", joinedNote)
+	}
+
+	// Signed in already, the account sees its open invitations and joins or declines them itself.
+	call := func(method, path string) *httptest.ResponseRecorder {
+		t.Helper()
+		req := httptest.NewRequest(method, "/api/v1"+path, nil)
+		req.Header.Set("Origin", "http://"+req.Host)
+		req.AddCookie(session)
+		rec := httptest.NewRecorder()
+		mux.ServeHTTP(rec, req)
+		return rec
+	}
+	third, err := store.CreateWorkspace(ctx, owner.ID, "Third")
+	if err != nil {
+		t.Fatal(err)
+	}
+	joinID := invite(workspace.ID, "new@example.com", "admin") // a higher role in a workspace it is in
+	declineID := invite(third.ID, "new@example.com", "viewer")
+	othersID := invite(third.ID, "someone@example.com", "viewer")
+	invite(workspace.ID, "new@example.com", "viewer") // no higher than its role: not offered
+	var me meResponse
+	if err := json.NewDecoder(call("GET", "/me").Body).Decode(&me); err != nil {
+		t.Fatal(err)
+	}
+	if len(me.Invitations) != 2 {
+		t.Fatalf("invitations: %+v", me.Invitations)
+	}
+	if rec := call("POST", "/me/invites/"+othersID.String()+"/accept"); rec.Code != http.StatusNotFound {
+		t.Fatalf("someone else's invitation: %d %s", rec.Code, rec.Body)
+	}
+	if rec := call("POST", "/me/invites/"+joinID.String()+"/accept"); rec.Code != http.StatusOK {
+		t.Fatalf("accept: %d %s", rec.Code, rec.Body)
+	}
+	if role, _ := store.WorkspaceRole(ctx, u.ID, workspace.ID); role != "admin" {
+		t.Fatalf("accepted as %q", role)
+	}
+	if rec := call("POST", "/me/invites/"+declineID.String()+"/decline"); rec.Code != http.StatusNoContent {
+		t.Fatalf("decline: %d %s", rec.Code, rec.Body)
+	}
+	if _, err := store.WorkspaceRole(ctx, u.ID, third.ID); err == nil {
+		t.Fatal("a declined invitation joined")
+	}
+	if rec := call("POST", "/me/invites/"+declineID.String()+"/accept"); rec.Code != http.StatusNotFound {
+		t.Fatalf("accept after declining: %d", rec.Code)
 	}
 
 	// A provider may let an allowed domain join a workspace; other domains may not sign in at all.

@@ -432,8 +432,21 @@ func (s *Server) ssoCallback(w http.ResponseWriter, r *http.Request) {
 	http.SetCookie(w, &http.Cookie{Name: sessionCookieName(r), Value: tok, Path: "/", HttpOnly: true, Secure: isHTTPS(r),
 		SameSite: http.SameSiteLaxMode, MaxAge: int(ssoSessionTTL.Seconds())})
 	s.store.Audit(r.Context(), nil, &u.ID, "user", "auth.login", "user", &u.ID, map[string]string{"ip": s.clientIP(r), "provider": p.Name})
+	// The provider has just vouched for the address: open invitations for it join their
+	// workspaces, as they do for a new account. The dashboard says which, once.
+	if id.verified && strings.EqualFold(id.email, u.Email) {
+		if joined := s.acceptOpenInvites(r.Context(), u); len(joined) > 0 {
+			b, _ := json.Marshal(joined)
+			http.SetCookie(w, &http.Cookie{Name: joinedCookie, Value: url.QueryEscape(string(b)), Path: "/", Secure: isHTTPS(r),
+				SameSite: http.SameSiteLaxMode, MaxAge: 300})
+		}
+	}
 	http.Redirect(w, r, fl.redirect, http.StatusFound)
 }
+
+// joinedCookie carries the names of the workspaces a sign-in joined to the dashboard, which shows
+// them and clears it. It holds nothing secret: the dashboard reads it.
+const joinedCookie = "servera_joined"
 
 // ssoExchange turns the provider's code into an identity it vouches for.
 func (s *Server) ssoExchange(ctx context.Context, p SignInProvider, fl ssoFlow, code string) (ssoIdentity, error) {

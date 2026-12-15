@@ -1,50 +1,56 @@
 import * as DM from '@radix-ui/react-dropdown-menu'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
-import { Check, ChevronsUpDown, Plus, Settings2 } from 'lucide-react'
+import { Check, ChevronsUpDown, Plus, Settings2, X } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { toast } from 'sonner'
 import { GitHubAccountChecklist } from '@/components/GitHubAccounts'
 import { Button } from '@/components/ui/Button'
 import { DialogContent, DialogFooter, DialogRoot } from '@/components/ui/Dialog'
+import { IconButton } from '@/components/ui/IconButton'
 import { Field, Input } from '@/components/ui/Input'
 import { api, errorMessage } from '@/lib/api'
 import { gitConnectionsKey, githubAccounts } from '@/lib/githubAccounts'
 import { cn } from '@/lib/cn'
-import { keys, useIsAdmin, useProjects } from '@/lib/queries'
-import type { Workspace } from '@/lib/types'
+import { keys, meQuery, useIsAdmin, useProjects } from '@/lib/queries'
+import type { MyInvitation, Workspace } from '@/lib/types'
 import { setCurrentWorkspace, useWorkspace } from '@/lib/workspace'
 
 /**
  * The workspace in the bar, as a menu (ADR 0042): switch between workspaces, make one, or open the
  * current one's settings (Settings → Workspace). With a single workspace it still reads as its
- * name; nothing asks anyone to make another.
+ * name; nothing asks anyone to make another. Open invitations for the account's own address wait at
+ * the top, with a dot on the name, to join or decline here.
  */
 export function WorkspaceSwitcher() {
   const { current, workspaces } = useWorkspace()
+  const me = useQuery(meQuery)
+  const invitations = me.data?.invitations ?? []
   const projects = useProjects()
   const qc = useQueryClient()
   const navigate = useNavigate()
+  const [open, setOpen] = useState(false)
   const [creating, setCreating] = useState(false)
   const count = (id: string) => (projects.data ?? []).filter((p) => p.workspaceId === id).length
   const manages = current?.role === 'owner' || current?.role === 'admin'
   const isAdmin = useIsAdmin()
 
-  if (!current) return <span className="truncate text-subtitle font-semibold">Servera</span>
+  if (!current && invitations.length === 0) return <span className="truncate text-subtitle font-semibold">Servera</span>
   // Rows keep their names in line when only some workspaces have a logo.
   const anyLogo = workspaces.some((w) => w.logo)
   return (
     <>
-      <DM.Root>
+      <DM.Root open={open} onOpenChange={setOpen}>
         <DM.Trigger
           className={cn(
             '-ml-1.5 flex h-9 max-w-[300px] items-center gap-2.5 rounded-control pr-2 pl-1.5 text-subtitle font-semibold outline-none transition-colors',
             'hover:bg-surface-2 focus-visible:ring-2 focus-visible:ring-accent/30 data-[state=open]:bg-surface-2',
           )}
-          aria-label={`Workspace: ${current.name}`}
+          aria-label={`Workspace: ${current?.name ?? 'none'}${invitations.length ? `, ${invitations.length} ${invitations.length === 1 ? 'invitation' : 'invitations'}` : ''}`}
         >
-          <WorkspaceLogo workspace={current} size="sm" />
-          <span className={cn('truncate', !current.logo && 'pl-1')}>{current.name}</span>
+          {current && <WorkspaceLogo workspace={current} size="sm" />}
+          <span className={cn('truncate', !current?.logo && 'pl-1')}>{current?.name ?? 'Servera'}</span>
+          {invitations.length > 0 && <span aria-hidden className="size-1.5 shrink-0 rounded-full bg-accent" />}
           <ChevronsUpDown className="size-3.5 shrink-0 text-fg-subtle" aria-hidden />
         </DM.Trigger>
         <DM.Portal>
@@ -54,10 +60,21 @@ export function WorkspaceSwitcher() {
             collisionPadding={8}
             className="z-50 w-[320px] max-w-[calc(100vw-1rem)] rounded-panel bg-material p-2 shadow-pop backdrop-blur-2xl backdrop-saturate-150 animate-fade-in"
           >
-            <DM.Label className="px-3 pt-2 pb-2 text-caption font-medium text-fg-subtle">Workspaces</DM.Label>
+            {invitations.length > 0 && (
+              <>
+                <DM.Label className="px-3 pt-2 pb-2 text-caption font-medium text-fg-subtle">Invitations</DM.Label>
+                <div className="flex flex-col gap-0.5">
+                  {invitations.map((inv) => (
+                    <InvitationRow key={inv.id} invitation={inv} onJoined={() => setOpen(false)} />
+                  ))}
+                </div>
+                {workspaces.length > 0 && <DM.Separator className="mx-2 my-2 h-px bg-border" />}
+              </>
+            )}
+            {workspaces.length > 0 && <DM.Label className="px-3 pt-2 pb-2 text-caption font-medium text-fg-subtle">Workspaces</DM.Label>}
             <div className="flex max-h-[min(50vh,360px)] flex-col gap-0.5 overflow-y-auto">
               {workspaces.map((w) => {
-                const on = w.id === current.id
+                const on = w.id === current?.id
                 const n = count(w.id)
                 return (
                   <DM.Item
@@ -123,12 +140,53 @@ export function WorkspaceSwitcher() {
   )
 }
 
+/** An open invitation in the menu: the workspace, the role it brings, Join and Decline. */
+function InvitationRow({ invitation: inv, onJoined }: { invitation: MyInvitation; onJoined: () => void }) {
+  const qc = useQueryClient()
+  const join = useMutation({
+    mutationFn: () => api.acceptMyInvite(inv.id),
+    onSuccess: async (r) => {
+      await qc.invalidateQueries({ queryKey: keys.me })
+      void qc.invalidateQueries({ queryKey: keys.projects })
+      setCurrentWorkspace(r.workspaceId)
+      onJoined()
+      toast.success(`You joined ${inv.workspace}`)
+    },
+    onError: (e) => toast.error(errorMessage(e)),
+  })
+  const decline = useMutation({
+    mutationFn: () => api.declineMyInvite(inv.id),
+    onSuccess: async () => {
+      await qc.invalidateQueries({ queryKey: keys.me })
+      toast.success(`Declined the invitation to ${inv.workspace}`)
+    },
+    onError: (e) => toast.error(errorMessage(e)),
+  })
+  return (
+    <div className="flex items-center gap-3 rounded-card px-2.5 py-2">
+      <span className="min-w-0 flex-1">
+        <span className="block truncate text-lead font-medium text-fg">{inv.workspace}</span>
+        <span className="block truncate text-caption text-fg-muted">
+          As {inv.role}
+          {inv.invitedBy && `, from ${inv.invitedBy}`}
+        </span>
+      </span>
+      <IconButton size="sm" label={`Decline the invitation to ${inv.workspace}`} disabled={decline.isPending || join.isPending} onClick={() => decline.mutate()}>
+        <X className="size-3.5" />
+      </IconButton>
+      <Button size="sm" loading={join.isPending} disabled={decline.isPending} onClick={() => join.mutate()}>
+        Join
+      </Button>
+    </div>
+  )
+}
+
 /**
  * A new workspace's name, and which of the installation's GitHub accounts it may use: all of them
  * unless unticked, so someone who works alone does nothing; untick for a client's workspace.
  */
 function NewWorkspaceForm({ onCancel, onCreated }: { onCancel: () => void; onCreated: (ws: Workspace) => Promise<void> }) {
-  const github = useQuery({ queryKey: ['settings', 'github'], queryFn: api.github, staleTime: 30_000 })
+  const github = useQuery({ queryKey: keys.github, queryFn: api.github, staleTime: 30_000 })
   const connections = useQuery({ queryKey: gitConnectionsKey, queryFn: api.gitConnections, staleTime: 30_000 })
   const accounts = githubAccounts(github.data, connections.data)
   const [name, setName] = useState('')

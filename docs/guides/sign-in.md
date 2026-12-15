@@ -71,6 +71,9 @@ keep it.
   it, even if the address changes.
 - **Someone new** needs an invitation for their address: they choose **Join with <name>** on the
   invitation (or simply sign in), and the account is made with the invitation's workspace and role.
+- **Someone with an account and a new invitation** joins its workspace the next time they sign in
+  through a provider, which has just confirmed the address the invitation is for; the dashboard says
+  which workspaces they joined. Already signed in, they find it in the workspace menu.
 - **A domain can join without invitations**: set the provider's **E-mail domains**
   (`example.com`) and **Without an invitation, join** a workspace, with a role. Anyone the provider
   signs in with an address of those domains gets an account in that workspace.

@@ -403,6 +403,9 @@ type meResponse struct {
 	BaseDomain string      `json:"baseDomain"`
 	User       User        `json:"user"`
 	Workspaces []Workspace `json:"workspaces" nullable:"false"`
+	// Invitations are the open invitations for the account's own address, to join from the
+	// dashboard.
+	Invitations []MyInvitation `json:"invitations" nullable:"false"`
 }
 
 func (s *Server) me(w http.ResponseWriter, r *http.Request) {
@@ -417,7 +420,15 @@ func (s *Server) me(w http.ResponseWriter, r *http.Request) {
 		s.fail(w, err)
 		return
 	}
-	writeJSON(w, http.StatusOK, meResponse{BaseDomain: s.cfg.BaseDomain, User: *u, Workspaces: wss})
+	invs, err := s.store.OpenInvitesFor(r.Context(), u.ID, u.Email)
+	if err != nil {
+		s.fail(w, err)
+		return
+	}
+	if invs == nil {
+		invs = []MyInvitation{}
+	}
+	writeJSON(w, http.StatusOK, meResponse{BaseDomain: s.cfg.BaseDomain, User: *u, Workspaces: wss, Invitations: invs})
 }
 
 func (s *Server) listTemplates(w http.ResponseWriter, r *http.Request) {

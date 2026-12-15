@@ -57,6 +57,8 @@ const SENTENCES: Record<string, string> = {
   'node.token.rotate': 'gave the server {t} a new join token',
   'workspace.invite': 'invited {t}',
   'workspace.invite.revoke': 'revoked an invitation to {t}',
+  'workspace.invite.accept': 'joined {t}',
+  'workspace.invite.decline': 'declined an invitation to {t}',
   'workspace.member.remove': 'removed a member of {t}',
   'workspace.member.role': 'changed a member’s role in {t}',
   'workspace.github': 'changed the Git accounts of {t}',
