@@ -47,8 +47,12 @@ declare module "servera/config" {
     /** Runs once per deployment before traffic switches, e.g. migrations. */
     preDeployCommand?: string;
     healthcheckPath?: string;
+    /** Instead of a path: a one-line command run in the container; exit 0 is healthy. */
+    healthcheckCommand?: string;
     /** Seconds (default 300). */
     healthcheckTimeout?: number;
+    /** Keep checking after deploy, and restart a replica that stops answering (needs a path or command). */
+    liveness?: boolean;
     restartPolicy?: "on-failure" | "always" | "never";
     maxRestarts?: number;
     /** 1–50 (services with a volume run one replica). */

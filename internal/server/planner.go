@@ -354,8 +354,9 @@ func (s *Server) desiredStateWithSnapshot(ctx context.Context, nodeID uuid.UUID,
 				w.Command = []string{cfg.Deploy.StartCommand}
 			}
 			w.WaitForPort = d.service.Kind == "database" || withDomain[d.ServiceID.String()+"/"+d.EnvironmentID.String()]
-			if cfg.Deploy.HealthcheckPath != "" || d.service.Kind == "app" {
-				w.Healthcheck = &protocol.Healthcheck{Path: cfg.Deploy.HealthcheckPath, Timeout: cfg.Deploy.HealthcheckTimeout}
+			if cfg.Deploy.HealthcheckPath != "" || cfg.Deploy.HealthcheckCommand != "" || d.service.Kind == "app" {
+				w.Healthcheck = &protocol.Healthcheck{Path: cfg.Deploy.HealthcheckPath, Command: cfg.Deploy.HealthcheckCommand,
+					Timeout: cfg.Deploy.HealthcheckTimeout, Liveness: cfg.Deploy.Liveness}
 			}
 			// The names belong to the service's address holder (ADR 0028), not its containers.
 			// The hash still covers them, so containers made before holders existed are not

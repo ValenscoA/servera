@@ -40,3 +40,21 @@ func TestValidateStaticBuilder(t *testing.T) {
 		}
 	}
 }
+
+func TestValidateHealthAndLiveness(t *testing.T) {
+	cases := []struct {
+		d  DeployConfig
+		ok bool
+	}{
+		{DeployConfig{HealthcheckPath: "/health", Liveness: true}, true},
+		{DeployConfig{HealthcheckCommand: "pg_isready -q", Liveness: true}, true},
+		{DeployConfig{Liveness: true}, false}, // nothing to keep checking
+		{DeployConfig{HealthcheckPath: "/health", HealthcheckCommand: "true"}, false},
+		{DeployConfig{HealthcheckCommand: "true\nrm -rf /"}, false},
+	}
+	for _, tc := range cases {
+		if err := (ServiceConfig{Deploy: tc.d}).Validate(); (err == nil) != tc.ok {
+			t.Errorf("%+v: err = %v, want ok %v", tc.d, err, tc.ok)
+		}
+	}
+}

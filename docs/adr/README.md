@@ -57,6 +57,7 @@ record supersedes an earlier one.
 | [0049](0049-phones-and-tablets.md) | The dashboard on phones, unfolded phones and tablets | Accepted |
 | [0050](0050-private-registries.md) | Private container registries | Accepted |
 | [0051](0051-sealed-variables.md) | Sealed variables | Accepted |
+| [0052](0052-liveness-checks.md) | Liveness checks | Accepted |
 
 ## Template
 

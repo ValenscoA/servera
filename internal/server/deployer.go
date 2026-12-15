@@ -898,6 +898,9 @@ func crashDetail(ws []protocol.WorkloadStatus) string {
 		if w.State == protocol.StateExited || w.State == protocol.StateFailed {
 			return firstNonEmpty(w.Detail, fmt.Sprintf("exited with code %d", w.ExitCode))
 		}
+		if w.State == protocol.StateUnresponsive {
+			return firstNonEmpty(w.Detail, "not responding to its health check")
+		}
 	}
 	return ""
 }

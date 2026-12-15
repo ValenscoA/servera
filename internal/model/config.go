@@ -76,16 +76,22 @@ const (
 )
 
 type DeployConfig struct {
-	StartCommand       string    `json:"startCommand,omitempty"`
-	PreDeployCommand   string    `json:"preDeployCommand,omitempty"`
-	HealthcheckPath    string    `json:"healthcheckPath,omitempty"`
-	HealthcheckTimeout int       `json:"healthcheckTimeout,omitempty"`                            // seconds, default 300
-	RestartPolicy      string    `json:"restartPolicy,omitempty" enum:"always,on-failure,never,"` // default on-failure
-	MaxRestarts        int       `json:"maxRestarts,omitempty"`                                   // for on-failure, default 10
-	Replicas           int       `json:"replicas,omitempty"`                                      // default 1
-	CronSchedule       string    `json:"cronSchedule,omitempty"`                                  // run as a cron job instead of a long-running service
-	Resources          Resources `json:"resources"`
-	DrainSeconds       int       `json:"drainSeconds,omitempty"` // grace period for the old deployment, default 10
+	StartCommand       string `json:"startCommand,omitempty"`
+	PreDeployCommand   string `json:"preDeployCommand,omitempty"`
+	HealthcheckPath    string `json:"healthcheckPath,omitempty"`
+	HealthcheckTimeout int    `json:"healthcheckTimeout,omitempty"` // seconds, default 300
+	// HealthcheckCommand, instead of a path: a one-line command run in the container, exit 0 is
+	// healthy (ADR 0052).
+	HealthcheckCommand string `json:"healthcheckCommand,omitempty"`
+	// Liveness keeps checking after deploy and restarts a replica that stops answering, as the
+	// restart policy allows (ADR 0052). It needs a health check path or command.
+	Liveness      bool      `json:"liveness,omitempty"`
+	RestartPolicy string    `json:"restartPolicy,omitempty" enum:"always,on-failure,never,"` // default on-failure
+	MaxRestarts   int       `json:"maxRestarts,omitempty"`                                   // for on-failure, default 10
+	Replicas      int       `json:"replicas,omitempty"`                                      // default 1
+	CronSchedule  string    `json:"cronSchedule,omitempty"`                                  // run as a cron job instead of a long-running service
+	Resources     Resources `json:"resources"`
+	DrainSeconds  int       `json:"drainSeconds,omitempty"` // grace period for the old deployment, default 10
 }
 
 type Resources struct {
@@ -240,6 +246,15 @@ func (c ServiceConfig) Validate() error {
 	}
 	if c.Deploy.HealthcheckPath != "" && !strings.HasPrefix(c.Deploy.HealthcheckPath, "/") {
 		errs = append(errs, errors.New("deploy.healthcheckPath must start with /"))
+	}
+	if c.Deploy.HealthcheckPath != "" && c.Deploy.HealthcheckCommand != "" {
+		errs = append(errs, errors.New("deploy: use a health check path or a health check command, not both"))
+	}
+	if strings.ContainsAny(c.Deploy.HealthcheckCommand, "\r\n") || len(c.Deploy.HealthcheckCommand) > 1000 {
+		errs = append(errs, errors.New("deploy.healthcheckCommand must be one line of at most 1000 characters"))
+	}
+	if c.Deploy.Liveness && c.Deploy.HealthcheckPath == "" && c.Deploy.HealthcheckCommand == "" {
+		errs = append(errs, errors.New("deploy.liveness needs a health check path or command to keep checking"))
 	}
 	if c.Deploy.CronSchedule != "" {
 		if _, err := cron.ParseStandard(c.Deploy.CronSchedule); err != nil {

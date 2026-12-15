@@ -317,6 +317,11 @@ type Mount struct {
 type Healthcheck struct {
 	Path    string `json:"path"`
 	Timeout int    `json:"timeout"` // seconds until the deployment is considered failed
+	// Command, instead of a path: run in the container, exit 0 is healthy (ADR 0052).
+	Command string `json:"command,omitempty"`
+	// Liveness keeps checking after the workload is healthy, and restarts it, as its restart
+	// policy allows, when it stops answering (ADR 0052).
+	Liveness bool `json:"liveness,omitempty"`
 }
 
 // Route sends traffic for Host to the workloads of a deployment.
@@ -350,6 +355,9 @@ const (
 	StateHealthy  = "healthy"  // running and (if configured) passing its health check
 	StateExited   = "exited"   // stopped; see ExitCode
 	StateFailed   = "failed"   // could not be created/started, or health check timed out
+	// StateUnresponsive: running, but failing its liveness check, and not restarted (its policy
+	// says never, or the restarts ran out). Back to healthy when it answers again (ADR 0052).
+	StateUnresponsive = "unresponsive"
 )
 
 type WorkloadStatus struct {

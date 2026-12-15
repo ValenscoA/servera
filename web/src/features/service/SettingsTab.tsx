@@ -938,26 +938,7 @@ function DeploySettings({ draft, isDatabase }: { draft: Draft; isDatabase: boole
           <Input aria-label="Pre-deploy command" autoFocus={!c.deploy.preDeployCommand} spellCheck={false} placeholder="npm run migrate" className="font-mono" value={c.deploy.preDeployCommand ?? ''} onChange={(e) => set('deploy', { preDeployCommand: e.target.value })} />
         </OptionalSetting>
       )}
-      {!isDatabase && (
-        <ToggleSetting
-          title="Healthcheck"
-          description="Switch traffic only when this path answers 2xx."
-          keywords="health ready liveness zero downtime timeout"
-          checked={c.deploy.healthcheckPath !== undefined && c.deploy.healthcheckPath !== ''}
-          onChange={(on) => set('deploy', { healthcheckPath: on ? '/health' : '', healthcheckTimeout: on ? c.deploy.healthcheckTimeout : undefined })}
-        >
-          <div className="grid grid-cols-[1fr_9rem] gap-3">
-            <label className="flex flex-col gap-1.5 text-caption text-fg-muted">
-              Path
-              <Input spellCheck={false} className="font-mono" value={c.deploy.healthcheckPath ?? ''} onChange={(e) => set('deploy', { healthcheckPath: e.target.value || '/' })} />
-            </label>
-            <label className="flex flex-col gap-1.5 text-caption text-fg-muted">
-              Timeout (seconds)
-              <Input type="number" min={1} placeholder="300" value={c.deploy.healthcheckTimeout ?? ''} onChange={(e) => set('deploy', { healthcheckTimeout: num(e.target.value) })} />
-            </label>
-          </div>
-        </ToggleSetting>
-      )}
+      {!isDatabase && <HealthcheckSetting draft={draft} />}
       {!isDatabase && (
         <OptionalSetting
           title="Cron schedule"
@@ -987,7 +968,7 @@ function DeploySettings({ draft, isDatabase }: { draft: Draft; isDatabase: boole
           </div>
         </OptionalSetting>
       )}
-      <Setting title="Restart policy" description="What happens when the process exits." keywords="crash restart">
+      <Setting title="Restart policy" description="What happens when the process exits, or stops answering with Keep Checking on." keywords="crash restart">
         <ChoiceList label="Restart policy" value={policy} onChange={(v) => set('deploy', { restartPolicy: v })} options={RESTART} />
         {policy === 'on-failure' && (
           <label className="flex items-center justify-between gap-3 px-1 text-body text-fg-muted">
@@ -1318,5 +1299,104 @@ function DangerSettings({ ctx, onDeleted }: { ctx: ServicePanelContext; onDelete
     >
       <DeleteServiceDialog service={service} projectId={ctx.projectId} open={open} onOpenChange={setOpen} onDeleted={onDeleted} />
     </Setting>
+  )
+}
+
+/**
+ * The health check: an HTTP path or a command decides when a new deployment takes traffic, and,
+ * with Keep Checking on, keeps being asked afterwards; a replica that stops answering is restarted
+ * as the restart policy allows (ADR 0052).
+ */
+function HealthcheckSetting({ draft }: { draft: Draft }) {
+  const { c, set } = draft
+  const hasPath = !!c.deploy.healthcheckPath
+  const hasCommand = !!c.deploy.healthcheckCommand
+  const on = hasPath || hasCommand
+  // Open while a command is being typed, before it has a character: the saved setting alone would
+  // close it.
+  const [enabled, setEnabled] = useState(on)
+  // Which kind the form shows; the setting saved decides it until the other is picked.
+  const [kind, setKind] = useState<'path' | 'command'>(hasCommand ? 'command' : 'path')
+  const pick = (k: 'path' | 'command') => {
+    setKind(k)
+    set('deploy', k === 'path' ? { healthcheckPath: c.deploy.healthcheckPath || '/health', healthcheckCommand: '' } : { healthcheckPath: '', healthcheckCommand: c.deploy.healthcheckCommand || '' })
+  }
+  const policy = c.deploy.restartPolicy ?? 'on-failure'
+  return (
+    <ToggleSetting
+      title="Healthcheck"
+      description={kind === 'command' && on ? 'Take traffic only when this command exits 0.' : 'Take traffic only when this path answers 2xx.'}
+      keywords="health ready liveness zero downtime timeout command keep checking unresponsive"
+      checked={enabled}
+      onChange={(v) => {
+        setEnabled(v)
+        set(
+          'deploy',
+          v
+            ? kind === 'command'
+              ? { healthcheckPath: '' }
+              : { healthcheckPath: '/health', healthcheckCommand: '' }
+            : { healthcheckPath: '', healthcheckCommand: '', healthcheckTimeout: undefined, liveness: false },
+        )
+      }}
+    >
+      <div className="flex flex-col gap-4">
+        <div className="inline-flex w-fit rounded-control bg-surface p-0.5" role="radiogroup" aria-label="Check with">
+          {(
+            [
+              ['path', 'HTTP Path'],
+              ['command', 'Command'],
+            ] as const
+          ).map(([k, label]) => (
+            <button
+              key={k}
+              type="button"
+              role="radio"
+              aria-checked={kind === k}
+              onClick={() => pick(k)}
+              className={cn('h-7 rounded-control px-3 text-caption font-medium', kind === k ? 'bg-surface-3 text-fg' : 'text-fg-muted hover:text-fg')}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-[1fr_9rem]">
+          {kind === 'path' ? (
+            <label className="flex flex-col gap-1.5 text-caption text-fg-muted">
+              Path
+              <Input spellCheck={false} className="font-mono" value={c.deploy.healthcheckPath ?? ''} onChange={(e) => set('deploy', { healthcheckPath: e.target.value || '/' })} />
+            </label>
+          ) : (
+            <label className="flex flex-col gap-1.5 text-caption text-fg-muted">
+              Command, run in the container
+              <Input
+                spellCheck={false}
+                className="font-mono"
+                placeholder="curl -fsS localhost:3000/health"
+                value={c.deploy.healthcheckCommand ?? ''}
+                onChange={(e) => set('deploy', { healthcheckCommand: e.target.value })}
+              />
+            </label>
+          )}
+          <label className="flex flex-col gap-1.5 text-caption text-fg-muted">
+            Timeout (seconds)
+            <Input type="number" min={1} placeholder="300" value={c.deploy.healthcheckTimeout ?? ''} onChange={(e) => set('deploy', { healthcheckTimeout: num(e.target.value) })} />
+          </label>
+        </div>
+        <div className="flex items-start gap-4 border-t border-border pt-3.5">
+          <div className="min-w-0 flex-1">
+            <p className="text-body font-medium">Keep checking</p>
+            <p className="text-xs text-fg-muted">
+              {!c.deploy.liveness
+                ? 'Only while a deployment starts.'
+                : policy === 'never'
+                  ? 'Every 20 seconds after deploy; a replica that fails 3 times in a row is marked unresponsive and you are alerted.'
+                  : 'Every 20 seconds after deploy; a replica that fails 3 times in a row is restarted, up to the restart policy’s limit.'}
+            </p>
+          </div>
+          <Switch label="Keep checking" checked={!!c.deploy.liveness} onChange={(v) => set('deploy', { liveness: v })} />
+        </div>
+      </div>
+    </ToggleSetting>
   )
 }

@@ -8272,11 +8272,17 @@
           "drainSeconds": {
             "type": "integer"
           },
+          "healthcheckCommand": {
+            "type": "string"
+          },
           "healthcheckPath": {
             "type": "string"
           },
           "healthcheckTimeout": {
             "type": "integer"
+          },
+          "liveness": {
+            "type": "boolean"
           },
           "maxRestarts": {
             "type": "integer"

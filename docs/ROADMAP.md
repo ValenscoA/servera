@@ -126,6 +126,8 @@ lists what is done (✅) and what remains.
 - ✅ File browse/download for services and volumes from the CLI
 - ✅ Config as code: typed `servera.ts` (or `servera.json`) and `railway.json` ([guide](guides/config-as-code.md))
 - ✅ Scoped API tokens with revocation ([guide](guides/api-tokens.md))
+- ✅ Health checks by path or command, and Keep checking after deploy with restarts by the restart
+  policy ([guide](guides/health-checks.md), [ADR 0052](adr/0052-liveness-checks.md))
 - ✅ Sealed variables: deployments get them, the API never returns them, copies and previews leave
   them out ([variables guide](guides/variables.md#sealed-variables), [ADR 0051](adr/0051-sealed-variables.md))
 - ✅ Private container registries per workspace or namespace, used for every pull and the update check

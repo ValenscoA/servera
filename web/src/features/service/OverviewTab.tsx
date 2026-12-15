@@ -498,7 +498,7 @@ function Trend({
 
 // ---- replicas -----------------------------------------------------------------------------------
 
-const replicaTone: Record<string, string> = { healthy: 'bg-success', starting: 'bg-warning', exited: 'bg-fg-subtle', failed: 'bg-danger' }
+const replicaTone: Record<string, string> = { healthy: 'bg-success', starting: 'bg-warning', exited: 'bg-fg-subtle', failed: 'bg-danger', unresponsive: 'bg-danger' }
 
 /** Only when there is something to say: several replicas, or one that is not healthy. */
 function Replicas({ ctx }: { ctx: ServicePanelContext }) {

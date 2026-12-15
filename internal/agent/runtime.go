@@ -1,6 +1,7 @@
 package agent
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"fmt"
@@ -83,6 +84,12 @@ type healthState struct {
 	detail    string
 	cancel    context.CancelFunc
 	lastCheck time.Time
+
+	// Liveness (ADR 0052): the watcher of a healthy workload, what it checks, and what it found.
+	liveCancel   context.CancelFunc
+	liveSpec     string // the check the watcher runs; another one restarts the watcher
+	unresponsive bool
+	liveRestarts int // restarts the watcher made; Docker does not count them
 }
 
 // SetAgentImage is the image address holders run.
@@ -685,8 +692,13 @@ func (r *Runtime) setHealth(name, hash string, healthy, failed bool, detail stri
 func (r *Runtime) dropHealth(name string) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
-	if h, ok := r.health[name]; ok && h.cancel != nil {
-		h.cancel()
+	if h, ok := r.health[name]; ok {
+		if h.cancel != nil {
+			h.cancel()
+		}
+		if h.liveCancel != nil {
+			h.liveCancel()
+		}
 	}
 	delete(r.health, name)
 }
@@ -698,10 +710,18 @@ func (r *Runtime) ensureHealthCheck(parent context.Context, w protocol.Workload)
 	r.mu.Lock()
 	h, ok := r.health[w.Name]
 	if !ok || h.hash != w.ConfigHash {
+		if ok && h.liveCancel != nil {
+			h.liveCancel()
+		}
 		h = &healthState{hash: w.ConfigHash, started: time.Now(), detail: "starting"}
 		r.health[w.Name] = h
 	}
-	if h.cancel != nil || h.healthy || h.failed {
+	if h.healthy || h.unresponsive {
+		// The health check settings are not in the hash: turning liveness on or off, or changing
+		// what it checks, takes effect on the running workload.
+		r.syncLivenessLocked(h, w)
+	}
+	if h.cancel != nil || h.healthy || h.failed || h.unresponsive {
 		r.mu.Unlock()
 		return
 	}
@@ -728,6 +748,7 @@ func (r *Runtime) ensureHealthCheck(parent context.Context, w protocol.Workload)
 			r.log.Warn("health check failed", "name", w.Name, "err", err)
 		} else {
 			cur.healthy, cur.detail = true, ""
+			r.syncLivenessLocked(cur, w)
 		}
 	}()
 }
@@ -747,12 +768,88 @@ func finishedJob(w protocol.Workload, exitCode int) bool {
 	return w.Restart == "never" && exitCode == 0 && !w.WaitForPort
 }
 
+// healthClient asks a workload's health path. Redirects are not followed: the agent must not fetch
+// whatever URL an app points it to (cloud metadata, the node's own services). A redirect counts as
+// healthy, like Kubernetes.
+var healthClient = &http.Client{Timeout: 5 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error {
+	return http.ErrUseLastResponse
+}}
+
+// probe runs a workload's check once: its health path, its health command, or a connection to its
+// port. checked is false when it has none of them (a worker without a port or command).
+func (r *Runtime) probe(ctx context.Context, w protocol.Workload, tcp bool) (checked bool, err error) {
+	hc := w.Healthcheck
+	switch {
+	case hc != nil && hc.Path != "" && w.Port > 0:
+		url := fmt.Sprintf("http://%s:%d%s", w.Name, w.Port, hc.Path)
+		req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
+		if err != nil {
+			return true, err
+		}
+		resp, err := healthClient.Do(req)
+		if err != nil {
+			return true, fmt.Errorf("health check %s: %w", hc.Path, err)
+		}
+		_, _ = io.Copy(io.Discard, io.LimitReader(resp.Body, 1<<16))
+		resp.Body.Close()
+		if resp.StatusCode >= 200 && resp.StatusCode < 400 {
+			return true, nil
+		}
+		return true, fmt.Errorf("health check %s returned %d", hc.Path, resp.StatusCode)
+	case hc != nil && hc.Command != "":
+		cctx, cancel := context.WithTimeout(ctx, 10*time.Second)
+		defer cancel()
+		var out bytes.Buffer
+		code, err := r.execIn(cctx, w.Name, []string{"sh", "-c", hc.Command}, nil, &limitedWriter{w: &out, n: 512}, &limitedWriter{w: &out, n: 512})
+		switch {
+		case cctx.Err() != nil && ctx.Err() == nil:
+			return true, errors.New("health command did not finish within 10 seconds")
+		case err != nil:
+			return true, fmt.Errorf("health command: %w", err)
+		case code != 0:
+			msg := strings.TrimSpace(out.String())
+			if msg != "" {
+				return true, fmt.Errorf("health command exited with code %d: %s", code, firstLine(msg))
+			}
+			return true, fmt.Errorf("health command exited with code %d", code)
+		}
+		return true, nil
+	case w.Port > 0 && tcp:
+		var d net.Dialer
+		dctx, cancel := context.WithTimeout(ctx, 3*time.Second)
+		defer cancel()
+		conn, err := d.DialContext(dctx, "tcp", net.JoinHostPort(w.Name, strconv.Itoa(w.Port)))
+		if err != nil {
+			return true, fmt.Errorf("port %d is not accepting connections", w.Port)
+		}
+		conn.Close()
+		return true, nil
+	}
+	return false, nil
+}
+
+// limitedWriter keeps the first n bytes of a health command's output, for its error.
+type limitedWriter struct {
+	w *bytes.Buffer
+	n int
+}
+
+func (l *limitedWriter) Write(p []byte) (int, error) {
+	if room := l.n - l.w.Len(); room > 0 {
+		l.w.Write(p[:min(len(p), room)])
+	}
+	return len(p), nil
+}
+
+func firstLine(s string) string {
+	line, _, _ := strings.Cut(s, "\n")
+	if len(line) > 200 {
+		line = line[:200] + "…"
+	}
+	return line
+}
+
 func (r *Runtime) waitHealthy(ctx context.Context, w protocol.Workload) error {
-	// Redirects are not followed: the agent must not fetch whatever URL an app points it to
-	// (cloud metadata, the node's own services). A redirect counts as healthy, like Kubernetes.
-	httpClient := &http.Client{Timeout: 5 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error {
-		return http.ErrUseLastResponse
-	}}
 	var lastErr error
 	for {
 		insp, err := r.docker.ContainerInspect(ctx, w.Name, client.ContainerInspectOptions{})
@@ -767,27 +864,12 @@ func (r *Runtime) waitHealthy(ctx context.Context, w protocol.Workload) error {
 					lastErr = errors.New("container was killed: out of memory")
 				}
 			} else if st.Running {
+				checked, err := r.probe(ctx, w, w.WaitForPort)
 				switch {
-				case w.Healthcheck != nil && w.Healthcheck.Path != "" && w.Port > 0:
-					url := fmt.Sprintf("http://%s:%d%s", w.Name, w.Port, w.Healthcheck.Path)
-					resp, err := httpClient.Get(url)
-					if err == nil {
-						_, _ = io.Copy(io.Discard, io.LimitReader(resp.Body, 1<<16))
-						resp.Body.Close()
-						if resp.StatusCode >= 200 && resp.StatusCode < 400 {
-							return nil
-						}
-						lastErr = fmt.Errorf("health check %s returned %d", w.Healthcheck.Path, resp.StatusCode)
-					} else {
-						lastErr = fmt.Errorf("health check %s: %w", w.Healthcheck.Path, err)
-					}
-				case w.Port > 0 && w.WaitForPort:
-					conn, err := net.DialTimeout("tcp", net.JoinHostPort(w.Name, strconv.Itoa(w.Port)), 3*time.Second)
-					if err == nil {
-						conn.Close()
-						return nil
-					}
-					lastErr = fmt.Errorf("port %d is not accepting connections", w.Port)
+				case checked && err == nil:
+					return nil
+				case checked:
+					lastErr = err
 				default:
 					// No traffic to wait for: healthy once it keeps running for a few seconds.
 					if started, err := time.Parse(time.RFC3339Nano, st.StartedAt); err == nil && time.Since(started) > 5*time.Second {
@@ -851,6 +933,11 @@ func (r *Runtime) Status(ctx context.Context) ([]protocol.WorkloadStatus, error)
 				}
 				st := insp.Container.State
 				ws.Restarts = insp.Container.RestartCount
+				r.mu.Lock()
+				if h := r.health[name]; h != nil {
+					ws.Restarts += h.liveRestarts
+				}
+				r.mu.Unlock()
 				if st != nil {
 					ws.ExitCode = st.ExitCode
 					ws.OOMKilled = st.OOMKilled
@@ -873,6 +960,8 @@ func (r *Runtime) Status(ctx context.Context) ([]protocol.WorkloadStatus, error)
 				ws.State, ws.Detail = protocol.StateStarting, "restarting after a crash"
 			case h != nil && h.failed:
 				ws.State, ws.Detail = protocol.StateFailed, h.detail
+			case h != nil && h.unresponsive:
+				ws.State, ws.Detail = protocol.StateUnresponsive, h.detail
 			case h != nil && h.healthy:
 				ws.State = protocol.StateHealthy
 			default:

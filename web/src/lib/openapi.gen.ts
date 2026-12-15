@@ -2007,8 +2007,10 @@ export interface components {
         DeployConfig: {
             cronSchedule?: string;
             drainSeconds?: number;
+            healthcheckCommand?: string;
             healthcheckPath?: string;
             healthcheckTimeout?: number;
+            liveness?: boolean;
             maxRestarts?: number;
             preDeployCommand?: string;
             replicas?: number;

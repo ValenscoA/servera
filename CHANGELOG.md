@@ -15,6 +15,10 @@ How to write an entry:
 
 ### Added
 
+- **Keep checking after deploy.** A health check can now also be a command, and with Keep checking
+  on, every replica is checked every 20 seconds after it goes live: one that stops answering is
+  restarted as the restart policy allows, or marked unresponsive with a Crashed alert
+  ([guide](docs/guides/health-checks.md), [ADR 0052](docs/adr/0052-liveness-checks.md)).
 - **Sealed variables.** Seal a variable from its menu: deployments keep getting it, but nobody reads
   it again in the dashboard, the CLI, the MCP tools or the API, not even through a variable that
   references it, and copies of the environment and pull request previews leave it out. Sealing cannot
