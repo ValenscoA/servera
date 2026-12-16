@@ -17,6 +17,8 @@ How to write an entry:
 
 ### Added
 
+- **A demo of the first deploy**, in the README: a fresh server, one command, the owner account, a
+  template, and the app live.
 - **A documentation site**, [docs.servera.build](https://docs.servera.build): the guides,
   the architecture and every decision, searchable, built from `docs/` on every change.
 - **Control-plane PostgreSQL major upgrades**: when a release moves the control plane's database

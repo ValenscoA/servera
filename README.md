@@ -52,6 +52,11 @@ automatic TLS, variables, logs, a clean dashboard) and drops the per-minute mete
 
 ## Quick start
 
+![From a fresh server to a running app: one install command, the owner account, a template, and Umami with its Postgres live in 38 seconds](docs/images/first-deploy.gif)
+
+<sub>The whole first deploy on a fresh Ubuntu server, v0.1.0-rc.18; the deploy is sped up, its real
+time shown. [Video](docs/images/first-deploy.mp4).</sub>
+
 **On a server** (Ubuntu 24.04 or 26.04, 2 GB of RAM, ports 80 and 443 open), with DNS records for
 the dashboard and the apps pointing at it:
 

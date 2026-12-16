@@ -2,6 +2,8 @@
 
 Servera runs on one Ubuntu server to start with; more nodes can be added later.
 
+![The first deploy: the install command, the owner account, a template, and the app running](../images/first-deploy.gif)
+
 ## Requirements
 
 - Ubuntu Server **24.04 LTS or 26.04 LTS**, amd64 or arm64, a fresh install is best
