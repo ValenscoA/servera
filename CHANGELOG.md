@@ -19,6 +19,19 @@ How to write an entry:
 
 - **A documentation site**, [docs.servera.build](https://docs.servera.build): the guides,
   the architecture and every decision, searchable, built from `docs/` on every change.
+- **Control-plane PostgreSQL major upgrades**: when a release moves the control plane's database
+  to a newer PostgreSQL, `upgrade.sh` moves the data with a dump and restore, counts every
+  table's rows on both sides, and keeps the old major's files as the way back.
+
+### Security
+
+- Protected domains: the sign-in link's host is checked as a hostname, so a crafted name cannot
+  send a sign-in grant to another site.
+- Sign-in redirects refuse paths a browser reads as another host (`/\t/evil.example`).
+- Signing in, signing out, setup and accepting an invitation refuse another site's request
+  (login CSRF).
+- Functions: a symbolic link in the repository can no longer make the agent read a file outside
+  the checkout.
 
 ## v0.1.0-rc.18 (2026-12-16)
 

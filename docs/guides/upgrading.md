@@ -73,7 +73,14 @@ upgrades to the newest release (`--version v0.4.0` for a specific one). What hap
 4. the new stack files are installed, the exact version is pinned in `/opt/servera/.env` and the
    stack restarts. **Apps keep serving**: only the control plane and the agent restart. When a
    release changes the edge (Caddy) itself, the script says so first: the edge restarts and public
-   requests are refused for about a second;
+   requests are refused for about a second. When a release moves Servera's own database to a
+   newer PostgreSQL major, the data is moved too: the control plane stops, the database is dumped,
+   every table's rows are counted, the new major starts in its own folder of the `servera-db`
+   volume and the dump is restored and counted again; any difference stops the upgrade. The old
+   major's folder is not touched, so a failed upgrade goes back to it as it was
+   ([ADR 0071](../adr/0071-control-plane-postgres-major-upgrades.md)). Once the new version runs
+   well, the old folder can be removed:
+   `docker run --rm -v servera_servera-db:/d alpine rm -rf /d/18`;
 5. the script waits up to 3 minutes for the control plane to report the new version and for the
    agent to reconnect;
 6. if that fails, it restores the database from the backup, puts the previous stack files and

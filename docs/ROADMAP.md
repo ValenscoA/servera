@@ -179,7 +179,8 @@ loses data. The release candidates move toward it on four tracks; 1.0 ships when
   ○ from every earlier 1.x once 1.0 is out
 - ○ Highly available Postgres out of beta: a long run under load, and the three-node nemesis on the
   dev stack (M12.5 step 2)
-- ○ Control-plane Postgres major-version upgrades
+- ✅ Control-plane Postgres major-version upgrades: moved and checked by `upgrade.sh`, the old major
+  kept as the way back ([ADR 0071](adr/0071-control-plane-postgres-major-upgrades.md))
 - ○ An external security review, and its findings fixed
 
 **Adoption**
@@ -382,7 +383,8 @@ second (RPO ≈ 0 with replicas, minutes without) from off-site storage.
   the dashboard, upgrade test from every earlier release with an app probed throughout, CHANGELOG with
   upgrade notes
 - ○ Upgrades without restarting the edge (Caddy) when its definition changes
-- ○ Control-plane Postgres major-version upgrades (18 → 19)
+- ✅ Control-plane Postgres major-version upgrades (18 → 19), tested on a VM
+  ([ADR 0071](adr/0071-control-plane-postgres-major-upgrades.md))
 - ✅ One-click upgrades from the dashboard ([ADR 0022](adr/0022-one-click-upgrades.md)): upgrader
   container started by the agent, progress that survives the restart, owner password and the
   release's own images by digest, worker nodes upgraded one at a time; ○ later, optional automatic

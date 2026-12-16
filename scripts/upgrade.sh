@@ -5,7 +5,9 @@
 #      pulling them if needed
 #   2. takes the new version's stack definition and upgrade script from its agent image; when that
 #      script differs from this one, hands over to it, so each release upgrades itself
-#   3. backs up the control-plane database (pg_dump, verified), the current images and stack files
+#   3. backs up the control-plane database (pg_dump, verified), the current images and stack files;
+#      when the new version's database is a newer PostgreSQL major, moves the data to it once Servera
+#      has stopped, every table's rows counted on both sides (ADR 0071)
 #   4. installs the new stack files, switches the images in .env and restarts the stack. Running apps
 #      keep serving; when the edge's own definition changes it restarts too, which is said first
 #   5. waits until the control plane is healthy and reports the expected version, and the agent
@@ -274,6 +276,7 @@ announce_edge() {
 # ---- agent-only (worker nodes) ------------------------------------------------------------------
 
 STARTED=0 # the new control plane ran, so it may have written to the database
+DB_MOVED=0 # the database moved to a new PostgreSQL major: the old one's files are untouched (ADR 0071)
 # roll_back puts the previous stack files, images and (when the new control plane ran) database
 # back, and waits for them; it fails when they do not become healthy.
 roll_back() {
@@ -284,7 +287,12 @@ roll_back() {
     up --remove-orphans
     return
   fi
-  if [ "$STARTED" = 1 ]; then
+  if [ "$DB_MOVED" = 1 ]; then
+    # The previous major's cluster was left as it was when Servera stopped: the previous stack
+    # starts on it again, and nothing needs restoring.
+    log "Going back to the PostgreSQL $OLD_PG database, untouched since Servera stopped"
+    compose stop servera-server servera-db >/dev/null 2>&1
+  elif [ "$STARTED" = 1 ]; then
     docker logs --tail 30 servera-server >&2 2>&1
     compose stop servera-server >/dev/null 2>&1
     log "Restoring the control-plane database from $DUMP"
@@ -339,11 +347,84 @@ done
 
 # ---- 4. switch -----------------------------------------------------------------------------------
 
+# A new PostgreSQL major for the control plane's database (ADR 0071). Its image keeps each major's
+# files in a folder of its own (/var/lib/postgresql/<major>/docker), so the new major would start
+# empty and Servera with it: the data is moved across by a dump taken once Servera has stopped,
+# restored into the new major and checked table by table. The previous major's folder is left as
+# it was, which is also the rollback.
+db_image() { compose config 2>/dev/null | awk '/^  servera-db:$/{f=1; next} f && /^  [^ ]/{f=0} f && /^    image:/{print $2; exit}'; }
+pg_major_of() { docker run --rm --entrypoint sh "$1" -c 'echo "$PG_MAJOR"' 2>/dev/null | cut -d. -f1; }
+# table_counts prints each table of the database with its exact row count.
+table_counts() {
+  docker exec servera-db psql -U servera -d servera -AtqF ' ' -c "SELECT table_schema||'.'||table_name,
+    (xpath('/row/c/text()', query_to_xml(format('SELECT count(*) AS c FROM %I.%I', table_schema, table_name), false, true, '')))[1]::text
+    FROM information_schema.tables WHERE table_type='BASE TABLE' AND table_schema NOT IN ('pg_catalog','information_schema') ORDER BY 1"
+}
+db_ready() { # seconds
+  for _ in $(seq 1 "$1"); do
+    docker exec servera-db pg_isready -U servera -d servera >/dev/null 2>&1 && return 0
+    sleep 1
+  done
+  return 1
+}
+move_database() {
+  local dump="$BACKUP_DIR/$STAMP-postgres-$OLD_PG.dump" before="$BACKUP_DIR/$STAMP-counts-before" after="$BACKUP_DIR/$STAMP-counts-after"
+  log "Moving the control-plane database from PostgreSQL $OLD_PG to $NEW_PG"
+  compose stop servera-server >/dev/null 2>&1
+  DB_MOVED=1
+  docker exec servera-db pg_dump -U servera -d servera -Fc >"$dump" && [ -s "$dump" ] || { warn "the database could not be dumped"; return 1; }
+  table_counts >"$before" || { warn "the database's tables could not be counted"; return 1; }
+  # The image refuses to initialize a new major next to another major's files (it takes them for a
+  # forgotten upgrade), so the new cluster is made here, as its entrypoint would: owned by
+  # postgres, the password from .env, password logins from the network.
+  local vol
+  vol=$(docker inspect -f '{{range .Mounts}}{{if eq .Destination "/var/lib/postgresql"}}{{.Name}}{{end}}{{end}}' servera-db)
+  [ -n "$vol" ] || { warn "the database's volume was not found"; return 1; }
+  compose stop servera-db >/dev/null 2>&1
+  docker run --rm -e PW="$(env_get SERVERA_DB_PASSWORD)" -v "$vol:/var/lib/postgresql" --entrypoint sh "$NEW_DB_IMAGE" -c '
+    set -e
+    d=/var/lib/postgresql/$PG_MAJOR/docker
+    [ -s "$d/PG_VERSION" ] && exit 0
+    rm -rf "$d"; mkdir -p "$d"; chown -R postgres:postgres "/var/lib/postgresql/$PG_MAJOR"; chmod 700 "$d"
+    printf "%s" "$PW" >/tmp/pw; chown postgres /tmp/pw
+    run() { if command -v su-exec >/dev/null; then su-exec postgres "$@"; else gosu postgres "$@"; fi; }
+    run initdb -D "$d" --username=servera --pwfile=/tmp/pw --auth-local=trust --auth-host=scram-sha-256 >/dev/null
+    echo "host all all all scram-sha-256" >>"$d/pg_hba.conf"
+    rm -f /tmp/pw' || { warn "PostgreSQL $NEW_PG's cluster could not be made"; return 1; }
+  up --no-deps servera-db || return 1
+  db_ready 120 || { warn "PostgreSQL $NEW_PG did not start"; return 1; }
+  # A folder left by an earlier attempt starts with its data: begin from an empty database.
+  docker exec servera-db psql -U servera -d postgres -qc "DROP DATABASE IF EXISTS servera WITH (FORCE)" >/dev/null &&
+    docker exec servera-db createdb -U servera servera || { warn "the new database could not be created"; return 1; }
+  docker exec -i servera-db pg_restore -U servera -d servera --no-owner --exit-on-error <"$dump" || { warn "the dump did not restore into PostgreSQL $NEW_PG"; return 1; }
+  docker exec servera-db psql -U servera -d servera -qc "ANALYZE" >/dev/null 2>&1 || true
+  table_counts >"$after" || { warn "the restored tables could not be counted"; return 1; }
+  if ! cmp -s "$before" "$after"; then
+    warn "the restored database differs from the old one:"
+    diff "$before" "$after" | head -20 >&2
+    return 1
+  fi
+  log "Moved: $(wc -l <"$after" | tr -d ' ') tables, every row counted. PostgreSQL $OLD_PG's files stay in the servera-db volume until removed"
+}
+
 EXPECTED=$(image_version "$NEW_SERVER")
 since=$(date -u +%Y-%m-%dT%H:%M:%SZ)
 log "Switching to $NEW_SERVER${EXPECTED:+ ($EXPECTED)}"
 SWITCHING=1
 install_stack
+OLD_PG=$(docker exec servera-db printenv PG_MAJOR 2>/dev/null | cut -d. -f1 || true)
+NEW_DB_IMAGE=$(db_image)
+NEW_PG=""
+if [ -n "$NEW_DB_IMAGE" ]; then
+  docker image inspect "$NEW_DB_IMAGE" >/dev/null 2>&1 || docker pull -q "$NEW_DB_IMAGE" >/dev/null || die "cannot pull $NEW_DB_IMAGE"
+  NEW_PG=$(pg_major_of "$NEW_DB_IMAGE")
+fi
+if [ -n "$OLD_PG" ] && [ -n "$NEW_PG" ] && [ "$NEW_PG" -lt "$OLD_PG" ]; then
+  die "this version's database is PostgreSQL $NEW_PG, older than the running $OLD_PG: it cannot open the data"
+fi
+if [ -n "$OLD_PG" ] && [ -n "$NEW_PG" ] && [ "$NEW_PG" -gt "$OLD_PG" ]; then
+  move_database || die "moving the database to PostgreSQL $NEW_PG failed"
+fi
 announce_edge
 env_set SERVERA_SERVER_IMAGE "$NEW_SERVER"
 env_set SERVERA_AGENT_IMAGE "$NEW_AGENT"
