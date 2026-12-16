@@ -9,7 +9,7 @@ import (
 	"github.com/moby/moby/api/types/image"
 	"github.com/moby/moby/client"
 
-	"github.com/tayfunerbilen/servera/internal/protocol"
+	"github.com/servera-build/servera/internal/protocol"
 )
 
 // Image garbage collection (ADR 0031). Every deploy of a built service leaves an image

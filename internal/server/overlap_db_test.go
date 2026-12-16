@@ -3,7 +3,7 @@ package server
 import (
 	"testing"
 
-	"github.com/tayfunerbilen/servera/internal/model"
+	"github.com/servera-build/servera/internal/model"
 )
 
 // A replaced deployment keeps running for the overlap of the deployment that replaced it (ADR 0060).

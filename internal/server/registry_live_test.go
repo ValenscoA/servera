@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/tayfunerbilen/servera/internal/netguard"
+	"github.com/servera-build/servera/internal/netguard"
 )
 
 // Against the real registries: SERVERA_REGISTRY_TEST=1 go test -run RegistryLive ./internal/server

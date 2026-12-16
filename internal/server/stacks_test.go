@@ -12,8 +12,8 @@ import (
 
 	"github.com/go-chi/chi/v5"
 
-	"github.com/tayfunerbilen/servera/internal/compose"
-	catalogfiles "github.com/tayfunerbilen/servera/templates"
+	"github.com/servera-build/servera/internal/compose"
+	catalogfiles "github.com/servera-build/servera/templates"
 )
 
 // Every template loads and carries over completely (ADR 0040): what it says, it creates.

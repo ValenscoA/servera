@@ -6,7 +6,7 @@ import (
 
 	"github.com/google/uuid"
 
-	"github.com/tayfunerbilen/servera/internal/model"
+	"github.com/servera-build/servera/internal/model"
 )
 
 func TestPoolerFor(t *testing.T) {

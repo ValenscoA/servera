@@ -8,7 +8,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/tayfunerbilen/servera/internal/protocol"
+	"github.com/servera-build/servera/internal/protocol"
 )
 
 // The database browser (ADR 0026): Data, Query and Health for a database service, run inside its

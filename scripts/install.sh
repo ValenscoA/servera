@@ -30,7 +30,7 @@
 #   --apps-domain DOMAIN  base domain for generated service domains (wildcard DNS *.DOMAIN)
 #   --email EMAIL         contact for Let's Encrypt (optional)
 #   --version V           release to install or upgrade to (default: latest)
-#   --registry PREFIX     image prefix (default: ghcr.io/tayfunerbilen/servera)
+#   --registry PREFIX     image prefix (default: ghcr.io/servera-build/servera)
 #   --registry-user U     registry login for private images (with --registry-token)
 #   --registry-token T    a GitHub token with read:packages (private images only)
 #   --build               build the images from source instead of pulling releases
@@ -40,7 +40,7 @@
 #                         not reachable from the internet) or none
 #   --ref REF             with --build: git branch, tag or full commit hash (default: main); with
 #                         several servers, give them all the same commit
-#   --repo URL            with --build: git repository (default: https://github.com/tayfunerbilen/servera.git)
+#   --repo URL            with --build: git repository (default: https://github.com/servera-build/servera.git)
 #   --no-firewall         do not touch the firewall
 #   --keep-ssh-passwords  leave SSH password login as it is
 #   --yes                 do not ask for confirmation
@@ -48,7 +48,7 @@ set -euo pipefail
 
 SERVERA_DIR=/opt/servera
 DATA_DIR=/var/lib/servera
-REPO=https://github.com/tayfunerbilen/servera.git
+REPO=https://github.com/servera-build/servera.git
 REF=main
 PANEL_DOMAIN=""
 APPS_DOMAIN=""
@@ -60,7 +60,7 @@ JOIN_URL=""
 WITNESS=0
 NODE_TOKEN=""
 VERSION_TAG=latest
-REGISTRY=ghcr.io/tayfunerbilen/servera
+REGISTRY=ghcr.io/servera-build/servera
 REGISTRY_USER=""
 REGISTRY_TOKEN=""
 BUILD=0
@@ -485,7 +485,9 @@ else
     [ -n "$JOIN_URL" ] || docker pull -q "$NEW_SERVER" >/dev/null || die "cannot pull $NEW_SERVER"
   fi
   if command -v cosign >/dev/null 2>&1; then
-    cosign verify "$NEW_AGENT" --certificate-identity-regexp 'https://github.com/tayfunerbilen/servera/' \
+    # Signed by the release workflow of servera-build/servera; releases before the repository moved
+    # (ADR 0074) were signed by tayfunerbilen/servera's.
+    cosign verify "$NEW_AGENT" --certificate-identity-regexp '^https://github\.com/(servera-build|tayfunerbilen)/servera/' \
       --certificate-oidc-issuer https://token.actions.githubusercontent.com >/dev/null 2>&1 &&
       log "Signature of $NEW_AGENT verified" || warn "could not verify the image signature with cosign"
   fi

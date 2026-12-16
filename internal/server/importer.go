@@ -20,9 +20,9 @@ import (
 
 	"github.com/google/uuid"
 
-	"github.com/tayfunerbilen/servera/internal/codebundle"
-	"github.com/tayfunerbilen/servera/internal/dbengine"
-	"github.com/tayfunerbilen/servera/internal/model"
+	"github.com/servera-build/servera/internal/codebundle"
+	"github.com/servera-build/servera/internal/dbengine"
+	"github.com/servera-build/servera/internal/model"
 )
 
 // Railway importer.

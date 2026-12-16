@@ -12,7 +12,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
-	"github.com/tayfunerbilen/servera/internal/ids"
+	"github.com/servera-build/servera/internal/ids"
 )
 
 // Workspace members and invitations (ADR 0043). An owner or admin invites an email address with a

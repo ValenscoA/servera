@@ -14,8 +14,8 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
-	"github.com/tayfunerbilen/servera/internal/ids"
-	"github.com/tayfunerbilen/servera/internal/model"
+	"github.com/servera-build/servera/internal/ids"
+	"github.com/servera-build/servera/internal/model"
 )
 
 // Pull request previews (ADR 0041): an environment per open pull request of a repository a

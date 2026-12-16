@@ -24,7 +24,7 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 	"github.com/spf13/cobra"
 
-	"github.com/tayfunerbilen/servera/docs"
+	"github.com/servera-build/servera/docs"
 )
 
 // The MCP server mirrors the tools of Railway's MCP server so agents that know one can drive

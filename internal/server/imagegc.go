@@ -7,7 +7,7 @@ import (
 
 	"github.com/google/uuid"
 
-	"github.com/tayfunerbilen/servera/internal/protocol"
+	"github.com/servera-build/servera/internal/protocol"
 )
 
 // Image garbage collection (ADR 0031): built images (servera/<service>:<deployment>) pile up on

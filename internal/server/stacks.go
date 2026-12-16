@@ -14,8 +14,8 @@ import (
 	"github.com/go-chi/chi/v5"
 	"go.yaml.in/yaml/v4"
 
-	"github.com/tayfunerbilen/servera/internal/compose"
-	catalogfiles "github.com/tayfunerbilen/servera/templates"
+	"github.com/servera-build/servera/internal/compose"
+	catalogfiles "github.com/servera-build/servera/templates"
 )
 
 // Stacks, or templates, are ready-made projects (ADR 0030): self-hosted apps people deploy as they

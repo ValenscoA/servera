@@ -3,7 +3,7 @@ package agent
 import (
 	"testing"
 
-	"github.com/tayfunerbilen/servera/internal/protocol"
+	"github.com/servera-build/servera/internal/protocol"
 )
 
 func TestLivenessMayRestart(t *testing.T) {

@@ -14,10 +14,10 @@ import (
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"github.com/tayfunerbilen/servera/internal/ids"
-	"github.com/tayfunerbilen/servera/internal/model"
-	"github.com/tayfunerbilen/servera/internal/protocol"
-	"github.com/tayfunerbilen/servera/internal/secretbox"
+	"github.com/servera-build/servera/internal/ids"
+	"github.com/servera-build/servera/internal/model"
+	"github.com/servera-build/servera/internal/protocol"
+	"github.com/servera-build/servera/internal/secretbox"
 )
 
 // ErrNotFound is returned when a row does not exist (or is soft-deleted).

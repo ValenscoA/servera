@@ -17,7 +17,7 @@ import (
 	"github.com/crewjam/saml"
 	"github.com/crewjam/saml/samlsp"
 
-	"github.com/tayfunerbilen/servera/internal/netguard"
+	"github.com/servera-build/servera/internal/netguard"
 )
 
 // SAML 2.0 sign-in (ADR 0073): Servera is the service provider; the identity provider is described

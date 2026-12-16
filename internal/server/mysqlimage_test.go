@@ -5,9 +5,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/tayfunerbilen/servera/internal/catalog"
+	"github.com/servera-build/servera/internal/catalog"
 
-	"github.com/tayfunerbilen/servera/internal/protocol"
+	"github.com/servera-build/servera/internal/protocol"
 )
 
 func TestMySQLImageProblem(t *testing.T) {

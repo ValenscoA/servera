@@ -216,7 +216,7 @@ loses data. The release candidates move toward it on four tracks; 1.0 ships when
 - ✅ Contributors' pull requests reviewed and tested end to end ([CONTRIBUTING.md](../CONTRIBUTING.md))
 - ✅ Good first issues open for newcomers: twelve templates, and six guides (a Next.js, a Python and
   a Laravel deploy, moving from Heroku, off-site backup destinations, troubleshooting a deploy)
-- ✅ GitHub Discussions for questions ([Discussions](https://github.com/tayfunerbilen/servera/discussions))
+- ✅ GitHub Discussions for questions ([Discussions](https://github.com/servera-build/servera/discussions))
 - ✅ A regular release cadence: a release candidate every week until 1.0, then a minor release
   every month ([CONTRIBUTING.md](../CONTRIBUTING.md#releases))
 

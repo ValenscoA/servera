@@ -18,7 +18,7 @@ stack, a second node (`scripts/dev-node.sh up`), and how to reset it.
 
 ## Questions
 
-Ask in [Discussions](https://github.com/tayfunerbilen/servera/discussions) (**Q&A**): how to do
+Ask in [Discussions](https://github.com/servera-build/servera/discussions) (**Q&A**): how to do
 something, whether Servera suits a setup, what an error means. Issues are for bugs and for features
 to add; an issue that is a question is moved there.
 

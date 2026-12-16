@@ -15,7 +15,7 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"github.com/tayfunerbilen/servera/internal/dbengine"
+	"github.com/servera-build/servera/internal/dbengine"
 )
 
 // MySQL and MariaDB for the database browser (ADR 0026): every request is one script for the

@@ -35,7 +35,7 @@ while [ $# -gt 0 ]; do
     *) echo "unknown option: $1" >&2; exit 2 ;;
   esac
 done
-REG=ghcr.io/tayfunerbilen/servera
+REG=ghcr.io/servera-build/servera
 V0=v0.0.0-path.0 # the earlier version
 V1=v0.0.0-path.1 # the current tree
 V2=v0.0.0-path.2 # V1 with a different upgrade script and edge definition
@@ -64,16 +64,20 @@ cleanup() {
 trap cleanup EXIT
 command -v limactl >/dev/null || fail "install Lima first: brew install lima"
 
-build() { # VERSION SOURCE-DIR
+build() { # VERSION SOURCE-DIR [REGISTRY]
   for t in server agent; do
     docker build -q -f "$2/deploy/docker/Dockerfile" --target "$t" --platform "linux/$ARCH" \
-      --build-arg VERSION="$1" -t "$REG-$t:$1" "$2" >/dev/null
+      --build-arg VERSION="$1" -t "${3:-$REG}-$t:$1" "$2" >/dev/null
   done
 }
 
 step "Build $V0 from $FROM_REF and $V1 from the working tree"
 git -C "$ROOT" worktree add --detach "$WORK/from" "$FROM_REF" >/dev/null 2>&1
-build "$V0" "$WORK/from"
+# The registry the earlier version's own scripts name: before the move to servera-build (ADR 0074)
+# it was another, and its installation keeps settings that name it.
+REG0=$(sed -n 's/^REGISTRY=//p' "$WORK/from/scripts/install.sh" | head -1)
+REG0=${REG0:-$REG}
+build "$V0" "$WORK/from" "$REG0"
 build "$V1" "$ROOT"
 # V2: the same programs; an upgrade script and an edge definition that differ from V1's.
 mkdir -p "$WORK/v2" "$WORK/v3"
@@ -97,7 +101,8 @@ build "$V4" "$ROOT" # the programs report their version: the health check waits 
 printf 'FROM %s\nLABEL org.opencontainers.image.version=%s\n' "$REG-agent:$V4" "$V5" | docker build -q --platform "linux/$ARCH" -t "$REG-agent:$V5" - >/dev/null
 printf 'FROM alpine:3.22\nLABEL org.opencontainers.image.version=%s\nENTRYPOINT ["sh", "-c", "sleep 2; exit 1"]\n' "$V5" |
   docker build -q --platform "linux/$ARCH" -t "$REG-server:$V5" - >/dev/null
-for v in "$V0" "$V1" "$V2" "$V3" "$V4" "$V5"; do docker save -o "$WORK/servera-$v.tar" "$REG-server:$v" "$REG-agent:$v"; done
+docker save -o "$WORK/servera-$V0.tar" "$REG0-server:$V0" "$REG0-agent:$V0"
+for v in "$V1" "$V2" "$V3" "$V4" "$V5"; do docker save -o "$WORK/servera-$v.tar" "$REG-server:$v" "$REG-agent:$v"; done
 ok "images built"
 
 step "Fresh Ubuntu 26.04 VM with $V0, installed by its own installer"
@@ -143,15 +148,26 @@ data_kept() {
 }
 
 step "Upgrade $V0 → $V1 the way $V0's users would"
+if [ "$REG0" != "$REG" ]; then
+  # The release that moves publishes the edge in the new registry too; here the VM's copy stands in.
+  EV=$(sed -n 's|.*servera-edge:\([^}]*\)}.*|\1|p' "$ROOT/deploy/production/compose.yaml" | head -1)
+  vmsh "docker tag $REG0-edge:$EV $REG-edge:$EV" || fail "no $REG0-edge:$EV on the VM to stand in for the new registry's"
+fi
 probe_start
 if vmsh "grep -q SERVERA_UPGRADE_HANDOFF /opt/servera/upgrade.sh"; then
-  OUT=$(vmsh "docker load -q -i /tmp/servera-$V1.tar >/dev/null && /opt/servera/upgrade.sh --version $V1 --no-pull" 2>&1) || { echo "$OUT"; fail "upgrade to $V1"; }
+  # An upgrade script from before the move looks in its own registry; people are told to name the
+  # new one (ADR 0074), as here.
+  MOVED=""; [ "$REG0" = "$REG" ] || MOVED="--registry $REG"
+  OUT=$(vmsh "docker load -q -i /tmp/servera-$V1.tar >/dev/null && /opt/servera/upgrade.sh --version $V1 --no-pull $MOVED" 2>&1) || { echo "$OUT"; fail "upgrade to $V1"; }
 else
   OUT=$(vmsh "bash /tmp/install-$V1.sh --version $V1 --images /tmp/servera-$V1.tar --yes" 2>&1) || { echo "$OUT"; fail "upgrade to $V1"; }
 fi
 read -r FAILED TOTAL GAP <<<"$(probe_stop)"
 echo "$OUT" | tail -4
 check "control plane on $V1" "\"$V1\"" "curl -fsS http://127.0.0.1:8080/healthz"
+if [ "$REG0" != "$REG" ]; then
+  check "new databases' image is in the new registry" "$REG-postgres" "grep SERVERA_POSTGRES_IMAGE /opt/servera/.env"
+fi
 if grep -q "edge (Caddy)" <<<"$OUT"; then
   ok "the edge restarted (announced): $FAILED of $TOTAL requests failed, the longest gap $GAP ms"
 else
@@ -169,7 +185,7 @@ step "$V0 still starts on $V1's schema"
 vmsh "set -a; . /opt/servera/.env; set +a; docker run -d --name path-old --network servera-system -p 127.0.0.1:8090:8080 \
   -e SERVERA_DATABASE_URL=postgres://servera:\$SERVERA_DB_PASSWORD@servera-db:5432/servera?sslmode=disable \
   -e SERVERA_SECRET_KEY=\$SERVERA_SECRET_KEY -e SERVERA_BASE_DOMAIN=\$SERVERA_BASE_DOMAIN -e SERVERA_PANEL_DOMAIN=\$SERVERA_PANEL_DOMAIN \
-  -e SERVERA_STORAGE_ADMIN_TOKEN=\$SERVERA_STORAGE_ADMIN_TOKEN -e SERVERA_TLS_MODE=internal $REG-server:$V0 >/dev/null"
+  -e SERVERA_STORAGE_ADMIN_TOKEN=\$SERVERA_STORAGE_ADMIN_TOKEN -e SERVERA_TLS_MODE=internal $REG0-server:$V0 >/dev/null"
 for _ in $(seq 1 20); do vmsh "curl -fsS http://127.0.0.1:8090/healthz" >/dev/null 2>&1 && break; sleep 1; done
 check "$V0 healthy on the new schema" "\"$V0\"" "curl -fsS http://127.0.0.1:8090/healthz"
 OLDAPI="curl -fsS -c /tmp/oldjar -b /tmp/oldjar -H Content-Type:application/json -H Origin:http://127.0.0.1:8090 http://127.0.0.1:8090/api/v1"

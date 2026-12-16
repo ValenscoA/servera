@@ -10,7 +10,7 @@ set -eu
 
 VERSION="__SERVERA_VERSION__" # filled in by the server; a placeholder means: the newest release
 URL="__SERVERA_URL__"
-REPO="tayfunerbilen/servera"
+REPO="servera-build/servera"
 
 fail() {
   echo "servera install: $*" >&2

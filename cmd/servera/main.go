@@ -4,7 +4,7 @@ package main
 import (
 	"os"
 
-	"github.com/tayfunerbilen/servera/internal/cli"
+	"github.com/servera-build/servera/internal/cli"
 )
 
 var version = "dev"

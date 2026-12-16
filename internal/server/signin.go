@@ -21,7 +21,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"golang.org/x/oauth2"
 
-	"github.com/tayfunerbilen/servera/internal/ids"
+	"github.com/servera-build/servera/internal/ids"
 )
 
 // ---- sign-in through an identity provider (ADR 0065) ----------------------------------------

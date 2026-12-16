@@ -3,14 +3,14 @@ package server
 import (
 	"crypto/rand"
 	"fmt"
-	"github.com/tayfunerbilen/servera/internal/catalog"
-	"github.com/tayfunerbilen/servera/internal/dbengine"
+	"github.com/servera-build/servera/internal/catalog"
+	"github.com/servera-build/servera/internal/dbengine"
 	"math/big"
 	"slices"
 	"strconv"
 	"strings"
 
-	"github.com/tayfunerbilen/servera/internal/model"
+	"github.com/servera-build/servera/internal/model"
 )
 
 // Template describes a one-click database.
@@ -233,7 +233,7 @@ const pgLatest = "18"
 func (s *Server) postgresImage(major string) string {
 	ref := s.cfg.PostgresImage
 	if ref == "" {
-		ref = "ghcr.io/tayfunerbilen/servera-postgres:<major>-<version>"
+		ref = "ghcr.io/servera-build/servera-postgres:<major>-<version>"
 	}
 	return strings.NewReplacer("<major>", major, "<version>", s.cfg.Version).Replace(ref)
 }

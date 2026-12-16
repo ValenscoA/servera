@@ -3,8 +3,8 @@ package server
 import (
 	"testing"
 
-	"github.com/tayfunerbilen/servera/internal/ids"
-	"github.com/tayfunerbilen/servera/internal/protocol"
+	"github.com/servera-build/servera/internal/ids"
+	"github.com/servera-build/servera/internal/protocol"
 )
 
 // Names derived from ids must stay unique for ids created in the same millisecond.

@@ -22,8 +22,8 @@ import (
 	"github.com/moby/moby/api/types/mount"
 	"github.com/moby/moby/client"
 
-	"github.com/tayfunerbilen/servera/internal/offsite"
-	"github.com/tayfunerbilen/servera/internal/protocol"
+	"github.com/servera-build/servera/internal/offsite"
+	"github.com/servera-build/servera/internal/protocol"
 )
 
 // ---- off-site copies of backup files --------------------------------------------------

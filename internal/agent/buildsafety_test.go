@@ -11,7 +11,7 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/tayfunerbilen/servera/internal/protocol"
+	"github.com/servera-build/servera/internal/protocol"
 )
 
 func TestRemoveEscapingSymlinks(t *testing.T) {

@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/tayfunerbilen/servera/internal/protocol"
+	"github.com/servera-build/servera/internal/protocol"
 )
 
 // Packets Docker DNATs to a published port (the edge's 80/443) must reach Docker's own rules:

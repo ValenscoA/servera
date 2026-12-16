@@ -22,7 +22,7 @@ import (
 	"github.com/minio/minio-go/v7"
 	"github.com/minio/minio-go/v7/pkg/credentials"
 
-	"github.com/tayfunerbilen/servera/internal/model"
+	"github.com/servera-build/servera/internal/model"
 )
 
 // Object storage (ADR 0017): a service of kind "bucket" gets, in every environment it is

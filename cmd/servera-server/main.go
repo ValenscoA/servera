@@ -12,11 +12,11 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/tayfunerbilen/servera/internal/db"
-	"github.com/tayfunerbilen/servera/internal/env"
-	"github.com/tayfunerbilen/servera/internal/secretbox"
-	"github.com/tayfunerbilen/servera/internal/server"
-	"github.com/tayfunerbilen/servera/web"
+	"github.com/servera-build/servera/internal/db"
+	"github.com/servera-build/servera/internal/env"
+	"github.com/servera-build/servera/internal/secretbox"
+	"github.com/servera-build/servera/internal/server"
+	"github.com/servera-build/servera/web"
 )
 
 var version = "dev"
@@ -73,10 +73,10 @@ func run(log *slog.Logger) error {
 		TCPProxyPorts:            env.String("SERVERA_TCP_PROXY_PORTS", "20000-29999"),
 		PublicIPs:                env.List("SERVERA_PUBLIC_IPS", nil),
 		DNSResolvers:             env.List("SERVERA_DNS_RESOLVERS", []string{"1.1.1.1:53", "8.8.8.8:53"}),
-		PostgresImage:            env.String("SERVERA_POSTGRES_IMAGE", "ghcr.io/tayfunerbilen/servera-postgres:<major>-<version>"),
-		FunctionImage:            env.String("SERVERA_FUNCTION_IMAGE", "ghcr.io/tayfunerbilen/servera-function-<runtime>:<version>"),
+		PostgresImage:            env.String("SERVERA_POSTGRES_IMAGE", "ghcr.io/servera-build/servera-postgres:<major>-<version>"),
+		FunctionImage:            env.String("SERVERA_FUNCTION_IMAGE", "ghcr.io/servera-build/servera-function-<runtime>:<version>"),
 		UpdateCheck:              updateCheck(),
-		ReleasesURL:              env.String("SERVERA_RELEASES_URL", "https://api.github.com/repos/tayfunerbilen/servera/releases?per_page=30"),
+		ReleasesURL:              env.String("SERVERA_RELEASES_URL", "https://api.github.com/repos/servera-build/servera/releases?per_page=30"),
 		CloudflareAPI:            env.String("SERVERA_CLOUDFLARE_API", "https://api.cloudflare.com/client/v4"),
 		NodeLostAfter:            nodeLostAfter(),
 		ImageGCMinAge:            durationEnv("SERVERA_IMAGE_GC_MIN_AGE", 24*time.Hour, time.Second),

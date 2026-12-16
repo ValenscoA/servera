@@ -5,8 +5,8 @@ import (
 	"log/slog"
 	"testing"
 
-	"github.com/tayfunerbilen/servera/internal/protocol"
-	"github.com/tayfunerbilen/servera/internal/takeover"
+	"github.com/servera-build/servera/internal/protocol"
+	"github.com/servera-build/servera/internal/takeover"
 )
 
 func testTakeoverSvc(t *testing.T, dir string) *takeoverSvc {

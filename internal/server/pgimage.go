@@ -12,8 +12,8 @@ import (
 
 	"github.com/google/uuid"
 
-	"github.com/tayfunerbilen/servera/internal/model"
-	"github.com/tayfunerbilen/servera/internal/protocol"
+	"github.com/servera-build/servera/internal/model"
+	"github.com/servera-build/servera/internal/protocol"
 )
 
 // A Postgres service can run any image that keeps the official image's contract (ADR 0027):

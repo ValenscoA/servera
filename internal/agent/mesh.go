@@ -18,7 +18,7 @@ import (
 	"github.com/moby/moby/client"
 	"golang.org/x/crypto/curve25519"
 
-	"github.com/tayfunerbilen/servera/internal/protocol"
+	"github.com/servera-build/servera/internal/protocol"
 )
 
 // The node mesh: a WireGuard interface (servera0), routes to every peer node's container

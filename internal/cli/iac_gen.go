@@ -8,7 +8,7 @@ import (
 	"strings"
 	"unicode"
 
-	"github.com/tayfunerbilen/servera/internal/dbengine"
+	"github.com/servera-build/servera/internal/dbengine"
 )
 
 // generateServeraTS renders a servera.json document as a readable servera.ts: databases

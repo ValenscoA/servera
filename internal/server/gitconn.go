@@ -16,9 +16,9 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
-	"github.com/tayfunerbilen/servera/internal/ids"
-	"github.com/tayfunerbilen/servera/internal/model"
-	"github.com/tayfunerbilen/servera/internal/netguard"
+	"github.com/servera-build/servera/internal/ids"
+	"github.com/servera-build/servera/internal/model"
+	"github.com/servera-build/servera/internal/netguard"
 )
 
 // Git connections beyond GitHub (ADR 0044): a GitLab (gitlab.com or self-managed) or a Gitea or

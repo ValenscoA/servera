@@ -17,7 +17,7 @@ import (
 
 	"github.com/google/uuid"
 
-	"github.com/tayfunerbilen/servera/internal/netguard"
+	"github.com/servera-build/servera/internal/netguard"
 )
 
 // Telegram has no webhook URL to paste: a bot posts to a chat by its ID. Finding that ID is where

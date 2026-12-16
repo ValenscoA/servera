@@ -18,7 +18,7 @@ import (
 	"github.com/minio/minio-go/v7"
 	"github.com/minio/minio-go/v7/pkg/credentials"
 
-	"github.com/tayfunerbilen/servera/internal/offsite"
+	"github.com/servera-build/servera/internal/offsite"
 )
 
 // Off-site copies of bucket contents (ADR 0017). Every hour, each bucket's new and changed

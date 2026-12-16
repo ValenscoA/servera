@@ -7,7 +7,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/tayfunerbilen/servera/internal/protocol"
+	"github.com/servera-build/servera/internal/protocol"
 )
 
 // mysqlProbeScript prints what a MySQL or MariaDB image runs and, given the volume as $1, which

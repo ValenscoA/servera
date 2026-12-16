@@ -7,7 +7,7 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"github.com/tayfunerbilen/servera/internal/model"
+	"github.com/servera-build/servera/internal/model"
 )
 
 // Two environments compared service by service, and the chosen differences copied into the target,

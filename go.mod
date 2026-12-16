@@ -1,4 +1,4 @@
-module github.com/tayfunerbilen/servera
+module github.com/servera-build/servera
 
 go 1.27.2
 

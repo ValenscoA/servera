@@ -8,7 +8,7 @@ func TestBuiltImage(t *testing.T) {
 		"servera/postgres:18-dev": false, // a local image of the dev stack
 		"servera/server:dev":      false,
 		"postgres:18":             false,
-		"ghcr.io/tayfunerbilen/servera-postgres:18@sha256:" + "aa":                                    false,
+		"ghcr.io/servera-build/servera-postgres:18@sha256:" + "aa":                                    false,
 		"docker.io/servera/01a25b90-0770-7a79-b12d-ef2c494ba697:01a25b90-10d2-7309-b717-0330d6a1c556": false,
 		"servera/01a25b90-0770-7a79-b12d-ef2c494ba697:01a25b90-10d2-7309-b717-0330d6a1c556@sha256:aa": false,
 	} {

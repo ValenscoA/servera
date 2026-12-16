@@ -15,8 +15,8 @@ import (
 
 	"github.com/google/uuid"
 
-	"github.com/tayfunerbilen/servera/internal/compose"
-	"github.com/tayfunerbilen/servera/internal/model"
+	"github.com/servera-build/servera/internal/compose"
+	"github.com/servera-build/servera/internal/model"
 )
 
 // ---- Importing a Docker Compose file (ADR 0038) -----------------------------------------------

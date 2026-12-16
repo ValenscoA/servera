@@ -15,7 +15,7 @@ import (
 	"github.com/pkg/sftp"
 	"golang.org/x/crypto/ssh"
 
-	"github.com/tayfunerbilen/servera/internal/ids"
+	"github.com/servera-build/servera/internal/ids"
 )
 
 type sftpStore struct {

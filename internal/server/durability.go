@@ -12,11 +12,11 @@ import (
 
 	"github.com/google/uuid"
 
-	"github.com/tayfunerbilen/servera/internal/dbengine"
-	"github.com/tayfunerbilen/servera/internal/ids"
-	"github.com/tayfunerbilen/servera/internal/model"
-	"github.com/tayfunerbilen/servera/internal/offsite"
-	"github.com/tayfunerbilen/servera/internal/protocol"
+	"github.com/servera-build/servera/internal/dbengine"
+	"github.com/servera-build/servera/internal/ids"
+	"github.com/servera-build/servera/internal/model"
+	"github.com/servera-build/servera/internal/offsite"
+	"github.com/servera-build/servera/internal/protocol"
 )
 
 // Durability: backups, off-site copies, WAL archiving and point-in-time recovery.

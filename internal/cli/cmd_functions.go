@@ -16,7 +16,7 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 	"github.com/spf13/cobra"
 
-	"github.com/tayfunerbilen/servera/internal/codebundle"
+	"github.com/servera-build/servera/internal/codebundle"
 )
 
 // Functions (ADR 0067): services whose source is a few files of code. `servera functions` makes

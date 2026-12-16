@@ -5,7 +5,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/tayfunerbilen/servera/internal/protocol"
+	"github.com/servera-build/servera/internal/protocol"
 )
 
 func TestParseStatusFilter(t *testing.T) {

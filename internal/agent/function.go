@@ -24,8 +24,8 @@ import (
 	"github.com/moby/moby/api/types/mount"
 	"github.com/moby/moby/client"
 
-	"github.com/tayfunerbilen/servera/internal/codebundle"
-	"github.com/tayfunerbilen/servera/internal/protocol"
+	"github.com/servera-build/servera/internal/codebundle"
+	"github.com/servera-build/servera/internal/protocol"
 )
 
 // Functions (ADR 0067). A function's files are fetched from the control plane by hash and prepared

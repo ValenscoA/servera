@@ -9,8 +9,8 @@ import (
 
 	"github.com/google/uuid"
 
-	"github.com/tayfunerbilen/servera/internal/model"
-	"github.com/tayfunerbilen/servera/internal/protocol"
+	"github.com/servera-build/servera/internal/model"
+	"github.com/servera-build/servera/internal/protocol"
 )
 
 // Backups of app volumes (ADR 0035): a tar of the volume, stored, copied off-site, kept and

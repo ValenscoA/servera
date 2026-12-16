@@ -5,7 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"github.com/tayfunerbilen/servera/internal/catalog"
+	"github.com/servera-build/servera/internal/catalog"
 	"net/http"
 	"regexp"
 	"slices"
@@ -16,9 +16,9 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
-	"github.com/tayfunerbilen/servera/internal/ids"
-	"github.com/tayfunerbilen/servera/internal/model"
-	"github.com/tayfunerbilen/servera/internal/protocol"
+	"github.com/servera-build/servera/internal/ids"
+	"github.com/servera-build/servera/internal/model"
+	"github.com/servera-build/servera/internal/protocol"
 )
 
 // Rebuilds move a Postgres database to another image, major or collation (ADR 0027): the database

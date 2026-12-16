@@ -114,12 +114,12 @@ findings are recorded in ADR 0072.
 
 ## A prompt for an AI review
 
-Paste this, with access to the repository (https://github.com/tayfunerbilen/servera), into the
+Paste this, with access to the repository (https://github.com/servera-build/servera), into the
 model doing the review:
 
 ```text
 You are reviewing the security of Servera, an open-source, self-hosted platform for deploying apps
-and databases (an alternative to Railway). The repository is https://github.com/tayfunerbilen/servera.
+and databases (an alternative to Railway). The repository is https://github.com/servera-build/servera.
 
 Read docs/architecture/security-review.md first and follow it: it maps the code, names the trust boundaries
 (docs/architecture/security.md), lists what an earlier review already fixed or kept on purpose

@@ -10,7 +10,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/tayfunerbilen/servera/internal/protocol"
+	"github.com/servera-build/servera/internal/protocol"
 )
 
 // The sync guard (ADR 0032): a Postgres primary with a standby commits synchronously while the

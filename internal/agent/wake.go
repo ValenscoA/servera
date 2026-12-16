@@ -9,7 +9,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/tayfunerbilen/servera/internal/protocol"
+	"github.com/servera-build/servera/internal/protocol"
 )
 
 // ---- waking a service that sleeps (ADR 0066) ---------------------------------------------------

@@ -20,7 +20,7 @@ ROOT=$(cd "$(dirname "$0")/.." && pwd)
 VM=servera-vm
 KEEP=0
 [ "${1:-}" = "--keep" ] && KEEP=1
-REG=ghcr.io/tayfunerbilen/servera
+REG=ghcr.io/servera-build/servera
 V1=v0.0.0-vmtest.1
 V2=v0.0.0-vmtest.2
 WORK=$(mktemp -d)

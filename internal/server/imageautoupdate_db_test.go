@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/tayfunerbilen/servera/internal/model"
+	"github.com/servera-build/servera/internal/model"
 )
 
 // A known update is applied by itself only inside the service's window, once per newer image, and

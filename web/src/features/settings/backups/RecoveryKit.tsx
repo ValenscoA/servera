@@ -7,7 +7,7 @@ import { absoluteTime } from '@/lib/format'
 import { keys } from '@/lib/queries'
 import { SettingRow } from '@/components/Pane'
 
-const DOCS = 'https://github.com/tayfunerbilen/servera/blob/main/docs/guides/backups.md'
+const DOCS = 'https://github.com/servera-build/servera/blob/main/docs/guides/backups.md'
 
 /** The kit: everything needed to get backups back after losing the server, in one text file. */
 function kitText(identity: string, recipient: string): string {

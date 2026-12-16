@@ -4,7 +4,7 @@
 Railway-like experience, on servers you control.**
 
 [Documentation](https://docs.servera.build) · [Install](https://docs.servera.build/guides/installation) ·
-[Roadmap](docs/ROADMAP.md) · [Changelog](CHANGELOG.md) · [Discussions](https://github.com/tayfunerbilen/servera/discussions)
+[Roadmap](docs/ROADMAP.md) · [Changelog](CHANGELOG.md) · [Discussions](https://github.com/servera-build/servera/discussions)
 
 > **Status: public preview.** Servera runs real projects, but it is young: expect rough edges,
 > read the [upgrade notes](CHANGELOG.md) before upgrading, and keep off-site backups on. Issues and

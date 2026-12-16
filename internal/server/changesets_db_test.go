@@ -8,7 +8,7 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/tayfunerbilen/servera/internal/model"
+	"github.com/servera-build/servera/internal/model"
 )
 
 // Changes are listed one by one with who made them, put back one at a time (a removed sealed

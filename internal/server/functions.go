@@ -13,9 +13,9 @@ import (
 
 	"github.com/google/uuid"
 
-	"github.com/tayfunerbilen/servera/internal/codebundle"
-	"github.com/tayfunerbilen/servera/internal/model"
-	"github.com/tayfunerbilen/servera/internal/protocol"
+	"github.com/servera-build/servera/internal/codebundle"
+	"github.com/servera-build/servera/internal/model"
+	"github.com/servera-build/servera/internal/protocol"
 )
 
 // Functions (ADR 0067): services whose source is a few files, run on a runtime image Servera
@@ -91,7 +91,7 @@ func functionRuntime(key string) (FunctionRuntime, bool) {
 func (s *Server) functionImage(runtime, version string) string {
 	ref := s.cfg.FunctionImage
 	if ref == "" {
-		ref = "ghcr.io/tayfunerbilen/servera-function-<runtime>:<version>"
+		ref = "ghcr.io/servera-build/servera-function-<runtime>:<version>"
 	}
 	if version == "" {
 		r, _ := functionRuntime(runtime)

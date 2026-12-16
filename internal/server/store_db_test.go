@@ -9,9 +9,9 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"github.com/tayfunerbilen/servera/internal/db"
-	"github.com/tayfunerbilen/servera/internal/ids"
-	"github.com/tayfunerbilen/servera/internal/secretbox"
+	"github.com/servera-build/servera/internal/db"
+	"github.com/servera-build/servera/internal/ids"
+	"github.com/servera-build/servera/internal/secretbox"
 )
 
 // Give each test a database so Store methods can open their own transactions.

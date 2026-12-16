@@ -13,9 +13,9 @@ import (
 
 	"github.com/google/uuid"
 
-	"github.com/tayfunerbilen/servera/internal/model"
-	"github.com/tayfunerbilen/servera/internal/protocol"
-	"github.com/tayfunerbilen/servera/internal/takeover"
+	"github.com/servera-build/servera/internal/model"
+	"github.com/servera-build/servera/internal/protocol"
+	"github.com/servera-build/servera/internal/takeover"
 )
 
 // A standby for a Postgres database (ADR 0032): a service of its own on another node, which takes a

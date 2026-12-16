@@ -24,9 +24,9 @@ import (
 	"github.com/moby/moby/api/types/network"
 	"github.com/moby/moby/client"
 
-	"github.com/tayfunerbilen/servera/internal/dbengine"
-	"github.com/tayfunerbilen/servera/internal/offsite"
-	"github.com/tayfunerbilen/servera/internal/protocol"
+	"github.com/servera-build/servera/internal/dbengine"
+	"github.com/servera-build/servera/internal/offsite"
+	"github.com/servera-build/servera/internal/protocol"
 )
 
 // ---- logs ---------------------------------------------------------------------------

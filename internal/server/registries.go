@@ -17,7 +17,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
-	"github.com/tayfunerbilen/servera/internal/ids"
+	"github.com/servera-build/servera/internal/ids"
 )
 
 // Private registries (ADR 0050). A workspace keeps credentials for the registries its images come

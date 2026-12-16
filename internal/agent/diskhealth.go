@@ -13,7 +13,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/tayfunerbilen/servera/internal/protocol"
+	"github.com/servera-build/servera/internal/protocol"
 )
 
 // Disk health (RAID and SMART). RAID state is global kernel state, readable from /proc/mdstat

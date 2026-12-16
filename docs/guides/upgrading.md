@@ -1,6 +1,6 @@
 # Upgrading Servera
 
-Servera releases are versioned container images (`ghcr.io/tayfunerbilen/servera-server` and
+Servera releases are versioned container images (`ghcr.io/servera-build/servera-server` and
 `servera-agent`, `linux/amd64` and `linux/arm64`, signed with cosign) built by the release workflow
 for every `v*` tag ([ADR 0015](../adr/0015-releases-and-upgrades.md)). Any earlier release upgrades
 directly to the newest one ([ADR 0021](../adr/0021-upgrade-compatibility.md)).
@@ -130,8 +130,8 @@ echo <token> | sudo docker login <registry> -u <user> --password-stdin
 ## Verifying images
 
 ```bash
-cosign verify ghcr.io/tayfunerbilen/servera-agent:v0.4.0 \
-  --certificate-identity-regexp 'https://github.com/tayfunerbilen/servera/' \
+cosign verify ghcr.io/servera-build/servera-agent:v0.4.0 \
+  --certificate-identity-regexp 'https://github.com/servera-build/servera/' \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com
 ```
 

@@ -12,8 +12,8 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/tayfunerbilen/servera/internal/agent"
-	"github.com/tayfunerbilen/servera/internal/env"
+	"github.com/servera-build/servera/internal/agent"
+	"github.com/servera-build/servera/internal/env"
 )
 
 var version = "dev"

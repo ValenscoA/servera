@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/tayfunerbilen/servera/internal/model"
+	"github.com/servera-build/servera/internal/model"
 )
 
 func TestServiceAttention(t *testing.T) {
@@ -162,7 +162,7 @@ func TestDatabaseImageAttention(t *testing.T) {
 
 func TestImageRelease(t *testing.T) {
 	for _, c := range [][4]string{
-		{"postgres", "ghcr.io/tayfunerbilen/servera-postgres:17-v0.4.0", "postgres", "17"},
+		{"postgres", "ghcr.io/servera-build/servera-postgres:17-v0.4.0", "postgres", "17"},
 		{"postgres", "postgres:16-alpine", "postgres", "16"},
 		{"mysql", "mysql:8.4", "mysql", "8.4"},
 		{"mariadb", "mariadb:11.8.5", "mariadb", "11.8.5"},

@@ -8,7 +8,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/tayfunerbilen/servera/internal/protocol"
+	"github.com/servera-build/servera/internal/protocol"
 )
 
 // redisProbeScript prints what a Redis or Valkey image is and, given the volume as $1, checks the

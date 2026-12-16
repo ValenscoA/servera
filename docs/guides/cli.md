@@ -15,7 +15,7 @@ is checked against its SHA-256 checksums):
 curl -fsSL https://servera.example.com/cli/install.sh | sh
 ```
 
-Or download it from the [GitHub releases](https://github.com/tayfunerbilen/servera/releases), or
+Or download it from the [GitHub releases](https://github.com/servera-build/servera/releases), or
 build it from the repository (a single static binary, no runtime dependencies):
 
 ```bash

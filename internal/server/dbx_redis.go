@@ -14,7 +14,7 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"github.com/tayfunerbilen/servera/internal/dbengine"
+	"github.com/servera-build/servera/internal/dbengine"
 )
 
 // Redis (Valkey) for the database browser. Keys are listed with SCAN, never KEYS (which blocks

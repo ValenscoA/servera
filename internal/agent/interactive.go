@@ -13,8 +13,8 @@ import (
 	"github.com/moby/moby/api/pkg/stdcopy"
 	"github.com/moby/moby/client"
 
-	"github.com/tayfunerbilen/servera/internal/protocol"
-	"github.com/tayfunerbilen/servera/internal/wire"
+	"github.com/servera-build/servera/internal/protocol"
+	"github.com/servera-build/servera/internal/wire"
 )
 
 // inputs routes Input frames to the interactive request they belong to.

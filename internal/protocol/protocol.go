@@ -16,9 +16,9 @@ import (
 	"encoding/json"
 	"time"
 
-	"github.com/tayfunerbilen/servera/internal/model"
-	"github.com/tayfunerbilen/servera/internal/offsite"
-	"github.com/tayfunerbilen/servera/internal/takeover"
+	"github.com/servera-build/servera/internal/model"
+	"github.com/servera-build/servera/internal/offsite"
+	"github.com/servera-build/servera/internal/takeover"
 )
 
 // Version is bumped on incompatible changes. The control plane accepts agents

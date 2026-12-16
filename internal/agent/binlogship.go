@@ -13,8 +13,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/tayfunerbilen/servera/internal/binlog"
-	"github.com/tayfunerbilen/servera/internal/protocol"
+	"github.com/servera-build/servera/internal/binlog"
+	"github.com/servera-build/servera/internal/protocol"
 )
 
 // MySQL and MariaDB point-in-time recovery (ADR 0036): the binary log is copied out every minute,

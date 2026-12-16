@@ -10,7 +10,7 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/tayfunerbilen/servera/internal/model"
+	"github.com/servera-build/servera/internal/model"
 )
 
 // A deployment from GitHub is a check run named like its old commit status and, for a service with

@@ -4,8 +4,8 @@ import (
 	"context"
 	"time"
 
-	"github.com/tayfunerbilen/servera/internal/model"
-	"github.com/tayfunerbilen/servera/internal/protocol"
+	"github.com/servera-build/servera/internal/model"
+	"github.com/servera-build/servera/internal/protocol"
 )
 
 // autoDomain gives an app its generated domain when its first deployment in an environment goes

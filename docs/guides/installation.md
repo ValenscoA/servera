@@ -37,7 +37,7 @@ curl -fsSL https://get.servera.build | sudo bash -s -- \
 `SERVERA_VERSION=v0.4.0` (in `sudo SERVERA_VERSION=v0.4.0 bash`) installs that release instead.
 
 To read the installer before it runs, download `install.sh` from a
-[release](https://github.com/tayfunerbilen/servera/releases), read it, then run it with the release
+[release](https://github.com/servera-build/servera/releases), read it, then run it with the release
 to install:
 
 ```bash
@@ -57,8 +57,8 @@ sets `SERVERA_POSTGRES_IMAGE` accordingly, and a mirror can be named there.
 ### Servers without internet access or a public address
 
 - **Offline install:** on a machine with access, `docker save -o servera.tar
-  ghcr.io/tayfunerbilen/servera-server:v0.4.0 ghcr.io/tayfunerbilen/servera-agent:v0.4.0` plus the
-  edge image the release's `compose.yaml` names (`ghcr.io/tayfunerbilen/servera-edge:<edge version>`,
+  ghcr.io/servera-build/servera-server:v0.4.0 ghcr.io/servera-build/servera-agent:v0.4.0` plus the
+  edge image the release's `compose.yaml` names (`ghcr.io/servera-build/servera-edge:<edge version>`,
   [ADR 0063](../adr/0063-rate-limits-and-the-edge-image.md)), copy the file over, and run the installer
   with `--version v0.4.0 --images servera.tar`. Upgrades work the same way: `docker load -i …` then
   `upgrade.sh --version … --no-pull`.

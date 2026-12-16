@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/tayfunerbilen/servera/internal/dbengine"
+	"github.com/servera-build/servera/internal/dbengine"
 )
 
 func TestEveryTemplateHasEngineFacts(t *testing.T) {

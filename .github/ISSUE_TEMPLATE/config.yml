@@ -1,8 +1,8 @@
 blank_issues_enabled: false
 contact_links:
   - name: Ask a question
-    url: https://github.com/tayfunerbilen/servera/discussions/new?category=q-a
+    url: https://github.com/servera-build/servera/discussions/new?category=q-a
     about: How to do something, or what an error means. Issues are for bugs and features.
   - name: Report a security vulnerability
-    url: https://github.com/tayfunerbilen/servera/security/advisories/new
+    url: https://github.com/servera-build/servera/security/advisories/new
     about: Privately, please; see SECURITY.md.

@@ -458,7 +458,7 @@ func openCmd() *cobra.Command {
 
 func docsCmd() *cobra.Command {
 	return &cobra.Command{Use: "docs", Short: "Open the Servera documentation", Run: func(*cobra.Command, []string) {
-		u := "https://github.com/tayfunerbilen/servera/tree/main/docs"
+		u := "https://github.com/servera-build/servera/tree/main/docs"
 		if isTTY(os.Stdout) {
 			openBrowser(u)
 		}

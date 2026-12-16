@@ -13,9 +13,9 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"github.com/tayfunerbilen/servera/internal/netguard"
-	"github.com/tayfunerbilen/servera/internal/protocol"
-	"github.com/tayfunerbilen/servera/internal/secretbox"
+	"github.com/servera-build/servera/internal/netguard"
+	"github.com/servera-build/servera/internal/protocol"
+	"github.com/servera-build/servera/internal/secretbox"
 )
 
 // Config configures the control plane.

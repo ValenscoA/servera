@@ -14,8 +14,8 @@ import (
 
 	"github.com/google/uuid"
 
-	"github.com/tayfunerbilen/servera/internal/dbengine"
-	"github.com/tayfunerbilen/servera/internal/protocol"
+	"github.com/servera-build/servera/internal/dbengine"
+	"github.com/servera-build/servera/internal/protocol"
 )
 
 // ---- database password rotation -------------------------------------------------------------

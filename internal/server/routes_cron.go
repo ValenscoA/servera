@@ -12,7 +12,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/robfig/cron/v3"
 
-	"github.com/tayfunerbilen/servera/internal/ids"
+	"github.com/servera-build/servera/internal/ids"
 )
 
 // Cron runs (ADR 0055). A cron service's runs were lines in its deployment's log ("Cron run

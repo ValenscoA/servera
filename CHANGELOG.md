@@ -15,6 +15,19 @@ How to write an entry:
 
 ## Unreleased
 
+### Upgrade notes
+
+- **Servera moved to the `servera-build` organization** on GitHub
+  ([ADR 0074](docs/adr/0074-github-organization.md)). Its images now come from
+  `ghcr.io/servera-build/servera-*`; the old ones stay where they were, so databases and functions
+  that run them keep working.
+- **The dashboard's Upgrade button and `curl -fsSL https://get.servera.build | sudo bash` upgrade as
+  before.** Running `/opt/servera/upgrade.sh` yourself, add `--registry ghcr.io/servera-build/servera`
+  this once: the script you have still looks in the old registry. On worker nodes the same.
+- The upgrade points `SERVERA_POSTGRES_IMAGE`, `SERVERA_FUNCTION_IMAGE` and `SERVERA_EDGE_IMAGE` in
+  `/opt/servera/.env` at the new registry when they named the old one, so new databases and
+  functions find this release's images. The edge restarts once for its new image name.
+
 ### Changed
 
 - **The end of a database's support and of a certificate have the same form as every other date**,

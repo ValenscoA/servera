@@ -21,7 +21,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/tayfunerbilen/servera/internal/catalog"
+	"github.com/servera-build/servera/internal/catalog"
 )
 
 // oldest is the end of support before which a cycle is left out: older series are of no use.

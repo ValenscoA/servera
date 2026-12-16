@@ -26,7 +26,7 @@
 # Flags:
 #   --version V          use <registry>-{server,agent}:V (default: the newest release)
 #   --check              print the installed and the newest version, change nothing
-#   --registry PREFIX    image prefix (default ghcr.io/tayfunerbilen/servera)
+#   --registry PREFIX    image prefix (default ghcr.io/servera-build/servera)
 #   --server-image IMG   control-plane image (overrides --version)
 #   --agent-image IMG    agent image (overrides --version)
 #   --dir DIR            installation directory (default /opt/servera)
@@ -46,7 +46,7 @@ ENV_FILE=""
 BACKUP_DIR=/var/lib/servera/upgrade-backups
 HEALTH_URL=http://127.0.0.1:8080/healthz
 TIMEOUT=180
-REGISTRY=ghcr.io/tayfunerbilen/servera
+REGISTRY=ghcr.io/servera-build/servera
 VERSION=""
 NEW_SERVER=""
 NEW_AGENT=""
@@ -95,6 +95,19 @@ up() {
   fi
 }
 env_get() { sed -n "s/^$1=//p" "$ENV_FILE" | tail -1; }
+# move_registry points image settings that name the registry Servera published to before its
+# repository moved to the servera-build organization (ADR 0074) at the organization's registry:
+# new databases, functions and the edge would otherwise look there for versions that exist only
+# in the new one. Containers that run keep the image they were made with; the old images stay.
+move_registry() {
+  local k v
+  for k in SERVERA_POSTGRES_IMAGE SERVERA_FUNCTION_IMAGE SERVERA_EDGE_IMAGE; do
+    v=$(env_get "$k")
+    case $v in
+      *ghcr.io/tayfunerbilen/servera-*) env_set "$k" "$(printf '%s' "$v" | sed 's#ghcr\.io/tayfunerbilen/#ghcr.io/servera-build/#')" ;;
+    esac
+  done
+}
 env_set() { # key value
   if grep -q "^$1=" "$ENV_FILE"; then
     local tmp
@@ -334,6 +347,7 @@ if [ "$AGENT_ONLY" -eq 1 ]; then
   since=$(date -u +%Y-%m-%dT%H:%M:%SZ)
   SWITCHING=1
   install_stack
+  move_registry
   announce_edge
   env_set SERVERA_AGENT_IMAGE "$NEW_AGENT"
   up --remove-orphans
@@ -442,6 +456,7 @@ fi
 if [ -n "$OLD_PG" ] && [ -n "$NEW_PG" ] && [ "$NEW_PG" -gt "$OLD_PG" ]; then
   move_database || die "moving the database to PostgreSQL $NEW_PG failed"
 fi
+move_registry
 announce_edge
 env_set SERVERA_SERVER_IMAGE "$NEW_SERVER"
 env_set SERVERA_AGENT_IMAGE "$NEW_AGENT"

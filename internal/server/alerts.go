@@ -22,9 +22,9 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
-	"github.com/tayfunerbilen/servera/internal/ids"
-	"github.com/tayfunerbilen/servera/internal/netguard"
-	"github.com/tayfunerbilen/servera/internal/protocol"
+	"github.com/servera-build/servera/internal/ids"
+	"github.com/servera-build/servera/internal/netguard"
+	"github.com/servera-build/servera/internal/protocol"
 )
 
 // ---- events ---------------------------------------------------------------------------------

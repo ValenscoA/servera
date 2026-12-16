@@ -185,7 +185,7 @@ const presetNames: Record<Preset, string> = {
   github: 'GitHub',
 }
 
-const GUIDE = 'https://github.com/tayfunerbilen/servera/blob/main/docs/guides/sign-in.md'
+const GUIDE = 'https://github.com/servera-build/servera/blob/main/docs/guides/sign-in.md'
 const GOOGLE_ISSUER = 'https://accounts.google.com'
 const MICROSOFT = /^https:\/\/login\.microsoftonline\.com\/([^/]+)\/v2\.0\/?$/
 const KEYCLOAK = /^(https?:\/\/.+)\/realms\/([^/]+)\/?$/

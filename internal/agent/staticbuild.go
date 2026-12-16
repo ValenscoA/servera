@@ -9,7 +9,7 @@ import (
 
 	"github.com/railwayapp/railpack/core/plan"
 
-	"github.com/tayfunerbilen/servera/internal/model"
+	"github.com/servera-build/servera/internal/model"
 )
 
 // The static builder (ADR 0048) is Railpack's staticfile provider, forced past the providers that

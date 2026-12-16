@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/tayfunerbilen/servera/internal/model"
+	"github.com/servera-build/servera/internal/model"
 )
 
 // Railway builds with the Dockerfile named by RAILWAY_DOCKERFILE_PATH even when the service's

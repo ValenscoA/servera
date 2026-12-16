@@ -14,10 +14,10 @@
 #     --apps-domain apps.example.com --yes
 #
 # SERVERA_VERSION=v0.4.0 installs that release instead of the newest. To read the installer first,
-# download it from the release (https://github.com/tayfunerbilen/servera/releases) and run it.
+# download it from the release (https://github.com/servera-build/servera/releases) and run it.
 set -eu
 
-REPO=${SERVERA_REPO:-tayfunerbilen/servera}
+REPO=${SERVERA_REPO:-servera-build/servera}
 API=${SERVERA_API:-https://api.github.com}
 DOWNLOADS=${SERVERA_DOWNLOADS:-https://github.com}
 

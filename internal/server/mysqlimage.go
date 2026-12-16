@@ -4,7 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"github.com/tayfunerbilen/servera/internal/catalog"
+	"github.com/servera-build/servera/internal/catalog"
 	"net/http"
 	"slices"
 	"strconv"
@@ -13,9 +13,9 @@ import (
 
 	"github.com/google/uuid"
 
-	"github.com/tayfunerbilen/servera/internal/dbengine"
-	"github.com/tayfunerbilen/servera/internal/model"
-	"github.com/tayfunerbilen/servera/internal/protocol"
+	"github.com/servera-build/servera/internal/dbengine"
+	"github.com/servera-build/servera/internal/model"
+	"github.com/servera-build/servera/internal/protocol"
 )
 
 // MySQL and MariaDB databases (ADR 0027) upgrade in place: a newer server converts the data when

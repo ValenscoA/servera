@@ -15,8 +15,8 @@ import (
 
 	"github.com/google/uuid"
 
-	"github.com/tayfunerbilen/servera/internal/ids"
-	"github.com/tayfunerbilen/servera/scripts"
+	"github.com/servera-build/servera/internal/ids"
+	"github.com/servera-build/servera/scripts"
 )
 
 // ---- CLI login (device authorization flow) ---------------------------------------------------

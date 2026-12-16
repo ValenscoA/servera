@@ -4,7 +4,7 @@ import (
 	"time"
 
 	"context"
-	"github.com/tayfunerbilen/servera/internal/catalog"
+	"github.com/servera-build/servera/internal/catalog"
 	"strings"
 )
 

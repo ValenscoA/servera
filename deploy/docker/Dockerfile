@@ -29,7 +29,7 @@ RUN --mount=type=cache,target=/go/pkg/mod --mount=type=cache,target=/root/.cache
 FROM alpine:3.23 AS server
 ARG VERSION=dev
 LABEL org.opencontainers.image.version=$VERSION \
-      org.opencontainers.image.source=https://github.com/tayfunerbilen/servera
+      org.opencontainers.image.source=https://github.com/servera-build/servera
 RUN apk add --no-cache ca-certificates tzdata && adduser -D -H -u 10001 servera && \
     install -d -o servera -g servera -m 0700 /var/lib/servera-server
 COPY --from=build /out/servera-server /usr/local/bin/servera-server
@@ -45,7 +45,7 @@ ENTRYPOINT ["/usr/local/bin/servera-server"]
 FROM alpine:3.23 AS agent
 ARG VERSION=dev
 LABEL org.opencontainers.image.version=$VERSION \
-      org.opencontainers.image.source=https://github.com/tayfunerbilen/servera
+      org.opencontainers.image.source=https://github.com/servera-build/servera
 # wireguard-tools, iproute2 and iptables are used by the mesh helper (same image); iptables and
 # conntrack also by the address holders (ADR 0028), which run this image too.
 # bash, curl and the Docker CLI with compose run upgrade.sh in the upgrader (ADR 0022), a one-off

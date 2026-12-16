@@ -19,8 +19,8 @@ import (
 
 	"github.com/moby/moby/client"
 
-	"github.com/tayfunerbilen/servera/internal/protocol"
-	"github.com/tayfunerbilen/servera/internal/takeover"
+	"github.com/servera-build/servera/internal/protocol"
+	"github.com/servera-build/servera/internal/takeover"
 )
 
 // Automatic takeover on the agent (ADR 0033): this node's voter, served on the voters' network;

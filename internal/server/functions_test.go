@@ -8,7 +8,7 @@ import (
 
 	"github.com/google/uuid"
 
-	"github.com/tayfunerbilen/servera/internal/codebundle"
+	"github.com/servera-build/servera/internal/codebundle"
 )
 
 // The runtimes this release offers are the images it publishes: images/functions/*/VERSION.

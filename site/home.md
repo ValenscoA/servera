@@ -15,7 +15,7 @@ hero:
       link: /guides/new-project
     - theme: alt
       text: GitHub
-      link: https://github.com/tayfunerbilen/servera
+      link: https://github.com/servera-build/servera
 
 features:
   - title: Apps from a repository, a folder or an image

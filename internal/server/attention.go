@@ -7,8 +7,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/tayfunerbilen/servera/internal/catalog"
-	"github.com/tayfunerbilen/servera/internal/model"
+	"github.com/servera-build/servera/internal/catalog"
+	"github.com/servera-build/servera/internal/model"
 )
 
 // Attention is something about a service that works but needs a person: a domain that does not

@@ -10,9 +10,9 @@ import (
 
 	"github.com/google/uuid"
 
-	"github.com/tayfunerbilen/servera/internal/model"
-	"github.com/tayfunerbilen/servera/internal/offsite"
-	"github.com/tayfunerbilen/servera/internal/protocol"
+	"github.com/servera-build/servera/internal/model"
+	"github.com/servera-build/servera/internal/offsite"
+	"github.com/servera-build/servera/internal/protocol"
 )
 
 // Point-in-time recovery for MySQL and MariaDB (ADR 0036): the binary log is copied out every

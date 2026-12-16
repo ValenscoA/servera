@@ -9,7 +9,7 @@ func TestLocalOnly(t *testing.T) {
 		"servera/agent:dev":                       true,
 		"docker.io/servera/postgres:18":           true,
 		"postgres:18":                             false,
-		"ghcr.io/tayfunerbilen/servera-agent:v1":  false,
+		"ghcr.io/servera-build/servera-agent:v1":  false,
 		"ghcr.io/servera/postgres:18":             false,
 		"registry.example.com/servera/postgres:1": false,
 		"serverax/postgres:18":                    false,

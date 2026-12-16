@@ -6,7 +6,7 @@ import (
 
 	"github.com/google/uuid"
 
-	"github.com/tayfunerbilen/servera/internal/compose"
+	"github.com/servera-build/servera/internal/compose"
 )
 
 func TestDatabaseVariables(t *testing.T) {

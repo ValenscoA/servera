@@ -10,8 +10,8 @@ import (
 	"testing"
 
 	"github.com/google/uuid"
-	"github.com/tayfunerbilen/servera/internal/codebundle"
-	"github.com/tayfunerbilen/servera/internal/model"
+	"github.com/servera-build/servera/internal/codebundle"
+	"github.com/servera-build/servera/internal/model"
 )
 
 // A function is made from a runtime's starter, its code is read and written by environment as its

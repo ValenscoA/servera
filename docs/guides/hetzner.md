@@ -43,18 +43,18 @@ before the dashboard is opened.
 
 ## 4. Install
 
-Take the newest release from the [releases page](https://github.com/tayfunerbilen/servera/releases)
+Take the newest release from the [releases page](https://github.com/servera-build/servera/releases)
 (a release candidate such as `v0.1.0-rc.5` until the first final release), read its `install.sh`,
 and run it with that version:
 
 ```bash
 VERSION=vX.Y.Z   # the release you chose
-curl -fsSLO https://github.com/tayfunerbilen/servera/releases/download/$VERSION/install.sh
+curl -fsSLO https://github.com/servera-build/servera/releases/download/$VERSION/install.sh
 sudo bash install.sh --version $VERSION --panel-domain servera.example.com \
   --apps-domain apps.example.com --email ops@example.com
 ```
 
-The images come from the public registry (`ghcr.io/tayfunerbilen/servera-*`); `--registry-user` and
+The images come from the public registry (`ghcr.io/servera-build/servera-*`); `--registry-user` and
 `--registry-token` are only for a private mirror. A server without access to the registry can
 install from an image bundle built on another machine and copied over
 (`--images servera.tar --version vX.Y.Z`, see [Installing](installation.md#servers-without-internet-access-or-a-public-address)).

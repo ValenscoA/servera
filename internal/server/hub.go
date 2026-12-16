@@ -19,9 +19,9 @@ import (
 	"github.com/coder/websocket"
 	"github.com/google/uuid"
 
-	"github.com/tayfunerbilen/servera/internal/ids"
-	"github.com/tayfunerbilen/servera/internal/protocol"
-	"github.com/tayfunerbilen/servera/internal/wire"
+	"github.com/servera-build/servera/internal/ids"
+	"github.com/servera-build/servera/internal/protocol"
+	"github.com/servera-build/servera/internal/wire"
 )
 
 // Hub tracks connected node agents and routes requests and status between them and

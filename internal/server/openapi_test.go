@@ -19,7 +19,7 @@ import (
 	openapi "github.com/swaggest/openapi-go"
 	"github.com/swaggest/openapi-go/openapi31"
 
-	"github.com/tayfunerbilen/servera/internal/compose"
+	"github.com/servera-build/servera/internal/compose"
 )
 
 // openAPIFile is the committed document: TestOpenAPI fails when it differs from declaredRoutes,

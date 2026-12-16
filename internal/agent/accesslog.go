@@ -13,7 +13,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/tayfunerbilen/servera/internal/protocol"
+	"github.com/servera-build/servera/internal/protocol"
 )
 
 // AccessLog collects the edge proxy's access log. Caddy writes one JSON object per request

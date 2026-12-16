@@ -10,7 +10,7 @@ const here = dirname(fileURLToPath(import.meta.url))
 const repo = resolve(here, '..')
 const docs = join(repo, 'docs')
 const out = join(here, 'content')
-const github = 'https://github.com/tayfunerbilen/servera'
+const github = 'https://github.com/servera-build/servera'
 
 // What the site publishes, relative to docs/. The rest (research, design, formal) stays on GitHub.
 const published = ['guides', 'architecture', 'adr', 'ROADMAP.md']

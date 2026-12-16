@@ -7,7 +7,7 @@ import (
 
 	"github.com/google/uuid"
 
-	"github.com/tayfunerbilen/servera/internal/secretbox"
+	"github.com/servera-build/servera/internal/secretbox"
 )
 
 func TestEnvCacheLRUAndIsolation(t *testing.T) {

@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/tayfunerbilen/servera/internal/protocol"
+	"github.com/servera-build/servera/internal/protocol"
 )
 
 // A function's files from a folder of a repository (ADR 0067): the folder's text files at the

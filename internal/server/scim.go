@@ -17,7 +17,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
-	"github.com/tayfunerbilen/servera/internal/ids"
+	"github.com/servera-build/servera/internal/ids"
 )
 
 // SCIM 2.0 (RFC 7643, 7644; ADR 0073): an identity provider keeps Servera's accounts and groups in

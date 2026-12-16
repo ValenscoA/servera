@@ -5,8 +5,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/tayfunerbilen/servera/internal/model"
-	"github.com/tayfunerbilen/servera/internal/protocol"
+	"github.com/servera-build/servera/internal/model"
+	"github.com/servera-build/servera/internal/protocol"
 )
 
 const tplCmd = `mkdir -p /a && exec docker-entrypoint.sh postgres -c wal_level=replica -c archive_mode=on`

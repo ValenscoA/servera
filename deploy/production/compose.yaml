@@ -46,13 +46,13 @@ services:
       SERVERA_STORAGE_ADMIN_TOKEN: ${SERVERA_STORAGE_ADMIN_TOKEN:?set by the installer}
       SERVERA_ALLOW_PRIVATE_DESTINATIONS: ${SERVERA_ALLOW_PRIVATE_DESTINATIONS:-false}
       # Where new releases are looked up (Settings → Updates, ADR 0021 and 0022): a mirror's feed.
-      SERVERA_RELEASES_URL: ${SERVERA_RELEASES_URL:-https://api.github.com/repos/tayfunerbilen/servera/releases?per_page=30}
+      SERVERA_RELEASES_URL: ${SERVERA_RELEASES_URL:-https://api.github.com/repos/servera-build/servera/releases?per_page=30}
       # How long a server is disconnected before its stateless services run elsewhere (ADR 0031).
       SERVERA_NODE_LOST_AFTER: ${SERVERA_NODE_LOST_AFTER:-3m}
       SERVERA_PUBLIC_URL: https://${SERVERA_PANEL_DOMAIN}
       SERVERA_TLS_MODE: ${SERVERA_TLS_MODE:-acme}
-      SERVERA_POSTGRES_IMAGE: ${SERVERA_POSTGRES_IMAGE:-ghcr.io/tayfunerbilen/servera-postgres:<major>-<version>}
-      SERVERA_FUNCTION_IMAGE: ${SERVERA_FUNCTION_IMAGE:-ghcr.io/tayfunerbilen/servera-function-<runtime>:<version>}
+      SERVERA_POSTGRES_IMAGE: ${SERVERA_POSTGRES_IMAGE:-ghcr.io/servera-build/servera-postgres:<major>-<version>}
+      SERVERA_FUNCTION_IMAGE: ${SERVERA_FUNCTION_IMAGE:-ghcr.io/servera-build/servera-function-<runtime>:<version>}
       # Settings the guides describe, set in /opt/servera/.env; empty keeps the server's default.
       SERVERA_UPDATE_CHECK: ${SERVERA_UPDATE_CHECK:-}
       SERVERA_LOG_RETENTION: ${SERVERA_LOG_RETENTION:-}
@@ -95,7 +95,7 @@ services:
     <<: [*restart, *logging]
     # Servera's edge image (ADR 0063): Caddy with the rate limit module. Versioned on its own, so an
     # upgrade replaces the edge only when the edge changed.
-    image: ${SERVERA_EDGE_IMAGE:-ghcr.io/tayfunerbilen/servera-edge:2.11.9-1}
+    image: ${SERVERA_EDGE_IMAGE:-ghcr.io/servera-build/servera-edge:2.11.9-1}
     container_name: servera-edge
     command: ["caddy", "run", "--config", "/etc/servera/caddy.json", "--resume"]
     # Caddy stops by refusing new connections and waiting, without end, for open ones (WebSockets,
