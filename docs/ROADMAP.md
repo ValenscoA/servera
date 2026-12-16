@@ -206,8 +206,9 @@ loses data. The release candidates move toward it on four tracks; 1.0 ships when
   against its targets: all met, no isolates
 - ✅ Contributors' pull requests reviewed and tested end to end ([CONTRIBUTING.md](../CONTRIBUTING.md))
 - ✅ Good first issues open for newcomers: twelve templates; ○ guides
-- ○ GitHub Discussions for questions
-- ○ A regular release cadence
+- ✅ GitHub Discussions for questions ([Discussions](https://github.com/tayfunerbilen/servera/discussions))
+- ✅ A regular release cadence: a release candidate every week until 1.0, then a minor release
+  every month ([CONTRIBUTING.md](../CONTRIBUTING.md#releases))
 
 From 1.0 on, the API (`/api/v1`), the CLI's commands and flags, `servera.ts` and the template format
 change only in ways that keep working, and anything to remove is deprecated for a release first.

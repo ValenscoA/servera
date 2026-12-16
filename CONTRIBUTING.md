@@ -16,6 +16,12 @@ built, they create a placeholder for Go to embed.
 Open http://servera.localhost. [Local development](docs/guides/local-development.md) covers the
 stack, a second node (`scripts/dev-node.sh up`), and how to reset it.
 
+## Questions
+
+Ask in [Discussions](https://github.com/tayfunerbilen/servera/discussions) (**Q&A**): how to do
+something, whether Servera suits a setup, what an error means. Issues are for bugs and for features
+to add; an issue that is a question is moved there.
+
 ## What happens to an issue
 
 A new issue gets **`needs-triage`**. A maintainer answers within two working days and labels it:
@@ -134,6 +140,18 @@ git rebase --signoff main     # signs off the commits already on your branch
 ```
 
 A check on every pull request says which commits lack it.
+
+## Releases
+
+Until 1.0, a release candidate (`v0.1.0-rc.N`) every **week**, from what is on main and passes CI,
+the upgrade-path test from the previous release and the changelog's review. A week with nothing
+worth upgrading for is skipped, not padded. From 1.0 on, a minor release every month and patch
+releases when a fix cannot wait; a security fix is released as soon as it is ready, whatever the
+day (its notes get a **Security** section, and the dashboard asks every administrator to upgrade).
+
+Each release's notes are its section of [`CHANGELOG.md`](CHANGELOG.md); the release workflow
+refuses a final release without **Upgrade notes**. [Upgrading](docs/guides/upgrading.md) says what
+an upgrade does.
 
 ## Security
 
