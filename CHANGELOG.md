@@ -15,6 +15,11 @@ How to write an entry:
 
 ## Unreleased
 
+## v0.1.0-rc.21 (2026-12-16)
+
+Servera moved to the `servera-build` organization, and an upgrade that changes the edge no longer
+leaves apps unanswered for seconds.
+
 ### Upgrade notes
 
 - **Servera moved to the `servera-build` organization** on GitHub

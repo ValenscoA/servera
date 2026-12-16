@@ -42,7 +42,7 @@ A milestone is done only when all of these hold:
 
 ---
 
-## Current state (2026-12-16): public preview, v0.1.0-rc.20
+## Current state (2026-12-16): public preview, v0.1.0-rc.21
 
 The repository is public under Apache-2.0, release candidates are published with signed images, and
 a staging installation runs on a real server. The work covers most of M1-M11; each milestone below
@@ -191,7 +191,7 @@ loses data. The release candidates move toward it on four tracks; 1.0 ships when
 - ✅ A documentation site built from `docs/`, searchable: [docs.servera.build](https://docs.servera.build)
 - ✅ A short demo of the first deploy, from install to a running app: 38 seconds of a real run on
   a fresh server ([README](../README.md#quick-start))
-- ○ The repository in the `servera-build` organization, with the Go module, the images and the
+- ✅ The repository in the `servera-build` organization, with the Go module, the images and the
   release feed renamed before the stability promise; old images kept
   ([ADR 0074](adr/0074-github-organization.md))
 
