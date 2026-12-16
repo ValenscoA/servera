@@ -13,10 +13,13 @@ How to write an entry:
   upgrading (a changed default, a manual step, a deprecation). Say "Nothing to do" otherwise.
 - At release time, rename **Unreleased** to the version and date: `## v0.2.0 (2027-01-15)`.
 
-## Unreleased
+## v0.1.0-rc.18 (2026-12-16)
 
 ### Added
 
+- **Install with one command**: `curl -fsSL https://get.servera.build | sudo bash` finds the
+  newest release, checks its installer against the release's checksums and runs it; the installer
+  asks its questions on the terminal even through the pipe ([installation](docs/guides/installation.md#install)).
 - **Functions.** A service can be a few files of code instead of a repository or an image, on Bun,
   Node or Python: **Add → A Function** starts one as an HTTP API, a webhook receiver or a cron job,
   and its **Code** tab edits it, deploys it with ⌘S and sends it test requests. There is no build:
@@ -25,7 +28,6 @@ How to write an entry:
   tools `create-function`, `get-function-source-code`, `update-function-source-code` and
   `invoke-function`, and the Railway import (its functions come over with their code) work with them
   ([guide](docs/guides/functions.md), [ADR 0067](docs/adr/0067-functions.md)).
-
 - **Functions scale to zero.** A new function that answers requests runs nothing while nobody calls
   it: its server's agent fronts it with a gateway that starts an instance for the first request and
   holds that request until it answers (about 0.2 s on Bun, 0.7 s on Python), pauses an idle instance
@@ -37,21 +39,19 @@ How to write an entry:
   1.27 (built once into a static binary; write `Handle` and Servera writes `main`) and PHP 8.4 on
   FrankenPHP too. A function's files can be a folder of a Git repository: each deployment fetches
   it at its commit and a push deploys it again ([guide](docs/guides/functions.md#from-a-repository)).
-- **A domain for every web service by itself.** An app whose first deployment answers HTTP gets its
-  generated domain when it goes live; workers, cron jobs and anything that answers nothing do not, and
-  a domain you remove is not given back ([domains](docs/guides/domains.md)).
-
-- **An update notice on Projects.** Administrators see a newer release at the top of Projects, with
-  its headlines and **Update**; **Not now** puts it aside until the next release. Two releases behind,
-  or a security fix, cannot be put aside. After an upgrade, Projects says so once with **What's
-  New**, and Settings → Updates keeps the notes of the version you run
-  ([guide](docs/guides/upgrading.md#is-there-a-new-version), ADR 0069).
-
 - **One click upgrades every server.** Settings → Updates → **Upgrade** now takes Servera and then
   each other server to the new release, carried on by the new version itself, so the page may
   close. The page shows one list of steps, waits quietly while Servera restarts (your session
   stays), and ends with a short celebration on the new version ([guide](docs/guides/upgrading.md#upgrade-from-the-dashboard),
   ADR 0070).
+- **An update notice on Projects.** Administrators see a newer release at the top of Projects, with
+  its headlines and **Update**; **Not now** puts it aside until the next release. Two releases behind,
+  or a security fix, cannot be put aside. After an upgrade, Projects says so once with **What's
+  New**, and Settings → Updates keeps the notes of the version you run
+  ([guide](docs/guides/upgrading.md#is-there-a-new-version), ADR 0069).
+- **A domain for every web service by itself.** An app whose first deployment answers HTTP gets its
+  generated domain when it goes live; workers, cron jobs and anything that answers nothing do not, and
+  a domain you remove is not given back ([domains](docs/guides/domains.md)).
 
 ### Changed
 
@@ -61,13 +61,13 @@ How to write an entry:
 - **Deploys go live sooner.** A new container's health is checked every 100 ms for its first
   10 seconds rather than every 2, and the agent reports it at once: a function's save is live in
   about 2 seconds instead of 6, and every service's deploy finishes a few seconds earlier.
-- **Install with one command**: `curl -fsSL https://get.servera.build | sudo bash` finds the
-  newest release, checks its installer against the release's checksums and runs it; the installer
-  asks its questions on the terminal even through the pipe ([installation](docs/guides/installation.md#install)).
 - **An empty Projects page has one way in**: **New Project**, which opens the screen that starts
   every kind of project, Railway imports included.
 - **Log times are written like every other time in the dashboard**, the day before the month and a
   24-hour clock: `4 Mar 2026, 17:05:09`. Exported lines keep their ISO 8601 times.
+- **What waits for a deploy is shown in the dashboard's own style**: the canvas's bar and a
+  service's banner sit on the dashboard's surfaces, with blue only for the state and Deploy, and
+  name the services and changes in plain text.
 
 ### Fixed
 
@@ -81,6 +81,8 @@ How to write an entry:
   day of deploys. Each server now keeps it to 20 GB, and to less when the disk has under 10 GB free;
   `SERVERA_BUILD_CACHE_LIMITS` in `/opt/servera/.env` changes the limits
   ([guide](docs/guides/builds.md#build-cache)).
+- **A service's banner of changes goes once a deploy starts**, whether it was started from the
+  canvas's bar, the command palette or a push; it stayed until the page was reloaded.
 
 ### Upgrade notes
 
