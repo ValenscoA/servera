@@ -130,7 +130,9 @@ group as the provider sends it, a workspace and a role (viewer, member or admin)
 
 - At each sign-in, the mapped workspaces follow the person's groups: the highest role of their
   groups, and a workspace that a group gave and no group gives any longer is left. A membership made
-  by an invitation or by hand is never changed by a group.
+  by an invitation or by hand is never changed by a group, nor one whose role was later changed by
+  hand. Members shows which memberships came from a group, and which accounts the provider
+  disabled.
 - Someone new with a mapped group gets an account, as an invitation would give them.
 - **Only people in these groups** turns everyone else away at sign-in.
 - The groups come from the `groups` claim (OpenID Connect) or attribute (SAML); name another under

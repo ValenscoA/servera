@@ -5214,9 +5214,11 @@ export interface components {
             workspaces: components["schemas"]["Workspace"][];
         };
         Member: {
+            disabled?: boolean;
             email: string;
             /** Format: date-time */
             joinedAt: string;
+            managed?: boolean;
             name: string;
             /** @enum {string} */
             role: "owner" | "admin" | "member" | "viewer";

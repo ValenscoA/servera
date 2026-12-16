@@ -27,6 +27,10 @@ type Member struct {
 	Email    string    `json:"email"`
 	Role     string    `json:"role" enum:"owner,admin,member,viewer"`
 	JoinedAt time.Time `json:"joinedAt"`
+	// Disabled: the identity provider deactivated the account (ADR 0073); it cannot sign in.
+	Disabled bool `json:"disabled,omitempty"`
+	// Managed: a provider's group gave this membership, and its groups keep it.
+	Managed bool `json:"managed,omitempty"`
 }
 
 type Invite struct {
@@ -44,7 +48,7 @@ type Invite struct {
 // ---- store ----------------------------------------------------------------------------------
 
 func (s *Store) ListMembers(ctx context.Context, workspaceID uuid.UUID) ([]Member, error) {
-	rows, err := s.db.Query(ctx, `SELECT u.id,u.name,u.email,m.role,m.created_at FROM workspace_members m
+	rows, err := s.db.Query(ctx, `SELECT u.id,u.name,u.email,m.role,m.created_at,u.disabled_at IS NOT NULL,m.managed_by IS NOT NULL FROM workspace_members m
 		JOIN users u ON u.id=m.user_id WHERE m.workspace_id=$1
 		ORDER BY array_position(ARRAY['owner','admin','member','viewer'], m.role), lower(u.name), lower(u.email)`, workspaceID)
 	if err != nil {
@@ -52,7 +56,7 @@ func (s *Store) ListMembers(ctx context.Context, workspaceID uuid.UUID) ([]Membe
 	}
 	return pgx.CollectRows(rows, func(r pgx.CollectableRow) (Member, error) {
 		var m Member
-		return m, r.Scan(&m.UserID, &m.Name, &m.Email, &m.Role, &m.JoinedAt)
+		return m, r.Scan(&m.UserID, &m.Name, &m.Email, &m.Role, &m.JoinedAt, &m.Disabled, &m.Managed)
 	})
 }
 
@@ -164,7 +168,9 @@ func (s *Store) SetMemberRole(ctx context.Context, workspaceID, userID uuid.UUID
 		if err := keepAnOwner(ctx, tx, workspaceID, userID, role == "owner"); err != nil {
 			return err
 		}
-		tag, err := tx.Exec(ctx, `UPDATE workspace_members SET role=$3 WHERE workspace_id=$1 AND user_id=$2`, workspaceID, userID, role)
+		// A role set by hand is the workspace's own from now on: a provider's groups no longer change
+		// it (ADR 0073).
+		tag, err := tx.Exec(ctx, `UPDATE workspace_members SET role=$3, managed_by=NULL WHERE workspace_id=$1 AND user_id=$2`, workspaceID, userID, role)
 		if err == nil && tag.RowsAffected() == 0 {
 			return ErrNotFound
 		}

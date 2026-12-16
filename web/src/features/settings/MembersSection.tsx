@@ -215,7 +215,9 @@ function MemberRow({
           {self && <span className="text-caption font-normal text-fg-subtle">you</span>}
         </span>
         <span className="block truncate text-caption text-fg-muted">
-          {m.name ? `${m.email} · ` : ''}joined {relativeTime(m.joinedAt)}
+          {m.name ? `${m.email} · ` : ''}
+          {m.disabled ? 'disabled by the identity provider' : `joined ${relativeTime(m.joinedAt)}`}
+          {m.managed && ' · from a group'}
         </span>
       </span>
       <span className="w-32 shrink-0">
