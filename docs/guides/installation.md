@@ -17,8 +17,26 @@ Servera runs on one Ubuntu server to start with; more nodes can be added later.
 
 ## Install
 
-Download `install.sh` from a [release](https://github.com/tayfunerbilen/servera/releases), read it,
-then run it with the release to install:
+```bash
+curl -fsSL https://get.servera.build | sudo bash
+```
+
+`get.servera.build` leads to [`scripts/get.sh`](../../scripts/get.sh) in this repository. It finds
+the newest release (the newest final one, or the newest release candidate while there is none),
+downloads that release's `install.sh`, checks it against the release's `checksums.txt`, and runs it.
+The installer asks for the dashboard's and the apps' domains on the terminal, says what it will do
+and asks before doing it. Its options follow `-s --`, without questions with `--yes`:
+
+```bash
+curl -fsSL https://get.servera.build | sudo bash -s -- \
+  --panel-domain servera.example.com --apps-domain apps.example.com --email ops@example.com --yes
+```
+
+`SERVERA_VERSION=v0.4.0` (in `sudo SERVERA_VERSION=v0.4.0 bash`) installs that release instead.
+
+To read the installer before it runs, download `install.sh` from a
+[release](https://github.com/tayfunerbilen/servera/releases), read it, then run it with the release
+to install:
 
 ```bash
 sudo bash install.sh --version v0.4.0 \

@@ -49,8 +49,18 @@ automatic TLS, variables, logs, a clean dashboard) and drops the per-minute mete
 
 ## Quick start
 
-**On a server** (Ubuntu 24.04 or 26.04): follow [Installation](docs/guides/installation.md), or
-[a production server on Hetzner](docs/guides/hetzner.md).
+**On a server** (Ubuntu 24.04 or 26.04, 2 GB of RAM, ports 80 and 443 open), with DNS records for
+the dashboard and the apps pointing at it:
+
+```bash
+curl -fsSL https://get.servera.build | sudo bash
+```
+
+It asks for the dashboard's and the apps' domains, says what it will do, and installs the newest
+release. It runs [`scripts/get.sh`](scripts/get.sh), which checks and runs the release's own
+installer; to read that first, or to install without questions, see
+[Installation](docs/guides/installation.md). For a production server, see
+[Hetzner](docs/guides/hetzner.md).
 
 **With your AI agent**: open your installation's **Agents** page and paste the prompt into your
 agent; it installs the CLI, asks you to approve its sign-in and deploys your project

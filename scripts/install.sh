@@ -138,7 +138,8 @@ fi
 ask() { # var prompt
   local v
   if [ -z "${!1}" ]; then
-    [ -t 0 ] || die "--${1,,} is required when not running interactively"
+    local flag=${1,,}
+    [ -t 0 ] || die "--${flag//_/-} is required when not running interactively"
     read -r -p "$2: " v
     printf -v "$1" '%s' "$v"
   fi
