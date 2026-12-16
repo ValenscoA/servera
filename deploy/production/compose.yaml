@@ -98,6 +98,10 @@ services:
     image: ${SERVERA_EDGE_IMAGE:-ghcr.io/tayfunerbilen/servera-edge:2.11.9-1}
     container_name: servera-edge
     command: ["caddy", "run", "--config", "/etc/servera/caddy.json", "--resume"]
+    # Caddy stops by refusing new connections and waiting, without end, for open ones (WebSockets,
+    # streams) to close; Docker would wait its 10 s default before replacing it (measured: 10 s
+    # without a public answer). One second lets requests in flight finish.
+    stop_grace_period: 1s
     volumes:
       - ./caddy.json:/etc/servera/caddy.json:ro
       - servera-edge-data:/data

@@ -23,6 +23,12 @@ How to write an entry:
   to a newer PostgreSQL, `upgrade.sh` moves the data with a dump and restore, counts every
   table's rows on both sides, and keeps the old major's files as the way back.
 
+### Fixed
+
+- An upgrade that replaces the edge no longer leaves public addresses unanswered for up to ten
+  seconds while open connections (WebSockets, streams) are waited on: the edge is given one second
+  to stop, and is back in about a second and a half.
+
 ### Security
 
 - Protected domains: the sign-in link's host is checked as a hostname, so a crafted name cannot
