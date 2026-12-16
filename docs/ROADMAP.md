@@ -191,6 +191,9 @@ loses data. The release candidates move toward it on four tracks; 1.0 ships when
 - ✅ A documentation site built from `docs/`, searchable: [docs.servera.build](https://docs.servera.build)
 - ✅ A short demo of the first deploy, from install to a running app: 38 seconds of a real run on
   a fresh server ([README](../README.md#quick-start))
+- ○ The repository in the `servera-build` organization, with the Go module, the images and the
+  release feed renamed before the stability promise; old images kept
+  ([ADR 0074](adr/0074-github-organization.md))
 
 **Breadth**
 - ✅ GitLab and Gitea/Forgejo as well as GitHub: the repository picker, private builds, deploys on
@@ -219,6 +222,20 @@ loses data. The release candidates move toward it on four tracks; 1.0 ships when
 
 From 1.0 on, the API (`/api/v1`), the CLI's commands and flags, `servera.ts` and the template format
 change only in ways that keep working, and anything to remove is deprecated for a release first.
+
+---
+
+## Mobile: the iPhone app ○
+
+One App Store app for every installation ([ADR 0075](adr/0075-iphone-app-and-push-relay.md)),
+in `servera-build/ios`.
+
+- ○ Pairing by QR code from the dashboard, device tokens listed and revoked with sessions
+- ○ Push relay (`servera-build/push`): notifications encrypted for the phone, push grants per
+  installation, a phone channel for alerts
+- ○ First version: projects, services, live deploy logs, metrics, alerts; redeploy, restart, roll
+  back with Face ID; a Live Activity for a deploy, a status widget, approving a CLI sign-in
+- ○ App Store release, with a demo for review
 
 ---
 

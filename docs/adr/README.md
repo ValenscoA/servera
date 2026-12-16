@@ -79,6 +79,8 @@ record supersedes an earlier one.
 | [0071](0071-control-plane-postgres-major-upgrades.md) | Control-plane PostgreSQL major upgrades | Accepted |
 | [0072](0072-internal-security-review.md) | Internal security review before 1.0 | Accepted |
 | [0073](0073-groups-scim-and-saml.md) | Groups, SCIM and SAML | Accepted |
+| [0074](0074-github-organization.md) | The servera-build organization | Accepted |
+| [0075](0075-iphone-app-and-push-relay.md) | The iPhone app and its push relay | Accepted |
 
 ## Template
 
