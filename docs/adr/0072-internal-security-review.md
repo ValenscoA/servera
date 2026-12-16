@@ -62,12 +62,16 @@ open on the [roadmap](../ROADMAP.md).
     the checkout are removed and the root folder is resolved inside it, as builds already did
     (ADR 0016).
 
-11. **A node reports on the deployments placed on it, and only those.** A node's token lets its
-    agent report workload states, addresses and logs; a stolen one could mark other nodes'
-    deployments crashed, give their replicas its own addresses (where every other node's proxies
-    would send their traffic) or write logs into other projects. Reports are kept only for
-    deployments whose node or replica nodes include the reporter, and a log line takes its service
-    and environment from its deployment, not from what the line says.
+11. **A node speaks for what runs on it.** A node's token lets its agent report workload states,
+    addresses and logs; a stolen one could mark other nodes' deployments crashed, give their
+    replicas its own addresses (where every other node's proxies would send their traffic) or write
+    logs into other projects. An address in another node's range of environment subnets
+    (`10.<128+mesh index>.0.0/16`) is dropped, so no node can name another's replicas. A report
+    marks crashed or recovered only deployments placed on the node, or that its last report already
+    had, and a log line counts only for those, with the service and environment of its deployment,
+    not what the line says. Filtering the routes by placement too was tried and dropped: a replica
+    moved away keeps serving where it was until its replacement is up, and reports that ran ahead
+    of the database cost a request in a hundred during a drain.
 12. **A node's mesh key is a WireGuard key, and its own.** It must decode to 32 bytes, its endpoint
     must be a host and port, and no other node may have it; it goes into every peer list.
 13. **One-off containers have the workload's limits**: a pre-deploy command or a cron run gets

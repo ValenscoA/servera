@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"net"
 	"net/http"
+	"net/netip"
 	"slices"
 	"sort"
 	"strconv"
@@ -343,7 +344,10 @@ func (h *Hub) handleConnect(w http.ResponseWriter, r *http.Request) {
 			if json.Unmarshal(env.Data, &st) != nil {
 				continue
 			}
-			st.Workloads = h.srv.ownWorkloads(ctx, node.ID, st.Workloads)
+			// Routes are built from these addresses: only ones of the node's own range count. Which
+			// deployments a report may change the state of is decided below, from their placement.
+			ownAddresses(st.Workloads, meshIndex)
+			before := h.reported(node.ID)
 			h.mu.Lock()
 			prev := addressSignature(h.status[node.ID])
 			h.status[node.ID] = st
@@ -354,7 +358,9 @@ func (h *Hub) handleConnect(w http.ResponseWriter, r *http.Request) {
 			}
 			capRaw, _ := json.Marshal(st.Capacity)
 			_ = h.srv.store.NodeSeen(ctx, node.ID, "online", "", "", capRaw)
-			h.srv.onNodeStatus(node.ID, st)
+			mine := st
+			mine.Workloads = h.srv.ownWorkloads(ctx, node.ID, st.Workloads, before)
+			h.srv.onNodeStatus(node.ID, mine)
 		case protocol.TypeProgress:
 			var lines []protocol.LogLine
 			if json.Unmarshal(env.Data, &lines) != nil {
@@ -374,7 +380,7 @@ func (h *Hub) handleConnect(w http.ResponseWriter, r *http.Request) {
 		case protocol.TypeLogs:
 			var lines []protocol.ShippedLog
 			if json.Unmarshal(env.Data, &lines) == nil {
-				if lines = h.srv.ownLogs(ctx, node.ID, lines); len(lines) > 0 {
+				if lines = h.srv.ownLogs(ctx, node.ID, lines, h.reported(node.ID)); len(lines) > 0 {
 					h.srv.ingestLogs(lines)
 				}
 			}
@@ -665,17 +671,34 @@ func addressSignature(st protocol.NodeStatus) string {
 // stolen must not mark another node's deployments crashed, give their replicas its own addresses
 // (where other nodes would send their traffic), or write logs in other projects.
 
-type placement struct{ service, environment uuid.UUID }
+type placement struct {
+	service, environment uuid.UUID
+	here                 bool // placed on the node asking
+}
 
-// placedOn returns, of the deployments named, those placed on the node, with their service and
-// environment.
+// reported is the deployments the node's last accepted report had. A replica moved to another
+// node keeps running, and serving, where it was until its replacement is up: the node goes on
+// reporting it, and must be heard, or its address leaves the routes too early. What a node may
+// report is what is placed on it now, or what it already ran.
+func (h *Hub) reported(node uuid.UUID) map[string]bool {
+	h.mu.RLock()
+	defer h.mu.RUnlock()
+	out := map[string]bool{}
+	for _, w := range h.status[node].Workloads {
+		out[w.DeploymentID] = true
+	}
+	return out
+}
+
+// placedOn returns the deployments named that exist, with their service and environment, and
+// whether each is placed on the node.
 func (s *Store) placedOn(ctx context.Context, node uuid.UUID, ids []uuid.UUID) (map[uuid.UUID]placement, error) {
 	out := map[uuid.UUID]placement{}
 	if len(ids) == 0 {
 		return out, nil
 	}
-	rows, err := s.db.Query(ctx, `SELECT id, service_id, environment_id FROM deployments
-		WHERE id = ANY($1) AND (node_id = $2 OR $2 = ANY(replica_nodes))`, ids, node)
+	rows, err := s.db.Query(ctx, `SELECT id, service_id, environment_id, (node_id = $2 OR $2 = ANY(coalesce(replica_nodes,'{}')))
+		FROM deployments WHERE id = ANY($1)`, ids, node)
 	if err != nil {
 		return nil, err
 	}
@@ -683,7 +706,7 @@ func (s *Store) placedOn(ctx context.Context, node uuid.UUID, ids []uuid.UUID) (
 	for rows.Next() {
 		var id uuid.UUID
 		var p placement
-		if err := rows.Scan(&id, &p.service, &p.environment); err != nil {
+		if err := rows.Scan(&id, &p.service, &p.environment, &p.here); err != nil {
 			return nil, err
 		}
 		out[id] = p
@@ -715,7 +738,7 @@ func (s *Server) reportedPlacements(ctx context.Context, node uuid.UUID, deps []
 }
 
 // ownWorkloads keeps the workloads of deployments placed on the node.
-func (s *Server) ownWorkloads(ctx context.Context, node uuid.UUID, ws []protocol.WorkloadStatus) []protocol.WorkloadStatus {
+func (s *Server) ownWorkloads(ctx context.Context, node uuid.UUID, ws []protocol.WorkloadStatus, before map[string]bool) []protocol.WorkloadStatus {
 	if s.store == nil || len(ws) == 0 {
 		return ws
 	}
@@ -730,7 +753,7 @@ func (s *Server) ownWorkloads(ctx context.Context, node uuid.UUID, ws []protocol
 	out := ws[:0:0]
 	for _, w := range ws {
 		if id, err := uuid.Parse(w.DeploymentID); err == nil {
-			if _, ok := placed[id]; ok {
+			if p, ok := placed[id]; ok && (p.here || before[w.DeploymentID]) {
 				out = append(out, w)
 				continue
 			}
@@ -742,7 +765,7 @@ func (s *Server) ownWorkloads(ctx context.Context, node uuid.UUID, ws []protocol
 
 // ownLogs keeps the lines of deployments placed on the node, labelled with their own service and
 // environment whatever the line says.
-func (s *Server) ownLogs(ctx context.Context, node uuid.UUID, lines []protocol.ShippedLog) []protocol.ShippedLog {
+func (s *Server) ownLogs(ctx context.Context, node uuid.UUID, lines []protocol.ShippedLog, before map[string]bool) []protocol.ShippedLog {
 	if s.store == nil || len(lines) == 0 {
 		return lines
 	}
@@ -761,7 +784,7 @@ func (s *Server) ownLogs(ctx context.Context, node uuid.UUID, lines []protocol.S
 			continue
 		}
 		p, ok := placed[id]
-		if !ok {
+		if !ok || (!p.here && !before[l.DeploymentID]) {
 			continue
 		}
 		l.ServiceID, l.EnvironmentID = p.service.String(), p.environment.String()
@@ -785,4 +808,29 @@ func validMeshKey(key, endpoint string) bool {
 	}
 	n, err := strconv.Atoi(port)
 	return err == nil && n > 0 && n < 65536
+}
+
+// ownAddresses clears the address of a workload that lies in another node's range of environment
+// subnets (10.<128+its mesh index>.0.0/16): other nodes send traffic to these addresses, and a node
+// must not be able to name another node's replicas' (ADR 0072). Addresses outside every node's
+// range (an environment whose network predates the mesh, in Docker's own pool) stay: no other node
+// routes to them.
+func ownAddresses(ws []protocol.WorkloadStatus, meshIndex int) {
+	if meshIndex <= 0 {
+		return
+	}
+	for i := range ws {
+		if ws[i].IP == "" {
+			continue
+		}
+		a, err := netip.ParseAddr(ws[i].IP)
+		if err != nil || !a.Is4() {
+			ws[i].IP = ""
+			continue
+		}
+		b := a.As4()
+		if j := int(b[1]) - 128; b[0] == 10 && j >= 1 && j <= 126 && j != 72 && j != meshIndex {
+			ws[i].IP = ""
+		}
+	}
 }
