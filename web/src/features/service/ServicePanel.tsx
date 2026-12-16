@@ -102,6 +102,14 @@ export function ServicePanel({
   const { service, config, domains } = node
   const isBucket = service.kind === 'bucket'
   const [edited, setEdited] = useState(false)
+  // A deploy started anywhere (the canvas's bar, the command palette, a push) takes what was edited
+  // here: the edit no longer waits, so the banner goes with it.
+  const latestDeployment = node.next?.id ?? node.deployment?.id // the one on its way, else the one running
+  const [deployedFrom, setDeployedFrom] = useState(latestDeployment)
+  if (latestDeployment !== deployedFrom) {
+    setDeployedFrom(latestDeployment)
+    setEdited(false)
+  }
   const changes = pendingChanges(node)
   const pending = edited || changes.any
   const deploy = useDeployChanges(projectId, environment.id)
