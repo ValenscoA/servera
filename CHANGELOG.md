@@ -15,6 +15,14 @@ How to write an entry:
 
 ## Unreleased
 
+### Fixed
+
+- **An upgrade that changes the edge no longer leaves apps unanswered for several seconds.** The
+  new edge started on Servera's own network only and reached no app until the new control plane
+  had told the agent to join it to theirs: 9 s on staging from rc.19 to rc.20, the panel itself
+  answering again after 2. The upgrade now joins it to them at once, and the agent does the same
+  whenever the edge starts again, so a restarted edge no longer waits up to 30 s either.
+
 ## v0.1.0-rc.20 (2026-12-16)
 
 Draining a server no longer drops a request, and repositories and branches are picked the same
