@@ -21,6 +21,10 @@ How to write an entry:
   ten seconds when the edge changes: the old edge is stopped with one second's grace, as edges
   created since rc.19 already are. Measured on staging, the rc.18 → rc.19 upgrade still took the
   ten seconds.
+- Moving a service's replicas off a server (a drain, or a deploy that places them elsewhere) no
+  longer fails a request now and then: a server kept accepting the other servers' edges for its
+  old replicas only until the new deployment went live, not until every edge had switched to it.
+  A domain with its own target port now reaches replicas on other servers too.
 
 ## v0.1.0-rc.19 (2026-12-16)
 

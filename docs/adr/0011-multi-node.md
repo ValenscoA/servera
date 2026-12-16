@@ -39,7 +39,9 @@ A node whose agent does not report its networks reuses nothing.
 **Isolation.** Firewall rules (chain `SERVERA-MESH`, hooked into `DOCKER-USER`) accept mesh traffic
 into an environment network only from the *same environment's* subnets on other nodes, accept traffic
 from peer node addresses only to ports of workloads that have public routes (edge-to-edge forwarding),
-and drop everything else arriving on `servera0`. Container subnets are unreachable from any non-mesh,
+and drop everything else arriving on `servera0`. A workload keeps its opening for as long as it runs,
+not only while its deployment is the live one: while it starts, and through the overlap after it is
+replaced, since every edge switches its routes at its own moment (amended 2026-12-16, issue #149). Container subnets are unreachable from any non-mesh,
 non-bridge interface. Environment traffic keeps its source address over the mesh (no masquerade) so
 these rules can see which environment it comes from.
 

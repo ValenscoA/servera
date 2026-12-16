@@ -603,11 +603,6 @@ func (s *Server) desiredStateWithSnapshot(ctx context.Context, nodeID uuid.UUID,
 					upstreams[key] = append(upstreams[key], workloadName(d.service.Slug, d.ID, i)+":"+strconv.Itoa(d.port))
 				}
 			}
-			if withDomain[key] {
-				for _, ip := range ipsBy(d.ID, true) {
-					publicTargets[ip+":"+strconv.Itoa(d.port)] = true
-				}
-			}
 			remote := ipsBy(d.ID, false)
 			if len(remote) == 0 && remotePending(d) {
 				return ds, errAddressesPending
@@ -625,14 +620,8 @@ func (s *Server) desiredStateWithSnapshot(ctx context.Context, nodeID uuid.UUID,
 			for i := 0; i < n; i++ {
 				upstreams[key] = append(upstreams[key], workloadName(d.service.Slug, d.ID, i)+":"+strconv.Itoa(d.port))
 			}
-			if withDomain[key] {
-				ips := replicaIPs(d.ID)
-				if len(ips) == 0 && s.hub.awaitingReport(nodeID) {
-					return ds, errAddressesPending
-				}
-				for _, ip := range ips {
-					publicTargets[ip+":"+strconv.Itoa(d.port)] = true
-				}
+			if withDomain[key] && len(replicaIPs(d.ID)) == 0 && s.hub.awaitingReport(nodeID) {
+				return ds, errAddressesPending
 			}
 		} else {
 			ips := replicaIPs(d.ID)
@@ -644,6 +633,32 @@ func (s *Server) desiredStateWithSnapshot(ctx context.Context, nodeID uuid.UUID,
 			}
 		}
 	}
+	// Other nodes' edges reach this node's replicas of a service with a domain: those of every
+	// deployment that runs here, not only the live one's. A replaced deployment serves out its
+	// overlap, and an edge that has not switched yet still sends it requests; a deploying one's
+	// are open before any edge is sent to them. Closing the door when the routes change, before
+	// every edge has changed its own, dropped requests during a rollout (#149).
+	targetPorts := map[string][]int{}
+	for _, domains := range domainsByEnv {
+		for _, dom := range domains {
+			if dom.TargetPort != nil {
+				key := dom.ServiceID.String() + "/" + dom.EnvironmentID.String()
+				targetPorts[key] = append(targetPorts[key], *dom.TargetPort)
+			}
+		}
+	}
+	for _, d := range plan {
+		key := d.ServiceID.String() + "/" + d.EnvironmentID.String()
+		if sp := serverless[d.ID]; !withDomain[key] || sp != nil && sp.gwAddr != "" {
+			continue
+		}
+		for _, ip := range ipsBy(d.ID, true) {
+			for _, port := range append([]int{d.port}, targetPorts[key]...) {
+				publicTargets[ip+":"+strconv.Itoa(port)] = true
+			}
+		}
+	}
+
 	for _, domains := range domainsByEnv {
 		for _, dom := range domains {
 			ups := append([]string(nil), upstreams[dom.ServiceID.String()+"/"+dom.EnvironmentID.String()]...)
