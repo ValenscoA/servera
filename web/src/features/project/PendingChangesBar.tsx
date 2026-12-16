@@ -12,8 +12,14 @@ import { isInProgress } from '@/lib/status'
 import type { CanvasService } from '@/lib/types'
 import { ReviewChangesDialog } from './ReviewChangesDialog'
 
+/** The services that wait, by name: three, then how many more. */
+function names(waiting: CanvasService[]) {
+  const all = waiting.map((s) => s.service.name)
+  return all.length > 3 ? `${all.slice(0, 3).join(', ')} +${all.length - 3}` : all.join(', ')
+}
+
 /**
- * Saved but not deployed (experience.md, "Change"): a blue bar over the canvas counts what waits,
+ * Saved but not deployed (experience.md, "Change"): a bar over the canvas counts what waits,
  * opens the review of every change (ADR 0056), and deploys them in one go as one change set.
  */
 export function PendingChangesBar({
@@ -79,15 +85,18 @@ export function PendingChangesBar({
   return (
     <div
       role="status"
-      className="pointer-events-auto flex items-center gap-2 rounded-card bg-[color-mix(in_srgb,var(--change)_8%,var(--material))] py-1.5 pr-1.5 pl-4 shadow-[0_0_0_1px_color-mix(in_srgb,var(--change)_45%,transparent),0_14px_40px_-12px_color-mix(in_srgb,var(--change)_50%,transparent)] backdrop-blur-xl backdrop-saturate-150 animate-rise"
+      className="pointer-events-auto flex max-w-full items-center gap-1 rounded-card bg-material py-1.5 pr-1.5 pl-3.5 shadow-float backdrop-blur-xl backdrop-saturate-150 animate-rise"
     >
-      <p className="mr-3 text-lead font-semibold whitespace-nowrap text-change">
-        Apply {pluralize(total, 'change')}
+      {/* Blue is the state, as on the cards: a dot and the button, on the canvas's own surface. */}
+      <span aria-hidden className="size-2 shrink-0 rounded-full bg-change" />
+      <p className="mr-2 ml-2 flex min-w-0 items-baseline gap-1.5 text-body whitespace-nowrap">
+        <span className="font-semibold text-fg">{pluralize(total, 'change')} to deploy</span>
+        <span className="truncate text-fg-muted">· {names(waiting)}</span>
       </p>
       <button
         type="button"
         onClick={() => setReview(true)}
-        className="inline-flex h-8 items-center rounded-control px-3 text-body font-medium text-fg shadow-[inset_0_0_0_1px_var(--border-strong)] transition-colors hover:bg-surface-2"
+        className="inline-flex h-8 shrink-0 items-center rounded-control px-3 text-body font-medium text-fg-muted transition-colors hover:bg-surface-2 hover:text-fg"
       >
         Review
       </button>
