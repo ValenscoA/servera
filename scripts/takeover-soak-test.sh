@@ -248,17 +248,19 @@ import json, sys
 cfg = json.load(sys.stdin)
 cfg["deploy"]["startCommand"] = (
     'while :; do id="$(cat /proc/sys/kernel/random/uuid)"; '
-    'if psql "$DATABASE_URL?connect_timeout=3&keepalives_idle=5&keepalives_interval=2&keepalives_count=3" -qAtc "insert into acks (id) values (\'$id\')" >/dev/null 2>&1; '
+    'if psql "$DATABASE_URL?connect_timeout=3&keepalives_idle=5&keepalives_interval=2&keepalives_count=3&tcp_user_timeout=10000" -qAtc "insert into acks (id) values (\'$id\')" >/dev/null 2>&1; '
     'then echo "ok $id"; else echo "fail $id"; fi; sleep 0.1; done')
 cfg["deploy"]["replicas"] = 2
 print(json.dumps(cfg))
 PY
-# The load: pgbench at a steady 20 transactions a second, its tables made once.
+# The load: pgbench at a steady 20 transactions a second, its tables made once. tcp_user_timeout
+# ends a connection whose sends go unanswered: keepalives do not run while data waits, so a client
+# caught mid-transaction by a cut otherwise hangs for the kernel's retransmission timeout (minutes).
 cat > "$WORK/load.py" <<'PY'
 import json, sys
 cfg = json.load(sys.stdin)
 cfg["deploy"]["startCommand"] = (
-    'U="$DATABASE_URL?connect_timeout=3&keepalives_idle=5&keepalives_interval=2&keepalives_count=3"; '
+    'U="$DATABASE_URL?connect_timeout=3&keepalives_idle=5&keepalives_interval=2&keepalives_count=3&tcp_user_timeout=10000"; '
     'until psql "$U" -qAtc "select 1 from pgbench_branches limit 1" >/dev/null 2>&1 || pgbench -i -s 10 "$U"; do sleep 5; done; '
     'while :; do pgbench -n -c 4 -j 2 -R 20 -T 300 "$U" >/dev/null 2>&1; sleep 2; done')
 print(json.dumps(cfg))
