@@ -181,6 +181,8 @@ loses data. The release candidates move toward it on four tracks; 1.0 ships when
   dev stack (M12.5 step 2)
 - ✅ Control-plane Postgres major-version upgrades: moved and checked by `upgrade.sh`, the old major
   kept as the way back ([ADR 0071](adr/0071-control-plane-postgres-major-upgrades.md))
+- ✅ An internal security review, and its findings fixed
+  ([ADR 0072](adr/0072-internal-security-review.md))
 - ○ An external security review, and its findings fixed
 
 **Adoption**
@@ -457,5 +459,6 @@ replicas) or back within minutes (without), and Postgres with a replica fails ov
 - ✅ Repository public (2026-12-09), history cleaned of private data first
 - ✅ Guides for the major languages and frameworks, and the "move from Railway" guide; ○ docs site
 - ✅ README for the public: what it is, screenshots, install, upgrade, links
-- ✅ Responsible disclosure process ([SECURITY.md](../SECURITY.md)); ○ external security review
+- ✅ Responsible disclosure process ([SECURITY.md](../SECURITY.md)); ✅ internal security review
+  ([ADR 0072](adr/0072-internal-security-review.md)); ○ external security review
 - 🚧 Launch: public preview with release candidates; the first final release follows M12
