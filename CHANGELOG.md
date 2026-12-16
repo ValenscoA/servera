@@ -46,6 +46,14 @@ How to write an entry:
 - A database's health check, pre-deploy command and cron schedule are an admin's, like its image
   and start command. The data browser's read-only mode runs only reading statements and queries
   (`DO`, `CALL`, mongosh's JavaScript beyond a query, and Valkey's `CONFIG SET` are refused).
+- A server reports only on the deployments placed on it: a stolen node token can no longer mark
+  other servers' deployments crashed, take their traffic or write logs into other projects. Mesh
+  keys are checked and unique.
+- Pre-deploy commands and cron runs get the same limits as the service's containers (no
+  `NET_RAW`, a process limit, the CPU limit).
+- `SERVERA_ALLOW_PRIVATE_DESTINATIONS` no longer opens the private network to compose file URLs
+  or registries; redirects from `https` to `http` are refused. Unsigned webhooks are refused before
+  their body is read.
 
 ## v0.1.0-rc.18 (2026-12-16)
 

@@ -175,7 +175,8 @@ it for the whole installation in `/opt/servera/.env` and re-run the installer:
 SERVERA_ALLOW_PRIVATE_DESTINATIONS=true
 ```
 
-The same setting applies to auto-deploy polling of Git servers on a private network.
+The same setting applies to auto-deploy polling of Git servers on a private network, and to nothing
+else: a compose file's URL and container registries never reach a private address.
 
 ## Monitors
 

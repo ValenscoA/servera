@@ -630,7 +630,7 @@ func (d *deployer) process(parent context.Context, dep Deployment) {
 		auth, _ := d.srv.pullAuthFor(ctx, d.srv.workspaceOfService(ctx, dep.ServiceID), dep.Image)
 		err := d.srv.hub.RequestOK(ctx, nodeID, protocol.RequestExec, protocol.ExecRequest{
 			Name: "srv-predeploy-" + compactID(dep.ID), Image: dep.Image, PullAuth: auth, Command: []string{cfg.Deploy.PreDeployCommand},
-			Env: env, Network: networkName(dep.EnvironmentID), Subnet: d.srv.envSubnet(ctx, nodeID, dep.EnvironmentID), Timeout: 1800, MemoryMB: cfg.Deploy.Resources.MemoryMB,
+			Env: env, Network: networkName(dep.EnvironmentID), Subnet: d.srv.envSubnet(ctx, nodeID, dep.EnvironmentID), Timeout: 1800, MemoryMB: cfg.Deploy.Resources.MemoryMB, CPUs: cfg.Deploy.Resources.CPUs,
 		}, func(lines []protocol.LogLine) {
 			out := make([]LogLine, len(lines))
 			for i, l := range lines {
@@ -1159,7 +1159,7 @@ func (s *Server) runCron(ctx context.Context, si ServiceInstance, trigger string
 	auth, _ := s.pullAuthFor(ctx, s.workspaceOfService(ctx, dep.ServiceID), dep.Image)
 	req := protocol.ExecRequest{
 		Name: "srv-cron-" + compactID(dep.ID), Image: dep.Image, PullAuth: auth, Command: cmd, Mounts: mounts,
-		Env: env, Network: networkName(dep.EnvironmentID), Subnet: s.envSubnet(ctx, *dep.NodeID, dep.EnvironmentID), Timeout: 24 * 3600, MemoryMB: cfg.Deploy.Resources.MemoryMB,
+		Env: env, Network: networkName(dep.EnvironmentID), Subnet: s.envSubnet(ctx, *dep.NodeID, dep.EnvironmentID), Timeout: 24 * 3600, MemoryMB: cfg.Deploy.Resources.MemoryMB, CPUs: cfg.Deploy.Resources.CPUs,
 	}
 	if dep.Source.Bundle != "" {
 		// A function's run: scheduled(), or its top level, on its prepared files (ADR 0067).

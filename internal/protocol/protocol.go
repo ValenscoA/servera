@@ -904,6 +904,7 @@ type ExecRequest struct {
 	Mounts   []Mount `json:"mounts,omitempty"`
 	Timeout  int     `json:"timeout"`
 	MemoryMB int     `json:"memoryMB,omitempty"`
+	CPUs     float64 `json:"cpus,omitempty"` // the service's CPU limit, as its containers have
 	// Function runs a function once (its cron) instead of Command (ADR 0067).
 	Function *Function `json:"function,omitempty"`
 }

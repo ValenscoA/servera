@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/netip"
+	"net/url"
 	"strings"
 	"testing"
 	"time"
@@ -69,5 +70,17 @@ func TestCheckURL(t *testing.T) {
 	}
 	if err := CheckURL(ctx, "http://127.0.0.1/hook", true); err != nil {
 		t.Errorf("allowPrivate: %v", err)
+	}
+}
+
+// A client that follows redirects never goes from https to http.
+func TestNoRedirectDowngrade(t *testing.T) {
+	c := Client(5*time.Second, true, true)
+	https := &http.Request{URL: &url.URL{Scheme: "https", Host: "a.example"}}
+	if err := c.CheckRedirect(&http.Request{URL: &url.URL{Scheme: "http", Host: "b.example"}}, []*http.Request{https}); err == nil {
+		t.Fatal("followed https to http")
+	}
+	if err := c.CheckRedirect(&http.Request{URL: &url.URL{Scheme: "https", Host: "b.example"}}, []*http.Request{https}); err != nil {
+		t.Fatal(err)
 	}
 }

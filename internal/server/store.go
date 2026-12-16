@@ -2111,6 +2111,15 @@ func (s *Store) SetNodeMesh(ctx context.Context, id uuid.UUID, publicKey, endpoi
 		if _, err := tx.Exec(ctx, `LOCK TABLE nodes IN SHARE ROW EXCLUSIVE MODE`); err != nil {
 			return err
 		}
+		// A key is one node's: a second node with it would take the first one's place in every
+		// peer list (ADR 0072).
+		var taken bool
+		if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM nodes WHERE wg_public_key=$2 AND id<>$1)`, id, publicKey).Scan(&taken); err != nil {
+			return err
+		}
+		if taken {
+			return errors.New("another server already has this WireGuard key")
+		}
 		if _, err := tx.Exec(ctx, `UPDATE nodes SET wg_public_key=$2, mesh_endpoint=coalesce(nullif($3,''),mesh_endpoint) WHERE id=$1`, id, publicKey, endpoint); err != nil {
 			return err
 		}

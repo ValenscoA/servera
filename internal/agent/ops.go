@@ -129,9 +129,15 @@ func (r *Runtime) Exec(ctx context.Context, req protocol.ExecRequest, send func(
 		cfg.Entrypoint = []string{"/bin/sh", "-c"}
 		cfg.Cmd = []string{strings.Join(req.Command, " ")}
 	}
-	host := &container.HostConfig{SecurityOpt: []string{"no-new-privileges:true"}, Init: boolPtr(true)}
+	// The same limits as the service's own containers (createWorkload): a pre-deploy command or a
+	// cron run is its code too, and must not sniff the network or fork without end.
+	host := &container.HostConfig{SecurityOpt: []string{"no-new-privileges:true"}, Init: boolPtr(true), CapDrop: []string{"NET_RAW"}}
+	host.Resources.PidsLimit = int64Ptr(defaultPidsLimit)
 	if req.MemoryMB > 0 {
 		host.Resources.Memory = int64(req.MemoryMB) << 20
+	}
+	if req.CPUs > 0 {
+		host.Resources.NanoCPUs = int64(req.CPUs * 1e9)
 	}
 	for _, m := range req.Mounts {
 		host.Mounts = append(host.Mounts, mount.Mount{Type: mount.TypeVolume, Source: m.Volume, Target: m.Path})

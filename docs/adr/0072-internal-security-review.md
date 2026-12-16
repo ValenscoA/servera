@@ -62,6 +62,39 @@ open on the [roadmap](../ROADMAP.md).
     the checkout are removed and the root folder is resolved inside it, as builds already did
     (ADR 0016).
 
+11. **A node reports on the deployments placed on it, and only those.** A node's token lets its
+    agent report workload states, addresses and logs; a stolen one could mark other nodes'
+    deployments crashed, give their replicas its own addresses (where every other node's proxies
+    would send their traffic) or write logs into other projects. Reports are kept only for
+    deployments whose node or replica nodes include the reporter, and a log line takes its service
+    and environment from its deployment, not from what the line says.
+12. **A node's mesh key is a WireGuard key, and its own.** It must decode to 32 bytes, its endpoint
+    must be a host and port, and no other node may have it; it goes into every peer list.
+13. **One-off containers have the workload's limits**: a pre-deploy command or a cron run gets
+    `NET_RAW` dropped, the process limit and the service's CPU limit, as its long-running
+    containers do.
+
+### Outbound requests and mail
+
+14. **`SERVERA_ALLOW_PRIVATE_DESTINATIONS` reaches what it names**: webhooks, notification
+    channels and Git polling. A compose file's URL (which any member gives), the update check and
+    registries never reach a private network. A client that follows redirects never goes from
+    `https` to `http`.
+15. **An unsigned webhook is refused before its body is read**, and mail headers lose every control
+    character, not only newlines.
+
+### Looked at and kept
+
+- Release images may come from any registry the release names: only an administrator, with the
+  password and code, starts an upgrade, and the list comes from the release Servera checks. Forks
+  and mirrors publish their own.
+- OpenID discovery reaches the issuer an administrator typed, on the network it is on: an
+  identity provider on the local network is common.
+- The client address behind a proxy in front of the edge is the edge's last hop; a header of the
+  edge's own is planned with the next edge change.
+- A function's preparation runs on Docker's default network, without access to environments; a
+  network of its own is planned with the functions runtime's next change.
+
 ## Consequences
 
 - Administrators who signed in through a provider by address keep their link; new ones connect it

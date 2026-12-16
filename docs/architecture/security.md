@@ -58,6 +58,8 @@ See [ADR 0016](../adr/0016-build-isolation.md); checked by `scripts/security-tes
 - Outbound requests to user-chosen URLs (webhooks, notification channels, Git polling) refuse
   loopback, private, link-local and CGNAT addresses at connection time, ignore proxy variables and
   report errors without the URL's path ([alerts](../guides/alerts.md#private-and-local-receivers)).
+  Allowing private destinations opens them to those requests only: a compose file's URL and
+  registries are always refused a private address, and no redirect goes from `https` to `http`.
   Webhooks follow no redirects.
 - The Railway importer keeps the user's Railway token sealed (AES-256-GCM) with the migration, for
   the import and, when data copying is chosen, until the copy ends. The temporary TCP proxy it adds to a Railway
@@ -96,6 +98,10 @@ See [ADR 0017](../adr/0017-object-storage.md); checked by `scripts/storage-test.
 - Each environment has its own network; across nodes, the WireGuard mesh and per-environment firewall
   rules keep environments apart ([ADR 0009](../adr/0009-networking.md), [ADR 0011](../adr/0011-multi-node.md)).
 - Agents authenticate with per-node tokens; the agent is the only component with the Docker socket.
+  What a node reports (workload states and addresses, logs) is kept only for the deployments placed
+  on it, so a stolen node token reaches no other server's work; its mesh key must be a WireGuard
+  key no other node has ([ADR 0072](../adr/0072-internal-security-review.md)).
+- Pre-deploy commands and cron runs get the same limits as long-running containers.
 
 ## Known limits
 

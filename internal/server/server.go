@@ -131,12 +131,14 @@ type Server struct {
 	challenges challenges
 	proxies    *trustedProxies
 	setupToken string
-	// outbound sends webhooks and notifications (no redirects); gitHTTP polls Git hosts. Both
-	// refuse private destinations unless the installation allows them.
+	// outbound sends webhooks and notifications (no redirects) and gitPoll polls Git hosts: both
+	// refuse private destinations unless the installation allows them. gitHTTP fetches what a
+	// person names (a compose file's URL) and Servera's own releases, never on a private network.
 	outbound *http.Client
 	// registry asks container registries what tags name now (ADR 0029).
 	registry *registryClient
 	gitHTTP  *http.Client
+	gitPoll  *http.Client
 	garage   *garageClient
 	updates  updateState
 	// nodeUp is the other servers' agents being upgraded after the control plane (ADR 0022).
@@ -175,8 +177,12 @@ func New(cfg Config, pool *pgxpool.Pool, box *secretbox.Box, web http.Handler, l
 	}
 	s.garage = &garageClient{url: s.cfg.StorageAdminURL, token: s.cfg.StorageAdminToken, http: &http.Client{Timeout: 30 * time.Second}}
 	s.outbound = netguard.Client(10*time.Second, cfg.AllowPrivateDestinations, false)
-	s.registry = newRegistryClient(netguard.Client(20*time.Second, cfg.AllowPrivateDestinations, true))
-	s.gitHTTP = netguard.Client(20*time.Second, cfg.AllowPrivateDestinations, true)
+	// The setting reaches what it names (webhooks, notification channels, Git polling) and no more:
+	// a compose file's URL, which any member gives, or a registry, would otherwise reach the
+	// control plane's own network (ADR 0072).
+	s.registry = newRegistryClient(netguard.Client(20*time.Second, false, true))
+	s.gitHTTP = netguard.Client(20*time.Second, false, true)
+	s.gitPoll = netguard.Client(20*time.Second, cfg.AllowPrivateDestinations, true)
 	if s.cfg.DataDir == "" {
 		s.cfg.DataDir = "/var/lib/servera-server"
 	}

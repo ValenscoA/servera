@@ -218,7 +218,7 @@ func sendMail(ctx context.Context, st smtpSettings, to, subject, body string) er
 	if err != nil {
 		return err
 	}
-	msg := "From: " + st.From + "\r\nTo: " + to + "\r\nSubject: " + strings.ReplaceAll(subject, "\n", " ") +
+	msg := "From: " + st.From + "\r\nTo: " + to + "\r\nSubject: " + headerSafe(subject) +
 		"\r\nDate: " + time.Now().UTC().Format(time.RFC1123Z) + "\r\nMIME-Version: 1.0\r\nContent-Type: text/plain; charset=utf-8\r\n\r\n" +
 		strings.ReplaceAll(body, "\n", "\r\n") + "\r\n"
 	if _, err := io.WriteString(w, msg); err != nil {
@@ -855,4 +855,15 @@ func (s *Store) sweepRemovedNodeAlerts(ctx context.Context) error {
 	_, err := s.db.Exec(ctx, `DELETE FROM platform_alerts a WHERE a.key LIKE 'node:%'
 		AND NOT EXISTS (SELECT 1 FROM nodes n WHERE n.id::text = split_part(a.key, ':', 2))`)
 	return err
+}
+
+// headerSafe is a value for one mail header line: control characters (a bare CR ends the line for
+// some servers) become spaces.
+func headerSafe(v string) string {
+	return strings.Map(func(r rune) rune {
+		if r < 0x20 || r == 0x7f {
+			return ' '
+		}
+		return r
+	}, v)
 }

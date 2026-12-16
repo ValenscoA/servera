@@ -979,6 +979,12 @@ func (s *Server) repoBranches(ctx context.Context, ws uuid.UUID, repo string) (s
 }
 
 func (s *Server) githubWebhook(w http.ResponseWriter, r *http.Request) {
+	// An unsigned request is refused before its body is read: anyone may send one, up to GitHub's
+	// 25 MB.
+	if r.Header.Get("X-Hub-Signature-256") == "" {
+		http.Error(w, "missing signature", http.StatusUnauthorized)
+		return
+	}
 	body, err := io.ReadAll(io.LimitReader(r.Body, 25<<20))
 	if err != nil {
 		http.Error(w, "bad body", http.StatusBadRequest)

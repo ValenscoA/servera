@@ -88,6 +88,17 @@ func Client(timeout time.Duration, allowPrivate, followRedirects bool) *http.Cli
 	c := &http.Client{Timeout: timeout, Transport: t}
 	if !followRedirects {
 		c.CheckRedirect = func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
+	} else {
+		// Never from https to http: what was asked over TLS is not answered in the clear.
+		c.CheckRedirect = func(req *http.Request, via []*http.Request) error {
+			if len(via) >= 10 {
+				return errors.New("stopped after 10 redirects")
+			}
+			if via[0].URL.Scheme == "https" && req.URL.Scheme != "https" {
+				return errors.New("refused a redirect from https to " + req.URL.Scheme)
+			}
+			return nil
+		}
 	}
 	return c
 }

@@ -210,6 +210,12 @@ func (s *Server) gitPush(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusNotFound, "not found")
 		return
 	}
+	// Without a token or a signature there is nothing to check the body against: not read.
+	if r.Header.Get("X-Gitlab-Token") == "" && r.Header.Get("X-Gitea-Signature") == "" &&
+		r.Header.Get("X-Forgejo-Signature") == "" && r.Header.Get("X-Hub-Signature-256") == "" {
+		writeError(w, http.StatusUnauthorized, "missing signature")
+		return
+	}
 	body, err := io.ReadAll(io.LimitReader(r.Body, 25<<20))
 	if err != nil {
 		writeError(w, http.StatusBadRequest, "unreadable body")

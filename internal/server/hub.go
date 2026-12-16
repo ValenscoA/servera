@@ -2,6 +2,7 @@ package server
 
 import (
 	"context"
+	"encoding/base64"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -9,6 +10,7 @@ import (
 	"net/http"
 	"slices"
 	"sort"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -271,7 +273,9 @@ func (h *Hub) handleConnect(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	meshIndex := 0
-	if hello.WGPublicKey != "" {
+	if hello.WGPublicKey != "" && !validMeshKey(hello.WGPublicKey, hello.MeshEndpoint) {
+		h.srv.log.Error("node mesh: refused a key or endpoint that is not one", "node", node.Name)
+	} else if hello.WGPublicKey != "" {
 		if meshIndex, err = h.srv.store.SetNodeMesh(ctx, node.ID, hello.WGPublicKey, hello.MeshEndpoint); err != nil {
 			h.srv.log.Error("node mesh", "err", err)
 		}
@@ -339,6 +343,7 @@ func (h *Hub) handleConnect(w http.ResponseWriter, r *http.Request) {
 			if json.Unmarshal(env.Data, &st) != nil {
 				continue
 			}
+			st.Workloads = h.srv.ownWorkloads(ctx, node.ID, st.Workloads)
 			h.mu.Lock()
 			prev := addressSignature(h.status[node.ID])
 			h.status[node.ID] = st
@@ -369,7 +374,9 @@ func (h *Hub) handleConnect(w http.ResponseWriter, r *http.Request) {
 		case protocol.TypeLogs:
 			var lines []protocol.ShippedLog
 			if json.Unmarshal(env.Data, &lines) == nil {
-				h.srv.ingestLogs(lines)
+				if lines = h.srv.ownLogs(ctx, node.ID, lines); len(lines) > 0 {
+					h.srv.ingestLogs(lines)
+				}
 			}
 		case protocol.TypeEvent:
 			var ev protocol.Event
@@ -650,4 +657,132 @@ func addressSignature(st protocol.NodeStatus) string {
 	}
 	sort.Strings(parts)
 	return strings.Join(parts, ",")
+}
+
+// ---- what a node may report -----------------------------------------------------------------------
+
+// A node reports on the deployments placed on it, and only those (ADR 0072): one whose token was
+// stolen must not mark another node's deployments crashed, give their replicas its own addresses
+// (where other nodes would send their traffic), or write logs in other projects.
+
+type placement struct{ service, environment uuid.UUID }
+
+// placedOn returns, of the deployments named, those placed on the node, with their service and
+// environment.
+func (s *Store) placedOn(ctx context.Context, node uuid.UUID, ids []uuid.UUID) (map[uuid.UUID]placement, error) {
+	out := map[uuid.UUID]placement{}
+	if len(ids) == 0 {
+		return out, nil
+	}
+	rows, err := s.db.Query(ctx, `SELECT id, service_id, environment_id FROM deployments
+		WHERE id = ANY($1) AND (node_id = $2 OR $2 = ANY(replica_nodes))`, ids, node)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var id uuid.UUID
+		var p placement
+		if err := rows.Scan(&id, &p.service, &p.environment); err != nil {
+			return nil, err
+		}
+		out[id] = p
+	}
+	return out, rows.Err()
+}
+
+// reportedPlacements looks up the deployments a report names; nil when the lookup failed, and the
+// report is then taken as it is rather than dropped, so a database hiccup does not blind the
+// control plane to its workloads.
+func (s *Server) reportedPlacements(ctx context.Context, node uuid.UUID, deps []string) map[uuid.UUID]placement {
+	var ids []uuid.UUID
+	seen := map[string]bool{}
+	for _, d := range deps {
+		if seen[d] {
+			continue
+		}
+		seen[d] = true
+		if id, err := uuid.Parse(d); err == nil {
+			ids = append(ids, id)
+		}
+	}
+	placed, err := s.store.placedOn(ctx, node, ids)
+	if err != nil {
+		s.log.Warn("check a node's report", "node", node, "err", err)
+		return nil
+	}
+	return placed
+}
+
+// ownWorkloads keeps the workloads of deployments placed on the node.
+func (s *Server) ownWorkloads(ctx context.Context, node uuid.UUID, ws []protocol.WorkloadStatus) []protocol.WorkloadStatus {
+	if s.store == nil || len(ws) == 0 {
+		return ws
+	}
+	deps := make([]string, 0, len(ws))
+	for _, w := range ws {
+		deps = append(deps, w.DeploymentID)
+	}
+	placed := s.reportedPlacements(ctx, node, deps)
+	if placed == nil {
+		return ws
+	}
+	out := ws[:0:0]
+	for _, w := range ws {
+		if id, err := uuid.Parse(w.DeploymentID); err == nil {
+			if _, ok := placed[id]; ok {
+				out = append(out, w)
+				continue
+			}
+		}
+		s.log.Debug("dropped a workload the node does not run", "node", node, "deployment", w.DeploymentID)
+	}
+	return out
+}
+
+// ownLogs keeps the lines of deployments placed on the node, labelled with their own service and
+// environment whatever the line says.
+func (s *Server) ownLogs(ctx context.Context, node uuid.UUID, lines []protocol.ShippedLog) []protocol.ShippedLog {
+	if s.store == nil || len(lines) == 0 {
+		return lines
+	}
+	deps := make([]string, 0, len(lines))
+	for _, l := range lines {
+		deps = append(deps, l.DeploymentID)
+	}
+	placed := s.reportedPlacements(ctx, node, deps)
+	if placed == nil {
+		return nil // logs can wait for the next batch less than they can land in another project
+	}
+	out := lines[:0:0]
+	for _, l := range lines {
+		id, err := uuid.Parse(l.DeploymentID)
+		if err != nil {
+			continue
+		}
+		p, ok := placed[id]
+		if !ok {
+			continue
+		}
+		l.ServiceID, l.EnvironmentID = p.service.String(), p.environment.String()
+		out = append(out, l)
+	}
+	return out
+}
+
+// validMeshKey reports whether a node's mesh key is a WireGuard public key (32 bytes, base64) and
+// its endpoint, when it gives one, a host and port: both go into every other node's peer list.
+func validMeshKey(key, endpoint string) bool {
+	if b, err := base64.StdEncoding.DecodeString(key); err != nil || len(b) != 32 {
+		return false
+	}
+	if endpoint == "" {
+		return true
+	}
+	host, port, err := net.SplitHostPort(endpoint)
+	if err != nil || host == "" || strings.ContainsAny(host, " \t\r\n/") {
+		return false
+	}
+	n, err := strconv.Atoi(port)
+	return err == nil && n > 0 && n < 65536
 }
