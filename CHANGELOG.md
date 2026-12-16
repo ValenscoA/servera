@@ -15,6 +15,15 @@ How to write an entry:
 
 ## Unreleased
 
+## v0.1.0-rc.20 (2026-12-16)
+
+Draining a server no longer drops a request, and repositories and branches are picked the same
+way everywhere in the dashboard.
+
+### Upgrade notes
+
+- Nothing to do.
+
 ### Changed
 
 - **Repositories are picked the same way everywhere**: adding a service, a function, a new
