@@ -2323,7 +2323,7 @@ export interface paths {
         };
         get: operations["listDomains"];
         put?: never;
-        /** @description Choosing a custom hostname under the installation's base domain requires an instance admin. */
+        /** @description Choosing a custom hostname under the installation's base domain requires an instance admin. Without a hostname, the service's generated domain: 200 with the one it has, 201 with a new one. */
         post: operations["createDomain"];
         delete?: never;
         options?: never;
@@ -12837,6 +12837,15 @@ export interface operations {
             };
         };
         responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Domain"];
+                };
+            };
             /** @description Created */
             201: {
                 headers: {

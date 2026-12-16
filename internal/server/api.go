@@ -1915,6 +1915,16 @@ func (s *Server) createDomain(w http.ResponseWriter, r *http.Request) {
 		kind = "generated"
 		p, _ := s.store.GetProject(r.Context(), sv.ProjectID)
 		host = s.generatedHost(r.Context(), sv, p, *env, env.Slug == "production")
+		// The service may have it already: its first deployment that answers gets one on its own.
+		// Asking again gives that one, not an error.
+		if ds, err := s.store.ListDomains(r.Context(), sv.ID, env.ID); err == nil {
+			for _, d := range ds {
+				if d.Kind == "generated" && strings.EqualFold(d.Hostname, host) {
+					writeJSON(w, http.StatusOK, d)
+					return
+				}
+			}
+		}
 	}
 	// A wildcard (ADR 0061) is "*." before a name with at least two labels of its own: *.example.com,
 	// never *.com.

@@ -111,10 +111,10 @@ step "2b. A new service's name resolves on both nodes as soon as it is created"
 look='for i in $(seq 1 15); do getent hosts "$1" >/dev/null && exit 0; sleep 0.1; done; exit 1'
 for i in 1 2 3; do
   api POST "/projects/$PID/services" "{\"name\":\"later$i\",\"source\":{\"type\":\"image\",\"image\":\"traefik/whoami:latest\"}}" >/dev/null
-  docker exec "$CT" sh -c "$look" - "later$i.railway.internal" & on1=$!
-  dexec node2 exec "$CCT" sh -c "$look" - "later$i.railway.internal" & on2=$!
-  wait $on1 || fail "later$i.railway.internal did not resolve on node 1 within 1.5 s of its creation"
-  wait $on2 || fail "later$i.railway.internal did not resolve on node 2 within 1.5 s of its creation"
+  docker exec "$CT" sh -c "$look" - "later$i.servera.internal" & on1=$!
+  dexec node2 exec "$CCT" sh -c "$look" - "later$i.servera.internal" & on2=$!
+  wait $on1 || fail "later$i.servera.internal did not resolve on node 1 within 1.5 s of its creation"
+  wait $on2 || fail "later$i.servera.internal did not resolve on node 2 within 1.5 s of its creation"
   sleep 4
 done
 ok "three new services' names resolve on node 1 and node 2 within 1.5 s, with nothing deployed"

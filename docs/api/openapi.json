@@ -8595,7 +8595,7 @@
         "x-servera-access": "viewer"
       },
       "post": {
-        "description": "Choosing a custom hostname under the installation's base domain requires an instance admin.",
+        "description": "Choosing a custom hostname under the installation's base domain requires an instance admin. Without a hostname, the service's generated domain: 200 with the one it has, 201 with a new one.",
         "operationId": "createDomain",
         "parameters": [
           {
@@ -8634,6 +8634,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Domain"
                 }
               }
             }

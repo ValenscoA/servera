@@ -139,8 +139,9 @@ var serviceRoutes = []route{
 	{Method: http.MethodGet, Path: "/services/{serviceID}/domains", Access: accessViewer,
 		Request: serviceEnvParams{}, Response: []Domain{}, Handler: (*Server).listDomains},
 	{Method: http.MethodPost, Path: "/services/{serviceID}/domains", Access: accessMember,
-		Description: "Choosing a custom hostname under the installation's base domain requires an instance admin.",
-		Request:     createDomainRequest{}, Response: Domain{}, Status: http.StatusCreated, Handler: (*Server).createDomain},
+		Description: "Choosing a custom hostname under the installation's base domain requires an instance admin. Without a hostname, the service's generated domain: 200 with the one it has, 201 with a new one.",
+		Request:     createDomainRequest{}, Response: Domain{}, Status: http.StatusCreated,
+		AlternateStatus: http.StatusOK, AlternateResponse: Domain{}, Handler: (*Server).createDomain},
 
 	// Volumes.
 	{Method: http.MethodGet, Path: "/services/{serviceID}/volumes", Access: accessViewer,

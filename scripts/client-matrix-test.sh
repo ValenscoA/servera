@@ -2,7 +2,8 @@
 # What apps connected to a database go through while Servera redeploys, restarts and rebuilds it
 # (scripts/client-matrix/README.md). Long-running clients in Node, Bun, Python, Go and Java, and
 # nginx, query Postgres and Redis every 250 ms on the project's private network, by the names apps
-# use (postgres.railway.internal, redis.railway.internal), while each event runs.
+# use (postgres.servera.internal, redis.servera.internal; the .railway.internal names only exist in
+# projects imported from Railway, ADR 0068), while each event runs.
 #
 # Events: redeploys, restarts, a Redis image change, a Postgres rebuild, a new database created
 # while apps already wait for it (as an import does), and Redis moving to the other node (its
@@ -133,19 +134,19 @@ envof() { # service id, variable: read from its container, on whichever node run
   [ -n "$c" ] || fail "no container for service $1"
   dkn inspect "$c" -f '{{range .Config.Env}}{{println .}}{{end}}' | sed -n "s/^$2=//p"
 }
-DATABASE_URL="postgresql://postgres:$(envof "$PG" POSTGRES_PASSWORD)@postgres.railway.internal:5432/app"
-REDIS_URL="redis://default:$(envof "$RD" REDIS_PASSWORD)@redis.railway.internal:6379"
-MYSQL_URL="mysql://root:$(envof "$MY" MYSQL_ROOT_PASSWORD)@mysql.railway.internal:3306/app"
-MARIADB_URL="mysql://root:$(envof "$MA" MYSQL_ROOT_PASSWORD)@mariadb.railway.internal:3306/app"
+DATABASE_URL="postgresql://postgres:$(envof "$PG" POSTGRES_PASSWORD)@postgres.servera.internal:5432/app"
+REDIS_URL="redis://default:$(envof "$RD" REDIS_PASSWORD)@redis.servera.internal:6379"
+MYSQL_URL="mysql://root:$(envof "$MY" MYSQL_ROOT_PASSWORD)@mysql.servera.internal:3306/app"
+MARIADB_URL="mysql://root:$(envof "$MA" MYSQL_ROOT_PASSWORD)@mariadb.servera.internal:3306/app"
 ok "on $NET${NODE_CTR:+ (on $NODE_CTR)}"
 
 step "Clients"
-dk run -d --name cm-nginx --network "$NET" -e PG_HOST=postgres.railway.internal -e REDIS_HOST=redis.railway.internal \
-  -e MYSQL_HOST=mysql.railway.internal -e MARIADB_HOST=mariadb.railway.internal servera-cm-nginx >/dev/null
+dk run -d --name cm-nginx --network "$NET" -e PG_HOST=postgres.servera.internal -e REDIS_HOST=redis.servera.internal \
+  -e MYSQL_HOST=mysql.servera.internal -e MARIADB_HOST=mariadb.servera.internal servera-cm-nginx >/dev/null
 for rt in node bun python go java; do
   dk run -d --name "cm-$rt" --network "$NET" -e DATABASE_URL="$DATABASE_URL" -e REDIS_URL="$REDIS_URL" -e NGINX_HOST=cm-nginx \
     -e MYSQL_URL="$MYSQL_URL" -e MARIADB_URL="$MARIADB_URL" \
-    -e DNS_NAMES="postgres.railway.internal redis.railway.internal postgres.servera.internal redis.servera.internal mysql.railway.internal mariadb.railway.internal" \
+    -e DNS_NAMES="postgres.servera.internal redis.servera.internal mysql.servera.internal mariadb.servera.internal" \
     "servera-cm-$rt" >/dev/null
 done
 sleep 30
@@ -215,7 +216,7 @@ redis_update() { # onto the plain image and back to the bundle: two image change
   wait_ready "$RD" "PING"
 }
 new_service() { # a second Redis, created while a client already wants it and a watcher resolves its name
-  dk run -d --name cm-dns2 --network "$NET" -e ONLY_DNS=1 -e DNS_NAMES="cache2.railway.internal cache2.servera.internal" servera-cm-go >/dev/null
+  dk run -d --name cm-dns2 --network "$NET" -e ONLY_DNS=1 -e DNS_NAMES="cache2.servera.internal" servera-cm-go >/dev/null
   C2=$(api POST "/projects/$P/services" '{"template":"valkey","name":"cache2","deploy":true}' | json 'd["id"]')
   echo "$(now)" >"$WORK/created"
   local url=""

@@ -34,6 +34,8 @@ How to write an entry:
 
 ### Fixed
 
+- Generating a domain for a service that already has its generated domain (given on its own when
+  its first deployment answers) returns that domain instead of an "already exists" error.
 - An upgrade that replaces the edge no longer leaves public addresses unanswered for up to ten
   seconds while open connections (WebSockets, streams) are waited on: the edge is given one second
   to stop, and is back in about a second and a half.
