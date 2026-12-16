@@ -13,7 +13,28 @@ How to write an entry:
   upgrading (a changed default, a manual step, a deprecation). Say "Nothing to do" otherwise.
 - At release time, rename **Unreleased** to the version and date: `## v0.2.0 (2027-01-15)`.
 
-## Unreleased
+## v0.1.0-rc.19 (2026-12-16)
+
+An internal security review before 1.0 found and fixed several ways past Servera's boundaries
+(below, and [ADR 0072](docs/adr/0072-internal-security-review.md)): upgrade soon. It also brings
+SAML, group mapping and SCIM.
+
+### Upgrade notes
+
+- **Administrators and accounts with two-step sign-in** that already sign in through an identity
+  provider keep doing so. New ones are no longer linked by their e-mail address: they sign in with
+  their password once and choose **Connect** next to the provider in Settings → Account.
+- **Sign-in providers and the sign-in policy** are changed from the dashboard only; a script that
+  changed them with an API token gets 403.
+- **Database commands**: a member who sets a database's health check, pre-deploy command or cron
+  schedule now gets 403; an admin of the project does it.
+- **The data browser's read-only mode** runs only reading statements and queries. `DO`, `CALL`,
+  mongosh JavaScript beyond a query and Valkey's `CONFIG`/`ACL` changes need Allow Writes.
+- **`SERVERA_ALLOW_PRIVATE_DESTINATIONS`** covers webhooks, notification channels, Git polling and
+  the release feed. Compose files fetched by URL and registries on a private network are no longer
+  reached through it.
+- **Tokens made while signed in through an identity provider**, `servera login` included, expire
+  within 30 days; sign in again when one does.
 
 ### Added
 
