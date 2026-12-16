@@ -61,6 +61,8 @@ How to write an entry:
 - **Deploys go live sooner.** A new container's health is checked every 100 ms for its first
   10 seconds rather than every 2, and the agent reports it at once: a function's save is live in
   about 2 seconds instead of 6, and every service's deploy finishes a few seconds earlier.
+- **An empty Projects page has one way in**: **New Project**, which opens the screen that starts
+  every kind of project, Railway imports included.
 - **Log times are written like every other time in the dashboard**, the day before the month and a
   24-hour clock: `4 Mar 2026, 17:05:09`. Exported lines keep their ISO 8601 times.
 

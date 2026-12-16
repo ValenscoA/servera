@@ -1,6 +1,6 @@
 import { Link, useNavigate } from '@tanstack/react-router'
-import { ArrowUpDown, Check, ChevronDown, Download, LayoutGrid, List, Plus, Search, Star } from 'lucide-react'
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { ArrowUpDown, Check, ChevronDown, LayoutGrid, List, Plus, Search, Star } from 'lucide-react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { ProjectLogo } from '@/components/ProjectLogo'
 import { ServiceIcon } from '@/components/ServiceIcon'
 import { UpdateNotice } from './UpdateNotice'
@@ -189,7 +189,6 @@ export function ProjectsPage() {
         ) : all.length === 0 ? (
           <FirstRun
             onNew={newProject}
-            onImport={() => setImportOpen(true)}
             // A new workspace of someone with projects elsewhere is not their first app.
             workspace={(projects.data ?? []).length > 0 ? current?.name : undefined}
           />
@@ -443,32 +442,20 @@ function ProjectTable({ projects, onStar }: { projects: ProjectListItem[]; onSta
 }
 
 /**
- * An empty installation shows the first step, with every way in (experience.md, "First run"); an
- * empty workspace of someone with projects elsewhere, the same ways in under its own name.
+ * An empty installation, or an empty workspace of someone with projects elsewhere: one way in, to
+ * the screen that starts every kind of project (a repository, an image, a database, a function, or
+ * a project imported from Railway).
  */
-function FirstRun({ onNew, onImport, workspace }: { onNew: () => void; onImport: () => void; workspace?: string }) {
+function FirstRun({ onNew, workspace }: { onNew: () => void; workspace?: string }) {
   return (
-    <div className="mx-auto mt-16 max-w-[620px] text-center animate-rise">
-      <h2 className="text-heading font-semibold">{workspace ? `${workspace} has no projects yet` : 'Put your first app online'}</h2>
-      <p className="mx-auto mt-2 max-w-md text-subtitle leading-relaxed text-fg-muted">
-        {workspace
-          ? 'Start one here, or move a project in from its settings.'
-          : 'A project holds an app and everything it needs: databases, buckets, domains and environments.'}
+    <div className="mx-auto mt-24 flex max-w-md flex-col items-center text-center animate-rise">
+      <h2 className="text-heading font-semibold tracking-[-0.01em]">{workspace ? `${workspace} has no projects yet` : 'Put your first app online'}</h2>
+      <p className="mt-2 text-subtitle leading-relaxed text-fg-muted">
+        {workspace ? 'Start one here, or move a project in from its settings.' : 'A project holds an app and everything it needs.'}
       </p>
-      <div className="mt-8 grid grid-cols-2 gap-4 text-left">
-        <FirstRunChoice icon={<Plus className="size-5" />} title="New Project" text="Deploy a Git repository, a container image or a database." onClick={onNew} />
-        <FirstRunChoice icon={<Download className="size-5" />} title="Import from Railway" text="Bring a whole project over, with its variables, domains and data." onClick={onImport} />
-      </div>
+      <Button variant="primary" icon={<Plus className="size-4" />} className="mt-8" onClick={onNew}>
+        New Project
+      </Button>
     </div>
-  )
-}
-
-function FirstRunChoice({ icon, title, text, onClick }: { icon: ReactNode; title: string; text: string; onClick: () => void }) {
-  return (
-    <button type="button" onClick={onClick} className="rounded-card bg-surface-2/60 p-5 shadow-[inset_0_0_0_1px_var(--border)] transition-colors hover:bg-surface-2">
-      {icon}
-      <h3 className="mt-3 text-subtitle font-semibold">{title}</h3>
-      <p className="mt-1 text-body text-fg-muted">{text}</p>
-    </button>
   )
 }

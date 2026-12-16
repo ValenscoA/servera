@@ -300,11 +300,10 @@ canvas. Without a mouse, what a row shows on hover is always shown, and keyboard
    interruptible; this one does not need to be).
 3. **Finish setting up** on Projects, for owners: the same items with ticks, until all are done or
    the card is dismissed.
-4. **Empty Overview**: one sentence, three choices, each a complete path:
-   - **Deploy from GitHub**: pick a repository; Servera creates the project and deploys.
-   - **Deploy an Image**: any container image.
-   - **Import from Railway**: everything, with data.
-   No step asks for something the person cannot answer yet.
+4. **Empty Projects**: a heading, one sentence and one button, **New Project**, which opens the
+   screen that starts every kind of project (a repository, an image, a database, a template, Docker
+   Compose, an import from Railway). One way in, not a choice before the choice; no step asks for
+   something the person cannot answer yet.
 
 ### Ship
 
