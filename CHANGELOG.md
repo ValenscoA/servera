@@ -15,6 +15,15 @@ How to write an entry:
 
 ## Unreleased
 
+### Changed
+
+- **Repositories are picked the same way everywhere**: adding a service, a function, a new
+  project and a service's settings open one searchable list, with loading rows shaped like the
+  repositories, and a pasted address offered as it is. A branch is always picked from the
+  repository's own branches, its default one first, never typed.
+- The project's Add palette looks like New Project's: a quiet highlight and larger icons with no
+  tile behind them. A Git repository is shown by GitHub's and GitLab's marks, an image by Docker's.
+
 ### Fixed
 
 - Upgrading from a release before v0.1.0-rc.19 no longer leaves public addresses unanswered for
