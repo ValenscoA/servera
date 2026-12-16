@@ -15,11 +15,19 @@ How to write an entry:
 
 ## Unreleased
 
+## v0.1.0-rc.22 (2026-12-16)
+
+Pair the new iPhone and iPad app with your account.
+
 ### Added
 
 - **Phones**: pair the iPhone and iPad app, in beta on TestFlight, from a QR code under Account →
   Phones ([guide](docs/guides/phones.md), [ADR 0075](docs/adr/0075-iphone-app-and-push-relay.md)).
   The phone gets a device token of its own, listed, unpaired and signed out with the account.
+
+### Upgrade notes
+
+Nothing to do.
 
 ## v0.1.0-rc.21 (2026-12-16)
 
