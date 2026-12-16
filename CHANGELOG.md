@@ -13,6 +13,13 @@ How to write an entry:
   upgrading (a changed default, a manual step, a deprecation). Say "Nothing to do" otherwise.
 - At release time, rename **Unreleased** to the version and date: `## v0.2.0 (2027-01-15)`.
 
+## Unreleased
+
+### Added
+
+- **A documentation site**, [docs.servera.build](https://docs.servera.build): the guides,
+  the architecture and every decision, searchable, built from `docs/` on every change.
+
 ## v0.1.0-rc.18 (2026-12-16)
 
 ### Added

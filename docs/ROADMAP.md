@@ -184,7 +184,7 @@ loses data. The release candidates move toward it on four tracks; 1.0 ships when
 
 **Adoption**
 - ✅ One-command install, checked on Hetzner, DigitalOcean and Vultr
-- ○ A documentation site built from `docs/`, searchable
+- ✅ A documentation site built from `docs/`, searchable: [docs.servera.build](https://docs.servera.build)
 - ○ A short demo of the first deploy, from install to a running app
 
 **Breadth**

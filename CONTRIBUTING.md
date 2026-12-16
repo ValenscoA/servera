@@ -78,7 +78,10 @@ check and a vulnerability scan on every pull request.
 - **English everywhere** in the repository: code, comments, docs, commit messages.
 - **Docs are part of the change.** A feature or an operational step is not done until it is in
   [`docs/`](docs). Keep [`docs/ROADMAP.md`](docs/ROADMAP.md) and [`CHANGELOG.md`](CHANGELOG.md)
-  (under **Unreleased**, written from the user's side) current.
+  (under **Unreleased**, written from the user's side) current. [docs.servera.build](https://docs.servera.build)
+  is built from `docs/` on every push to main; `npm --prefix site install` then
+  `npm --prefix site run dev` shows it locally. A new guide goes in a group of the sidebar
+  (`site/.vitepress/config.mjs`).
 - **Commits:** imperative mood, a subject of 72 characters or less, a body that explains why.
 - **No secrets** in commits: tokens, passwords, private keys, `.env` files. Examples use
   `example.com` and documentation addresses (`192.0.2.0/24`).

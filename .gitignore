@@ -25,3 +25,9 @@ web/node_modules/
 # TLC (scripts/tla-check.sh)
 docs/formal/*_TTrace_*
 docs/formal/states/
+
+# Documentation site build output (site/)
+site/content/
+site/node_modules/
+site/.vitepress/dist/
+site/.vitepress/cache/

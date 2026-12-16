@@ -1,0 +1,15 @@
+{
+  "name": "servera-docs",
+  "private": true,
+  "type": "module",
+  "description": "The documentation site at docs.servera.build, built from docs/",
+  "scripts": {
+    "content": "node prepare.mjs",
+    "dev": "node prepare.mjs && vitepress dev",
+    "build": "node prepare.mjs && vitepress build",
+    "preview": "vitepress preview"
+  },
+  "devDependencies": {
+    "vitepress": "1.6.4"
+  }
+}
