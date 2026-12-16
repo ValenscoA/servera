@@ -81,6 +81,7 @@ record supersedes an earlier one.
 | [0073](0073-groups-scim-and-saml.md) | Groups, SCIM and SAML | Accepted |
 | [0074](0074-github-organization.md) | The servera-build organization | Accepted |
 | [0075](0075-iphone-app-and-push-relay.md) | The iPhone app and its push relay | Accepted |
+| [0076](0076-previous-data-retention.md) | Keeping only the latest previous data of a database on each server | Accepted |
 
 ## Template
 

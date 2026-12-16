@@ -77,8 +77,10 @@ Then Servera:
    usual image and settings; its name, address and variables do not change;
 3. keeps the lost server's data as a detached volume, `<name>-previous-<date>`. The High
    availability setting lists it with the command that removes it on its server
-   (`docker volume rm servera-vol-…`) once you no longer need anything from it; Servera never
-   removes it on its own;
+   (`docker volume rm servera-vol-…`) once you no longer need anything from it. Servera keeps the
+   latest previous data on each server: when a later takeover leaves a newer copy on the same
+   server, the older one is deleted and its data removed a day later, the time to copy it out by
+   hand if you need it ([ADR 0076](../adr/0076-previous-data-retention.md));
 4. takes a base backup on the new server as soon as the database runs there (it shows in the
    Backups tab with the trigger `failover`).
 

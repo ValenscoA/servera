@@ -455,7 +455,9 @@ Adding servers should mean a lost server does not take the apps down, not only m
   (`scripts/takeover-test.sh`: power cut, server cut off, standby lost, agent restart); ✅ on real servers (`scripts/takeover-real-test.sh`:
   three providers in three countries, power cuts and network cuts, three runs in a row); 🚧 72 hours
   under load, with a random nemesis on those servers (`scripts/takeover-soak-test.sh`, running; it
-  stands for the three-node nemesis on the dev stack, on real networks); ○ on those servers, the
+  stands for the three-node nemesis on the dev stack, on real networks; it found every takeover
+  leaving its previous data behind for good, now one copy per server,
+  [ADR 0076](adr/0076-previous-data-retention.md)); ○ on those servers, the
   faults the simulation covers and they have not met: a frozen database server (it must not act as
   the primary when it wakes), a link cut one way, a lossy and slow link
 - ○ **Step 2b: highly available MySQL/MariaDB and MongoDB**, after Postgres leaves beta, each with

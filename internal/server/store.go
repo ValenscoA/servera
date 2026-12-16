@@ -2472,6 +2472,28 @@ func (s *Store) HandOverStandby(ctx context.Context, db, standby Service, envID,
 	return previous, err
 }
 
+// previousDataPattern is the name a takeover gives the data it leaves on the lost server (HandOverStandby).
+const previousDataPattern = `-previous-[0-9]{8}-[0-9]{4}$`
+
+// SupersedePreviousData keeps the latest previous data of each database on each server and deletes
+// the older copies (ADR 0076): a database taken over again and again would otherwise fill the
+// servers it left. A deleted copy's data is removed a day later, like any deleted volume (ADR 0039),
+// so it can still be copied out until then. It returns how many copies it deleted.
+func (s *Store) SupersedePreviousData(ctx context.Context) (int64, error) {
+	tag, err := s.db.Exec(ctx, `UPDATE volumes SET deleted_at = now(), updated_at = now() WHERE id IN (
+		SELECT id FROM (
+			SELECT id, row_number() OVER (
+				PARTITION BY environment_id, node_id, regexp_replace(name, $1, '')
+				ORDER BY substring(name from '-previous-([0-9]{8}-[0-9]{4})$') DESC, updated_at DESC, id DESC) AS rank
+			FROM volumes
+			WHERE service_id IS NULL AND deleted_at IS NULL AND node_id IS NOT NULL AND name ~ $1
+		) copies WHERE rank > 1)`, previousDataPattern)
+	if err != nil {
+		return 0, err
+	}
+	return tag.RowsAffected(), nil
+}
+
 // RemoveEnvironment deletes an environment: its deployments stop, its volumes are deleted (their
 // data is removed a day later, ADR 0039), its domains and TCP proxies go.
 func (s *Store) RemoveEnvironment(ctx context.Context, envID uuid.UUID) error {

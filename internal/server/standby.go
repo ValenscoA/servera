@@ -629,6 +629,12 @@ SELECT pg_is_in_recovery();
 	if err != nil {
 		return nil, fmt.Errorf("hand the standby's data to the database: %w", err)
 	}
+	// Only the latest previous data stays on each server (ADR 0076); the hourly clean-up retries.
+	if n, err := s.store.SupersedePreviousData(ctx); err != nil {
+		s.log.Warn("takeover: delete older previous data", "err", err)
+	} else if n > 0 {
+		s.log.Info("takeover: older previous data deleted", "copies", n)
+	}
 	// 4. The database runs on its new server, unchanged: same image, settings, name and address.
 	d, err := s.runElsewhere(ctx, prev, target, nil, trigger)
 	if err != nil {

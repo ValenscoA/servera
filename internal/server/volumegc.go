@@ -62,6 +62,12 @@ type gcVolume struct {
 
 // collectVolumes asks every online server that can to remove the Docker volumes due.
 func (s *Server) collectVolumes(ctx context.Context) []VolumeGCOutcome {
+	// Older previous data first (ADR 0076): from then on it is a deleted volume like any other.
+	if n, err := s.store.SupersedePreviousData(ctx); err != nil {
+		s.log.Warn("volume gc: older previous data", "err", err)
+	} else if n > 0 {
+		s.log.Info("volume gc: older previous data deleted", "copies", n)
+	}
 	rows, err := s.store.db.Query(ctx, volumeGCSQL, s.cfg.VolumeGCGrace.Seconds())
 	if err != nil {
 		s.log.Warn("volume gc: list volumes", "err", err)
