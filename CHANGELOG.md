@@ -13,6 +13,15 @@ How to write an entry:
   upgrading (a changed default, a manual step, a deprecation). Say "Nothing to do" otherwise.
 - At release time, rename **Unreleased** to the version and date: `## v0.2.0 (2027-01-15)`.
 
+## Unreleased
+
+### Fixed
+
+- Upgrading from a release before v0.1.0-rc.19 no longer leaves public addresses unanswered for
+  ten seconds when the edge changes: the old edge is stopped with one second's grace, as edges
+  created since rc.19 already are. Measured on staging, the rc.18 → rc.19 upgrade still took the
+  ten seconds.
+
 ## v0.1.0-rc.19 (2026-12-16)
 
 An internal security review before 1.0 found and fixed several ways past Servera's boundaries
