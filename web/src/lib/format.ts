@@ -19,9 +19,9 @@ export function relativeTime(iso: string | null | undefined, now = Date.now()): 
   return absoluteDate(iso)
 }
 
-/** A date alone, "4 Mar 2026". */
-export function absoluteDate(iso: string): string {
-  return new Date(iso).toLocaleDateString(LOCALE, { day: 'numeric', month: 'short', year: 'numeric' })
+/** A date alone, "4 Mar 2026"; `timeZone` for a day that is the same everywhere, such as the end of a release's support. */
+export function absoluteDate(iso: string, timeZone?: string): string {
+  return new Date(iso).toLocaleDateString(LOCALE, { day: 'numeric', month: 'short', year: 'numeric', timeZone })
 }
 
 export function absoluteTime(iso: string | null | undefined, { seconds = true } = {}): string {
@@ -38,6 +38,18 @@ export function clockTime(iso: string, { seconds = true } = {}): string {
 /** A day and a time without the year, for an axis or a list of recent moments: "4 Mar, 17:05". */
 export function dayTime(iso: string): string {
   return new Date(iso).toLocaleString(LOCALE, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
+}
+
+/** A day alone, its width steady in a column: "04 Mar". */
+export function dayMonth(iso: string): string {
+  const d = new Date(iso)
+  if (Number.isNaN(d.getTime())) return ''
+  return d.toLocaleDateString(LOCALE, { day: '2-digit', month: 'short' })
+}
+
+/** The heading of a month in a calendar: "March 2026". */
+export function monthYear(iso: string): string {
+  return new Date(iso).toLocaleDateString(LOCALE, { month: 'long', year: 'numeric' })
 }
 
 export function duration(ms: number): string {
@@ -109,5 +121,5 @@ export function dayLabel(iso: string, now: number = Date.now()): string {
   const diff = Math.round((today.getTime() - day.getTime()) / DAY)
   if (diff === 0) return 'Today'
   if (diff === 1) return 'Yesterday'
-  return day.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', ...(day.getFullYear() === today.getFullYear() ? {} : { year: 'numeric' }) })
+  return day.toLocaleDateString(LOCALE, { day: 'numeric', month: 'short', ...(day.getFullYear() === today.getFullYear() ? {} : { year: 'numeric' }) })
 }

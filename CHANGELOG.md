@@ -15,6 +15,11 @@ How to write an entry:
 
 ## Unreleased
 
+### Changed
+
+- **The end of a database's support and of a certificate have the same form as every other date**,
+  whatever the browser's language.
+
 ### Fixed
 
 - **An upgrade that changes the edge no longer leaves apps unanswered for several seconds.** The
@@ -22,6 +27,9 @@ How to write an entry:
   had told the agent to join it to theirs: 9 s on staging from rc.19 to rc.20, the panel itself
   answering again after 2. The upgrade now joins it to them at once, and the agent does the same
   whenever the edge starts again, so a restarted edge no longer waits up to 30 s either.
+- **An action that fails says so once** in a service's and a project's settings, in previews and
+  webhooks, and in a database's high availability; many showed the same error twice.
+- **Discarding the changes of several services names every service that failed**, not only the first.
 
 ## v0.1.0-rc.20 (2026-12-16)
 
