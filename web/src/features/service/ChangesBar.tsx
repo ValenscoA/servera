@@ -63,29 +63,29 @@ export function ChangesBar({
   ]
 
   return (
-    <div role="status" className="mx-6 mb-3 flex items-center gap-3 rounded-card bg-change-soft py-1.5 pr-1.5 pl-4 text-body">
+    // The canvas's change bar in the panel (experience.md, "Change"): the panel's surface, blue only for
+    // the state (the dot) and the way out (Deploy).
+    <div role="status" className="mx-6 mb-3 flex items-center gap-3 rounded-card bg-surface-2/60 py-1.5 pr-1.5 pl-4 text-body shadow-[inset_0_0_0_1px_var(--border)]">
       <span className="size-2 shrink-0 rounded-full bg-change" aria-hidden />
       <button
         type="button"
         onClick={() => setReview(true)}
         disabled={items.length === 0}
         aria-label="Review changes"
-        className="-my-1 -ml-2 flex min-w-0 flex-1 items-center gap-2 overflow-hidden rounded-control py-1 pl-2 text-left transition-colors enabled:hover:bg-change-soft"
+        className="-my-1 -ml-2 flex min-w-0 flex-1 items-baseline gap-1.5 overflow-hidden rounded-control py-1 pl-2 text-left whitespace-nowrap transition-colors enabled:hover:bg-surface-3/60"
       >
-        <span className="shrink-0 font-semibold text-change">{pending.label || 'Changes saved'}</span>
+        <span className="shrink-0 font-semibold text-fg">{pending.label || 'Changes saved'}</span>
         {items.length > 0 && (
-          <ul className="flex min-w-0 gap-1 overflow-hidden" aria-label="Changes">
-            {items.slice(0, 3).map((i) => (
-              <li
-                key={i.key}
-                className="inline-flex shrink-0 items-center gap-1 rounded-full bg-surface/70 px-2 py-0.5 text-micro text-fg-muted"
-              >
-                {i.mono && <span className="font-mono font-medium text-fg">{i.mono}</span>}
-                {i.text}
-              </li>
+          <span className="truncate text-fg-muted" aria-label="Changes">
+            ·{' '}
+            {items.slice(0, 3).map((i, n) => (
+              <span key={i.key}>
+                {n > 0 && ', '}
+                {i.mono && <span className="font-mono text-fg">{i.mono}</span>} {i.text}
+              </span>
             ))}
-            {items.length > 3 && <li className="shrink-0 px-1 py-0.5 text-micro text-fg-muted">+{items.length - 3}</li>}
-          </ul>
+            {items.length > 3 && ` +${items.length - 3}`}
+          </span>
         )}
       </button>
       {own.length > 0 && c && !c.variablesRestorable && (
@@ -99,7 +99,7 @@ export function ChangesBar({
           <button
             type="button"
             onClick={() => setConfirm(true)}
-            className="inline-flex h-8 items-center gap-1.5 rounded-control px-3 text-body font-medium text-change transition-colors hover:bg-change-soft"
+            className="inline-flex h-8 items-center gap-1.5 rounded-control px-3 text-body font-medium text-fg-muted transition-colors hover:bg-surface-3/60 hover:text-fg"
           >
             <Undo2 className="size-3.5" />
             Discard
