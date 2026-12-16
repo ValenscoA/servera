@@ -95,12 +95,26 @@ func TestMyLit(t *testing.T) {
 }
 
 func TestMongoReadOnly(t *testing.T) {
-	for _, ok := range []string{`db.users.find({ name: "insertOne(" })`, `db.users.aggregate([{ $match: { a: 1 } }])`, `db.users.countDocuments()`, `db.getCollectionNames()`, `{ createdAt: { $gt: new Date() } }`} {
+	for _, ok := range []string{`db.users.find({ name: "insertOne(" })`, `db.users.aggregate([{ $match: { a: 1 } }])`, `db.users.countDocuments()`, `db.getCollectionNames()`, `{ createdAt: { $gt: new Date() } }`,
+		`db.getCollection("a.b").find({ name: /^jo hn/i, n: { $in: [1, 2.5, -3] } }).sort({ _id: -1 }).limit(20)`, `show collections`, "db.users.find({ email: /@example\\.com$/ }).sort({ createdAt: -1 })",
+		`{ _id: ObjectId("65a0f0f0f0f0f0f0f0f0f0f0") }`, `db.users.find() // the newest`, `{ "a.b": 1, 'c': "it's" }`} {
 		if kw := mongoReadOnlyRefused(ok); kw != "" {
 			t.Errorf("%q refused: %s", ok, kw)
 		}
 	}
-	for code, want := range map[string]string{`db.users.insertOne({})`: "insertOne", `db.users.aggregate([{ $out: "x" }])`: "$out", `db.dropDatabase()`: "dropDatabase", `db.users.updateMany({}, { $set: { a: 1 } })`: "updateMany", `db.runCommand({ drop: "x" })`: "runCommand"} {
+	for code, want := range map[string]string{`db.users.insertOne({})`: "insertOne", `db.users.aggregate([{ $out: "x" }])`: "$out", `db.dropDatabase()`: "dropDatabase", `db.users.updateMany({}, { $set: { a: 1 } })`: "updateMany", `db.runCommand({ drop: "x" })`: "runCommand",
+		// mongosh is Node: no way to a program, by name or around it.
+		`require("child_process").execSync("id")`:                "require",
+		`db.users.find(process.mainModule)`:                      "process",
+		`db.users.find().constructor.constructor("return 1")()`:  "constructor",
+		`db.users.find()["constructor"]`:                         "[",
+		"db.users.find(`${1}`)":                                  "`",
+		`db.users.find({ a: this })`:                             "this",
+		`x = 1`:                                                  "x",
+		`db.users.find({ a: 1 }) && db.users.find()`:             "&",
+		`db.users.find({ $where: function () { return true } })`: "function",
+		`db.getMongo()`:                                          "getMongo",
+	} {
 		if kw := mongoReadOnlyRefused(code); kw != want {
 			t.Errorf("%q: got %q, want %q", code, kw, want)
 		}

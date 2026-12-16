@@ -159,18 +159,25 @@ func isIdentChar(c byte) bool {
 	return c == '_' || c == '$' || c >= 'a' && c <= 'z' || c >= 'A' && c <= 'Z' || c >= '0' && c <= '9' || c >= 0x80
 }
 
-// readOnlyRefused names the statement a read-only query may not run: one that ends or changes the
-// read-only transaction, or COPY (which can run programs). The read-only mode guards against
-// accidental writes; it is not a boundary for someone who may open a shell in the database.
+// readOnlyRefused names the statement a read-only query may not run. Read-only is what a project's
+// members have (writes are an admin's, ADR 0042), and the browser connects as the database's
+// superuser, so it is a boundary: only statements that read are let through, inside a read-only
+// transaction. DO, CALL or COPY could run a program in the database's container
+// (COPY … TO PROGRAM), and the transaction's own statements could end it.
 func readOnlyRefused(stmts []string) string {
 	for _, st := range stmts {
 		f := strings.Fields(strings.ToLower(stripLeadingComments(st)))
 		if len(f) == 0 {
 			continue
 		}
-		switch strings.TrimRight(f[0], ";") {
-		case "commit", "end", "rollback", "abort", "begin", "start", "set", "reset", "prepare", "copy":
-			return strings.ToUpper(f[0])
+		kw := strings.TrimRight(f[0], ";")
+		if i := strings.IndexByte(kw, '('); i >= 0 {
+			kw = kw[:i]
+		}
+		switch kw {
+		case "select", "with", "explain", "show", "table", "values", "":
+		default:
+			return strings.ToUpper(strings.TrimRight(f[0], ";"))
 		}
 	}
 	return ""

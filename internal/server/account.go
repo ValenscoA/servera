@@ -337,6 +337,16 @@ type accountSecurity struct {
 	EnabledAt     *time.Time       `json:"enabledAt"`
 	RecoveryCodes int              `json:"recoveryCodesLeft"`
 	Sessions      []AccountSession `json:"sessions" nullable:"false"`
+	// Providers are the installation's identity providers and whether this account signs in with
+	// each: one is connected by signing in with it while signed in here (ADR 0065).
+	Providers []AccountProvider `json:"providers" nullable:"false"`
+}
+
+type AccountProvider struct {
+	ID        uuid.UUID `json:"id"`
+	Kind      string    `json:"kind" enum:"oidc,github"`
+	Name      string    `json:"name"`
+	Connected bool      `json:"connected"`
 }
 
 func (s *Server) getAccountSecurity(w http.ResponseWriter, r *http.Request) {
@@ -344,8 +354,21 @@ func (s *Server) getAccountSecurity(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	out := accountSecurity{Sessions: []AccountSession{}}
+	out := accountSecurity{Sessions: []AccountSession{}, Providers: []AccountProvider{}}
 	ctx := r.Context()
+	prows, err := s.store.db.Query(ctx, `SELECT p.id, p.kind, p.name, EXISTS (SELECT 1 FROM user_identities i WHERE i.provider_id=p.id AND i.user_id=$1)
+		FROM sign_in_providers p ORDER BY p.created_at`, p.UserID)
+	if err != nil {
+		s.fail(w, err)
+		return
+	}
+	for prows.Next() {
+		var a AccountProvider
+		if prows.Scan(&a.ID, &a.Kind, &a.Name, &a.Connected) == nil {
+			out.Providers = append(out.Providers, a)
+		}
+	}
+	prows.Close()
 	if err := s.store.db.QueryRow(ctx, `SELECT totp_enabled_at, (SELECT count(*) FROM recovery_codes WHERE user_id=$1 AND used_at IS NULL)
 		FROM users WHERE id=$1`, p.UserID).Scan(&out.EnabledAt, &out.RecoveryCodes); err != nil {
 		s.fail(w, err)
@@ -694,6 +717,17 @@ func (s *Server) deleteAccountSession(w http.ResponseWriter, r *http.Request) {
 
 // ---- recovery on the server (servera-server account …) ---------------------------------------------------
 
+// signOutEverywhere ends an account's sessions and revokes its API tokens: the server-side
+// recovery is for an account someone else may hold, and a token made from a stolen session
+// would outlive the sessions alone.
+func (st *Store) signOutEverywhere(ctx context.Context, uid uuid.UUID) error {
+	if err := st.deleteOtherSessions(ctx, uid, nil); err != nil {
+		return err
+	}
+	_, err := st.db.Exec(ctx, `DELETE FROM api_tokens WHERE user_id=$1`, uid)
+	return err
+}
+
 // ResetPassword gives an account a new random password and signs it out everywhere; for whoever
 // runs commands on the control plane's server (ADR 0034).
 func ResetPassword(ctx context.Context, st *Store, email string) (string, error) {
@@ -705,7 +739,7 @@ func ResetPassword(ctx context.Context, st *Store, email string) (string, error)
 	if _, err := st.db.Exec(ctx, `UPDATE users SET password_hash=$2, updated_at=now() WHERE id=$1`, u.ID, hashPassword(pw)); err != nil {
 		return "", err
 	}
-	if err := st.deleteOtherSessions(ctx, u.ID, nil); err != nil {
+	if err := st.signOutEverywhere(ctx, u.ID); err != nil {
 		return "", err
 	}
 	st.Audit(ctx, nil, nil, "system", "auth.password.reset", "user", &u.ID, map[string]string{"via": "server"})
@@ -724,7 +758,7 @@ func ResetTwoStep(ctx context.Context, st *Store, email string) error {
 	if err := disableTwoStepFor(ctx, st, u.ID); err != nil {
 		return err
 	}
-	if err := st.deleteOtherSessions(ctx, u.ID, nil); err != nil {
+	if err := st.signOutEverywhere(ctx, u.ID); err != nil {
 		return err
 	}
 	st.Audit(ctx, nil, nil, "system", "auth.two_step.reset", "user", &u.ID, map[string]string{"via": "server"})

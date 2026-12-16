@@ -1,0 +1,73 @@
+# 0072. Internal security review before 1.0
+
+- **Status:** Accepted
+- **Date:** 2026-12-16
+
+## Context
+
+1.0 asks for a security review and its findings fixed. Before an outside firm looks at Servera, the
+code was reviewed internally along four lines: authentication and authorization, the dashboard and
+the edge, the agent and its node protocol, and outbound requests and secrets. Each finding was
+checked against the code, and the real ones were reproduced in a test that fails without its fix.
+
+This record keeps what was decided, so later changes do not undo it. The external review stays
+open on the [roadmap](../ROADMAP.md).
+
+## Decisions
+
+### Sign-in and redirects
+
+1. **A protected domain's host is a hostname.** The edge's check and the dashboard's sign-in link
+   take the host from a header or a query, and the wildcard lookup (ADR 0061) matched it on its
+   parent labels: `evil%2ecom/.apps.example.com` found `*.apps.example.com`, and the grant's
+   redirect then went to `evil.com`. `DomainByHost` looks nothing up that is not a hostname, and a
+   wildcard covers one label made of letters, digits and hyphens.
+2. **A redirect after signing in is a path of the same host.** Paths with a control character
+   (browsers drop tabs and newlines, so `/\t/evil` is `//evil`) or a backslash are refused, and the
+   rest must parse without a scheme or host. The dashboard checks its `redirect` the same way.
+3. **Public routes that change state check the Origin**, as signed-in ones do: signing in or out,
+   setup, accepting an invitation. A form on another site can post a `text/plain` body that is JSON,
+   and would sign the visitor in to the attacker's account (login CSRF). Requests without an Origin
+   (the CLI, webhooks) are unaffected.
+4. **Sign-in providers are changed from the dashboard only.** An API token of an administrator could
+   add an OpenID provider that vouches for any address, and sign in as anyone.
+5. **A provider never opens an account with two-step sign-in, or an administrator's, by address.**
+   ADR 0065 leaves the second step to the provider, so linking such an account by e-mail would skip
+   it. Its owner connects the provider from Settings → Account while signed in, and only an identity
+   with the account's own address is linked. Other accounts are linked by address as before.
+6. **Tokens made in a provider's session expire within 30 days**, `servera login` included: someone
+   the provider shuts out loses the session within a day (ADR 0065), and a token without an expiry
+   would have kept them in.
+7. **The server-side recovery revokes API tokens.** `servera-server account reset-password` and
+   `reset-two-step` are for an account someone else may hold; ending its sessions left the tokens
+   made from them.
+
+### Databases
+
+8. **A command run in a database's container is an admin's**, as its image and start command
+   already were (ADR 0042): the health check command, the pre-deploy command and the cron schedule.
+   Each runs as the database's superuser, beside its files.
+9. **The data browser's read-only mode is a boundary.** It is what members have, and it connects as
+   the superuser. PostgreSQL lets `DO` and `COPY … TO PROGRAM` run in a read-only transaction, so
+   read-only runs only statements that read (`SELECT`, `WITH`, `EXPLAIN`, `SHOW`, `TABLE`,
+   `VALUES`), as MySQL's already did. mongosh runs JavaScript with Node's `require`, so a read-only
+   MongoDB request is a query and nothing else: `db`, its collections, read and cursor methods, and
+   values; any other word is refused. Valkey's container commands (`CONFIG`, `ACL`) carry no flags of
+   their own, so the subcommand's flags decide.
+
+### Agent
+
+10. **A function's checkout is read inside it.** A repository could hold a symbolic link out of the
+    checkout (`host → /var/lib/servera`), and a function's root folder through it; links that leave
+    the checkout are removed and the root folder is resolved inside it, as builds already did
+    (ADR 0016).
+
+## Consequences
+
+- Administrators who signed in through a provider by address keep their link; new ones connect it
+  from their account. The refusal says how.
+- A Valkey command whose subcommand is unknown is checked by its parent's flags, and the server
+  then refuses it as unknown.
+- A MongoDB read-only request that used other JavaScript (a variable, a loop) needs Allow Writes,
+  which is an admin's.
+- Further findings of this review, and of the external one, are added here as they are fixed.

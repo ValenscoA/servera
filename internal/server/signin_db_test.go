@@ -87,7 +87,8 @@ func TestSignInWithProvider(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	var joinedNote string // the workspaces the last sign-in joined, as the dashboard reads them
+	var joinedNote string     // the workspaces the last sign-in joined, as the dashboard reads them
+	var signedIn *http.Cookie // a session the browser already has, when connecting a provider
 	// signIn walks the browser trip and returns where it ends and the session cookie it got.
 	signIn := func(claims map[string]any, tamper bool) (string, *http.Cookie) {
 		t.Helper()
@@ -109,6 +110,9 @@ func TestSignInWithProvider(t *testing.T) {
 		idp.nonce = q.Get("nonce")
 		idp.mu.Unlock()
 		req := httptest.NewRequest("GET", "/api/v1/auth/sso/callback?code=c&state="+url.QueryEscape(q.Get("state")), nil)
+		if signedIn != nil {
+			req.AddCookie(signedIn)
+		}
 		for _, c := range rec.Result().Cookies() {
 			if c.Name == ssoStateCookie && !tamper {
 				req.AddCookie(c)
@@ -141,11 +145,30 @@ func TestSignInWithProvider(t *testing.T) {
 	// An address the provider did not check is no one's.
 	loc, session = signIn(map[string]any{"sub": "u1", "email": "owner@example.com", "email_verified": false}, false)
 	refused(loc, session, "did not confirm")
-	// A checked address of an existing account signs in to it and links the identity.
+	// An administrator's account is not opened by a provider claiming its address: its owner
+	// connects the provider while signed in with the password.
 	loc, session = signIn(map[string]any{"sub": "u1", "email": "Owner@Example.com", "email_verified": "true"}, false)
-	if loc != "/projects" || session == nil {
-		t.Fatalf("existing account: %s %v", loc, session)
+	refused(loc, session, "signs in to Servera with a password first")
+	rec := httptest.NewRecorder()
+	mux.ServeHTTP(rec, httptest.NewRequest("POST", "/api/v1/auth/login", strings.NewReader(`{"email":"owner@example.com","password":"correct-horse-battery"}`)))
+	for _, c := range rec.Result().Cookies() {
+		if c.Name == sessionCookie {
+			signedIn = c
+		}
 	}
+	if signedIn == nil {
+		t.Fatalf("password sign-in: %d %s", rec.Code, rec.Body)
+	}
+	// Connecting another address than the account's is refused.
+	loc, _ = signIn(map[string]any{"sub": "u9", "email": "someone-else@example.com", "email_verified": true}, false)
+	if !strings.HasPrefix(loc, "/projects?sso_error=") {
+		t.Fatalf("connected another address: %s", loc)
+	}
+	loc, session = signIn(map[string]any{"sub": "u1", "email": "Owner@Example.com", "email_verified": "true"}, false)
+	if loc != "/projects" || session != nil {
+		t.Fatalf("connecting: %s %v", loc, session)
+	}
+	signedIn = nil
 	if uid, err := store.IdentityUser(ctx, prov.ID, "u1"); err != nil || uid != owner.ID {
 		t.Fatalf("identity: %v %v", uid, err)
 	}
@@ -298,7 +321,7 @@ func TestSignInWithProvider(t *testing.T) {
 		t.Fatalf("administrator with a password: %d", c)
 	}
 	// Another site's form cannot sign a visitor in (login CSRF): a text/plain body that is JSON.
-	rec := httptest.NewRecorder()
+	rec = httptest.NewRecorder()
 	req := httptest.NewRequest("POST", "/api/v1/auth/login", strings.NewReader(`{"email":"owner@example.com","password":"correct-horse-battery"}`))
 	req.Header.Set("Content-Type", "text/plain")
 	req.Header.Set("Origin", "https://evil.example")
@@ -318,5 +341,29 @@ func TestLocalRedirect(t *testing.T) {
 		if got := localRedirect(in); got != want {
 			t.Errorf("%q: %q", in, got)
 		}
+	}
+}
+
+// The server-side recovery signs an account out everywhere, its API tokens included: a token made
+// from a stolen session must not outlive it.
+func TestResetRevokesTokens(t *testing.T) {
+	store := newTestStore(t)
+	ctx := t.Context()
+	u, _, err := store.CreateOwner(ctx, "owner@example.com", "Owner", hashPassword("correct-horse-battery"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	count := func() (n int) {
+		_ = store.db.QueryRow(ctx, `SELECT count(*) FROM api_tokens WHERE user_id=$1`, u.ID).Scan(&n)
+		return n
+	}
+	if _, err := store.CreateAPIToken(ctx, u.ID, "ci", []byte("hash-1"), "sv_x"); err != nil || count() != 1 {
+		t.Fatalf("token: %v %d", err, count())
+	}
+	if _, err := ResetPassword(ctx, store, "owner@example.com"); err != nil {
+		t.Fatal(err)
+	}
+	if count() != 0 {
+		t.Fatalf("tokens left after a password reset: %d", count())
 	}
 }

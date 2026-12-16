@@ -210,7 +210,7 @@ func (s *Server) cliLoginApprove(w http.ResponseWriter, r *http.Request) {
 	if l.client != "" {
 		name = "CLI on " + l.client
 	}
-	id, err := s.store.CreateAPIToken(r.Context(), p.UserID, name, hash, tok[:8])
+	id, err := s.store.CreateScopedToken(r.Context(), p.UserID, name, hash, tok[:8], nil, nil, s.capProviderToken(r, nil))
 	if err != nil {
 		s.cli.mu.Lock()
 		l.approving = false

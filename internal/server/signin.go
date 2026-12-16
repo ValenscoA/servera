@@ -433,7 +433,31 @@ func (s *Server) ssoCallback(w http.ResponseWriter, r *http.Request) {
 		s.ssoFail(w, r, p.Name+" did not confirm who you are. Try again.")
 		return
 	}
-	u, msg := s.ssoAccount(r.Context(), p, id)
+	// Someone already signed in here is connecting the provider to their account: it is linked, and
+	// their session stays as it is.
+	var signedIn uuid.UUID
+	if cur, err := s.authenticate(r); err == nil && cur.Kind == "session" {
+		signedIn = cur.UserID
+	}
+	u, msg := s.ssoAccount(r.Context(), p, id, signedIn)
+	if u != nil && u.ID == signedIn {
+		s.store.Audit(r.Context(), nil, &u.ID, "user", "auth.sso.connect", "user", &u.ID, map[string]string{"ip": s.clientIP(r), "provider": p.Name})
+		http.Redirect(w, r, fl.redirect, http.StatusFound)
+		return
+	}
+	if u == nil && signedIn != uuid.Nil {
+		// Connecting failed: back to where it started, with why.
+		path, frag, _ := strings.Cut(fl.redirect, "#")
+		sep := "?"
+		if strings.Contains(path, "?") {
+			sep = "&"
+		}
+		if frag != "" {
+			frag = "#" + frag
+		}
+		http.Redirect(w, r, path+sep+url.Values{"sso_error": {msg}}.Encode()+frag, http.StatusFound)
+		return
+	}
 	if u == nil {
 		s.store.Audit(r.Context(), nil, nil, "system", "auth.sso.refused", "user", nil, map[string]string{"provider": p.Name, "email": id.email, "ip": s.clientIP(r)})
 		s.ssoFail(w, r, msg)
@@ -543,9 +567,12 @@ func (s *Server) githubIdentity(ctx context.Context, token string) (ssoIdentity,
 }
 
 // ssoAccount is the account an identity signs in to, or why there is none.
-func (s *Server) ssoAccount(ctx context.Context, p SignInProvider, id ssoIdentity) (*User, string) {
+func (s *Server) ssoAccount(ctx context.Context, p SignInProvider, id ssoIdentity, signedIn uuid.UUID) (*User, string) {
 	if uid, err := s.store.IdentityUser(ctx, p.ID, id.subject); err == nil {
 		if u, err := s.store.UserByID(ctx, uid); err == nil {
+			if signedIn != uuid.Nil && signedIn != u.ID {
+				return nil, "This " + p.Name + " account signs in to another Servera account."
+			}
 			return u, ""
 		}
 	}
@@ -557,10 +584,19 @@ func (s *Server) ssoAccount(ctx context.Context, p SignInProvider, id ssoIdentit
 		return nil, id.email + " may not sign in with " + p.Name + "."
 	}
 	if u, err := s.store.UserByEmail(ctx, id.email); err == nil {
+		// An account the address alone may not open: one with two-step sign-in, whose second step a
+		// provider would skip, or an administrator's. Its owner connects the provider from their
+		// account, signed in; a provider that only claims the address gets nothing.
+		if u.ID != signedIn && (u.TwoStep || u.Admin) {
+			return nil, id.email + " signs in to Servera with a password first. Then connect " + p.Name + " in Settings → Account."
+		}
 		if err := s.store.LinkIdentity(ctx, p.ID, id.subject, u.ID, id.email); err != nil {
 			return nil, "Signing in failed. Try again."
 		}
 		return u, ""
+	}
+	if signedIn != uuid.Nil {
+		return nil, p.Name + " confirmed " + id.email + ", which is not the address of your Servera account."
 	}
 	name := strings.TrimSpace(id.name)
 	if name == "" {
@@ -598,6 +634,11 @@ type putSignInPolicyRequest struct {
 }
 
 func (s *Server) putSignInPolicy(w http.ResponseWriter, r *http.Request) {
+	// Who may sign in, and as whom, is changed from the dashboard only: an API token must not be
+	// able to add a provider that vouches for any address.
+	if !s.requireSession(w, r) {
+		return
+	}
 	var in putSignInPolicyRequest
 	if err := decode(r, &in); err != nil {
 		s.fail(w, err)
@@ -635,6 +676,9 @@ type updateSignInProviderRequest struct {
 }
 
 func (s *Server) createSignInProvider(w http.ResponseWriter, r *http.Request) {
+	if !s.requireSession(w, r) {
+		return
+	}
 	var in saveSignInProviderRequest
 	if err := decode(r, &in); err != nil {
 		s.fail(w, err)
@@ -644,6 +688,9 @@ func (s *Server) createSignInProvider(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) updateSignInProvider(w http.ResponseWriter, r *http.Request) {
+	if !s.requireSession(w, r) {
+		return
+	}
 	id, err := uuidParam(r, "providerID")
 	if err != nil {
 		s.fail(w, err)
@@ -732,6 +779,9 @@ func (s *Server) saveSignInProvider(w http.ResponseWriter, r *http.Request, p Si
 }
 
 func (s *Server) deleteSignInProvider(w http.ResponseWriter, r *http.Request) {
+	if !s.requireSession(w, r) {
+		return
+	}
 	id, err := uuidParam(r, "providerID")
 	if err != nil {
 		s.fail(w, err)

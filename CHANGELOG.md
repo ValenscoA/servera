@@ -38,6 +38,14 @@ How to write an entry:
   (login CSRF).
 - Functions: a symbolic link in the repository can no longer make the agent read a file outside
   the checkout.
+- Sign-in providers can be changed from the dashboard only, not with an API token. A provider no
+  longer opens an account with two-step sign-in, or an administrator's, by its address: its owner
+  connects the provider in Settings → Account. Tokens made in a provider's session expire within
+  30 days.
+- Resetting a password or two-step sign-in on the server revokes the account's API tokens.
+- A database's health check, pre-deploy command and cron schedule are an admin's, like its image
+  and start command. The data browser's read-only mode runs only reading statements and queries
+  (`DO`, `CALL`, mongosh's JavaScript beyond a query, and Valkey's `CONFIG SET` are refused).
 
 ## v0.1.0-rc.18 (2026-12-16)
 

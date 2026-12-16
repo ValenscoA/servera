@@ -1340,11 +1340,15 @@ func (s *Server) putConfig(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusUnprocessableEntity, errOthersImage.Error())
 		return
 	}
-	// A database's image and start command decide what runs on its data: an admin's change, as its
-	// version and the browser's writes are (ADR 0042).
+	// A database's image and the commands it runs decide what runs on its data, as its superuser: an
+	// admin's change, as its version and the browser's writes are (ADR 0042). A health check or a
+	// pre-deploy command is a shell in the database's container as much as the terminal is.
 	if sv.Kind == "database" {
 		if cur, err := s.store.GetInstance(r.Context(), sv.ID, env.ID); err == nil &&
-			(cur.Config.Source.Image != cfg.Source.Image || cur.Config.Deploy.StartCommand != cfg.Deploy.StartCommand) {
+			(cur.Config.Source.Image != cfg.Source.Image || cur.Config.Deploy.StartCommand != cfg.Deploy.StartCommand ||
+				cur.Config.Deploy.HealthcheckCommand != cfg.Deploy.HealthcheckCommand ||
+				cur.Config.Deploy.PreDeployCommand != cfg.Deploy.PreDeployCommand ||
+				cur.Config.Deploy.CronSchedule != cfg.Deploy.CronSchedule) {
 			if err := s.authorizeProject(r, sv.ProjectID, "admin"); err != nil {
 				s.fail(w, err)
 				return

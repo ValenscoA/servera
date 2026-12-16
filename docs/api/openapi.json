@@ -6171,7 +6171,7 @@
         "x-servera-access": "viewer"
       },
       "put": {
-        "description": "Changing a database's image or start command needs the project's admin.",
+        "description": "Changing a database's image, or a command it runs (start, health check, pre-deploy, cron), needs the project's admin.",
         "operationId": "putConfig",
         "parameters": [
           {
@@ -12001,6 +12001,34 @@
         ],
         "type": "object"
       },
+      "AccountProvider": {
+        "properties": {
+          "connected": {
+            "type": "boolean"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "oidc",
+              "github"
+            ],
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "name",
+          "connected"
+        ],
+        "type": "object"
+      },
       "AccountSecurity": {
         "properties": {
           "enabledAt": {
@@ -12009,6 +12037,12 @@
               "null",
               "string"
             ]
+          },
+          "providers": {
+            "items": {
+              "$ref": "#/components/schemas/AccountProvider"
+            },
+            "type": "array"
           },
           "recoveryCodesLeft": {
             "type": "integer"
@@ -12027,7 +12061,8 @@
           "twoStep",
           "enabledAt",
           "recoveryCodesLeft",
-          "sessions"
+          "sessions",
+          "providers"
         ],
         "type": "object"
       },

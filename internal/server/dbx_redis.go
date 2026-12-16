@@ -431,7 +431,13 @@ func (s *Server) redisCommand(ctx context.Context, t *dbTarget, line string, wri
 		return nil, validationError{fmt.Errorf("%s may change data: turn on Allow Writes to run it", strings.ToUpper(name))}
 	}
 	if !write {
-		res, err := s.dbExec(ctx, t, redisCmd("--json", "COMMAND", "INFO", name), nil, "", 15*time.Second)
+		// A container command (CONFIG, ACL, CLIENT…) carries no flags of its own: its subcommand's
+		// say what it does, so CONFIG SET is refused as the admin command it is.
+		names := []string{name}
+		if len(args) > 1 {
+			names = append(names, name+"|"+strings.ToLower(args[1]))
+		}
+		res, err := s.dbExec(ctx, t, redisCmd(append([]string{"--json", "COMMAND", "INFO"}, names...)...), nil, "", 15*time.Second)
 		if err != nil {
 			return nil, err
 		}
@@ -440,7 +446,12 @@ func (s *Server) redisCommand(ctx context.Context, t *dbTarget, line string, wri
 			return nil, validationError{fmt.Errorf("unknown command %q", args[0])}
 		}
 		var flags []string
-		_ = json.Unmarshal(info[0][2], &flags)
+		for _, c := range info {
+			var f []string
+			if len(c) >= 3 && json.Unmarshal(c[2], &f) == nil {
+				flags = append(flags, f...)
+			}
+		}
 		if slices.Contains(flags, "write") || slices.Contains(flags, "admin") {
 			return nil, validationError{fmt.Errorf("%s changes data or the server: turn on Allow Writes to run it", strings.ToUpper(name))}
 		}

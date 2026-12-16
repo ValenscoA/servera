@@ -36,7 +36,8 @@ See [ADR 0016](../adr/0016-build-isolation.md); checked by `scripts/security-tes
 - Passwords: argon2id. Sessions and API tokens: random 256-bit, stored as SHA-256 hashes; tokens can
   be scoped to projects and a role ([API tokens](../guides/api-tokens.md)).
 - Cookie sessions are `HttpOnly`, `SameSite=Lax`; state-changing requests also require a same-origin
-  `Origin` header. Over HTTPS the cookie is `__Host-servera_session` (Secure, host-only, `Path=/`),
+  `Origin` header, the public ones too (signing in and out, setup, accepting an invitation), so
+  another site cannot sign a visitor in to its own account. Over HTTPS the cookie is `__Host-servera_session` (Secure, host-only, `Path=/`),
   so apps on sibling subdomains of the dashboard (`*.example.com` next to `app.example.com`) cannot
   set or overwrite it; `SameSite` alone does not separate them, as they count as the same site. Sessions expire after 30 idle days and at the latest 90 days after sign-in;
   expired ones are deleted daily.
@@ -45,8 +46,11 @@ See [ADR 0016](../adr/0016-build-isolation.md); checked by `scripts/security-tes
   slowed too.
 - CLI logins (device flow) require typing the code shown in the terminal; the approval page shows
   the requesting client, address and time. A code can be approved once.
-- The backup recovery key and the backup destination can only be read or changed from a dashboard
-  session; restricted tokens cannot see nodes or GitHub. See [API tokens](../guides/api-tokens.md).
+- The backup recovery key, the backup destination, upgrades and the sign-in providers can only be
+  read or changed from a dashboard session (an API token cannot add a provider that vouches for any
+  address); an account with two-step sign-in or an administrator's is joined to a provider only by
+  its owner, signed in ([sign-in](../guides/sign-in.md#who-gets-in)). Resetting a password or two-step
+  sign-in on the server revokes the account's API tokens too; restricted tokens cannot see nodes or GitHub. See [API tokens](../guides/api-tokens.md).
 - Rotating a node's token or removing the node disconnects its agent immediately. Uploaded source
   is served only to the node building it.
 - Variables and frozen deployment environments are encrypted with AES-256-GCM, bound to their row id.
@@ -55,9 +59,17 @@ See [ADR 0016](../adr/0016-build-isolation.md); checked by `scripts/security-tes
   loopback, private, link-local and CGNAT addresses at connection time, ignore proxy variables and
   report errors without the URL's path ([alerts](../guides/alerts.md#private-and-local-receivers)).
   Webhooks follow no redirects.
-- The Railway importer keeps the user's Railway token in memory only, for the import request and,
-  when data copying is chosen, until the copy ends. The temporary TCP proxy it adds to a Railway
+- The Railway importer keeps the user's Railway token sealed (AES-256-GCM) with the migration, for
+  the import and, when data copying is chosen, until the copy ends. The temporary TCP proxy it adds to a Railway
   database is removed whether the copy succeeds or not; the database URL is never stored or logged.
+- Redirects after signing in, to the dashboard or to a protected domain, are paths of the same host:
+  anything a browser could read as another host (`//`, `/\`, a control character it drops) goes to
+  the start page instead. A protected domain's sign-in link names a hostname, checked as one before
+  any lookup ([ADR 0072](../adr/0072-internal-security-review.md)).
+- A database's commands (start, health check, pre-deploy, cron) and image are an admin's; the data
+  browser's read-only mode, a member's, runs only reading statements (Postgres, MySQL) or queries
+  (MongoDB: no other JavaScript, as mongosh could run programs), and refuses Valkey commands whose
+  subcommand writes or administers ([ADR 0072](../adr/0072-internal-security-review.md)).
 - GitHub webhooks are accepted only with a configured secret and a valid signature, and only for a
   full commit id.
 
@@ -91,9 +103,9 @@ See [ADR 0017](../adr/0017-object-storage.md); checked by `scripts/storage-test.
   published ports from any container. It is the same authenticated API the edge serves publicly.
 - BuildKit runs privileged (rootful). Rootless BuildKit or per-build sandboxes are planned for
   installations shared by mutually untrusting teams.
-- Installation administration (nodes, backups, GitHub, notification channels) belongs to the owner
-  of any workspace. Before one installation serves several organizations, this needs a dedicated
-  administrator flag.
+- Installation administration (nodes, backups, GitHub, sign-in, upgrades) belongs to the
+  installation's administrators (`users.admin`, [ADR 0042](../adr/0042-workspaces.md)),
+  not to workspace owners.
 - Servera is designed for one organization per installation. Workspaces separate projects and roles,
   not hostile tenants on shared nodes.
 

@@ -202,6 +202,13 @@ func TestReadOnlyRefused(t *testing.T) {
 		"copy t to program 'id'":               "COPY",
 		"with x as (select 1) select * from x": "",
 		"select 'commit'":                      "",
+		// Only reading statements: DO and CALL could reach COPY … TO PROGRAM.
+		"DO $$BEGIN EXECUTE 'COPY (SELECT 1) TO PROGRAM ''id'''; END$$": "DO",
+		"call p()":                    "CALL",
+		"insert into t values (1)":    "INSERT",
+		"(select 1) union (select 2)": "",
+		"explain analyze select 1":    "",
+		"show search_path; table t":   "",
 	} {
 		if got := readOnlyRefused(splitSQL(sql)); got != want {
 			t.Errorf("%q: %q, want %q", sql, got, want)

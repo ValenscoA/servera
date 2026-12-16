@@ -85,7 +85,7 @@ var serviceRoutes = []route{
 	{Method: http.MethodGet, Path: "/services/{serviceID}/config", Access: accessViewer,
 		Request: serviceEnvParams{}, Response: model.ServiceConfig{}, Handler: (*Server).getConfig},
 	{Method: http.MethodPut, Path: "/services/{serviceID}/config", Access: accessMember,
-		Description: "Changing a database's image or start command needs the project's admin.",
+		Description: "Changing a database's image, or a command it runs (start, health check, pre-deploy, cron), needs the project's admin.",
 		Request:     putConfigRequest{}, Response: model.ServiceConfig{}, Handler: (*Server).putConfig},
 
 	// Functions (ADR 0067).

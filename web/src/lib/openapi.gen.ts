@@ -1820,7 +1820,7 @@ export interface paths {
             cookie?: never;
         };
         get: operations["getConfig"];
-        /** @description Changing a database's image or start command needs the project's admin. */
+        /** @description Changing a database's image, or a command it runs (start, health check, pre-deploy, cron), needs the project's admin. */
         put: operations["putConfig"];
         post?: never;
         delete?: never;
@@ -3357,9 +3357,18 @@ export interface components {
             /** Format: uuid */
             workspaceId: string;
         };
+        AccountProvider: {
+            connected: boolean;
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            kind: "oidc" | "github";
+            name: string;
+        };
         AccountSecurity: {
             /** Format: date-time */
             enabledAt: null | string;
+            providers: components["schemas"]["AccountProvider"][];
             recoveryCodesLeft: number;
             sessions: components["schemas"]["AccountSession"][];
             twoStep: boolean;

@@ -69,6 +69,10 @@ keep it.
 - **Someone with a Servera account** signs in to it when the provider confirms the same e-mail
   address. The first time links the provider's account to it; after that the provider's own id finds
   it, even if the address changes.
+- **An account with two-step sign-in, or an administrator's,** is never opened by an address
+  alone: a provider would skip its second step. Its owner signs in with the password and code once,
+  then chooses **Connect** next to the provider in **Settings → Account**; from then on the provider
+  signs them in.
 - **Someone new** needs an invitation for their address: they choose **Join with <name>** on the
   invitation (or simply sign in), and the account is made with the invitation's workspace and role.
 - **Someone with an account and a new invitation** joins its workspace the next time they sign in
@@ -89,7 +93,8 @@ Two-step sign-in is the provider's job here: Servera does not ask for its own co
 
 A session started through a provider lasts **a day**. After that the sign-in page sends the browser
 back to the same provider on its own, which usually signs them in again without a word; someone the
-provider shut out is out of Servera within a day. Removing someone from a workspace takes effect at
+provider shut out is out of Servera within a day. An API token or a `servera login` made in such a
+session expires within 30 days, so it does not outlast the provider's say for long. Removing someone from a workspace takes effect at
 once, as always. Signing out forgets the provider, so the next sign-in is a choice.
 
 ## Providers only

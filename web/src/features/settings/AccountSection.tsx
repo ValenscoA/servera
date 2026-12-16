@@ -1,7 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Check, Copy, Download, Laptop, Smartphone } from 'lucide-react'
-import { useState } from 'react'
+import { Check, Copy, Download, KeyRound, Laptop, Smartphone } from 'lucide-react'
+import { useEffect, useState } from 'react'
 import { toast } from 'sonner'
+import { GitHubMark } from '@/components/ServiceIcon'
 import { Button } from '@/components/ui/Button'
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
 import { CopyButton } from '@/components/ui/CopyButton'
@@ -14,6 +15,7 @@ import { Spinner } from '@/components/ui/Spinner'
 import { api, errorMessage } from '@/lib/api'
 import { cn } from '@/lib/cn'
 import { relativeTime } from '@/lib/format'
+import { signInStartURL } from '@/lib/signIn'
 import { useFlash } from '@/lib/motion'
 import { keys, meQuery } from '@/lib/queries'
 import type { AccountSecurity } from '@/lib/types'
@@ -29,6 +31,7 @@ export function AccountSection() {
       <SettingGroup title="Security">
         <TwoStepCard />
         <PasswordCard />
+        <ProviderRows />
       </SettingGroup>
       <SessionsCard />
     </div>
@@ -472,6 +475,48 @@ function deviceName(ua: string): string {
             : 'A browser'
   const os = /iPhone|iPad/.test(ua) ? 'iOS' : /Android/.test(ua) ? 'Android' : /Mac OS X|Macintosh/.test(ua) ? 'macOS' : /Windows/.test(ua) ? 'Windows' : /Linux/.test(ua) ? 'Linux' : ''
   return os ? `${browser} on ${os}` : browser
+}
+
+/**
+ * The installation's identity providers (ADR 0065). An account with two-step sign-in, or an
+ * administrator's, is connected to one here, signed in, never by a provider claiming its address.
+ */
+function ProviderRows() {
+  const sec = useQuery({ queryKey: SECURITY, queryFn: api.accountSecurity })
+  // A connection that failed comes back here with why: said once, then dropped from the address.
+  useEffect(() => {
+    const u = new URL(window.location.href)
+    const why = u.searchParams.get('sso_error')
+    if (!why) return
+    toast.error(why)
+    u.searchParams.delete('sso_error')
+    window.history.replaceState(window.history.state, '', u.pathname + u.search + u.hash)
+  }, [])
+  const providers = (sec.data as AccountSecurity | undefined)?.providers ?? []
+  return providers.map((p) => (
+    <SettingRow
+      key={p.id}
+      lead={
+        p.kind === 'github' ? (
+          <GitHubMark className="size-5 text-fg" />
+        ) : (
+          <KeyRound className="size-5 text-fg-muted" aria-hidden />
+        )
+      }
+      title={p.name}
+    >
+      {p.connected ? (
+        <span className="inline-flex items-center gap-1.5 text-body text-fg-muted">
+          <Check className="size-4 text-success" aria-hidden />
+          Connected
+        </span>
+      ) : (
+        <Button size="sm" onClick={() => window.location.assign(signInStartURL(p.id, '/settings#account'))}>
+          Connect
+        </Button>
+      )}
+    </SettingRow>
+  ))
 }
 
 function SessionsCard() {

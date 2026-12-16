@@ -99,6 +99,135 @@ func mongoReadOnlyRefused(code string) string {
 	if m := mongoWrites.FindString(stripJSStrings(code)); m != "" {
 		return strings.TrimRight(strings.TrimSpace(m), "( ")
 	}
+	return mongoNotAQuery(code)
+}
+
+// The words a read-only mongosh request may use: mongosh runs JavaScript with Node's require, in
+// the database's container, so a list of writing calls is not enough (require('child_process')
+// is not one). A read-only request is a query, and nothing else: db, its read methods and
+// collections, cursor methods, and values.
+var (
+	mongoDBMethods   = wordSet("getCollection getCollectionNames getCollectionInfos getSiblingDB getName stats")
+	mongoReadMethods = wordSet("find findOne aggregate countDocuments estimatedDocumentCount distinct count getIndexes stats " +
+		"dataSize storageSize totalSize totalIndexSize sort limit skip project projection toArray pretty size hint maxTimeMS " +
+		"batchSize collation explain next hasNext itcount length getName")
+	mongoValues = wordSet("db true false null undefined new ObjectId ISODate Date NumberLong NumberInt NumberDecimal " +
+		"Decimal128 Timestamp UUID BinData MinKey MaxKey Infinity NaN")
+	mongoShow = regexp.MustCompile(`(?i)^\s*show\s+(collections|tables|dbs|databases)\s*;?\s*$`)
+)
+
+func wordSet(s string) map[string]bool {
+	m := map[string]bool{}
+	for _, w := range strings.Fields(s) {
+		m[w] = true
+	}
+	return m
+}
+
+// mongoNotAQuery names what in code is not part of a read-only query, or is "" for a query.
+func mongoNotAQuery(code string) string {
+	if mongoShow.MatchString(code) {
+		return ""
+	}
+	b := []byte(code)
+	prev := byte(0) // the last significant character
+	prevWord := ""  // the word before it, when prev ends a word
+	beforeDot := "" // the word before the last '.'
+	for i := 0; i < len(b); {
+		c := b[i]
+		switch {
+		case c == ' ' || c == '\t' || c == '\n' || c == '\r':
+			i++
+			continue
+		case c == '"' || c == '\'':
+			j := i + 1
+			for j < len(b) && b[j] != c {
+				if b[j] == '\\' {
+					j++
+				}
+				j++
+			}
+			i, prev, prevWord = j+1, '"', ""
+			continue
+		case c == '/' && i+1 < len(b) && b[i+1] == '/':
+			for i < len(b) && b[i] != '\n' {
+				i++
+			}
+			continue
+		case c == '/' && i+1 < len(b) && b[i+1] == '*':
+			end := strings.Index(code[i+2:], "*/")
+			if end < 0 {
+				return "/*"
+			}
+			i += end + 4
+			continue
+		case c == '/' && (prev == 0 || strings.IndexByte(":,([{;", prev) >= 0):
+			// A regular expression: its letters are not words.
+			j := i + 1
+			for j < len(b) && b[j] != '/' && b[j] != '\n' {
+				if b[j] == '\\' {
+					j++
+				}
+				j++
+			}
+			for j++; j < len(b) && b[j] >= 'a' && b[j] <= 'z'; j++ {
+			}
+			i, prev, prevWord = j, '/', ""
+			continue
+		case c == '_' || c == '$' || c >= 'a' && c <= 'z' || c >= 'A' && c <= 'Z':
+			j := i
+			for j < len(b) && isIdentChar(b[j]) {
+				j++
+			}
+			w := code[i:j]
+			k := j
+			for k < len(b) && (b[k] == ' ' || b[k] == '\t' || b[k] == '\n' || b[k] == '\r') {
+				k++
+			}
+			next := byte(0)
+			if k < len(b) {
+				next = b[k]
+			}
+			switch {
+			case next == ':' && (prev == '{' || prev == ','):
+				// a key
+			case prev == '.' && beforeDot == "db":
+				// a collection, or one of db's methods
+				if next == '(' && !mongoDBMethods[w] {
+					return w
+				}
+			case prev == '.':
+				if !mongoReadMethods[w] {
+					return w
+				}
+			case !mongoValues[w]:
+				return w
+			}
+			i, prev, prevWord = j, 'a', w
+			continue
+		case c >= '0' && c <= '9':
+			for i < len(b) && (b[i] >= '0' && b[i] <= '9' || b[i] == '.' || b[i] == 'e' || b[i] == 'E' || b[i] == 'x') {
+				i++
+			}
+			prev, prevWord = '0', ""
+			continue
+		case c == '.':
+			beforeDot = prevWord
+			if prev == 0 || strings.IndexByte("a)]\"", prev) < 0 {
+				return "."
+			}
+		case c == '[':
+			// An index after a value reaches any property: constructor, and from it Function.
+			if prev == 'a' || prev == ')' || prev == ']' || prev == '"' {
+				return "["
+			}
+		case strings.IndexByte("{}](),:;-+", c) >= 0:
+		default:
+			return string(c)
+		}
+		prev, prevWord = c, ""
+		i++
+	}
 	return ""
 }
 

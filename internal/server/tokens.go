@@ -160,6 +160,7 @@ func (s *Server) createToken(w http.ResponseWriter, r *http.Request) {
 		t := time.Now().Add(time.Duration(in.ExpiresInDays) * 24 * time.Hour)
 		expires = &t
 	}
+	expires = s.capProviderToken(r, expires)
 	tok, hash := newToken(tokenPrefix)
 	id, err := s.store.CreateScopedToken(r.Context(), p.UserID, in.Name, hash, tok[:8], role, projects, expires)
 	if err != nil {
@@ -248,6 +249,29 @@ func (s *Server) denyRestricted(w http.ResponseWriter, r *http.Request) bool {
 // requireSession keeps the most sensitive installation settings (the backup recovery key and
 // where backups go) to a signed-in person in the dashboard: an API token, even an
 // unrestricted one, cannot read or change them.
+// providerTokenTTL is the longest a token made while signed in through an identity provider lasts:
+// someone the provider shuts out keeps Servera for a day through the session (ADR 0065), and no
+// more than this through a token.
+const providerTokenTTL = 30 * 24 * time.Hour
+
+// capProviderToken is a new token's expiry: the one asked for, or, for a token made in a provider's
+// session, no later than providerTokenTTL from now.
+func (s *Server) capProviderToken(r *http.Request, expires *time.Time) *time.Time {
+	h := currentSessionHash(r)
+	if h == nil || principal(r.Context()).Kind != "session" {
+		return expires
+	}
+	var sso bool
+	if err := s.store.db.QueryRow(r.Context(), `SELECT sso FROM sessions WHERE id_hash=$1`, h).Scan(&sso); err != nil || !sso {
+		return expires
+	}
+	limit := time.Now().Add(providerTokenTTL)
+	if expires == nil || expires.After(limit) {
+		return &limit
+	}
+	return expires
+}
+
 func (s *Server) requireSession(w http.ResponseWriter, r *http.Request) bool {
 	if principal(r.Context()).Kind != "session" {
 		writeError(w, http.StatusForbidden, "this setting can only be used from the dashboard")
