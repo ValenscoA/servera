@@ -225,15 +225,17 @@ change only in ways that keep working, and anything to remove is deprecated for 
 
 ---
 
-## Mobile: the iPhone app ○
+## Mobile: the iPhone app 🚧
 
 One App Store app for every installation ([ADR 0075](adr/0075-iphone-app-and-push-relay.md)),
 in `servera-build/ios`.
 
-- ○ Pairing by QR code from the dashboard, device tokens listed and revoked with sessions
+- ✅ Pairing by QR code from the dashboard, device tokens listed and revoked with sessions
+  ([guide](guides/phones.md))
 - ○ Push relay (`servera-build/push`): notifications encrypted for the phone, push grants per
   installation, a phone channel for alerts
-- ○ First version: projects, services, live deploy logs, metrics, alerts; redeploy, restart, roll
+- 🚧 First version: projects and services as the dashboard shows them, on iPhone, iPad and iPhone
+  Duo, in beta on TestFlight; still to come: live deploy logs, metrics, alerts; redeploy, restart, roll
   back with Face ID; a Live Activity for a deploy, a status widget, approving a CLI sign-in
 - ○ App Store release, with a demo for review
 

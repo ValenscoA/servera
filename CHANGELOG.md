@@ -17,9 +17,9 @@ How to write an entry:
 
 ### Added
 
-- **Pairing a phone**, for the iPhone app to come ([ADR 0075](docs/adr/0075-iphone-app-and-push-relay.md)):
-  the API makes a QR code from a dashboard session and exchanges it for a device token, which is
-  listed, unpaired and signed out with the account. The dashboard shows it once the app is out.
+- **Phones**: pair the iPhone and iPad app, in beta on TestFlight, from a QR code under Account →
+  Phones ([guide](docs/guides/phones.md), [ADR 0075](docs/adr/0075-iphone-app-and-push-relay.md)).
+  The phone gets a device token of its own, listed, unpaired and signed out with the account.
 
 ## v0.1.0-rc.21 (2026-12-16)
 

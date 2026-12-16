@@ -35,8 +35,7 @@ export function AccountSection() {
         <ProviderRows />
       </SettingGroup>
       <SessionsCard />
-      {/* Until the iPhone app is in the App Store (ADR 0075), only development builds offer to pair one. */}
-      {import.meta.env.DEV && <DevicesCard />}
+      <DevicesCard />
     </div>
   )
 }

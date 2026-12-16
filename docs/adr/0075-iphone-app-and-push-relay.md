@@ -1,6 +1,6 @@
 # 0075. The iPhone app and its push relay
 
-- **Status:** Accepted (pairing built; the app and the relay in progress)
+- **Status:** Accepted (pairing built; the app in beta on TestFlight, signed by the individual team; the relay to come)
 - **Date:** 2026-12-16
 
 ## Context
