@@ -47,6 +47,12 @@ How to write an entry:
   New**, and Settings → Updates keeps the notes of the version you run
   ([guide](docs/guides/upgrading.md#is-there-a-new-version), ADR 0069).
 
+- **One click upgrades every server.** Settings → Updates → **Upgrade** now takes Servera and then
+  each other server to the new release, carried on by the new version itself, so the page may
+  close. The page shows one list of steps, waits quietly while Servera restarts (your session
+  stays), and ends with a short celebration on the new version ([guide](docs/guides/upgrading.md#upgrade-from-the-dashboard),
+  ADR 0070).
+
 ### Changed
 
 - **Railway's names only in projects imported from Railway.** New projects no longer get the
@@ -61,9 +67,10 @@ How to write an entry:
 ### Fixed
 
 - **Copying a page of logs says so when the browser refuses it**; it ended in silence before.
-
-### Fixed
-
+- **The Upgrade button shows right after Check Now.** It stayed hidden, with "Servera is up to date"
+  under the newer release, until the page was reloaded.
+- **A restarted Servera knows whether it is up to date**, instead of "Not checked yet" for a minute;
+  and a new release is seen within the hour instead of six.
 - **The build cache no longer fills the disk.** BuildKit kept what every build made until its cache
   reached 80% of the disk, so a server with a few Node.js apps held tens of gigabytes of it after a
   day of deploys. Each server now keeps it to 20 GB, and to less when the disk has under 10 GB free;

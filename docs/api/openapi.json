@@ -23249,6 +23249,9 @@
           "nodesRunning": {
             "type": "boolean"
           },
+          "plan": {
+            "$ref": "#/components/schemas/UpgradePlan"
+          },
           "reason": {
             "type": "string"
           },
@@ -23296,6 +23299,43 @@
           "online",
           "controlPlane",
           "canUpgrade"
+        ],
+        "type": "object"
+      },
+      "UpgradePlan": {
+        "properties": {
+          "detail": {
+            "type": "string"
+          },
+          "finishedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "from": {
+            "type": "string"
+          },
+          "phase": {
+            "enum": [
+              "servera",
+              "servers",
+              "done",
+              "failed"
+            ],
+            "type": "string"
+          },
+          "startedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "version": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "version",
+          "from",
+          "startedAt",
+          "phase"
         ],
         "type": "object"
       },

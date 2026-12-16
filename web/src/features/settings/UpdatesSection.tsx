@@ -1,6 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ExternalLink, RefreshCw } from 'lucide-react'
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { UpgradeCelebration, UpgradeProgress } from './UpgradeFlow'
+import { upgradedJustNow, type Upgraded } from '@/lib/upgrade'
 import { Button } from '@/components/ui/Button'
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
 import { CodeBlock } from '@/components/ui/CopyField'
@@ -30,47 +32,72 @@ const day = (iso: string) => new Date(iso).toLocaleDateString(undefined, { dateS
  */
 export function UpdatesSection() {
   const qc = useQueryClient()
-  const version = useQuery(versionQuery)
-  const v = version.data
-  const [started, setStarted] = useState(false)
+  const [started, setStarted] = useState<string | null>(null) // the version an upgrade from here goes to
   const upgrade = useQuery({
     queryKey: keys.upgrade,
     queryFn: api.upgradeInfo,
     // While an upgrade runs, ask often; Servera restarting answers with errors, which are retried.
-    refetchInterval: (q) => {
-      const d = q.state.data
-      const done = d?.status && d.status.state !== 'running' && d.status.version === v?.latest?.version
-      return (started && !done) || d?.status?.state === 'running' || d?.nodesRunning ? 2000 : false
-    },
+    refetchInterval: (q) => (started || underWay(q.state.data) ? 2000 : false),
     retry: started ? true : 1,
     retryDelay: 2000,
   })
   const u = upgrade.data
-  const finished = started && u?.status !== undefined && u.status.state !== 'running' && u.status.version === v?.latest?.version
-  const restarting = started && !finished && (upgrade.isError || upgrade.isRefetchError)
-  // Back from the restart: the version is the new one.
+  const watching = !!started || underWay(u)
+  const version = useQuery({ ...versionQuery, refetchInterval: watching ? 3000 : false, retry: watching ? true : 3 })
+  const v = version.data
+  const target = started ?? u?.plan?.version ?? u?.status?.version ?? v?.latest?.version ?? ''
+  const restarting = watching && (upgrade.isRefetchError || version.isRefetchError)
+
+  // A newer release found by a check (here or on the hour) can be upgraded to: ask again whether
+  // the button can, instead of keeping an answer from before it was known.
+  const latestVersion = v?.latest?.version
   useEffect(() => {
-    if (finished) void qc.invalidateQueries({ queryKey: keys.version })
-  }, [finished, qc])
+    if (latestVersion) void qc.invalidateQueries({ queryKey: keys.upgrade })
+  }, [latestVersion, qc])
+
+  // The new version answers: load its own dashboard, which carries on and celebrates (ADR 0070).
+  if (v) loadedVersion ??= v.current // the first answer this page got: the version it was loaded with
+  useEffect(() => {
+    if (v && v.current !== loadedVersion) window.location.reload()
+  }, [v])
+
+  // The upgrade to celebrate, decided once, before reading the notes marks it seen.
+  // Decided once the upgrade is over: the new version may still be finishing (its health check, the
+  // other servers) when this page loads it.
+  // A page about to load the new version leaves both to that version's page.
+  const [done, setDone] = useState<Upgraded | null | undefined>(undefined)
+  const mine = !!v && v.current === loadedVersion
+  if (done === undefined && v && u && !watching && mine) setDone(upgradedJustNow(v, u))
+  const notes = useRef<HTMLDivElement>(null)
 
   // Reading the new version's notes here closes the dashboard's "Updated" notice (ADR 0069).
   const seen = useMutation({ mutationFn: api.dismissUpdateNotice, onSuccess: (fresh) => qc.setQueryData(keys.version, fresh) })
-  const upgradedUnseen = v && !v.updateAvailable && v.installed && v.upgradedAt && v.notice.seen !== v.current
+  // Only after deciding whether to celebrate: marking it seen first would leave nothing to celebrate.
+  const upgradedUnseen = done !== undefined && v && !v.updateAvailable && v.installed && v.upgradedAt && v.notice.seen !== v.current
   useEffect(() => {
     if (upgradedUnseen && v && !seen.isPending && !seen.isSuccess) seen.mutate({ seen: v.current })
   }, [upgradedUnseen, v, seen])
 
   if (version.isPending) return <SkeletonRows rows={3} />
-  if (version.error) return <ErrorState message={errorMessage(version.error)} onRetry={() => void version.refetch()} />
+  if (version.error && !watching) return <ErrorState message={errorMessage(version.error)} onRetry={() => void version.refetch()} />
   const vv = v!
-  const running = (u?.status?.state === 'running' && !u.stale) || restarting
+  const failed = u?.status && !started && (u.stale || u.status.state === 'failed' || u.status.state === 'rolled-back')
+  const running = watching && !failed && !(u?.plan?.phase === 'failed' && !started)
   const latest = vv.latest
+  const others = (u?.nodes ?? []).filter((n) => !n.controlPlane).length
 
   return (
     <div className="flex flex-col gap-10">
-      <Status v={vv} u={u} running={running} restarting={restarting} onStarted={() => setStarted(true)} />
+      {running ? (
+        <UpgradeProgress u={u} restarting={restarting} target={target} others={others} />
+      ) : done ? (
+        <UpgradeCelebration done={done} onNotes={() => notes.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })} />
+      ) : (
+        <Status v={vv} u={u} running={false} restarting={false} onStarted={() => setStarted(vv.latest?.version ?? null)} />
+      )}
 
       {running && u?.status && <LogSection log={u.status.log} />}
+      <div ref={notes} className="contents" />
 
       {/* Every release an upgrade brings, newest first; when up to date, the running one's (ADR 0069). */}
       {vv.updateAvailable && latest && !running
@@ -173,6 +200,16 @@ function Status({
           Try Again
         </Button>
       )
+  } else if (u?.plan?.phase === 'failed' && same(u.plan.version, v.current)) {
+    // Servera moved; one of the other servers did not (ADR 0070).
+    tone = 'warning'
+    line = (
+      <>
+        Not every server runs {v.current}
+        <span className="text-lead font-normal text-fg-muted">· Servera does</span>
+      </>
+    )
+    detail = u.plan.detail ? `${u.plan.detail}. Upgrade the rest under Servers.` : 'Upgrade the rest under Servers.'
   } else if (v.updateAvailable && v.latest) {
     // Two releases behind, or a security fix, cannot wait (ADR 0069).
     tone = v.mustUpdate ? 'warning' : 'change'
@@ -244,8 +281,8 @@ function Status({
             start.reset()
           }
         }}
-        title={`Upgrade Servera to ${v.latest?.version}?`}
-        description="The dashboard reconnects after about a minute."
+        title={`Upgrade to ${v.latest?.version}?`}
+        description={upgradeScope((u?.nodes ?? []).filter((n) => !n.controlPlane).length)}
         confirmLabel="Upgrade"
         loading={start.isPending}
         onConfirm={() => start.mutate()}
@@ -255,6 +292,21 @@ function Status({
       </ConfirmDialog>
     </div>
   )
+}
+
+/** What one upgrade moves: Servera, then each other server. */
+function upgradeScope(others: number) {
+  const them = others === 0 ? 'Servera moves' : `Servera, then its ${others === 1 ? 'other server' : `${others} other servers`}, move`
+  return `${them} to it, with a backup first. Apps keep running.`
+}
+
+/** The version this page's dashboard was loaded with; another one answering means it was upgraded. */
+let loadedVersion: string | undefined
+
+/** Whether an upgrade is under way: Servera's own, or the other servers' after it (ADR 0070). */
+function underWay(u: UpgradeInfo | undefined) {
+  if (!u) return false
+  return (u.status?.state === 'running' && !u.stale) || u.nodesRunning || u.plan?.phase === 'servera' || u.plan?.phase === 'servers'
 }
 
 /** A release's notes under its version, with a link to its page. */

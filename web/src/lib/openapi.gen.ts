@@ -6541,6 +6541,7 @@ export interface components {
             nodesCurrent?: string;
             nodesDone: components["schemas"]["NodeUpgradeOutcome"][];
             nodesRunning: boolean;
+            plan?: components["schemas"]["UpgradePlan"];
             reason?: string;
             runningDeploys: number;
             stale: boolean;
@@ -6551,6 +6552,17 @@ export interface components {
             controlPlane: boolean;
             name: string;
             online: boolean;
+            version: string;
+        };
+        UpgradePlan: {
+            detail?: string;
+            /** Format: date-time */
+            finishedAt?: string;
+            from: string;
+            /** @enum {string} */
+            phase: "servera" | "servers" | "done" | "failed";
+            /** Format: date-time */
+            startedAt: string;
             version: string;
         };
         UpgradeStatus: {

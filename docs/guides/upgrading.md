@@ -19,7 +19,7 @@ Administrators also see it at the top of **Projects**, with the release's headli
 releases behind or more, or when a release fixes a security issue. After an upgrade, Projects says
 so once, with **What's New**
 ([ADR 0069](../adr/0069-update-notice-and-release-notes.md)). An installation on a final release is offered final releases; one on a release
-candidate is offered the next candidate too. The control plane asks GitHub every 6 hours (a plain request that reveals only that an installation of your version
+candidate is offered the next candidate too. The control plane asks GitHub every hour, and keeps what it found across restarts (a plain request that reveals only that an installation of your version
 exists). Turn it off with `SERVERA_UPDATE_CHECK=off` in `/opt/servera/.env`.
 
 On the server:
@@ -40,14 +40,18 @@ rollback included.
 - The images are the release's own, by digest: its `images.txt`, published with the release by the
   workflow that verified their signatures. The API takes only the newest release's version, never
   an image name, and only from an owner's dashboard session with the password.
-- The page shows each step, loses the connection while Servera restarts (about a minute), and
-  reconnects on its own to show how it ended: **Now on vX**, or **Went back to vY** with the reason
-  and the log. You can close the page meanwhile; the result is kept in
+- The page shows one list of steps: downloading, backing up, restarting Servera, then the other
+  servers. While Servera restarts (a few seconds) the page waits for it without errors, and your
+  session stays: it is kept in Servera's database. Once the new version answers, the page loads
+  that version's dashboard, which shows how it ended: **Servera is on vX** with the versions, the
+  servers and how long it took, or **Went back to vY** with the reason and the log. You can close
+  the page meanwhile; Projects says how it ended, and the result is kept in
   `/var/lib/servera/upgrade/status.json`, the log beside it.
+- **One upgrade carries every server** ([ADR 0070](../adr/0070-one-click-upgrade-of-every-server.md)):
+  once Servera runs the new version, it upgrades each other server's agent the same way, one at a
+  time, stopping at the first that does not come back. The page shows them; it does not have to
+  stay open. **Upgrade Servers** in the Servers section does the same for servers left behind.
 - A deploy running at the time is restarted: the page says so first.
-- Then, with several servers, **Upgrade Servers** (in the Servers section, beside the agents that
-  are behind) upgrades each other server's agent the same way,
-  one at a time, stopping at the first that does not come back.
 
 The button needs a release that publishes `images.txt` (from v0.1.0-rc.5 on) and an agent that can
 start the upgrader: an installation older than that upgrades with the command once.

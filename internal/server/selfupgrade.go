@@ -100,12 +100,15 @@ type UpgradeInfo struct {
 	Reason    string                  `json:"reason,omitempty"`
 	Status    *protocol.UpgradeStatus `json:"status,omitempty"`
 	// Stale: a running upgrade that stopped saying anything, or whose container is gone.
-	Stale          bool                 `json:"stale"`
-	RunningDeploys int                  `json:"runningDeploys"`
-	Nodes          []UpgradeNode        `json:"nodes" nullable:"false"`
-	NodesRunning   bool                 `json:"nodesRunning"`
-	NodesCurrent   string               `json:"nodesCurrent,omitempty"`
-	NodesDone      []nodeUpgradeOutcome `json:"nodesDone" nullable:"false"`
+	Stale          bool          `json:"stale"`
+	RunningDeploys int           `json:"runningDeploys"`
+	Nodes          []UpgradeNode `json:"nodes" nullable:"false"`
+	// Plan is the upgrade started from the dashboard, from the click until every server runs the
+	// new version (ADR 0070).
+	Plan         *UpgradePlan         `json:"plan,omitempty"`
+	NodesRunning bool                 `json:"nodesRunning"`
+	NodesCurrent string               `json:"nodesCurrent,omitempty"`
+	NodesDone    []nodeUpgradeOutcome `json:"nodesDone" nullable:"false"`
 }
 
 // UpgradeNode is a server and the agent version it runs.
@@ -153,6 +156,10 @@ func (s *Server) getUpgrade(w http.ResponseWriter, r *http.Request) {
 			info.Nodes = append(info.Nodes, UpgradeNode{Name: n.Name, Version: n.Version, Online: s.hub.Online(n.ID),
 				ControlPlane: s.isControlPlaneNode(r.Context(), n.ID), CanUpgrade: s.hub.hasFeature(n.ID, protocol.FeatureUpgrader)})
 		}
+	}
+	var plan UpgradePlan
+	if s.store.GetSetting(r.Context(), upgradePlanKey, &plan) == nil && plan.Version != "" {
+		info.Plan = &plan
 	}
 	s.nodeUp.mu.Lock()
 	info.NodesRunning, info.NodesCurrent = s.nodeUp.running, s.nodeUp.current
@@ -222,7 +229,150 @@ func (s *Server) startUpgrade(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	s.audit(r, nil, "system.upgrade", "system", nil, map[string]string{"from": s.cfg.Version, "to": latest.Version})
+	// The new version carries on with the other servers once it runs (ADR 0070).
+	plan := UpgradePlan{Version: latest.Version, From: s.cfg.Version, StartedAt: time.Now().UTC(), Phase: planServera}
+	if err := s.store.SetSetting(r.Context(), upgradePlanKey, plan); err != nil {
+		s.log.Warn("upgrade: keep the plan", "err", err)
+	}
 	w.WriteHeader(http.StatusAccepted)
+}
+
+// UpgradePlan is an upgrade started from the dashboard: Servera first, then every other server's
+// agent, which the new version does once it runs (ADR 0070).
+type UpgradePlan struct {
+	Version   string    `json:"version"`
+	From      string    `json:"from"`
+	StartedAt time.Time `json:"startedAt"`
+	// Phase: servera (the control plane is being upgraded), servers (the other servers' agents),
+	// done, or failed.
+	Phase      string     `json:"phase" enum:"servera,servers,done,failed"`
+	FinishedAt *time.Time `json:"finishedAt,omitempty"`
+	Detail     string     `json:"detail,omitempty"`
+}
+
+const (
+	upgradePlanKey = "upgrade_plan"
+	planServera    = "servera"
+	planServers    = "servers"
+	planDone       = "done"
+	planFailed     = "failed"
+)
+
+func (s *Server) savePlan(ctx context.Context, p UpgradePlan) {
+	if err := s.store.SetSetting(context.WithoutCancel(ctx), upgradePlanKey, p); err != nil {
+		s.log.Warn("upgrade: keep the plan", "err", err)
+	}
+}
+
+// followUpgradePlan runs at start: when the dashboard upgraded Servera to this version, it waits for
+// the upgrade to be declared healthy, then upgrades every other server's agent, one at a time.
+func (s *Server) followUpgradePlan(ctx context.Context) {
+	var plan UpgradePlan
+	if s.store.GetSetting(ctx, upgradePlanKey, &plan) != nil || plan.Phase != planServera {
+		return
+	}
+	finish := func(phase, detail string) {
+		now := time.Now().UTC()
+		plan.Phase, plan.FinishedAt, plan.Detail = phase, &now, detail
+		s.savePlan(ctx, plan)
+	}
+	if canonicalVersion(plan.Version) != canonicalVersion(s.cfg.Version) {
+		// The upgrade did not happen (it went back, or never started): say so, once.
+		if time.Since(plan.StartedAt) > 2*time.Minute {
+			finish(planFailed, "Servera did not move to "+plan.Version)
+		}
+		return
+	}
+	// The upgrader declares the new version healthy after it has started: wait for that.
+	deadline := time.Now().Add(15 * time.Minute)
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case <-time.After(3 * time.Second):
+		}
+		if time.Now().After(deadline) {
+			finish(planFailed, "the upgrade did not report its outcome")
+			return
+		}
+		cp, ok := s.controlPlaneNode(ctx)
+		if !ok || !s.hub.hasFeature(cp, protocol.FeatureUpgrader) {
+			continue
+		}
+		var st protocol.UpgradeStatus
+		qctx, cancel := context.WithTimeout(ctx, 15*time.Second)
+		err := s.hub.RequestOK(qctx, cp, protocol.RequestUpgradeStatus, struct{}{}, nil, &st)
+		cancel()
+		if err != nil || st.State == "running" {
+			continue
+		}
+		if st.State != "succeeded" {
+			finish(planFailed, st.Step)
+			return
+		}
+		break
+	}
+	// The other servers' agents reconnect after the restart; give them a moment.
+	var todo []Node
+	for wait := time.Now().Add(2 * time.Minute); ; {
+		nodes, err := s.store.ListNodes(ctx)
+		if err != nil {
+			finish(planFailed, err.Error())
+			return
+		}
+		todo = nil
+		online := 0
+		for _, n := range nodes {
+			if s.isControlPlaneNode(ctx, n.ID) || canonicalVersion(n.Version) == canonicalVersion(s.cfg.Version) {
+				continue
+			}
+			todo = append(todo, n)
+			if s.hub.Online(n.ID) {
+				online++
+			}
+		}
+		if online == len(todo) || time.Now().After(wait) {
+			break
+		}
+		select {
+		case <-ctx.Done():
+			return
+		case <-time.After(3 * time.Second):
+		}
+	}
+	if len(todo) == 0 {
+		finish(planDone, "")
+		return
+	}
+	rel, err := s.releaseByVersion(ctx, s.cfg.Version)
+	if err == nil {
+		_, agent, ierr := s.releaseImages(ctx, rel)
+		err = ierr
+		if err == nil {
+			plan.Phase = planServers
+			s.savePlan(ctx, plan)
+			s.nodeUp.mu.Lock()
+			s.nodeUp.running, s.nodeUp.version, s.nodeUp.current, s.nodeUp.done = true, s.cfg.Version, "", nil
+			s.nodeUp.mu.Unlock()
+			s.store.Audit(ctx, nil, nil, "system", "system.upgrade_nodes", "system", nil, map[string]string{"to": s.cfg.Version})
+			s.upgradeNodes(ctx, todo, agent)
+			s.nodeUp.mu.Lock()
+			var failed *nodeUpgradeOutcome
+			for i := range s.nodeUp.done {
+				if !s.nodeUp.done[i].OK {
+					failed = &s.nodeUp.done[i]
+				}
+			}
+			s.nodeUp.mu.Unlock()
+			if failed != nil {
+				finish(planFailed, failed.Node+": "+failed.Detail)
+				return
+			}
+			finish(planDone, "")
+			return
+		}
+	}
+	finish(planFailed, err.Error())
 }
 
 // POST /system/upgrade/nodes {"password", "code"}: upgrade the other servers' agents to this version, one

@@ -3,6 +3,7 @@ package server
 import (
 	"log/slog"
 	"testing"
+	"time"
 )
 
 // A first start is not an upgrade; a start on a new version records the one before (ADR 0069).
@@ -31,5 +32,51 @@ func TestRecordVersion(t *testing.T) {
 	}
 	if v := start("dev"); v.UpgradedAt != nil {
 		t.Error("a development build is recorded")
+	}
+}
+
+// A restarted Servera knows the releases the last check found, image lists included (ADR 0070).
+func TestReleaseFeedSurvivesRestart(t *testing.T) {
+	t.Parallel()
+	store := newTestStore(t)
+	ctx := t.Context()
+	feed := releaseFeed{CheckedAt: time.Now().UTC(), Releases: []Release{
+		{Version: "v0.1.0-rc.17", Notes: "rc17", Prerelease: true},
+		{Version: "v0.1.0-rc.18", Notes: "rc18", Prerelease: true},
+	}, Images: map[string]string{"v0.1.0-rc.18": "https://example.com/images.txt"}}
+	if err := store.SetSetting(ctx, releaseFeedKey, feed); err != nil {
+		t.Fatal(err)
+	}
+	s := &Server{store: store, log: slog.New(slog.DiscardHandler), cfg: Config{Version: "v0.1.0-rc.17", UpdateCheck: true}}
+	s.loadReleaseFeed(ctx)
+	v := s.versionInfo()
+	if !v.UpdateAvailable || v.Latest == nil || v.Latest.Version != "v0.1.0-rc.18" || v.CheckedAt == nil || v.Installed == nil {
+		t.Fatalf("restored %+v", v)
+	}
+	if s.updates.latest.ImagesURL == "" {
+		t.Error("the image list was not restored: the button could not upgrade")
+	}
+}
+
+// A plan that did not reach this version ends as failed; a finished one is left alone.
+func TestUpgradePlanThatDidNotHappen(t *testing.T) {
+	t.Parallel()
+	store := newTestStore(t)
+	ctx := t.Context()
+	s := &Server{store: store, log: slog.New(slog.DiscardHandler), cfg: Config{Version: "v0.1.0-rc.17"}}
+	plan := UpgradePlan{Version: "v0.1.0-rc.18", From: "v0.1.0-rc.17", StartedAt: time.Now().Add(-5 * time.Minute), Phase: planServera}
+	if err := store.SetSetting(ctx, upgradePlanKey, plan); err != nil {
+		t.Fatal(err)
+	}
+	s.followUpgradePlan(ctx)
+	var got UpgradePlan
+	if err := store.GetSetting(ctx, upgradePlanKey, &got); err != nil || got.Phase != planFailed || got.FinishedAt == nil {
+		t.Fatalf("plan %+v %v", got, err)
+	}
+	s.followUpgradePlan(ctx) // nothing to do
+	var again UpgradePlan
+	_ = store.GetSetting(ctx, upgradePlanKey, &again)
+	if !again.FinishedAt.Equal(*got.FinishedAt) {
+		t.Error("a finished plan was followed again")
 	}
 }

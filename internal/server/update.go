@@ -16,12 +16,12 @@ import (
 	"golang.org/x/mod/semver"
 )
 
-// The update notice (ADR 0021): the control plane asks GitHub for the newest release every 6 hours
+// The update notice (ADR 0021): the control plane asks GitHub for the newest release every hour (ADR 0070)
 // (final releases; release candidates too for an installation that runs one) and the dashboard shows it. Only a plain GET is made; SERVERA_UPDATE_CHECK=off turns it off.
 
 const (
-	updateInterval  = 6 * time.Hour
-	maxReleaseNotes = 20000 // bytes of Markdown kept for the dashboard
+	updateInterval  = time.Hour // ADR 0070: a release is offered within the hour
+	maxReleaseNotes = 20000     // bytes of Markdown kept for the dashboard
 )
 
 // Release is a published Servera release.
@@ -251,6 +251,49 @@ func mustUpdate(behind []Release) bool {
 	return false
 }
 
+// releaseFeed is the release list a check found, kept across restarts (ADR 0070).
+type releaseFeed struct {
+	CheckedAt time.Time `json:"checkedAt"`
+	Releases  []Release `json:"releases"`
+	// Images are each release's image list, which the API leaves out of Release.
+	Images map[string]string `json:"images,omitempty"`
+}
+
+const releaseFeedKey = "release_feed"
+
+// loadReleaseFeed restores, at start, the releases the last check found: a restarted Servera knows
+// at once whether it is up to date, instead of saying it has not checked yet.
+func (s *Server) loadReleaseFeed(ctx context.Context) {
+	if !s.cfg.UpdateCheck || !releaseCheckable(s.cfg.Version) {
+		return
+	}
+	var f releaseFeed
+	if s.store.GetSetting(ctx, releaseFeedKey, &f) != nil || len(f.Releases) == 0 {
+		return
+	}
+	pre := semver.Prerelease(canonicalVersion(s.cfg.Version)) != ""
+	var best *Release
+	channel := []Release{}
+	for _, r := range f.Releases {
+		if r.Prerelease && !pre {
+			continue
+		}
+		r.ImagesURL = f.Images[r.Version]
+		channel = append(channel, r)
+	}
+	for i := range channel {
+		if best == nil || newer(channel[i].Version, best.Version) {
+			b := channel[i]
+			best = &b
+		}
+	}
+	s.updates.mu.Lock()
+	defer s.updates.mu.Unlock()
+	if s.updates.checkedAt.IsZero() {
+		s.updates.latest, s.updates.releases, s.updates.checkedAt = best, channel, f.CheckedAt
+	}
+}
+
 // recordVersion notes, at startup, when the installation moved to a new version (ADR 0069).
 func (s *Server) recordVersion(ctx context.Context) {
 	if !releaseCheckable(s.cfg.Version) {
@@ -286,6 +329,23 @@ func (s *Server) checkForUpdate(ctx context.Context) {
 	s.updates.err = ""
 	s.updates.latest = rel
 	s.updates.releases = channel
+	// Kept for the next start, so a restart (an upgrade's above all) does not forget what it knew
+	// (ADR 0070): the releases from the running one on.
+	feed := releaseFeed{CheckedAt: s.updates.checkedAt, Releases: []Release{}, Images: map[string]string{}}
+	for _, r := range channel {
+		if !newer(s.cfg.Version, r.Version) {
+			feed.Releases = append(feed.Releases, r)
+			feed.Images[r.Version] = r.ImagesURL
+		}
+	}
+	if s.store == nil {
+		return // a test's server, without a database
+	}
+	go func() {
+		if err := s.store.SetSetting(context.WithoutCancel(ctx), releaseFeedKey, feed); err != nil {
+			s.log.Debug("keep the release list", "err", err)
+		}
+	}()
 	if rel != nil && newer(rel.Version, s.cfg.Version) {
 		s.log.Info("a newer Servera release is available", "current", s.cfg.Version, "latest", rel.Version)
 	}

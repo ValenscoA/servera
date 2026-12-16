@@ -47,7 +47,7 @@ months later, with apps that must keep serving. Four gaps remained:
    out as a zero-downtime redeploy). The edge restarts only when its own definition changes, and
    `upgrade.sh` says so beforehand: requests are refused for about a second. The path test fails if
    the app misses a request while the edge is unchanged.
-6. **Update notice.** The control plane asks GitHub for the newest release every 6 hours (a plain
+6. **Update notice.** The control plane asks GitHub for the newest release every 6 hours (every hour since [ADR 0070](0070-one-click-upgrade-of-every-server.md); a plain
    GET with `User-Agent: Servera/<version>`; nothing else is sent) and the dashboard shows it, with
    its notes and the command. `SERVERA_UPDATE_CHECK=off` turns it off. Projects shows a notice too
    ([ADR 0069](0069-update-notice-and-release-notes.md)).

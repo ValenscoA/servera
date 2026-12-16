@@ -75,6 +75,7 @@ record supersedes an earlier one.
 | [0067](0067-functions.md) | Functions | Accepted |
 | [0068](0068-railway-names-for-imports-only.md) | Railway's names for imported projects only | Accepted |
 | [0069](0069-update-notice-and-release-notes.md) | An update notice on Projects, and the running version's notes | Accepted |
+| [0070](0070-one-click-upgrade-of-every-server.md) | One click upgrades every server, and the dashboard stays with it | Accepted |
 
 ## Template
 
