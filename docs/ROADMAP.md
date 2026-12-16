@@ -458,7 +458,7 @@ replicas) or back within minutes (without), and Postgres with a replica fails ov
 
 - ✅ License chosen and applied (Apache-2.0); ✅ DCO sign-off, no CLA ([CONTRIBUTING.md](../CONTRIBUTING.md))
 - ✅ Repository public (2026-12-09), history cleaned of private data first
-- ✅ Guides for the major languages and frameworks, and the "move from Railway" guide; ○ docs site
+- ✅ Guides for the major languages and frameworks, and the "move from Railway" guide; ✅ docs site ([docs.servera.build](https://docs.servera.build))
 - ✅ README for the public: what it is, screenshots, install, upgrade, links
 - ✅ Responsible disclosure process ([SECURITY.md](../SECURITY.md)); ✅ internal security review
   ([ADR 0072](adr/0072-internal-security-review.md)); ○ external security review
