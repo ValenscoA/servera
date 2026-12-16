@@ -11,6 +11,100 @@
     }
   ],
   "paths": {
+    "/account/devices": {
+      "get": {
+        "description": "Requires a dashboard session or an unrestricted token.",
+        "operationId": "listDevices",
+        "responses": {
+          "default": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/Device"
+                  },
+                  "type": "array"
+                }
+              }
+            }
+          }
+        },
+        "x-servera-access": "signed-in"
+      }
+    },
+    "/account/devices/pairing": {
+      "post": {
+        "description": "Requires a dashboard session. The QR code works once, for two minutes.",
+        "operationId": "createDevicePairing",
+        "responses": {
+          "default": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DevicePairingResponse"
+                }
+              }
+            }
+          }
+        },
+        "x-servera-access": "signed-in"
+      }
+    },
+    "/account/devices/{deviceID}": {
+      "delete": {
+        "description": "Unpairs a phone: its token stops working at once.",
+        "operationId": "revokeDevice",
+        "parameters": [
+          {
+            "name": "deviceID",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "default": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "No Content"
+          }
+        },
+        "x-servera-access": "signed-in"
+      }
+    },
     "/auth/login": {
       "post": {
         "description": "Starts a session or returns a challenge when the account uses two-step sign-in.",
@@ -729,6 +823,45 @@
           }
         },
         "x-servera-access": "member"
+      }
+    },
+    "/devices/pair": {
+      "post": {
+        "description": "The phone exchanges the QR code's pairing code for a device token.",
+        "operationId": "pairDevice",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PairDeviceRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "default": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PairDeviceResponse"
+                }
+              }
+            }
+          }
+        },
+        "x-servera-access": "public"
       }
     },
     "/domains/{domainID}": {
@@ -16349,6 +16482,69 @@
         ],
         "type": "string"
       },
+      "Device": {
+        "properties": {
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "expiresAt": {
+            "format": "date-time",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "lastUsedAt": {
+            "format": "date-time",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "model": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "model",
+          "createdAt",
+          "lastUsedAt",
+          "expiresAt"
+        ],
+        "type": "object"
+      },
+      "DevicePairingResponse": {
+        "properties": {
+          "expiresAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "link": {
+            "description": "The servera://pair link the QR code holds.",
+            "type": "string"
+          },
+          "qr": {
+            "description": "The link as an SVG QR code.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "link",
+          "qr",
+          "expiresAt"
+        ],
+        "type": "object"
+      },
       "DisableTwoStepRequest": {
         "properties": {
           "code": {
@@ -20365,6 +20561,52 @@
           "updateImage",
           "rebuild",
           "pgdata"
+        ],
+        "type": "object"
+      },
+      "PairDeviceRequest": {
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "model": {
+            "description": "The phone's model, e.g. iPhone 17 Pro.",
+            "type": "string"
+          },
+          "name": {
+            "description": "The phone's name, e.g. Tayfun's iPhone.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "name"
+        ],
+        "type": "object"
+      },
+      "PairDeviceResponse": {
+        "properties": {
+          "deviceId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "installationId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "token": {
+            "description": "The device token, shown only once.",
+            "type": "string"
+          },
+          "version": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "token",
+          "deviceId",
+          "installationId",
+          "version"
         ],
         "type": "object"
       },

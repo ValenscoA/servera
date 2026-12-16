@@ -88,4 +88,18 @@ var accountRoutes = []route{
 	{Method: http.MethodDelete, Path: "/tokens/{tokenID}", Access: accessSignedIn,
 		Description: "Revokes one of the account's tokens. A restricted token can only revoke itself.",
 		Request:     tokenParams{}, Status: http.StatusNoContent, Handler: (*Server).deleteToken},
+
+	// Phones paired with the account (ADR 0075).
+	{Method: http.MethodPost, Path: "/account/devices/pairing", Access: accessSignedIn,
+		Description: "Requires a dashboard session. The QR code works once, for two minutes.",
+		Response:    devicePairingResponse{}, Status: http.StatusCreated, Handler: (*Server).createDevicePairing},
+	{Method: http.MethodPost, Path: "/devices/pair", Access: accessPublic,
+		Description: "The phone exchanges the QR code's pairing code for a device token.",
+		Request:     pairDeviceRequest{}, Response: pairDeviceResponse{}, Status: http.StatusCreated, Handler: (*Server).pairDevice},
+	{Method: http.MethodGet, Path: "/account/devices", Access: accessSignedIn,
+		Description: "Requires a dashboard session or an unrestricted token.",
+		Response:    []Device{}, Handler: (*Server).listDevices},
+	{Method: http.MethodDelete, Path: "/account/devices/{deviceID}", Access: accessSignedIn,
+		Description: "Unpairs a phone: its token stops working at once.",
+		Request:     deviceParams{}, Status: http.StatusNoContent, Handler: (*Server).revokeDevice},
 }

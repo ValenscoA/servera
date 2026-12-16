@@ -4,6 +4,57 @@
  */
 
 export interface paths {
+    "/account/devices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Requires a dashboard session or an unrestricted token. */
+        get: operations["listDevices"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/account/devices/pairing": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Requires a dashboard session. The QR code works once, for two minutes. */
+        post: operations["createDevicePairing"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/account/devices/{deviceID}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** @description Unpairs a phone: its token stops working at once. */
+        delete: operations["revokeDevice"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/auth/login": {
         parameters: {
             query?: never;
@@ -299,6 +350,23 @@ export interface paths {
         put?: never;
         /** @description Restarts a running deployment's containers without building. 409 when it is not running. */
         post: operations["restartDeployment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/devices/pair": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description The phone exchanges the QR code's pairing code for a device token. */
+        post: operations["pairDevice"];
         delete?: never;
         options?: never;
         head?: never;
@@ -4527,6 +4595,26 @@ export interface components {
         };
         /** @enum {string} */
         DeploymentStatus: "waiting" | "queued" | "building" | "deploying" | "active" | "failed" | "crashed" | "removed" | "cancelled" | "skipped";
+        Device: {
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            expiresAt: null | string;
+            /** Format: uuid */
+            id: string;
+            /** Format: date-time */
+            lastUsedAt: null | string;
+            model: string;
+            name: string;
+        };
+        DevicePairingResponse: {
+            /** Format: date-time */
+            expiresAt: string;
+            /** @description The servera://pair link the QR code holds. */
+            link: string;
+            /** @description The link as an SVG QR code. */
+            qr: string;
+        };
         DisableTwoStepRequest: {
             /** @description Authenticator or recovery code, required while two-step sign-in is enabled. */
             code?: string;
@@ -5635,6 +5723,22 @@ export interface components {
             support?: components["schemas"]["Support"];
             targets: string[];
             updateImage: string;
+            version: string;
+        };
+        PairDeviceRequest: {
+            code: string;
+            /** @description The phone's model, e.g. iPhone 17 Pro. */
+            model?: string;
+            /** @description The phone's name, e.g. Tayfun's iPhone. */
+            name: string;
+        };
+        PairDeviceResponse: {
+            /** Format: uuid */
+            deviceId: string;
+            /** Format: uuid */
+            installationId: string;
+            /** @description The device token, shown only once. */
+            token: string;
             version: string;
         };
         PasswordRotation: {
@@ -7020,6 +7124,90 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    listDevices: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Device"][];
+                };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    createDevicePairing: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DevicePairingResponse"];
+                };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    revokeDevice: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                deviceID: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
     login: {
         parameters: {
             query?: never;
@@ -7566,6 +7754,38 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    pairDevice: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PairDeviceRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PairDeviceResponse"];
+                };
             };
             default: {
                 headers: {

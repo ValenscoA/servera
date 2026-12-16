@@ -214,6 +214,9 @@ export const api = {
     request<Schemas['RecoveryCodesResponse']>('POST', '/me/two-step/recovery-codes', { body: input }),
   /** Signs out one session, or every other one ("others"). */
   endSession: (id: string) => request<void>('DELETE', `/me/sessions/${id}`),
+  devices: () => request<Schemas['Device'][]>('GET', '/account/devices'),
+  createDevicePairing: () => request<Schemas['DevicePairingResponse']>('POST', '/account/devices/pairing'),
+  revokeDevice: (id: UUID) => request<void>('DELETE', `/account/devices/${id}`),
   logout: () => request<void>('POST', '/auth/logout'),
   // Sign-in through an identity provider (ADR 0065).
   signInOptions: () => request<Schemas['SignInOptions']>('GET', '/auth/providers'),

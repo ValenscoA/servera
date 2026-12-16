@@ -21,6 +21,7 @@ import { useFlash } from '@/lib/motion'
 import { keys, meQuery } from '@/lib/queries'
 import type { AccountSecurity } from '@/lib/types'
 import { Dot, Initials, MoreRow, Section, SettingGroup, SettingRow, listClass } from '@/components/Pane'
+import { DevicesCard } from './DevicesCard'
 
 
 /** Your account (ADR 0034): who you are, two-step sign-in, the password, and where you are signed in. */
@@ -34,6 +35,8 @@ export function AccountSection() {
         <ProviderRows />
       </SettingGroup>
       <SessionsCard />
+      {/* Until the iPhone app is in the App Store (ADR 0075), only development builds offer to pair one. */}
+      {import.meta.env.DEV && <DevicesCard />}
     </div>
   )
 }

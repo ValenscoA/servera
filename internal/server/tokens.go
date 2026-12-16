@@ -72,7 +72,7 @@ func (s *Store) CreateScopedToken(ctx context.Context, userID uuid.UUID, name st
 }
 
 func (s *Store) ListAPITokens(ctx context.Context, userID uuid.UUID) ([]APIToken, error) {
-	rows, err := s.db.Query(ctx, `SELECT id,name,prefix,role,project_ids,created_at,last_used_at,expires_at FROM api_tokens WHERE user_id=$1 ORDER BY created_at DESC`, userID)
+	rows, err := s.db.Query(ctx, `SELECT id,name,prefix,role,project_ids,created_at,last_used_at,expires_at FROM api_tokens WHERE user_id=$1 AND kind='api' ORDER BY created_at DESC`, userID)
 	if err != nil {
 		return nil, err
 	}

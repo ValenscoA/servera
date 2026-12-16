@@ -9,6 +9,7 @@ export const keys = {
   setup: ['setup'] as const,
   me: ['me'] as const,
   accountSecurity: ['account', 'security'] as const,
+  devices: ['account', 'devices'] as const,
   cliLogin: (code: string) => ['cli-login', code] as const,
   invitation: (token: string) => ['invitation', token] as const,
   /** Who opened the invitation. Not `me`: a 401 here means nobody is signed in, and the app drops `me` on a 401. */

@@ -1,6 +1,6 @@
 # 0075. The iPhone app and its push relay
 
-- **Status:** Accepted (design; nothing built yet)
+- **Status:** Accepted (pairing built; the app and the relay in progress)
 - **Date:** 2026-12-16
 
 ## Context
@@ -59,7 +59,15 @@ publisher's key, and that key cannot be handed to thousands of installations.
 
 ### On the server
 
-A device-pairing endpoint, the device token kind and its list in the dashboard, and a **phone**
+**Pairing (built):** `POST /api/v1/account/devices/pairing`, from a dashboard session only, returns
+the QR code of a `servera://pair?url=…&id=…&code=…` link; the code is 160 random bits, kept only
+as its hash, and works once for two minutes. The phone posts it to `POST /api/v1/devices/pair`
+and gets a device token: a row of `api_tokens` of kind `device`, with the same ceiling the
+session puts on tokens (30 days for one through an identity provider, ADR 0072).
+`GET`/`DELETE /api/v1/account/devices` list and unpair phones. The dashboard offers pairing in
+development builds until the app is in the App Store.
+
+**Still to build:** a **phone**
 notification channel beside e-mail, Slack and webhooks ([alerts](../guides/alerts.md)), which sends through
 the relay. Live Activities are updated through the relay with Apple's push-to-update tokens.
 

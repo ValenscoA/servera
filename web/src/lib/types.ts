@@ -8,6 +8,8 @@ export type UUID = string
 export type ISODate = string
 
 export type User = Schemas['User']
+export type Device = Schemas['Device']
+export type DevicePairing = Schemas['DevicePairingResponse']
 
 export type Workspace = Schemas['Workspace']
 
