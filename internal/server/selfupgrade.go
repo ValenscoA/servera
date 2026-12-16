@@ -42,7 +42,7 @@ func (s *Server) releaseImages(ctx context.Context, rel *Release) (server, agent
 	if err != nil {
 		return "", "", err
 	}
-	resp, err := s.gitHTTP.Do(req)
+	resp, err := s.releaseClient().Do(req)
 	if err != nil {
 		return "", "", err
 	}

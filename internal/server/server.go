@@ -139,6 +139,9 @@ type Server struct {
 	registry *registryClient
 	gitHTTP  *http.Client
 	gitPoll  *http.Client
+	// releases reads the release feed and its image lists: addresses the operator configured
+	// (SERVERA_RELEASES_URL), so they may be on a private network when the installation allows it.
+	releases *http.Client
 	garage   *garageClient
 	updates  updateState
 	// nodeUp is the other servers' agents being upgraded after the control plane (ADR 0022).
@@ -183,6 +186,7 @@ func New(cfg Config, pool *pgxpool.Pool, box *secretbox.Box, web http.Handler, l
 	s.registry = newRegistryClient(netguard.Client(20*time.Second, false, true))
 	s.gitHTTP = netguard.Client(20*time.Second, false, true)
 	s.gitPoll = netguard.Client(20*time.Second, cfg.AllowPrivateDestinations, true)
+	s.releases = netguard.Client(20*time.Second, cfg.AllowPrivateDestinations, true)
 	if s.cfg.DataDir == "" {
 		s.cfg.DataDir = "/var/lib/servera-server"
 	}

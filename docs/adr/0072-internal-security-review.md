@@ -77,8 +77,8 @@ open on the [roadmap](../ROADMAP.md).
 ### Outbound requests and mail
 
 14. **`SERVERA_ALLOW_PRIVATE_DESTINATIONS` reaches what it names**: webhooks, notification
-    channels and Git polling. A compose file's URL (which any member gives), the update check and
-    registries never reach a private network. A client that follows redirects never goes from
+    channels and Git polling, and the release feed the operator configured. A compose file's URL
+    (which any member gives) and registries never reach a private network. A client that follows redirects never goes from
     `https` to `http`.
 15. **An unsigned webhook is refused before its body is read**, and mail headers lose every control
     character, not only newlines.

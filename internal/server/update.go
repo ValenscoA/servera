@@ -133,7 +133,7 @@ func (s *Server) fetchReleases(ctx context.Context) ([]Release, error) {
 	}
 	req.Header.Set("Accept", "application/vnd.github+json")
 	req.Header.Set("User-Agent", "Servera/"+s.cfg.Version)
-	resp, err := s.gitHTTP.Do(req)
+	resp, err := s.releaseClient().Do(req)
 	if err != nil {
 		return nil, err
 	}
@@ -465,4 +465,12 @@ func (s *Server) postVersionCheck(w http.ResponseWriter, r *http.Request) {
 	}
 	s.checkForUpdate(r.Context())
 	writeJSON(w, http.StatusOK, s.versionInfoFor(r.Context(), principal(r.Context()).UserID.String()))
+}
+
+// releaseClient is the client for the release feed; tests that build a Server by hand give gitHTTP.
+func (s *Server) releaseClient() *http.Client {
+	if s.releases != nil {
+		return s.releases
+	}
+	return s.gitHTTP
 }
