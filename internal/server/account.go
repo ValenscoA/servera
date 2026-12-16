@@ -344,7 +344,7 @@ type accountSecurity struct {
 
 type AccountProvider struct {
 	ID        uuid.UUID `json:"id"`
-	Kind      string    `json:"kind" enum:"oidc,github"`
+	Kind      string    `json:"kind" enum:"oidc,github,saml"`
 	Name      string    `json:"name"`
 	Connected bool      `json:"connected"`
 }

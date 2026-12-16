@@ -76,6 +76,7 @@ export type ServiceConfig = Schemas['ServiceConfig']
 export type PoolingConfig = Schemas['PoolingConfig']
 export type SignInProvider = Schemas['SignInProvider']
 export type SaveSignInProviderRequest = Schemas['SaveSignInProviderRequest']
+export type GroupMapping = Schemas['GroupMapping']
 
 // ---- deployments ----
 

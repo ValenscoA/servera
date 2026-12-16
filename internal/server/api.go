@@ -376,6 +376,10 @@ func (s *Server) login(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusUnauthorized, "email or password is incorrect")
 		return
 	}
+	if u.Disabled {
+		writeError(w, http.StatusForbidden, "this account is disabled; ask the installation's administrator")
+		return
+	}
 	// With providers only, passwords are the installation administrators' way in (ADR 0065).
 	if !u.Admin && s.signInPolicy(r.Context()).ProvidersOnly {
 		writeError(w, http.StatusForbidden, "this installation signs in through its identity provider: use the button above")

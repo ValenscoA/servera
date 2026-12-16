@@ -66,7 +66,10 @@ type User struct {
 	TwoStep bool `json:"twoStep"`
 	// Admin administers the installation: servers, its settings, upgrades (ADR 0042).
 	Admin bool `json:"admin"`
-	hash  string
+	// Disabled accounts (ADR 0073: a provider deactivated them) cannot sign in, and their tokens do
+	// not work.
+	Disabled bool `json:"disabled,omitempty"`
+	hash     string
 }
 
 type Workspace struct {
@@ -471,15 +474,15 @@ func (s *Store) CreateOwner(ctx context.Context, email, name, hash string) (*Use
 
 func (s *Store) UserByEmail(ctx context.Context, email string) (*User, error) {
 	u := &User{}
-	err := s.db.QueryRow(ctx, `SELECT id,email,name,created_at,password_hash,totp_enabled_at IS NOT NULL,admin FROM users WHERE lower(email)=lower($1)`, email).
-		Scan(&u.ID, &u.Email, &u.Name, &u.CreatedAt, &u.hash, &u.TwoStep, &u.Admin)
+	err := s.db.QueryRow(ctx, `SELECT id,email,name,created_at,password_hash,totp_enabled_at IS NOT NULL,admin,disabled_at IS NOT NULL FROM users WHERE lower(email)=lower($1)`, email).
+		Scan(&u.ID, &u.Email, &u.Name, &u.CreatedAt, &u.hash, &u.TwoStep, &u.Admin, &u.Disabled)
 	return u, mapErr(err)
 }
 
 func (s *Store) UserByID(ctx context.Context, id uuid.UUID) (*User, error) {
 	u := &User{}
-	err := s.db.QueryRow(ctx, `SELECT id,email,name,created_at,password_hash,totp_enabled_at IS NOT NULL,admin FROM users WHERE id=$1`, id).
-		Scan(&u.ID, &u.Email, &u.Name, &u.CreatedAt, &u.hash, &u.TwoStep, &u.Admin)
+	err := s.db.QueryRow(ctx, `SELECT id,email,name,created_at,password_hash,totp_enabled_at IS NOT NULL,admin,disabled_at IS NOT NULL FROM users WHERE id=$1`, id).
+		Scan(&u.ID, &u.Email, &u.Name, &u.CreatedAt, &u.hash, &u.TwoStep, &u.Admin, &u.Disabled)
 	return u, mapErr(err)
 }
 
@@ -496,7 +499,8 @@ func (s *Store) SessionUser(ctx context.Context, idHash []byte, ttl, maxAge time
 	// A session started through a provider keeps its day (ADR 0065); a password session slides.
 	err := s.db.QueryRow(ctx, `UPDATE sessions SET last_seen_at=now(),
 		expires_at=CASE WHEN sso THEN expires_at ELSE least(greatest(expires_at, now()+make_interval(secs => $2)), created_at+make_interval(secs => $3)) END
-		WHERE id_hash=$1 AND expires_at > now() AND created_at > now()-make_interval(secs => $3) RETURNING user_id`,
+		WHERE id_hash=$1 AND expires_at > now() AND created_at > now()-make_interval(secs => $3)
+			AND NOT EXISTS (SELECT 1 FROM users u WHERE u.id=sessions.user_id AND u.disabled_at IS NOT NULL) RETURNING user_id`,
 		idHash, ttl.Seconds(), maxAge.Seconds()).Scan(&uid)
 	return uid, mapErr(err)
 }

@@ -71,6 +71,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/auth/saml/acs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Where the identity provider posts its SAML response; only answers to Servera's own requests are taken. */
+        post: operations["samlACS"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/saml/metadata": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Servera's SAML service provider metadata, to give identity providers. */
+        get: operations["samlMetadataHandler"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/auth/sso/callback": {
         parameters: {
             query?: never;
@@ -1628,6 +1662,116 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/scim/v2/{providerID}/Groups": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Authenticated by the provider's SCIM token (Bearer), not by a Servera session or API token. Filters: displayName or externalId eq "…". */
+        get: operations["scimListGroups"];
+        put?: never;
+        /** @description Authenticated by the provider's SCIM token (Bearer), not by a Servera session or API token. */
+        post: operations["scimCreateGroup"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/scim/v2/{providerID}/Groups/{scimGroupID}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Authenticated by the provider's SCIM token (Bearer), not by a Servera session or API token. */
+        get: operations["scimGetGroup"];
+        /** @description Authenticated by the provider's SCIM token (Bearer), not by a Servera session or API token. */
+        put: operations["scimReplaceGroup"];
+        post?: never;
+        /** @description Authenticated by the provider's SCIM token (Bearer), not by a Servera session or API token. */
+        delete: operations["scimDeleteGroup"];
+        options?: never;
+        head?: never;
+        /** @description Authenticated by the provider's SCIM token (Bearer), not by a Servera session or API token. */
+        patch: operations["scimPatchGroup"];
+        trace?: never;
+    };
+    "/scim/v2/{providerID}/ResourceTypes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Authenticated by the provider's SCIM token (Bearer), not by a Servera session or API token. */
+        get: operations["scimResourceTypes"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/scim/v2/{providerID}/ServiceProviderConfig": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Authenticated by the provider's SCIM token (Bearer), not by a Servera session or API token. */
+        get: operations["scimServiceProviderConfig"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/scim/v2/{providerID}/Users": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Authenticated by the provider's SCIM token (Bearer), not by a Servera session or API token. Filters: userName, externalId or id eq "…". */
+        get: operations["scimListUsers"];
+        put?: never;
+        /** @description Authenticated by the provider's SCIM token (Bearer), not by a Servera session or API token. An existing account of the address is linked, not made again. */
+        post: operations["scimCreateUser"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/scim/v2/{providerID}/Users/{scimUserID}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Authenticated by the provider's SCIM token (Bearer), not by a Servera session or API token. */
+        get: operations["scimGetUser"];
+        /** @description Authenticated by the provider's SCIM token (Bearer), not by a Servera session or API token. */
+        put: operations["scimReplaceUser"];
+        post?: never;
+        /** @description Authenticated by the provider's SCIM token (Bearer), not by a Servera session or API token. Deactivates the account; it is never deleted. */
+        delete: operations["scimDeleteUser"];
+        options?: never;
+        head?: never;
+        /** @description Authenticated by the provider's SCIM token (Bearer), not by a Servera session or API token. active false deactivates the account. */
+        patch: operations["scimPatchUser"];
+        trace?: never;
+    };
     "/services/{serviceID}": {
         parameters: {
             query?: never;
@@ -2809,6 +2953,23 @@ export interface paths {
         patch: operations["updateSignInProvider"];
         trace?: never;
     };
+    "/settings/sign-in/providers/{providerID}/scim-token": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Makes the provider's SCIM token, replacing any it had; shown once. */
+        post: operations["createSCIMToken"];
+        delete: operations["deleteSCIMToken"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/settings/smtp": {
         parameters: {
             query?: never;
@@ -3362,7 +3523,7 @@ export interface components {
             /** Format: uuid */
             id: string;
             /** @enum {string} */
-            kind: "oidc" | "github";
+            kind: "oidc" | "github" | "saml";
             name: string;
         };
         AccountSecurity: {
@@ -4529,6 +4690,10 @@ export interface components {
             level: "good" | "info" | "warning" | "critical";
             title: string;
         };
+        FormDataSamlACSRequest: {
+            RelayState: string;
+            SAMLResponse: string;
+        };
         FunctionActivity: {
             /** Format: int64 */
             coldStarts: number;
@@ -4711,6 +4876,14 @@ export interface components {
             /** @description Whether GitHub can reach the installation at its public HTTPS URL. */
             webhooks: boolean;
             workspaces?: components["schemas"]["WorkspaceGitHub"][];
+        };
+        GroupMapping: {
+            /** @description The group's name or id, as the provider sends it. */
+            group: string;
+            /** @enum {string} */
+            role: "viewer" | "member" | "admin";
+            /** Format: uuid */
+            workspaceId: string;
         };
         HTTPLogEntry: {
             /** Format: int64 */
@@ -5663,7 +5836,7 @@ export interface components {
             /** Format: uuid */
             id: string;
             /** @enum {string} */
-            kind: "oidc" | "github";
+            kind: "oidc" | "github" | "saml";
             name: string;
         };
         PutBackupTargetRequest: {
@@ -6058,14 +6231,19 @@ export interface components {
             clientId?: string;
             /** @description Empty keeps the secret the provider has. */
             clientSecret?: string;
+            groupMappings?: components["schemas"]["GroupMapping"][];
+            groupsClaim?: string;
             issuer?: string;
             /** @enum {string} */
             joinRole?: "viewer" | "member" | "admin";
             /** Format: uuid */
             joinWorkspaceId?: string;
             /** @enum {string} */
-            kind: "oidc" | "github";
+            kind: "oidc" | "github" | "saml";
             name: string;
+            requireGroup?: boolean;
+            samlMetadata?: string;
+            samlMetadataUrl?: string;
             trustEmail?: boolean;
         };
         ScaleConfig: {
@@ -6079,6 +6257,60 @@ export interface components {
             stopAfterSeconds?: number;
             /** @description How long one request may take. 0 = 60. */
             timeoutSeconds?: number;
+        };
+        ScimEmail: {
+            primary?: boolean;
+            type?: string;
+            value: string;
+        };
+        ScimGroup: {
+            displayName: string;
+            externalId?: string;
+            id: string;
+            members: components["schemas"]["ScimMember"][] | null;
+            meta?: components["schemas"]["ScimMeta"];
+            schemas: string[] | null;
+        };
+        ScimList: {
+            Resources: unknown[] | null;
+            itemsPerPage: number;
+            schemas: string[] | null;
+            startIndex: number;
+            totalResults: number;
+        };
+        ScimMember: {
+            display?: string;
+            value: string;
+        };
+        ScimMeta: {
+            /** Format: date-time */
+            created: string;
+            /** Format: date-time */
+            lastModified: string;
+            location: string;
+            resourceType: string;
+        };
+        ScimName: {
+            familyName?: string;
+            formatted?: string;
+            givenName?: string;
+        };
+        ScimTokenResponse: {
+            /** @description Shown once: give it to the identity provider. */
+            token: string;
+            /** @description The SCIM base URL to give the identity provider. */
+            url: string;
+        };
+        ScimUser: {
+            active: boolean;
+            displayName?: string;
+            emails?: components["schemas"]["ScimEmail"][];
+            externalId?: string;
+            id: string;
+            meta?: components["schemas"]["ScimMeta"];
+            name?: components["schemas"]["ScimName"];
+            schemas: string[] | null;
+            userName: string;
         };
         Series: {
             /** Format: uuid */
@@ -6246,6 +6478,9 @@ export interface components {
             clientId?: string;
             /** Format: date-time */
             createdAt: string;
+            groupMappings: components["schemas"]["GroupMapping"][];
+            groupsClaim: string;
+            hasSamlMetadata: boolean;
             hasSecret: boolean;
             /** Format: uuid */
             id: string;
@@ -6256,8 +6491,11 @@ export interface components {
             /** Format: uuid */
             joinWorkspaceId?: string;
             /** @enum {string} */
-            kind: "oidc" | "github";
+            kind: "oidc" | "github" | "saml";
             name: string;
+            requireGroup: boolean;
+            samlMetadataUrl?: string;
+            scim: boolean;
             trustEmail: boolean;
         };
         SignInSettings: {
@@ -6265,6 +6503,8 @@ export interface components {
             providers: components["schemas"]["SignInProvider"][];
             /** @description Where providers send people back: give it to the provider. */
             redirectUri: string;
+            samlAcsUrl: string;
+            samlEntityId: string;
         };
         SmtpStatus: {
             configured: boolean;
@@ -6514,14 +6754,19 @@ export interface components {
             clientId?: string;
             /** @description Empty keeps the secret the provider has. */
             clientSecret?: string;
+            groupMappings?: components["schemas"]["GroupMapping"][];
+            groupsClaim?: string;
             issuer?: string;
             /** @enum {string} */
             joinRole?: "viewer" | "member" | "admin";
             /** Format: uuid */
             joinWorkspaceId?: string;
             /** @enum {string} */
-            kind: "oidc" | "github";
+            kind: "oidc" | "github" | "saml";
             name: string;
+            requireGroup?: boolean;
+            samlMetadata?: string;
+            samlMetadataUrl?: string;
             trustEmail?: boolean;
         };
         UpdateTCPProxyRequest: {
@@ -6606,6 +6851,7 @@ export interface components {
             admin: boolean;
             /** Format: date-time */
             createdAt: string;
+            disabled?: boolean;
             email: string;
             /** Format: uuid */
             id: string;
@@ -6878,6 +7124,68 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SignInOptions"];
+                };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    samlACS: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/x-www-form-urlencoded": components["schemas"]["FormDataSamlACSRequest"];
+            };
+        };
+        responses: {
+            /** @description Found */
+            302: {
+                headers: {
+                    Location: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/html": string;
+                };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    samlMetadataHandler: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    Location: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/samlmetadata+xml": string;
                 };
             };
             default: {
@@ -10507,6 +10815,462 @@ export interface operations {
             };
         };
     };
+    scimListGroups: {
+        parameters: {
+            query?: {
+                filter?: string;
+                startIndex?: number;
+                count?: number;
+            };
+            header?: never;
+            path: {
+                providerID: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/scim+json": string;
+                };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    scimCreateGroup: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                providerID: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/scim+json": string;
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/scim+json": string;
+                };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    scimGetGroup: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                providerID: string;
+                scimGroupID: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/scim+json": string;
+                };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    scimReplaceGroup: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                providerID: string;
+                scimGroupID: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/scim+json": string;
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/scim+json": string;
+                };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    scimDeleteGroup: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                providerID: string;
+                scimGroupID: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    scimPatchGroup: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                providerID: string;
+                scimGroupID: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/scim+json": string;
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/scim+json": string;
+                };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    scimResourceTypes: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                providerID: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/scim+json": string;
+                };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    scimServiceProviderConfig: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                providerID: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/scim+json": string;
+                };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    scimListUsers: {
+        parameters: {
+            query?: {
+                filter?: string;
+                startIndex?: number;
+                count?: number;
+            };
+            header?: never;
+            path: {
+                providerID: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/scim+json": string;
+                };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    scimCreateUser: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                providerID: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/scim+json": string;
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/scim+json": string;
+                };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    scimGetUser: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                providerID: string;
+                scimUserID: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/scim+json": string;
+                };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    scimReplaceUser: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                providerID: string;
+                scimUserID: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/scim+json": string;
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/scim+json": string;
+                };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    scimDeleteUser: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                providerID: string;
+                scimUserID: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    scimPatchUser: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                providerID: string;
+                scimUserID: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/scim+json": string;
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/scim+json": string;
+                };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
     getService: {
         parameters: {
             query?: never;
@@ -13727,6 +14491,64 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["SignInProvider"];
                 };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    createSCIMToken: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                providerID: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScimTokenResponse"];
+                };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    deleteSCIMToken: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                providerID: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             default: {
                 headers: {

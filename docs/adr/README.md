@@ -78,6 +78,7 @@ record supersedes an earlier one.
 | [0070](0070-one-click-upgrade-of-every-server.md) | One click upgrades every server, and the dashboard stays with it | Accepted |
 | [0071](0071-control-plane-postgres-major-upgrades.md) | Control-plane PostgreSQL major upgrades | Accepted |
 | [0072](0072-internal-security-review.md) | Internal security review before 1.0 | Accepted |
+| [0073](0073-groups-scim-and-saml.md) | Groups, SCIM and SAML | Accepted |
 
 ## Template
 

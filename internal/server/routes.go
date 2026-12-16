@@ -50,7 +50,10 @@ type route struct {
 	ResponseContentType string
 	AlternateStatus     int // a second success when the operation has two outcomes
 	AlternateResponse   any
-	Handler             func(*Server, http.ResponseWriter, *http.Request)
+	// CrossSite: another site posts here by design (a SAML identity provider's response), so the
+	// Origin check of public routes does not apply; the handler binds the request itself.
+	CrossSite bool
+	Handler   func(*Server, http.ResponseWriter, *http.Request)
 }
 
 func (rt route) status() int {
@@ -62,7 +65,7 @@ func (rt route) status() int {
 
 var declaredRoutes = slices.Concat(serviceRoutes, projectRoutes, projectToolRoutes, observabilityRoutes, workspaceRoutes,
 	registryRoutes, auditRoutes, cronRoutes, accountRoutes, systemRoutes, settingsRoutes, integrationRoutes, resourceRoutes,
-	changeSetRoutes, envSyncRoutes, domainRoutes, poolingRoutes, signInRoutes, sleepRoutes)
+	changeSetRoutes, envSyncRoutes, domainRoutes, poolingRoutes, signInRoutes, scimRoutes, sleepRoutes)
 
 var serviceRoutes = []route{
 	{Method: http.MethodGet, Path: "/openapi.json", Access: accessPublic,
@@ -336,7 +339,7 @@ func (h declaredHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	// refuses another site's request as requireAuth does for signed-in ones: a form on another site
 	// could otherwise sign a visitor in to the attacker's account (login CSRF). Requests without an
 	// Origin, such as webhooks and the CLI, pass.
-	if h.rt.Access == accessPublic && r.Method != http.MethodGet && r.Method != http.MethodHead && !h.s.sameOrigin(r) {
+	if h.rt.Access == accessPublic && !h.rt.CrossSite && r.Method != http.MethodGet && r.Method != http.MethodHead && !h.s.sameOrigin(r) {
 		writeError(w, http.StatusForbidden, "cross-origin request rejected")
 		return
 	}

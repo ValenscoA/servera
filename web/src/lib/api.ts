@@ -225,6 +225,9 @@ export const api = {
   updateSignInProvider: (id: UUID, input: Schemas['SaveSignInProviderRequest']) =>
     request<Schemas['SignInProvider']>('PATCH', `/settings/sign-in/providers/${id}`, { body: input }),
   deleteSignInProvider: (id: UUID) => request<void>('DELETE', `/settings/sign-in/providers/${id}`),
+  // SCIM provisioning (ADR 0073): a new token replaces the old one and is shown once.
+  createScimToken: (id: UUID) => request<Schemas['ScimTokenResponse']>('POST', `/settings/sign-in/providers/${id}/scim-token`),
+  deleteScimToken: (id: UUID) => request<void>('DELETE', `/settings/sign-in/providers/${id}/scim-token`),
   me: () => request<Me>('GET', '/me'),
   acceptMyInvite: (id: string) => request<Schemas['AcceptedInvite']>('POST', `/me/invites/${id}/accept`),
   declineMyInvite: (id: string) => request<void>('POST', `/me/invites/${id}/decline`),

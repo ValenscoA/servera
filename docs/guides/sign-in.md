@@ -1,9 +1,12 @@
 # Signing in with an identity provider
 
 Settings → **Sign-in** lets people sign in with an account they already have: Google, Microsoft
-Entra, Okta, Keycloak, Authentik, GitLab or any other OpenID Connect provider, or GitHub through the
-installation's GitHub App ([ADR 0065](../adr/0065-sign-in-with-an-identity-provider.md)). Only the
-installation's administrators see this page.
+Entra, Okta, Keycloak, Authentik, GitLab or any other OpenID Connect provider, a SAML 2.0 identity
+provider (ADFS, OneLogin, Shibboleth…), or GitHub through the installation's GitHub App
+([ADR 0065](../adr/0065-sign-in-with-an-identity-provider.md),
+[ADR 0073](../adr/0073-groups-scim-and-saml.md)). A provider's groups can give workspaces, and SCIM
+lets it add and deactivate people. Only the installation's administrators see this page, and only
+from the dashboard: an API token cannot change it.
 
 ## Adding a provider
 
@@ -64,6 +67,24 @@ that comes before `/.well-known/openid-configuration` in the provider's discover
 The secret is stored encrypted and never shown again; leave it empty when you edit the provider to
 keep it.
 
+### SAML 2.0
+
+For an identity provider that speaks SAML rather than OpenID Connect, pick **SAML 2.0**:
+
+1. Add Servera to the identity provider as a SAML application (in ADFS, a relying party trust).
+   Give it Servera's **entity ID** (`https://<your panel>/api/v1/auth/saml/metadata`, which is
+   also Servera's metadata, for providers that import it) and its **ACS URL**
+   (`https://<your panel>/api/v1/auth/saml/acs`). The dialog copies both.
+2. Have it send the person's e-mail address, as the NameID or in a `mail` / `email` attribute,
+   **sign its assertions**, and send groups if you map them (below).
+3. Give Servera the identity provider's **metadata URL** (or paste its XML). Servera reads it when
+   you save; save again to pick up a renewed signing certificate.
+
+Servera accepts only signed answers to its own requests, from the browser that asked: sign-in starts
+on Servera's sign-in page, not from the identity provider's app portal (an unsolicited answer cannot
+be tied to a browser). Its addresses are taken as checked: the identity provider is yours and signs
+what it says.
+
 ## Who gets in
 
 - **Someone with a Servera account** signs in to it when the provider confirms the same e-mail
@@ -97,6 +118,45 @@ provider shut out is out of Servera within a day. An API token or a `servera log
 session expires within 30 days, so it does not outlast the provider's say for long. Removing someone from a workspace takes effect at
 once, as always. Signing out forgets the provider, so the next sign-in is a choice.
 
+## Groups
+
+A provider can give workspaces by group. Under **Groups** in the provider's dialog, each row names a
+group as the provider sends it, a workspace and a role (viewer, member or admin):
+
+| Group | Workspace | Role |
+|---|---|---|
+| `engineering` | Acme | Member |
+| `platform` | Acme | Admin |
+
+- At each sign-in, the mapped workspaces follow the person's groups: the highest role of their
+  groups, and a workspace that a group gave and no group gives any longer is left. A membership made
+  by an invitation or by hand is never changed by a group.
+- Someone new with a mapped group gets an account, as an invitation would give them.
+- **Only people in these groups** turns everyone else away at sign-in.
+- The groups come from the `groups` claim (OpenID Connect) or attribute (SAML); name another under
+  **Groups claim** / **Groups attribute**. For SAML, the usual attributes of ADFS and Shibboleth are
+  read too. Microsoft Entra sends group object IDs unless the app is set to send names; map what it
+  sends. Owners are made by people, never by a group.
+
+## Provisioning (SCIM)
+
+With SCIM the identity provider adds people to Servera and, more importantly, deactivates them the
+moment they leave, instead of at their next sign-in. In the provider's dialog, **SCIM provisioning →
+Turn On** shows the **SCIM base URL** (`https://<your panel>/api/v1/scim/v2/<provider id>`) and a
+**token**, once; give both to the identity provider's provisioning settings (Okta: SCIM 2.0 with
+HTTP header authentication; Entra: Provisioning → Automatic, Tenant URL and Secret token).
+
+- **Users**: a provisioned address that already has an account is linked to it; others get an
+  account without a password, which signs in through the provider. Deactivating a user (or deleting
+  it) disables the account: its sessions end, its API tokens stop working, and it cannot sign in
+  until the provider activates it again. Accounts are never deleted: who deployed what stays in the
+  audit log.
+- **Groups**: pushed groups feed the same mapping as sign-in groups, applied as soon as the provider
+  sends a change.
+- The provider reaches the accounts of its **E-mail domains** (all, when it names none), never an
+  installation administrator's active state: an administrator is disabled in Servera.
+- **New Token** replaces the token; **Turn Off** stops it. Accounts stay as they are.
+
 ## Providers only
 
 Settings → Sign-in → **Only through identity providers** turns passwords off for everyone except the
@@ -116,4 +176,4 @@ settings):
 
 ## Not here yet
 
-SAML, provisioning from the provider (SCIM), and mapping the provider's groups to workspace roles.
+Signing in from the identity provider's app portal (IdP-initiated SAML), and SAML single logout.

@@ -44,7 +44,7 @@ const ssoSessionTTL = 24 * time.Hour
 // SignInProvider is an identity provider people sign in with.
 type SignInProvider struct {
 	ID   uuid.UUID `json:"id"`
-	Kind string    `json:"kind" enum:"oidc,github"`
+	Kind string    `json:"kind" enum:"oidc,github,saml"`
 	// Name is what the button says: Continue with <name>.
 	Name   string `json:"name"`
 	Issuer string `json:"issuer,omitempty" description:"The provider's OpenID Connect issuer, e.g. https://accounts.google.com."`
@@ -61,18 +61,37 @@ type SignInProvider struct {
 	// with JoinRole. Without it only invited people get an account.
 	JoinWorkspaceID *uuid.UUID `json:"joinWorkspaceId,omitempty"`
 	JoinRole        string     `json:"joinRole" enum:"viewer,member,admin"`
-	CreatedAt       time.Time  `json:"createdAt"`
+	// GroupsClaim is the claim (OpenID) or attribute (SAML) carrying a person's groups; empty is
+	// "groups". GroupMappings give each group a workspace and a role (ADR 0073).
+	GroupsClaim   string         `json:"groupsClaim"`
+	GroupMappings []GroupMapping `json:"groupMappings" nullable:"false"`
+	// RequireGroup lets in only people in one of the mapped groups.
+	RequireGroup bool `json:"requireGroup"`
+	// SAMLMetadataURL is where the identity provider's metadata was fetched from; HasSAMLMetadata
+	// says Servera has it.
+	SAMLMetadataURL string `json:"samlMetadataUrl,omitempty"`
+	HasSAMLMetadata bool   `json:"hasSamlMetadata"`
+	samlMetadata    string
+	// SCIM says the provider has a SCIM token (ADR 0073); the token is shown once, when made.
+	SCIM      bool      `json:"scim"`
+	CreatedAt time.Time `json:"createdAt"`
 }
 
-const providerCols = `id,kind,name,issuer,client_id,client_secret,allowed_domains,trust_email,join_workspace_id,join_role,created_at`
+const providerCols = `id,kind,name,issuer,client_id,client_secret,allowed_domains,trust_email,join_workspace_id,join_role,created_at,
+	groups_claim,group_mappings,require_group,saml_metadata,saml_metadata_url,scim_token_hash IS NOT NULL`
 
 func (s *Store) scanProvider(r pgx.Row) (SignInProvider, error) {
 	var p SignInProvider
 	var secret []byte
 	err := r.Scan(&p.ID, &p.Kind, &p.Name, &p.Issuer, &p.ClientID, &secret, &p.AllowedDomains, &p.TrustEmail,
-		&p.JoinWorkspaceID, &p.JoinRole, &p.CreatedAt)
+		&p.JoinWorkspaceID, &p.JoinRole, &p.CreatedAt, &p.GroupsClaim, &p.GroupMappings, &p.RequireGroup,
+		&p.samlMetadata, &p.SAMLMetadataURL, &p.SCIM)
 	if err != nil {
 		return p, mapErr(err)
+	}
+	p.HasSAMLMetadata = p.samlMetadata != ""
+	if p.GroupMappings == nil {
+		p.GroupMappings = []GroupMapping{}
 	}
 	if len(secret) > 0 {
 		p.HasSecret = true
@@ -104,11 +123,18 @@ func (s *Store) SaveSignInProvider(ctx context.Context, p SignInProvider, secret
 	if secret != "" {
 		sealed = s.box.Seal([]byte(secret), p.ID[:])
 	}
-	_, err := s.db.Exec(ctx, `INSERT INTO sign_in_providers (id,kind,name,issuer,client_id,client_secret,allowed_domains,trust_email,join_workspace_id,join_role)
-		VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)
+	mappings := p.GroupMappings
+	if mappings == nil {
+		mappings = []GroupMapping{}
+	}
+	_, err := s.db.Exec(ctx, `INSERT INTO sign_in_providers (id,kind,name,issuer,client_id,client_secret,allowed_domains,trust_email,join_workspace_id,join_role,
+			groups_claim,group_mappings,require_group,saml_metadata,saml_metadata_url)
+		VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15)
 		ON CONFLICT (id) DO UPDATE SET name=$3, issuer=$4, client_id=$5, client_secret=coalesce($6, sign_in_providers.client_secret),
-			allowed_domains=$7, trust_email=$8, join_workspace_id=$9, join_role=$10`,
-		p.ID, p.Kind, p.Name, p.Issuer, p.ClientID, sealed, p.AllowedDomains, p.TrustEmail, p.JoinWorkspaceID, p.JoinRole)
+			allowed_domains=$7, trust_email=$8, join_workspace_id=$9, join_role=$10, groups_claim=$11, group_mappings=$12,
+			require_group=$13, saml_metadata=$14, saml_metadata_url=$15`,
+		p.ID, p.Kind, p.Name, p.Issuer, p.ClientID, sealed, p.AllowedDomains, p.TrustEmail, p.JoinWorkspaceID, p.JoinRole,
+		p.GroupsClaim, mappings, p.RequireGroup, p.samlMetadata, p.SAMLMetadataURL)
 	return mapErr(err)
 }
 
@@ -136,7 +162,7 @@ func (s *Store) LinkIdentity(ctx context.Context, providerID uuid.UUID, subject 
 // CreateSSOUser makes the account of someone who signed in through a provider: it accepts every
 // open invitation for their address and, when the provider says so, joins its workspace. Nothing is
 // made when neither gives them a workspace (errNoInvitation). The account has no password.
-func (s *Store) CreateSSOUser(ctx context.Context, p SignInProvider, subject, email, name string) (*User, error) {
+func (s *Store) CreateSSOUser(ctx context.Context, p SignInProvider, subject, email, name string, groups []string) (*User, error) {
 	u := &User{ID: ids.New(), Email: email, Name: name, CreatedAt: time.Now()}
 	err := s.tx(ctx, func(tx pgx.Tx) error {
 		rows, err := tx.Query(ctx, `SELECT id FROM workspace_invites WHERE lower(email)=lower($1)
@@ -148,7 +174,7 @@ func (s *Store) CreateSSOUser(ctx context.Context, p SignInProvider, subject, em
 		if err != nil {
 			return err
 		}
-		if len(invites) == 0 && p.JoinWorkspaceID == nil {
+		if len(invites) == 0 && p.JoinWorkspaceID == nil && len(p.mappedRoles(groups)) == 0 {
 			return errNoInvitation
 		}
 		if _, err := tx.Exec(ctx, `INSERT INTO users (id,email,name,password_hash,admin) VALUES ($1,$2,$3,'',false)`, u.ID, email, name); err != nil {
@@ -165,8 +191,10 @@ func (s *Store) CreateSSOUser(ctx context.Context, p SignInProvider, subject, em
 				return err
 			}
 		}
-		_, err = tx.Exec(ctx, `INSERT INTO user_identities (provider_id,subject,user_id,email) VALUES ($1,$2,$3,$4)`, p.ID, subject, u.ID, email)
-		return err
+		if _, err = tx.Exec(ctx, `INSERT INTO user_identities (provider_id,subject,user_id,email) VALUES ($1,$2,$3,$4)`, p.ID, subject, u.ID, email); err != nil {
+			return err
+		}
+		return applyGroupMappings(ctx, tx, p, u.ID, groups)
 	})
 	if err != nil {
 		return nil, mapErr(err)
@@ -209,6 +237,8 @@ type ssoFlow struct {
 	nonce    string
 	redirect string
 	at       time.Time
+	// samlRequest is the id of the SAML request, which the response must answer (ADR 0073).
+	samlRequest string
 }
 
 type ssoFlows struct {
@@ -324,7 +354,7 @@ type ssoStartRequest struct {
 
 type publicSignInProvider struct {
 	ID   uuid.UUID `json:"id"`
-	Kind string    `json:"kind" enum:"oidc,github"`
+	Kind string    `json:"kind" enum:"oidc,github,saml"`
 	Name string    `json:"name"`
 }
 
@@ -358,6 +388,10 @@ func (s *Server) ssoStart(w http.ResponseWriter, r *http.Request) {
 	p, err := s.store.SignInProvider(r.Context(), id)
 	if err != nil {
 		s.ssoFail(w, r, "This way of signing in is no longer offered.")
+		return
+	}
+	if p.Kind == "saml" {
+		s.samlStart(w, r, p)
 		return
 	}
 	cfg, _, err := s.oauthConfig(r.Context(), p)
@@ -394,6 +428,7 @@ func (s *Server) ssoFail(w http.ResponseWriter, r *http.Request, msg string) {
 type ssoIdentity struct {
 	subject, email, name string
 	verified             bool
+	groups               []string // nil when the provider sent none
 }
 
 type ssoCallbackRequest struct {
@@ -433,6 +468,17 @@ func (s *Server) ssoCallback(w http.ResponseWriter, r *http.Request) {
 		s.ssoFail(w, r, p.Name+" did not confirm who you are. Try again.")
 		return
 	}
+	s.finishSSO(w, r, p, fl, id)
+}
+
+// finishSSO signs in, or connects, the identity a provider vouched for (OpenID, GitHub or SAML).
+func (s *Server) finishSSO(w http.ResponseWriter, r *http.Request, p SignInProvider, fl ssoFlow, id ssoIdentity) {
+	// A provider that requires a mapped group lets no one else in (ADR 0073).
+	if p.RequireGroup && len(p.mappedRoles(id.groups)) == 0 {
+		s.store.Audit(r.Context(), nil, nil, "system", "auth.sso.refused", "user", nil, map[string]string{"provider": p.Name, "email": id.email, "ip": s.clientIP(r), "reason": "no group"})
+		s.ssoFail(w, r, firstNonEmpty(id.email, "This account")+" is in none of the groups that may sign in with "+p.Name+".")
+		return
+	}
 	// Someone already signed in here is connecting the provider to their account: it is linked, and
 	// their session stays as it is.
 	var signedIn uuid.UUID
@@ -462,6 +508,16 @@ func (s *Server) ssoCallback(w http.ResponseWriter, r *http.Request) {
 		s.store.Audit(r.Context(), nil, nil, "system", "auth.sso.refused", "user", nil, map[string]string{"provider": p.Name, "email": id.email, "ip": s.clientIP(r)})
 		s.ssoFail(w, r, msg)
 		return
+	}
+	if u.Disabled {
+		s.ssoFail(w, r, "This account is disabled. Ask the installation's administrator.")
+		return
+	}
+	// The workspaces the provider's groups give follow them at every sign-in.
+	if len(p.GroupMappings) > 0 {
+		if err := s.store.ApplyGroupMappings(r.Context(), p, u.ID, id.groups); err != nil {
+			s.log.Error("group mappings", "provider", p.Name, "err", err)
+		}
 	}
 	tok, hash := newToken("")
 	if err := s.store.CreateSSOSession(r.Context(), hash, u.ID, r.UserAgent(), s.clientIP(r)); err != nil {
@@ -522,7 +578,9 @@ func (s *Server) ssoExchange(ctx context.Context, p SignInProvider, fl ssoFlow, 
 	if err := idt.Claims(&claims); err != nil {
 		return ssoIdentity{}, err
 	}
-	id := ssoIdentity{subject: idt.Subject, email: strings.TrimSpace(claims.Email), name: claims.Name}
+	var all map[string]any
+	_ = idt.Claims(&all)
+	id := ssoIdentity{subject: idt.Subject, email: strings.TrimSpace(claims.Email), name: claims.Name, groups: claimGroups(all[p.groupsClaim()])}
 	// Some providers send the flag as a string.
 	switch strings.Trim(string(claims.EmailVerified), `"`) {
 	case "true":
@@ -602,7 +660,7 @@ func (s *Server) ssoAccount(ctx context.Context, p SignInProvider, id ssoIdentit
 	if name == "" {
 		name = id.email[:strings.IndexByte(id.email, '@')]
 	}
-	u, err := s.store.CreateSSOUser(ctx, p, id.subject, id.email, name)
+	u, err := s.store.CreateSSOUser(ctx, p, id.subject, id.email, name, id.groups)
 	if errors.Is(err, errNoInvitation) {
 		return nil, "There is no Servera account for " + id.email + ". Ask a workspace's administrator for an invitation."
 	}
@@ -618,6 +676,10 @@ type signInSettings struct {
 	Providers   []SignInProvider `json:"providers" nullable:"false"`
 	Policy      signInPolicy     `json:"policy"`
 	RedirectURI string           `json:"redirectUri" description:"Where providers send people back: give it to the provider."`
+	// SAML (ADR 0073): Servera's entity id, which is its metadata's address, and where identity
+	// providers post their responses.
+	SAMLEntityID string `json:"samlEntityId"`
+	SAMLACSURL   string `json:"samlAcsUrl"`
 }
 
 func (s *Server) getSignInSettings(w http.ResponseWriter, r *http.Request) {
@@ -626,7 +688,9 @@ func (s *Server) getSignInSettings(w http.ResponseWriter, r *http.Request) {
 		s.fail(w, err)
 		return
 	}
-	writeJSON(w, http.StatusOK, signInSettings{Providers: ps, Policy: s.signInPolicy(r.Context()), RedirectURI: s.ssoCallbackURL()})
+	meta, acs := s.samlPaths()
+	writeJSON(w, http.StatusOK, signInSettings{Providers: ps, Policy: s.signInPolicy(r.Context()), RedirectURI: s.ssoCallbackURL(),
+		SAMLEntityID: meta, SAMLACSURL: acs})
 }
 
 type putSignInPolicyRequest struct {
@@ -659,7 +723,7 @@ func (s *Server) putSignInPolicy(w http.ResponseWriter, r *http.Request) {
 }
 
 type saveSignInProviderRequest struct {
-	Kind            string     `json:"kind" enum:"oidc,github"`
+	Kind            string     `json:"kind" enum:"oidc,github,saml"`
 	Name            string     `json:"name"`
 	Issuer          string     `json:"issuer,omitempty"`
 	ClientID        string     `json:"clientId,omitempty"`
@@ -668,6 +732,13 @@ type saveSignInProviderRequest struct {
 	TrustEmail      bool       `json:"trustEmail,omitempty"`
 	JoinWorkspaceID *uuid.UUID `json:"joinWorkspaceId,omitempty"`
 	JoinRole        string     `json:"joinRole,omitempty" enum:"viewer,member,admin"`
+	// Groups (ADR 0073).
+	GroupsClaim   string         `json:"groupsClaim,omitempty"`
+	GroupMappings []GroupMapping `json:"groupMappings,omitempty"`
+	RequireGroup  bool           `json:"requireGroup,omitempty"`
+	// SAML: the identity provider's metadata, by URL or as XML; empty keeps what the provider has.
+	SAMLMetadataURL string `json:"samlMetadataUrl,omitempty"`
+	SAMLMetadata    string `json:"samlMetadata,omitempty"`
 }
 
 type updateSignInProviderRequest struct {
@@ -714,6 +785,18 @@ func (s *Server) saveSignInProvider(w http.ResponseWriter, r *http.Request, p Si
 	p.Kind, p.Name, p.TrustEmail = in.Kind, strings.TrimSpace(in.Name), in.TrustEmail
 	p.Issuer, p.ClientID = strings.TrimSuffix(strings.TrimSpace(in.Issuer), "/"), strings.TrimSpace(in.ClientID)
 	p.JoinWorkspaceID, p.JoinRole = in.JoinWorkspaceID, in.JoinRole
+	p.GroupsClaim, p.GroupMappings, p.RequireGroup = strings.TrimSpace(in.GroupsClaim), in.GroupMappings, in.RequireGroup
+	if p.GroupMappings == nil {
+		p.GroupMappings = []GroupMapping{}
+	}
+	if err := s.store.validMappings(r.Context(), p.GroupMappings); err != nil {
+		s.fail(w, err)
+		return
+	}
+	if p.RequireGroup && len(p.GroupMappings) == 0 {
+		s.fail(w, validationError{errors.New("requiring a group needs at least one group mapping")})
+		return
+	}
 	if p.JoinRole == "" {
 		p.JoinRole = "member"
 	}
@@ -724,8 +807,8 @@ func (s *Server) saveSignInProvider(w http.ResponseWriter, r *http.Request, p Si
 		}
 	}
 	switch {
-	case p.Kind != "oidc" && p.Kind != "github":
-		s.fail(w, validationError{errors.New("kind is oidc or github")})
+	case p.Kind != "oidc" && p.Kind != "github" && p.Kind != "saml":
+		s.fail(w, validationError{errors.New("kind is oidc, github or saml")})
 		return
 	case p.Name == "" || len(p.Name) > 40:
 		s.fail(w, validationError{errors.New("give the provider a name of up to 40 characters")})
@@ -752,6 +835,11 @@ func (s *Server) saveSignInProvider(w http.ResponseWriter, r *http.Request, p Si
 		defer cancel()
 		if _, err := oidc.NewProvider(ctx, p.Issuer); err != nil {
 			s.fail(w, validationError{fmt.Errorf("%s does not answer as an OpenID provider: %v", p.Issuer, err)})
+			return
+		}
+	} else if p.Kind == "saml" {
+		p.Issuer, p.ClientID = "", ""
+		if !s.saveSAMLMetadata(w, r, &p, in) {
 			return
 		}
 	} else {
@@ -807,6 +895,14 @@ var signInRoutes = []route{
 		Description: "Sends the browser to the identity provider; it comes back to /auth/sso/callback.",
 		Request:     ssoStartRequest{}, Response: githubRedirectResponse{}, ResponseContentType: "text/html",
 		Status: http.StatusFound, Handler: (*Server).ssoStart},
+	{Method: http.MethodGet, Path: "/auth/saml/metadata", Access: accessPublic,
+		Description: "Servera's SAML service provider metadata, to give identity providers.",
+		Response:    githubRedirectResponse{}, ResponseContentType: "application/samlmetadata+xml",
+		Handler: (*Server).samlMetadataHandler},
+	{Method: http.MethodPost, Path: "/auth/saml/acs", Access: accessPublic, CrossSite: true,
+		Description: "Where the identity provider posts its SAML response; only answers to Servera's own requests are taken.",
+		Request:     samlACSRequest{}, Response: githubRedirectResponse{}, ResponseContentType: "text/html",
+		Status: http.StatusFound, Handler: (*Server).samlACS},
 	{Method: http.MethodGet, Path: "/auth/sso/callback", Access: accessPublic,
 		Description: "Where the identity provider sends the browser back: signs in and redirects.",
 		Request:     ssoCallbackRequest{}, Response: githubRedirectResponse{}, ResponseContentType: "text/html",

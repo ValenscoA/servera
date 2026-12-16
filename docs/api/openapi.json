@@ -140,6 +140,93 @@
         "x-servera-access": "public"
       }
     },
+    "/auth/saml/acs": {
+      "post": {
+        "description": "Where the identity provider posts its SAML response; only answers to Servera's own requests are taken.",
+        "operationId": "samlACS",
+        "requestBody": {
+          "content": {
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "$ref": "#/components/schemas/FormDataSamlACSRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "default": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "302": {
+            "description": "Found",
+            "headers": {
+              "Location": {
+                "style": "simple",
+                "required": true,
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "text/html": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "x-servera-access": "public"
+      }
+    },
+    "/auth/saml/metadata": {
+      "get": {
+        "description": "Servera's SAML service provider metadata, to give identity providers.",
+        "operationId": "samlMetadataHandler",
+        "responses": {
+          "default": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "headers": {
+              "Location": {
+                "style": "simple",
+                "required": true,
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/samlmetadata+xml": {
+                "schema": {
+                  "format": "binary",
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "x-servera-access": "public"
+      }
+    },
     "/auth/sso/callback": {
       "get": {
         "description": "Where the identity provider sends the browser back: signs in and redirects.",
@@ -5287,6 +5374,714 @@
         "x-servera-access": "admin"
       }
     },
+    "/scim/v2/{providerID}/Groups": {
+      "get": {
+        "description": "Authenticated by the provider's SCIM token (Bearer), not by a Servera session or API token. Filters: displayName or externalId eq \"…\".",
+        "operationId": "scimListGroups",
+        "parameters": [
+          {
+            "name": "filter",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "startIndex",
+            "in": "query",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "count",
+            "in": "query",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "providerID",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "default": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/scim+json": {
+                "schema": {
+                  "format": "binary",
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "x-servera-access": "public"
+      },
+      "post": {
+        "description": "Authenticated by the provider's SCIM token (Bearer), not by a Servera session or API token. ",
+        "operationId": "scimCreateGroup",
+        "parameters": [
+          {
+            "name": "providerID",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/scim+json": {
+              "schema": {
+                "format": "binary",
+                "type": "string"
+              }
+            }
+          }
+        },
+        "responses": {
+          "default": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/scim+json": {
+                "schema": {
+                  "format": "binary",
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "x-servera-access": "public"
+      }
+    },
+    "/scim/v2/{providerID}/Groups/{scimGroupID}": {
+      "get": {
+        "description": "Authenticated by the provider's SCIM token (Bearer), not by a Servera session or API token. ",
+        "operationId": "scimGetGroup",
+        "parameters": [
+          {
+            "name": "providerID",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "scimGroupID",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "default": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/scim+json": {
+                "schema": {
+                  "format": "binary",
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "x-servera-access": "public"
+      },
+      "put": {
+        "description": "Authenticated by the provider's SCIM token (Bearer), not by a Servera session or API token. ",
+        "operationId": "scimReplaceGroup",
+        "parameters": [
+          {
+            "name": "providerID",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "scimGroupID",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/scim+json": {
+              "schema": {
+                "format": "binary",
+                "type": "string"
+              }
+            }
+          }
+        },
+        "responses": {
+          "default": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/scim+json": {
+                "schema": {
+                  "format": "binary",
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "x-servera-access": "public"
+      },
+      "delete": {
+        "description": "Authenticated by the provider's SCIM token (Bearer), not by a Servera session or API token. ",
+        "operationId": "scimDeleteGroup",
+        "parameters": [
+          {
+            "name": "providerID",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "scimGroupID",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "default": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "No Content"
+          }
+        },
+        "x-servera-access": "public"
+      },
+      "patch": {
+        "description": "Authenticated by the provider's SCIM token (Bearer), not by a Servera session or API token. ",
+        "operationId": "scimPatchGroup",
+        "parameters": [
+          {
+            "name": "providerID",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "scimGroupID",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/scim+json": {
+              "schema": {
+                "format": "binary",
+                "type": "string"
+              }
+            }
+          }
+        },
+        "responses": {
+          "default": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/scim+json": {
+                "schema": {
+                  "format": "binary",
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "x-servera-access": "public"
+      }
+    },
+    "/scim/v2/{providerID}/ResourceTypes": {
+      "get": {
+        "description": "Authenticated by the provider's SCIM token (Bearer), not by a Servera session or API token. ",
+        "operationId": "scimResourceTypes",
+        "parameters": [
+          {
+            "name": "providerID",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "default": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/scim+json": {
+                "schema": {
+                  "format": "binary",
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "x-servera-access": "public"
+      }
+    },
+    "/scim/v2/{providerID}/ServiceProviderConfig": {
+      "get": {
+        "description": "Authenticated by the provider's SCIM token (Bearer), not by a Servera session or API token. ",
+        "operationId": "scimServiceProviderConfig",
+        "parameters": [
+          {
+            "name": "providerID",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "default": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/scim+json": {
+                "schema": {
+                  "format": "binary",
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "x-servera-access": "public"
+      }
+    },
+    "/scim/v2/{providerID}/Users": {
+      "get": {
+        "description": "Authenticated by the provider's SCIM token (Bearer), not by a Servera session or API token. Filters: userName, externalId or id eq \"…\".",
+        "operationId": "scimListUsers",
+        "parameters": [
+          {
+            "name": "filter",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "startIndex",
+            "in": "query",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "count",
+            "in": "query",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "providerID",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "default": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/scim+json": {
+                "schema": {
+                  "format": "binary",
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "x-servera-access": "public"
+      },
+      "post": {
+        "description": "Authenticated by the provider's SCIM token (Bearer), not by a Servera session or API token. An existing account of the address is linked, not made again.",
+        "operationId": "scimCreateUser",
+        "parameters": [
+          {
+            "name": "providerID",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/scim+json": {
+              "schema": {
+                "format": "binary",
+                "type": "string"
+              }
+            }
+          }
+        },
+        "responses": {
+          "default": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/scim+json": {
+                "schema": {
+                  "format": "binary",
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "x-servera-access": "public"
+      }
+    },
+    "/scim/v2/{providerID}/Users/{scimUserID}": {
+      "get": {
+        "description": "Authenticated by the provider's SCIM token (Bearer), not by a Servera session or API token. ",
+        "operationId": "scimGetUser",
+        "parameters": [
+          {
+            "name": "providerID",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "scimUserID",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "default": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/scim+json": {
+                "schema": {
+                  "format": "binary",
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "x-servera-access": "public"
+      },
+      "put": {
+        "description": "Authenticated by the provider's SCIM token (Bearer), not by a Servera session or API token. ",
+        "operationId": "scimReplaceUser",
+        "parameters": [
+          {
+            "name": "providerID",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "scimUserID",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/scim+json": {
+              "schema": {
+                "format": "binary",
+                "type": "string"
+              }
+            }
+          }
+        },
+        "responses": {
+          "default": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/scim+json": {
+                "schema": {
+                  "format": "binary",
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "x-servera-access": "public"
+      },
+      "delete": {
+        "description": "Authenticated by the provider's SCIM token (Bearer), not by a Servera session or API token. Deactivates the account; it is never deleted.",
+        "operationId": "scimDeleteUser",
+        "parameters": [
+          {
+            "name": "providerID",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "scimUserID",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "default": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "No Content"
+          }
+        },
+        "x-servera-access": "public"
+      },
+      "patch": {
+        "description": "Authenticated by the provider's SCIM token (Bearer), not by a Servera session or API token. active false deactivates the account.",
+        "operationId": "scimPatchUser",
+        "parameters": [
+          {
+            "name": "providerID",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "scimUserID",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/scim+json": {
+              "schema": {
+                "format": "binary",
+                "type": "string"
+              }
+            }
+          }
+        },
+        "responses": {
+          "default": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/scim+json": {
+                "schema": {
+                  "format": "binary",
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "x-servera-access": "public"
+      }
+    },
     "/services/{serviceID}": {
       "get": {
         "description": "",
@@ -10218,6 +11013,77 @@
         "x-servera-access": "instance-admin"
       }
     },
+    "/settings/sign-in/providers/{providerID}/scim-token": {
+      "post": {
+        "description": "Makes the provider's SCIM token, replacing any it had; shown once.",
+        "operationId": "createSCIMToken",
+        "parameters": [
+          {
+            "name": "providerID",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "default": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScimTokenResponse"
+                }
+              }
+            }
+          }
+        },
+        "x-servera-access": "instance-admin"
+      },
+      "delete": {
+        "description": "",
+        "operationId": "deleteSCIMToken",
+        "parameters": [
+          {
+            "name": "providerID",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "default": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "No Content"
+          }
+        },
+        "x-servera-access": "instance-admin"
+      }
+    },
     "/settings/smtp": {
       "put": {
         "description": "An empty password keeps the stored password when the host and username match.",
@@ -12013,7 +12879,8 @@
           "kind": {
             "enum": [
               "oidc",
-              "github"
+              "github",
+              "saml"
             ],
             "type": "string"
           },
@@ -16079,6 +16946,21 @@
         ],
         "type": "object"
       },
+      "FormDataSamlACSRequest": {
+        "properties": {
+          "RelayState": {
+            "type": "string"
+          },
+          "SAMLResponse": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "SAMLResponse",
+          "RelayState"
+        ],
+        "type": "object"
+      },
       "FunctionActivity": {
         "properties": {
           "coldStarts": {
@@ -16737,6 +17619,32 @@
           "configured",
           "webhooks",
           "publicUrl"
+        ],
+        "type": "object"
+      },
+      "GroupMapping": {
+        "properties": {
+          "group": {
+            "description": "The group's name or id, as the provider sends it.",
+            "type": "string"
+          },
+          "role": {
+            "enum": [
+              "viewer",
+              "member",
+              "admin"
+            ],
+            "type": "string"
+          },
+          "workspaceId": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "group",
+          "workspaceId",
+          "role"
         ],
         "type": "object"
       },
@@ -20160,7 +21068,8 @@
           "kind": {
             "enum": [
               "oidc",
-              "github"
+              "github",
+              "saml"
             ],
             "type": "string"
           },
@@ -21564,6 +22473,15 @@
             "description": "Empty keeps the secret the provider has.",
             "type": "string"
           },
+          "groupMappings": {
+            "items": {
+              "$ref": "#/components/schemas/GroupMapping"
+            },
+            "type": "array"
+          },
+          "groupsClaim": {
+            "type": "string"
+          },
           "issuer": {
             "type": "string"
           },
@@ -21582,11 +22500,21 @@
           "kind": {
             "enum": [
               "oidc",
-              "github"
+              "github",
+              "saml"
             ],
             "type": "string"
           },
           "name": {
+            "type": "string"
+          },
+          "requireGroup": {
+            "type": "boolean"
+          },
+          "samlMetadata": {
+            "type": "string"
+          },
+          "samlMetadataUrl": {
             "type": "string"
           },
           "trustEmail": {
@@ -21638,6 +22566,218 @@
         },
         "required": [
           "minInstances"
+        ],
+        "type": "object"
+      },
+      "ScimEmail": {
+        "properties": {
+          "primary": {
+            "type": "boolean"
+          },
+          "type": {
+            "type": "string"
+          },
+          "value": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "value"
+        ],
+        "type": "object"
+      },
+      "ScimGroup": {
+        "properties": {
+          "displayName": {
+            "type": "string"
+          },
+          "externalId": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "members": {
+            "items": {
+              "$ref": "#/components/schemas/ScimMember"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "meta": {
+            "$ref": "#/components/schemas/ScimMeta"
+          },
+          "schemas": {
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "schemas",
+          "id",
+          "displayName",
+          "members"
+        ],
+        "type": "object"
+      },
+      "ScimList": {
+        "properties": {
+          "Resources": {
+            "items": {},
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "itemsPerPage": {
+            "type": "integer"
+          },
+          "schemas": {
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "startIndex": {
+            "type": "integer"
+          },
+          "totalResults": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "schemas",
+          "totalResults",
+          "startIndex",
+          "itemsPerPage",
+          "Resources"
+        ],
+        "type": "object"
+      },
+      "ScimMember": {
+        "properties": {
+          "display": {
+            "type": "string"
+          },
+          "value": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "value"
+        ],
+        "type": "object"
+      },
+      "ScimMeta": {
+        "properties": {
+          "created": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "lastModified": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "location": {
+            "type": "string"
+          },
+          "resourceType": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "resourceType",
+          "created",
+          "lastModified",
+          "location"
+        ],
+        "type": "object"
+      },
+      "ScimName": {
+        "properties": {
+          "familyName": {
+            "type": "string"
+          },
+          "formatted": {
+            "type": "string"
+          },
+          "givenName": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "ScimTokenResponse": {
+        "properties": {
+          "token": {
+            "description": "Shown once: give it to the identity provider.",
+            "type": "string"
+          },
+          "url": {
+            "description": "The SCIM base URL to give the identity provider.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "token",
+          "url"
+        ],
+        "type": "object"
+      },
+      "ScimUser": {
+        "properties": {
+          "active": {
+            "type": "boolean"
+          },
+          "displayName": {
+            "type": "string"
+          },
+          "emails": {
+            "items": {
+              "$ref": "#/components/schemas/ScimEmail"
+            },
+            "type": "array"
+          },
+          "externalId": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/ScimMeta"
+          },
+          "name": {
+            "$ref": "#/components/schemas/ScimName"
+          },
+          "schemas": {
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "userName": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "schemas",
+          "id",
+          "userName",
+          "active"
         ],
         "type": "object"
       },
@@ -22242,6 +23382,18 @@
             "format": "date-time",
             "type": "string"
           },
+          "groupMappings": {
+            "items": {
+              "$ref": "#/components/schemas/GroupMapping"
+            },
+            "type": "array"
+          },
+          "groupsClaim": {
+            "type": "string"
+          },
+          "hasSamlMetadata": {
+            "type": "boolean"
+          },
           "hasSecret": {
             "type": "boolean"
           },
@@ -22268,12 +23420,22 @@
           "kind": {
             "enum": [
               "oidc",
-              "github"
+              "github",
+              "saml"
             ],
             "type": "string"
           },
           "name": {
             "type": "string"
+          },
+          "requireGroup": {
+            "type": "boolean"
+          },
+          "samlMetadataUrl": {
+            "type": "string"
+          },
+          "scim": {
+            "type": "boolean"
           },
           "trustEmail": {
             "type": "boolean"
@@ -22287,6 +23449,11 @@
           "allowedDomains",
           "trustEmail",
           "joinRole",
+          "groupsClaim",
+          "groupMappings",
+          "requireGroup",
+          "hasSamlMetadata",
+          "scim",
           "createdAt"
         ],
         "type": "object"
@@ -22305,12 +23472,20 @@
           "redirectUri": {
             "description": "Where providers send people back: give it to the provider.",
             "type": "string"
+          },
+          "samlAcsUrl": {
+            "type": "string"
+          },
+          "samlEntityId": {
+            "type": "string"
           }
         },
         "required": [
           "providers",
           "policy",
-          "redirectUri"
+          "redirectUri",
+          "samlEntityId",
+          "samlAcsUrl"
         ],
         "type": "object"
       },
@@ -23152,6 +24327,15 @@
             "description": "Empty keeps the secret the provider has.",
             "type": "string"
           },
+          "groupMappings": {
+            "items": {
+              "$ref": "#/components/schemas/GroupMapping"
+            },
+            "type": "array"
+          },
+          "groupsClaim": {
+            "type": "string"
+          },
           "issuer": {
             "type": "string"
           },
@@ -23170,11 +24354,21 @@
           "kind": {
             "enum": [
               "oidc",
-              "github"
+              "github",
+              "saml"
             ],
             "type": "string"
           },
           "name": {
+            "type": "string"
+          },
+          "requireGroup": {
+            "type": "boolean"
+          },
+          "samlMetadata": {
+            "type": "string"
+          },
+          "samlMetadataUrl": {
             "type": "string"
           },
           "trustEmail": {
@@ -23476,6 +24670,9 @@
           "createdAt": {
             "format": "date-time",
             "type": "string"
+          },
+          "disabled": {
+            "type": "boolean"
           },
           "email": {
             "type": "string"

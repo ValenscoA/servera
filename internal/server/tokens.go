@@ -55,7 +55,9 @@ func (s *Store) APITokenScope(ctx context.Context, hash []byte) (uuid.UUID, *Tok
 	sc := &TokenScope{}
 	var role *string
 	err := s.db.QueryRow(ctx, `UPDATE api_tokens SET last_used_at=now() WHERE token_hash=$1
-		AND (expires_at IS NULL OR expires_at > now()) RETURNING user_id, id, role, project_ids`, hash).Scan(&uid, &sc.TokenID, &role, &sc.Projects)
+		AND (expires_at IS NULL OR expires_at > now())
+		AND NOT EXISTS (SELECT 1 FROM users u WHERE u.id=api_tokens.user_id AND u.disabled_at IS NOT NULL)
+		RETURNING user_id, id, role, project_ids`, hash).Scan(&uid, &sc.TokenID, &role, &sc.Projects)
 	if role != nil {
 		sc.Role = *role
 	}

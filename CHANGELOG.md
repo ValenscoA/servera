@@ -22,6 +22,13 @@ How to write an entry:
 - **Control-plane PostgreSQL major upgrades**: when a release moves the control plane's database
   to a newer PostgreSQL, `upgrade.sh` moves the data with a dump and restore, counts every
   table's rows on both sides, and keeps the old major's files as the way back.
+- **SAML 2.0 sign-in**: ADFS, OneLogin, Shibboleth and any SAML identity provider, from its
+  metadata; only signed answers to Servera's own requests are taken.
+- **Groups give workspaces**: map a provider's groups to workspaces and roles; memberships follow
+  the groups at each sign-in, and a provider can let in only people of its groups.
+- **SCIM 2.0 provisioning**: the identity provider adds people and deactivates them the moment they
+  leave; a deactivated account cannot sign in and its tokens stop working. Pushed groups feed the
+  same mapping.
 
 ### Fixed
 
