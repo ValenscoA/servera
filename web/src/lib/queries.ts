@@ -2,23 +2,32 @@
 import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api, isApiError } from './api'
 import { withViewTransition } from './motion'
-import type { APIToken, Backup, Canvas, Deployment, EnvSyncRequest, PoolingConfig, Service, ServiceConfig, UUID, VariablesPatch } from './types'
+import type { APIToken, Backup, Canvas, ComposeRequest, Deployment, EnvSyncRequest, ObsMetric, PoolingConfig, Service, ServiceConfig, UUID, VariablesPatch } from './types'
 
 // An `all…` or `project…` key is a prefix: invalidating it reaches every key that starts with it.
 export const keys = {
   setup: ['setup'] as const,
   me: ['me'] as const,
+  accountSecurity: ['account', 'security'] as const,
+  cliLogin: (code: string) => ['cli-login', code] as const,
+  invitation: (token: string) => ['invitation', token] as const,
+  /** Who opened the invitation. Not `me`: a 401 here means nobody is signed in, and the app drops `me` on a 401. */
+  invitationAccount: (token: string) => ['invitation', token, 'me'] as const,
   signInOptions: ['sign-in', 'options'] as const,
   signInSettings: ['sign-in', 'settings'] as const,
   version: ['system', 'version'] as const,
   upgrade: ['system', 'upgrade'] as const,
   cloudflare: ['settings', 'cloudflare'] as const,
   github: ['settings', 'github'] as const,
+  gitConnections: ['settings', 'git', 'connections'] as const,
+  githubRepos: (workspaceId: UUID) => ['github', 'repos', workspaceId] as const,
   functionRuntimes: ['functions', 'runtimes'] as const,
   functionActivity: (serviceId: string, environmentId: string) => ['functions', 'activity', serviceId, environmentId] as const,
   functionCode: (serviceId: string, environmentId: string) => ['functions', 'code', serviceId, environmentId] as const,
   checklist: ['setup', 'checklist'] as const,
   templates: ['templates'] as const,
+  stacks: ['stacks'] as const,
+  composePreview: (projectId: UUID | undefined, request: ComposeRequest) => ['compose-preview', projectId, request] as const,
   nodes: ['nodes'] as const,
   nodeMetrics: (id: UUID, since: string) => ['node', id, 'metrics', since] as const,
   nodeContents: (id: UUID) => ['node', id, 'contents'] as const,
@@ -54,6 +63,7 @@ export const keys = {
   deployments: (id: UUID, envId: UUID) => ['service', id, envId, 'deployments'] as const,
   domains: (id: UUID, envId: UUID) => ['service', id, envId, 'domains'] as const,
   tcpProxies: (id: UUID, envId: UUID) => ['service', id, envId, 'tcp-proxies'] as const,
+  volumeUsage: (projectId: UUID, envId: UUID, serviceId: UUID, since: string) => ['volume-usage', projectId, envId, serviceId, since] as const,
   volumes: (id: UUID, envId: UUID) => ['service', id, envId, 'volumes'] as const,
   backups: (id: UUID, envId: UUID) => ['service', id, envId, 'backups'] as const,
   recovery: (id: UUID, envId: UUID) => ['service', id, envId, 'recovery'] as const,
@@ -69,6 +79,15 @@ export const keys = {
   logHistogram: (projectId: UUID, envId: UUID | undefined, q: string, from: string, until?: string) =>
     ['log-histogram', projectId, envId, q, from, until] as const,
   logAttributes: (projectId: UUID, envId: UUID | undefined) => ['log-attributes', projectId, envId] as const,
+  dashboard: (projectId: UUID, envId: UUID | undefined) => ['dashboard', projectId, envId] as const,
+  // The blocks of an environment's dashboard, each by what it shows.
+  observability: (projectId: UUID, envId: UUID, metric: ObsMetric, range: string, services?: UUID[]) =>
+    ['observability', projectId, envId, metric, range, services?.join(',') ?? ''] as const,
+  observabilityUsage: (projectId: UUID, envId: UUID, range: string) => ['observability-usage', projectId, envId, range] as const,
+  observabilityLogs: (projectId: UUID, envId: UUID, services: UUID[] | undefined, q: string, range: string) =>
+    ['observability-logs', projectId, envId, services?.join(','), q, range] as const,
+  observabilityHTTPLogs: (projectId: UUID, envId: UUID, services: UUID[] | undefined, status: string | undefined, range: string) =>
+    ['observability-http-logs', projectId, envId, services?.join(','), status, range] as const,
 }
 
 export const setupQuery = queryOptions({ queryKey: keys.setup, queryFn: api.getSetup, staleTime: 60_000 })
@@ -77,7 +96,16 @@ export const versionQuery = queryOptions({ queryKey: keys.version, queryFn: api.
 
 export const meQuery = queryOptions({ queryKey: keys.me, queryFn: api.me, staleTime: 5 * 60_000, retry: false })
 
+/** GitHub's App as the installation has it, and GitLab, Gitea and Forgejo by their access tokens (ADR 0044). */
+export const githubQuery = queryOptions({ queryKey: keys.github, queryFn: api.github })
+export const gitConnectionsQuery = queryOptions({ queryKey: keys.gitConnections, queryFn: api.gitConnections })
+export const cloudflareQuery = queryOptions({ queryKey: keys.cloudflare, queryFn: api.cloudflare })
+export const registriesQuery = (workspaceId: UUID) =>
+  queryOptions({ queryKey: keys.registries(workspaceId), queryFn: () => api.registries(workspaceId) })
+
 export const useTemplates = () => useQuery({ queryKey: keys.templates, queryFn: api.templates, staleTime: Infinity })
+/** The stacks a project can start from, each with its mark (ADR 0040). */
+export const stacksQuery = queryOptions({ queryKey: keys.stacks, queryFn: api.stacks, staleTime: Infinity })
 export const useNodes = (refetchInterval: number | false = 5000) =>
   useQuery({ queryKey: keys.nodes, queryFn: api.nodes, refetchInterval })
 

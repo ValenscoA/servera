@@ -23,6 +23,8 @@ How to write an entry:
   repository's own branches, its default one first, never typed.
 - The project's Add palette looks like New Project's: a quiet highlight and larger icons with no
   tile behind them. A Git repository is shown by GitHub's and GitLab's marks, an image by Docker's.
+- **The charts' times and a release's date have the same form as every other**, whatever the
+  browser's language.
 
 ### Fixed
 
@@ -34,6 +36,12 @@ How to write an entry:
   longer fails a request now and then: a server kept accepting the other servers' edges for its
   old replicas only until the new deployment went live, not until every edge had switched to it.
   A domain with its own target port now reaches replicas on other servers too.
+- **An action that fails says so once.** In Settings, New Project, functions and Observability, many
+  buttons showed the same error twice.
+- **Copying your recovery codes says Copied only once they are on the clipboard.** It said so even
+  when the browser had refused.
+- **Copying a new project's prompt for an agent says so when the browser refuses it**; it ended in
+  silence before.
 
 ## v0.1.0-rc.19 (2026-12-16)
 
