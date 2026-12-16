@@ -192,7 +192,7 @@ loses data. The release candidates move toward it on four tracks; 1.0 ships when
   push and commit statuses ([guide](guides/git-servers.md), [ADR 0044](adr/0044-gitlab-gitea-forgejo.md))
 - ✅ Merge request previews and Wait for CI on GitLab, Gitea and Forgejo
   ([ADR 0045](adr/0045-previews-and-ci-on-every-git-host.md))
-- 🚧 25 or more templates, most from contributors: 49 today, 13 of them from contributors
+- ✅ 25 or more templates: 49 today, 13 of them from contributors, and more open for them
   ([templates/README.md](../templates/README.md))
 - ✅ Sign-in through an identity provider (OIDC) and GitHub for teams ([guide](guides/sign-in.md),
   [ADR 0065](adr/0065-sign-in-with-an-identity-provider.md)); ○ SAML, SCIM, group mapping
@@ -205,7 +205,8 @@ loses data. The release candidates move toward it on four tracks; 1.0 ships when
   serverless; ✅ phase 3, more runtimes and functions from a repository; ✅ phase 4, measured
   against its targets: all met, no isolates
 - ✅ Contributors' pull requests reviewed and tested end to end ([CONTRIBUTING.md](../CONTRIBUTING.md))
-- ✅ Good first issues open for newcomers: twelve templates; ○ guides
+- ✅ Good first issues open for newcomers: twelve templates, and six guides (a Next.js, a Python and
+  a Laravel deploy, moving from Heroku, off-site backup destinations, troubleshooting a deploy)
 - ✅ GitHub Discussions for questions ([Discussions](https://github.com/tayfunerbilen/servera/discussions))
 - ✅ A regular release cadence: a release candidate every week until 1.0, then a minor release
   every month ([CONTRIBUTING.md](../CONTRIBUTING.md#releases))
