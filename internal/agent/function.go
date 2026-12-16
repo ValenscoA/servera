@@ -364,7 +364,19 @@ func (b *Builder) FetchFiles(ctx context.Context, req protocol.FetchFilesRequest
 	if err != nil {
 		return nil, err
 	}
-	root := filepath.Join(dir, filepath.FromSlash(strings.Trim(req.RootDir, "/")))
+	// As a build does: a symlink in the repository must not lead out of it (to the node's own files,
+	// which the agent can read), neither inside the folder nor on the way to it.
+	src, err := filepath.EvalSymlinks(dir)
+	if err != nil {
+		return nil, err
+	}
+	if _, err := removeEscapingSymlinks(src); err != nil {
+		return nil, err
+	}
+	root, err := containedPath(src, strings.Trim(req.RootDir, "/"))
+	if err != nil {
+		return nil, fmt.Errorf("the repository has no folder %q at %.7s", req.RootDir, sha)
+	}
 	if fi, err := os.Stat(root); err != nil || !fi.IsDir() {
 		return nil, fmt.Errorf("the repository has no folder %q at %.7s", req.RootDir, sha)
 	}

@@ -43,11 +43,20 @@ const setupRoute = createRoute({
   component: SetupPage,
 })
 
+/**
+ * A path on this host, never one a browser reads as another: "//evil", "/\\evil", or a control
+ * character it drops ("/\t/evil" is "//evil" to a browser). The server checks the same.
+ */
+function isLocalPath(p: string) {
+  // eslint-disable-next-line no-control-regex
+  return p.startsWith('/') && !p.startsWith('//') && !/[\u0000-\u001f\u007f\\]/.test(p)
+}
+
 const loginRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/login',
   validateSearch: (s: Record<string, unknown>): { redirect?: string; sso_error?: string } => ({
-    redirect: typeof s.redirect === 'string' && s.redirect.startsWith('/') ? s.redirect : undefined,
+    redirect: typeof s.redirect === 'string' && isLocalPath(s.redirect) ? s.redirect : undefined,
     // Why a trip through an identity provider did not sign in (ADR 0065).
     sso_error: typeof s.sso_error === 'string' ? s.sso_error : undefined,
   }),

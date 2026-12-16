@@ -193,7 +193,9 @@ func TestDomainByHostWildcard(t *testing.T) {
 			t.Errorf("%s: %v %v", host, d.Hostname, err)
 		}
 	}
-	for _, host := range []string{"tenants.example.com", "a.b.tenants.example.com", "com"} {
+	// Not hostnames: a grant for one would carry its token elsewhere ("evil%2ecom/" reads as evil.com).
+	for _, host := range []string{"tenants.example.com", "a.b.tenants.example.com", "com",
+		"evil%2ecom/.tenants.example.com", "evil。com/.tenants.example.com", "a b.tenants.example.com", "{x}.tenants.example.com"} {
 		if _, err := store.DomainByHost(ctx, host); err == nil {
 			t.Errorf("%s was served by a domain", host)
 		}

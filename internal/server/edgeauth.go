@@ -7,6 +7,7 @@ import (
 	"errors"
 	"net/http"
 	"net/url"
+	"regexp"
 	"strings"
 	"sync"
 	"time"
@@ -121,7 +122,7 @@ func (s *Server) mayPass(ctx context.Context, user uuid.UUID, d Domain) bool {
 
 // safePath keeps a path on the host it came from: "/x?y", never "//elsewhere" or a full URL.
 func safePath(p string) string {
-	if !strings.HasPrefix(p, "/") || strings.HasPrefix(p, "//") || strings.HasPrefix(p, "/\\") {
+	if !isLocalPath(p) {
 		return "/"
 	}
 	return p
@@ -300,14 +301,22 @@ func (s *Server) edgeAuthURL(ctx context.Context, nodeID uuid.UUID) string {
 // DomainByHost is the domain a host is served by: its own, else the wildcard of its parent
 // (ADR 0061).
 func (s *Store) DomainByHost(ctx context.Context, host string) (Domain, error) {
+	// Only a hostname is looked up: a string the edge or a link carries could be anything, and a
+	// grant made for "evil%2ecom/.example.com" would send its token to evil.com.
+	if !hostnameRe.MatchString(host) {
+		return Domain{}, ErrNotFound
+	}
 	d, err := scanDomain(s.db.QueryRow(ctx, `SELECT `+domainCols+` FROM domains WHERE hostname=lower($1)`, host))
 	if errors.Is(err, ErrNotFound) {
-		if _, parent, ok := strings.Cut(host, "."); ok && strings.Contains(parent, ".") {
+		if label, parent, ok := strings.Cut(host, "."); ok && strings.Contains(parent, ".") && hostLabelRe.MatchString(label) {
 			return scanDomain(s.db.QueryRow(ctx, `SELECT `+domainCols+` FROM domains WHERE hostname=lower($1)`, "*."+parent))
 		}
 	}
 	return d, err
 }
+
+// hostLabelRe is one label of a hostname.
+var hostLabelRe = regexp.MustCompile(`^(?i)[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$`)
 
 func (s *Store) SetDomainProtected(ctx context.Context, id uuid.UUID, on bool) error {
 	_, err := s.db.Exec(ctx, `UPDATE domains SET protected=$2 WHERE id=$1`, id, on)

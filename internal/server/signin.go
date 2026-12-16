@@ -291,11 +291,26 @@ func (s *Server) oauthConfig(ctx context.Context, p SignInProvider) (*oauth2.Con
 
 // localRedirect is where to go after signing in: a path of this installation, or its start page.
 func localRedirect(raw string) string {
-	if raw == "" || !strings.HasPrefix(raw, "/") || strings.HasPrefix(raw, "//") || strings.HasPrefix(raw, "/\\") ||
-		strings.ContainsAny(raw, "\r\n") {
+	if !isLocalPath(raw) {
 		return "/"
 	}
 	return raw
+}
+
+// isLocalPath reports whether raw is a path on the same host ("/x?y"), never one a browser could
+// read as another host: "//evil", "/\\evil", or a control character it strips ("/\t/evil" is
+// "//evil" to a browser).
+func isLocalPath(raw string) bool {
+	if !strings.HasPrefix(raw, "/") || strings.HasPrefix(raw, "//") || strings.HasPrefix(raw, "/\\") {
+		return false
+	}
+	for _, c := range raw {
+		if c < 0x20 || c == 0x7f || c == '\\' {
+			return false
+		}
+	}
+	u, err := url.Parse(raw)
+	return err == nil && u.Scheme == "" && u.Host == ""
 }
 
 type ssoProviderParams struct {

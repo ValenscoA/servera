@@ -1915,7 +1915,7 @@ func (s *Server) createDomain(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusUnprocessableEntity, "a wildcard covers the names under a domain of your own: *.example.com")
 		return
 	}
-	if name := strings.TrimPrefix(host, "*."); !hostnameRe.MatchString(name) && !strings.HasSuffix(name, ".localhost") {
+	if name := strings.TrimPrefix(host, "*."); !hostnameRe.MatchString(name) {
 		writeError(w, http.StatusUnprocessableEntity, "invalid hostname")
 		return
 	}

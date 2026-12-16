@@ -42,6 +42,23 @@ func TestFetchFunctionFiles(t *testing.T) {
 	write("functions/hello/node_modules/pkg/index.js", "module.exports = 1\n")
 	write("functions/big/a.txt", strings.Repeat("x", 600<<10))
 	write("README.md", "elsewhere\n")
+	// Symlinks out of the repository: one on the way to a folder, one inside a function's folder.
+	outside := t.TempDir()
+	if err := os.MkdirAll(filepath.Join(outside, "mesh"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(outside, "private.key"), []byte("node secret\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(outside, "mesh", "key.ts"), []byte("node secret\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink(outside, filepath.Join(repo, "host")); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink(filepath.Join(outside, "private.key"), filepath.Join(repo, "functions/hello/key.ts")); err != nil {
+		t.Fatal(err)
+	}
 	git("init", "-q", "-b", "main")
 	git("add", "-A")
 	git("commit", "-q", "-m", "Add hello")
@@ -63,6 +80,15 @@ func TestFetchFunctionFiles(t *testing.T) {
 	}
 	if len(res.Commit) != 40 || res.Message != "Add hello" {
 		t.Fatalf("commit %q message %q", res.Commit, res.Message)
+	}
+	for _, f := range res.Files {
+		if strings.Contains(f.Content, "node secret") {
+			t.Fatalf("a file outside the repository was fetched as %s", f.Path)
+		}
+	}
+	// The way the node's files would be read: a folder below a symlink out of the repository.
+	if got, err := b.FetchFiles(t.Context(), protocol.FetchFilesRequest{RepoURL: "file://" + repo, Branch: "main", RootDir: "host/mesh"}, logf); err == nil {
+		t.Fatalf("a folder behind a symlink out of the repository was fetched: %+v", got.Files)
 	}
 	if _, err := b.FetchFiles(t.Context(), protocol.FetchFilesRequest{RepoURL: "file://" + repo, Branch: "main", RootDir: "functions/none"}, logf); err == nil ||
 		!strings.Contains(err.Error(), "no folder") {

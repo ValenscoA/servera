@@ -297,12 +297,23 @@ func TestSignInWithProvider(t *testing.T) {
 	if c := login("owner@example.com", "correct-horse-battery"); c != http.StatusOK {
 		t.Fatalf("administrator with a password: %d", c)
 	}
+	// Another site's form cannot sign a visitor in (login CSRF): a text/plain body that is JSON.
+	rec := httptest.NewRecorder()
+	req := httptest.NewRequest("POST", "/api/v1/auth/login", strings.NewReader(`{"email":"owner@example.com","password":"correct-horse-battery"}`))
+	req.Header.Set("Content-Type", "text/plain")
+	req.Header.Set("Origin", "https://evil.example")
+	mux.ServeHTTP(rec, req)
+	if rec.Code != http.StatusForbidden || len(rec.Result().Cookies()) > 0 {
+		t.Fatalf("a cross-site login: %d %v", rec.Code, rec.Result().Cookies())
+	}
 }
 
 func TestLocalRedirect(t *testing.T) {
 	for in, want := range map[string]string{
 		"/projects?x=1": "/projects?x=1", "": "/", "https://evil.test": "/", "//evil.test": "/",
 		"/\\evil.test": "/", "javascript:alert(1)": "/", "/a\r\nSet-Cookie: x": "/",
+		// Browsers drop tabs and newlines in a URL: "/\t/evil.test" would be "//evil.test".
+		"/\t/evil.test": "/", "/\n/evil.test": "/", "/x\\y": "/",
 	} {
 		if got := localRedirect(in); got != want {
 			t.Errorf("%q: %q", in, got)

@@ -332,6 +332,14 @@ func (h declaredHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		h.s.fail(w, errForbidden)
 		return
 	}
+	// A public route that changes something (signing in or out, setup, accepting an invitation)
+	// refuses another site's request as requireAuth does for signed-in ones: a form on another site
+	// could otherwise sign a visitor in to the attacker's account (login CSRF). Requests without an
+	// Origin, such as webhooks and the CLI, pass.
+	if h.rt.Access == accessPublic && r.Method != http.MethodGet && r.Method != http.MethodHead && !h.s.sameOrigin(r) {
+		writeError(w, http.StatusForbidden, "cross-origin request rejected")
+		return
+	}
 	h.rt.Handler(h.s, w, r.WithContext(context.WithValue(r.Context(), routeAccessKey{}, h.rt.Access)))
 }
 
