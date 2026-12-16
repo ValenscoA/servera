@@ -1,1 +1,0 @@
-{"files": [{"path": "index.ts", "content": "if (Date.now() / 1000 > 1797367786) throw new Error('boom at start');\nexport default { fetch() { return Response.json({ ok: true }); } };"}]}
