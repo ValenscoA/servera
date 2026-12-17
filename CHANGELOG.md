@@ -15,6 +15,10 @@ How to write an entry:
 
 ## Unreleased
 
+## v0.1.0-rc.25 (2026-12-18)
+
+Eight more templates, and a monorepo push deploys only the services whose folder it changed.
+
 ### Added
 
 - **Odoo template.** Open-source business apps, from CRM, sales and invoicing to inventory,
