@@ -15,8 +15,25 @@ How to write an entry:
 
 ## Unreleased
 
+## v0.1.0-rc.23 (2026-12-17)
+
+Paired phones receive notifications, readable only on the phone.
+
+### Added
+
+- **Phone notifications**: the iPhone app turns them on per installation under Settings → Phone
+  notifications, and each phone picks its events (by default the critical ones and warnings).
+  Project events reach only people with a role in the project's workspace; server events only
+  administrators. Each notification is sealed on the installation for that phone and passes
+  through the project's relay sealed, so neither the relay nor Apple can read it
+  ([guide](docs/guides/phones.md#notifications), [ADR 0077](docs/adr/0077-phone-notifications.md)).
+  The dashboard's list of phones says which ones have notifications on.
+
 ### Fixed
 
+- **A server's disk no longer fills with copies of a database that changed servers.** Each takeover
+  kept the old server's copy and nothing removed them; now only the newest copy of each database
+  stays on a server, and older ones are deleted after a takeover and in the hourly clean-up.
 - **Automatic takeover**: a database on the control plane's own server, after that server lost
   power or was cut off for a while, comes back with its server instead of being taken over to its
   standby the moment the other servers answer again. After it starts, or after losing the voters'
@@ -24,7 +41,8 @@ How to write an entry:
 
 ### Upgrade notes
 
-Nothing to do.
+- Phone notifications go out over HTTPS to `relay.servera.build`. An installation whose servers may
+  not reach the internet needs that host allowed on port 443 for them; nothing else changes.
 
 ## v0.1.0-rc.22 (2026-12-16)
 
