@@ -16,5 +16,6 @@ python3 www/build.py
 ```
 
 It runs as a Servera service on the project's own installation (nginx, `Dockerfile`, root directory
-`www`), with the custom domain `servera.build`. After pushing a change, deploy it from the dashboard
-or with `servera redeploy`.
+`www`), with the custom domain `servera.build`. It deploys on its own when a push to `main` changes
+a file under `www/` (watch path `/www/**`); pushes that touch only the rest of the repository leave
+it alone.
