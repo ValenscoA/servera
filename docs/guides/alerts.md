@@ -8,6 +8,8 @@ Servera tells you when something needs attention:
   platform alerts, the events of every project.
 - **Project webhooks** send one project's events to a URL.
 - **Monitors** raise events when a service metric crosses a threshold.
+- **Phones** paired with your account get the events each one chooses, sealed so only the phone
+  reads them ([Phones → Notifications](phones.md#notifications)).
 
 ## Notification channels and platform alerts
 

@@ -67,9 +67,10 @@ session puts on tokens (30 days for one through an identity provider, ADR 0072).
 `GET`/`DELETE /api/v1/account/devices` list and unpair phones. The dashboard offers pairing in
 development builds until the app is in the App Store.
 
-**Still to build:** a **phone**
-notification channel beside e-mail, Slack and webhooks ([alerts](../guides/alerts.md)), which sends through
-the relay. Live Activities are updated through the relay with Apple's push-to-update tokens.
+**Notifications (built, ADR 0077):** each phone sets its own, beside the installation's channels
+(e-mail, Slack, webhooks, [alerts](../guides/alerts.md)), through `/devices/current/notifications`,
+and the installation sends them through the relay. **Still to build:** Live Activities, updated
+through the relay with Apple's push-to-update tokens.
 
 ## Alternatives considered
 
