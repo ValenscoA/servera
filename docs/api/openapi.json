@@ -825,6 +825,114 @@
         "x-servera-access": "member"
       }
     },
+    "/devices/current/notifications": {
+      "get": {
+        "description": "A paired phone's notification settings, with every event it can receive. Device tokens only.",
+        "operationId": "getPhoneNotifications",
+        "responses": {
+          "default": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PhoneNotificationsResponse"
+                }
+              }
+            }
+          }
+        },
+        "x-servera-access": "signed-in"
+      },
+      "put": {
+        "description": "Turns notifications on for the phone, or changes them: the relay, its grant, the phone's public key and the events. Device tokens only.",
+        "operationId": "putPhoneNotifications",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PhoneNotificationsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "default": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PhoneNotificationsResponse"
+                }
+              }
+            }
+          }
+        },
+        "x-servera-access": "signed-in"
+      },
+      "delete": {
+        "description": "Turns notifications off for the phone. Device tokens only.",
+        "operationId": "deletePhoneNotifications",
+        "responses": {
+          "default": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "No Content"
+          }
+        },
+        "x-servera-access": "signed-in"
+      }
+    },
+    "/devices/current/notifications/test": {
+      "post": {
+        "description": "Sends the phone a test notification. Device tokens only.",
+        "operationId": "testPhoneNotification",
+        "responses": {
+          "default": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "No Content"
+          }
+        },
+        "x-servera-access": "signed-in"
+      }
+    },
     "/devices/pair": {
       "post": {
         "description": "The phone exchanges the QR code's pairing code for a device token.",
@@ -16511,6 +16619,9 @@
           },
           "name": {
             "type": "string"
+          },
+          "notifications": {
+            "type": "boolean"
           }
         },
         "required": [
@@ -16519,7 +16630,8 @@
           "model",
           "createdAt",
           "lastUsedAt",
-          "expiresAt"
+          "expiresAt",
+          "notifications"
         ],
         "type": "object"
       },
@@ -20865,6 +20977,87 @@
           "estimate",
           "bytes",
           "hasPk"
+        ],
+        "type": "object"
+      },
+      "PhoneNotificationsRequest": {
+        "properties": {
+          "events": {
+            "description": "Omitted: what the phone had, or the defaults.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "grant": {
+            "description": "The relay's grant for this phone and installation.",
+            "type": "string"
+          },
+          "projects": {
+            "description": "Null or omitted: every project the person can see.",
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "publicKey": {
+            "description": "The phone's X25519 public key for this installation, base64.",
+            "type": "string"
+          },
+          "relayUrl": {
+            "description": "The relay the app was built with.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "relayUrl",
+          "grant",
+          "publicKey"
+        ],
+        "type": "object"
+      },
+      "PhoneNotificationsResponse": {
+        "properties": {
+          "admin": {
+            "description": "Whether the person administers the installation, and so can receive server events.",
+            "type": "boolean"
+          },
+          "catalog": {
+            "description": "Every event a phone can receive. Server events reach administrators only.",
+            "items": {
+              "$ref": "#/components/schemas/EventInfo"
+            },
+            "type": "array"
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "events": {
+            "description": "What the phone receives; the defaults until it is set.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "projects": {
+            "description": "Null: every project the person can see.",
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "enabled",
+          "events",
+          "projects",
+          "catalog",
+          "admin"
         ],
         "type": "object"
       },

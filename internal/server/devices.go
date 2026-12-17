@@ -51,6 +51,8 @@ type Device struct {
 	CreatedAt  time.Time  `json:"createdAt"`
 	LastUsedAt *time.Time `json:"lastUsedAt"`
 	ExpiresAt  *time.Time `json:"expiresAt"`
+	// Notifications is whether the phone has turned notifications on for this installation.
+	Notifications bool `json:"notifications"`
 }
 
 func (s *Store) createDevicePairing(ctx context.Context, userID uuid.UUID, hash []byte, tokenExpires *time.Time) error {
@@ -86,14 +88,15 @@ func (s *Store) pairDevice(ctx context.Context, codeHash, tokenHash []byte, pref
 
 // ListDevices returns the account's paired phones, newest first.
 func (s *Store) ListDevices(ctx context.Context, userID uuid.UUID) ([]Device, error) {
-	rows, err := s.db.Query(ctx, `SELECT id,name,coalesce(device_model,''),created_at,last_used_at,expires_at FROM api_tokens
+	rows, err := s.db.Query(ctx, `SELECT id,name,coalesce(device_model,''),created_at,last_used_at,expires_at,
+		EXISTS (SELECT 1 FROM device_notifications n WHERE n.device_id=api_tokens.id) FROM api_tokens
 		WHERE user_id=$1 AND kind='device' ORDER BY created_at DESC`, userID)
 	if err != nil {
 		return nil, err
 	}
 	return pgx.CollectRows(rows, func(r pgx.CollectableRow) (Device, error) {
 		var d Device
-		return d, r.Scan(&d.ID, &d.Name, &d.Model, &d.CreatedAt, &d.LastUsedAt, &d.ExpiresAt)
+		return d, r.Scan(&d.ID, &d.Name, &d.Model, &d.CreatedAt, &d.LastUsedAt, &d.ExpiresAt, &d.Notifications)
 	})
 }
 
@@ -226,5 +229,6 @@ func (s *Server) revokeDevice(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	s.audit(r, nil, "device.revoke", "device", &id, nil)
+	go s.forgetPhones(context.Background()) // drop its grant at the relay now, not at the next sweep
 	w.WriteHeader(http.StatusNoContent)
 }

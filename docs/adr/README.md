@@ -82,6 +82,7 @@ record supersedes an earlier one.
 | [0074](0074-github-organization.md) | The servera-build organization | Accepted |
 | [0075](0075-iphone-app-and-push-relay.md) | The iPhone app and its push relay | Accepted |
 | [0076](0076-previous-data-retention.md) | Keeping only the latest previous data of a database on each server | Accepted |
+| [0077](0077-phone-notifications.md) | Phone notifications: grants, encryption and what a phone receives | Accepted |
 
 ## Template
 

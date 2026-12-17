@@ -246,6 +246,7 @@ func (c NotificationChannel) wants(ev *Event) bool {
 }
 
 func (s *Server) dispatchChannels(ctx context.Context, ev *Event) {
+	s.dispatchPhones(ctx, ev)
 	chs, err := s.store.ListChannels(ctx)
 	if err != nil {
 		s.log.Error("list notification channels", "err", err)

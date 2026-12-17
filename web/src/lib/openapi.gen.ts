@@ -356,6 +356,42 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/devices/current/notifications": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description A paired phone's notification settings, with every event it can receive. Device tokens only. */
+        get: operations["getPhoneNotifications"];
+        /** @description Turns notifications on for the phone, or changes them: the relay, its grant, the phone's public key and the events. Device tokens only. */
+        put: operations["putPhoneNotifications"];
+        post?: never;
+        /** @description Turns notifications off for the phone. Device tokens only. */
+        delete: operations["deletePhoneNotifications"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/devices/current/notifications/test": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Sends the phone a test notification. Device tokens only. */
+        post: operations["testPhoneNotification"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/devices/pair": {
         parameters: {
             query?: never;
@@ -4606,6 +4642,7 @@ export interface components {
             lastUsedAt: null | string;
             model: string;
             name: string;
+            notifications: boolean;
         };
         DevicePairingResponse: {
             /** Format: date-time */
@@ -5810,6 +5847,29 @@ export interface components {
             kind: "table" | "partitioned" | "view" | "materialized" | "foreign";
             name: string;
             schema: string;
+        };
+        PhoneNotificationsRequest: {
+            /** @description Omitted: what the phone had, or the defaults. */
+            events?: string[];
+            /** @description The relay's grant for this phone and installation. */
+            grant: string;
+            /** @description Null or omitted: every project the person can see. */
+            projects?: string[];
+            /** @description The phone's X25519 public key for this installation, base64. */
+            publicKey: string;
+            /** @description The relay the app was built with. */
+            relayUrl: string;
+        };
+        PhoneNotificationsResponse: {
+            /** @description Whether the person administers the installation, and so can receive server events. */
+            admin: boolean;
+            /** @description Every event a phone can receive. Server events reach administrators only. */
+            catalog: components["schemas"]["EventInfo"][];
+            enabled: boolean;
+            /** @description What the phone receives; the defaults until it is set. */
+            events: string[];
+            /** @description Null: every project the person can see. */
+            projects: string[] | null;
         };
         PitrRequest: {
             /** Format: date-time */
@@ -7744,6 +7804,118 @@ export interface operations {
             path: {
                 deploymentID: string;
             };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    getPhoneNotifications: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PhoneNotificationsResponse"];
+                };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    putPhoneNotifications: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PhoneNotificationsRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PhoneNotificationsResponse"];
+                };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    deletePhoneNotifications: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    testPhoneNotification: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
             cookie?: never;
         };
         requestBody?: never;

@@ -102,4 +102,18 @@ var accountRoutes = []route{
 	{Method: http.MethodDelete, Path: "/account/devices/{deviceID}", Access: accessSignedIn,
 		Description: "Unpairs a phone: its token stops working at once.",
 		Request:     deviceParams{}, Status: http.StatusNoContent, Handler: (*Server).revokeDevice},
+
+	// What a paired phone receives (ADR 0077): set from the phone, with its device token.
+	{Method: http.MethodGet, Path: "/devices/current/notifications", Access: accessSignedIn,
+		Description: "A paired phone's notification settings, with every event it can receive. Device tokens only.",
+		Response:    phoneNotificationsResponse{}, Handler: (*Server).getPhoneNotifications},
+	{Method: http.MethodPut, Path: "/devices/current/notifications", Access: accessSignedIn,
+		Description: "Turns notifications on for the phone, or changes them: the relay, its grant, the phone's public key and the events. Device tokens only.",
+		Request:     phoneNotificationsRequest{}, Response: phoneNotificationsResponse{}, Handler: (*Server).putPhoneNotifications},
+	{Method: http.MethodDelete, Path: "/devices/current/notifications", Access: accessSignedIn,
+		Description: "Turns notifications off for the phone. Device tokens only.",
+		Status:      http.StatusNoContent, Handler: (*Server).deletePhoneNotifications},
+	{Method: http.MethodPost, Path: "/devices/current/notifications/test", Access: accessSignedIn,
+		Description: "Sends the phone a test notification. Device tokens only.",
+		Status:      http.StatusNoContent, Handler: (*Server).testPhoneNotification},
 }

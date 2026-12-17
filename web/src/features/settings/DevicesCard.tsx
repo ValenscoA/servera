@@ -50,7 +50,7 @@ export function DevicesCard() {
               <div className="min-w-0 flex-1">
                 <p className="truncate text-body font-medium">{d.name}</p>
                 <p className="truncate text-caption text-fg-muted">
-                  {[d.model, `paired ${relativeTime(d.createdAt)}`].filter(Boolean).join(' · ')}
+                  {[d.model, `paired ${relativeTime(d.createdAt)}`, d.notifications && 'notifications on'].filter(Boolean).join(' · ')}
                 </p>
               </div>
               <span className="w-44 shrink-0 text-right text-caption text-fg-muted">

@@ -234,6 +234,7 @@ func (s *Server) Run(ctx context.Context) error {
 	go s.runMetricsSampler(ctx)
 	go s.runLogWriter(ctx)
 	go s.runPlatformMonitor(ctx)
+	go s.runPhoneSweep(ctx)
 	go s.runRecovery(ctx)
 	go s.runImageGCLoop(ctx)
 	go s.runVolumeGCLoop(ctx)
