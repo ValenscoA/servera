@@ -75,7 +75,11 @@ GitHub's mark instead.
   reach, so the app is created without one. Servera polls the tracked branches every 30 seconds
   instead, which works the same, just slightly later.
 - Polling also runs on public installations as a safety net for missed webhook deliveries.
-- Services with **watch paths** only deploy when a changed file matches one of them. Webhooks carry
+- Services with **watch paths** only deploy when a changed file matches one of them. A service with
+  a root directory and no watch paths deploys only when a file under its root directory changed
+  ([ADR 0078](../adr/0078-root-directory-watch-scope.md)). In the service's settings, the root directory
+  and watch path fields offer the repository's folders, and for watch paths the file types under each
+  (`/apps/api/**`, `/apps/api/**/*.ts`), as the branch's head lists them. Webhooks carry
   the changed files; polling asks GitHub's compare API for the files changed since the deployed
   commit. When the changes cannot be listed (a repository outside GitHub, an API error, or more than
   300 changed files), the commit deploys.

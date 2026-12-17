@@ -622,6 +622,9 @@ export const api = {
   githubRepos: (workspace: UUID) => request<GitHubRepo[]>('GET', '/git/repos', { query: { workspace } }),
   githubBranches: (repo: string, workspace: UUID) =>
     request<Schemas['GitBranchesResponse']>('GET', '/git/branches', { query: { repo, workspace } }),
+  /** A repository's folders at a branch's head, for the root directory and watch path settings. */
+  gitTree: (repo: string, branch: string, workspace: UUID) =>
+    request<Schemas['GitTreeResponse']>('GET', '/git/tree', { query: { repo, branch, workspace } }),
   // GitLab, Gitea and Forgejo connections (ADR 0044)
   gitConnections: () => request<GitConnection[]>('GET', '/git/connections'),
   createGitConnection: (input: Schemas['CreateGitConnectionRequest']) =>

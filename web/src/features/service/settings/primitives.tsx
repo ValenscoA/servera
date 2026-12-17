@@ -1,8 +1,11 @@
 import { Check, Minus, Plus, X } from 'lucide-react'
-import { useState, type ReactNode } from 'react'
+import { useMemo, useState, type ReactNode } from 'react'
 import { Switch } from '@/components/ui/Input'
 import { cn } from '@/lib/cn'
 import { useMatches } from './filter'
+import { filterSuggestions } from './pathSuggestions'
+import { SuggestPopover } from './Suggest'
+import { useSuggest } from './useSuggest'
 
 /**
  * A group of settings on the section rail: an icon on a vertical line, the title beside it, the
@@ -221,66 +224,105 @@ export function ChoiceList<T extends string>({
   )
 }
 
-/** A short list of strings edited in place: each one removable, a field at the end to add. */
+/**
+ * A short list of strings edited in place: each one removable, a field at the end to add. With
+ * suggestions, the field offers those that contain what is typed.
+ */
 export function TagList({
   values,
   onChange,
   placeholder,
   label,
+  suggestions,
+  suggestionsLabel = 'Suggestions',
+  suggestionsNote,
+  onFieldFocus,
+  autoFocus,
 }: {
   values: string[]
   onChange: (v: string[]) => void
   placeholder: string
   label: string
+  suggestions?: string[]
+  suggestionsLabel?: string
+  suggestionsNote?: ReactNode
+  onFieldFocus?: () => void
+  autoFocus?: boolean
 }) {
   const [draft, setDraft] = useState('')
-  const add = () => {
-    const v = draft.trim()
+  const addValue = (raw: string) => {
+    const v = raw.trim()
     if (v && !values.includes(v)) onChange([...values, v])
     setDraft('')
   }
+  const add = () => addValue(draft)
+  const matches = useMemo(() => filterSuggestions(suggestions ?? [], draft, values), [suggestions, draft, values])
+  const suggest = useSuggest(matches, addValue)
   return (
-    <div className="overflow-hidden rounded-card bg-[var(--field)] shadow-[inset_0_0_0_1px_var(--border-strong)]">
-      {values.map((v) => (
-        <div key={v} className="group flex h-10 items-center gap-2 border-b border-border pr-1.5 pl-3.5">
-          <span className="min-w-0 flex-1 truncate font-mono text-body">{v}</span>
-          <button
-            type="button"
-            aria-label={`Remove ${v}`}
-            onClick={() => onChange(values.filter((x) => x !== v))}
-            className="inline-flex size-7 items-center justify-center rounded-xs text-fg-subtle opacity-0 transition-opacity group-hover:opacity-100 hover:bg-surface-3 hover:text-fg focus-visible:opacity-100"
-          >
-            <X className="size-3.5" />
-          </button>
+    <SuggestPopover
+      open={suggest.open}
+      items={matches}
+      active={suggest.active}
+      onHover={suggest.setActive}
+      onPick={suggest.pick}
+      label={suggestionsLabel}
+      footer={suggestionsNote}
+    >
+      <div className="overflow-hidden rounded-card bg-[var(--field)] shadow-[inset_0_0_0_1px_var(--border-strong)]">
+        {values.map((v) => (
+          <div key={v} className="group flex h-10 items-center gap-2 border-b border-border pr-1.5 pl-3.5">
+            <span className="min-w-0 flex-1 truncate font-mono text-body">{v}</span>
+            <button
+              type="button"
+              aria-label={`Remove ${v}`}
+              onClick={() => onChange(values.filter((x) => x !== v))}
+              className="inline-flex size-7 items-center justify-center rounded-xs text-fg-subtle opacity-0 transition-opacity group-hover:opacity-100 hover:bg-surface-3 hover:text-fg focus-visible:opacity-100"
+            >
+              <X className="size-3.5" />
+            </button>
+          </div>
+        ))}
+        <div className="flex h-10 items-center gap-2 pr-1.5 pl-3.5">
+          <input
+            aria-label={label}
+            autoFocus={autoFocus}
+            spellCheck={false}
+            placeholder={placeholder}
+            value={draft}
+            role={suggestions ? 'combobox' : undefined}
+            aria-expanded={suggestions ? suggest.open : undefined}
+            aria-autocomplete={suggestions ? 'list' : undefined}
+            onFocus={() => {
+              suggest.fieldProps.onFocus()
+              onFieldFocus?.()
+            }}
+            onBlur={suggest.fieldProps.onBlur}
+            onChange={(e) => {
+              setDraft(e.target.value)
+              suggest.reset()
+            }}
+            onKeyDown={(e) => {
+              if (suggest.onKeyDown(e)) return
+              if (e.key === 'Enter') {
+                e.preventDefault()
+                add()
+              }
+            }}
+            className="min-w-0 flex-1 bg-transparent font-mono text-body outline-none placeholder:font-sans placeholder:text-fg-subtle"
+          />
+          {draft.trim() && (
+            <button
+              type="button"
+              aria-label="Add"
+              onClick={add}
+              className="inline-flex size-7 items-center justify-center rounded-xs text-fg-muted hover:bg-surface-3 hover:text-fg"
+            >
+              <Check className="size-3.5" />
+            </button>
+          )}
         </div>
-      ))}
-      <div className="flex h-10 items-center gap-2 pr-1.5 pl-3.5">
-        <input
-          aria-label={label}
-          spellCheck={false}
-          placeholder={placeholder}
-          value={draft}
-          onChange={(e) => setDraft(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter') {
-              e.preventDefault()
-              add()
-            }
-          }}
-          className="min-w-0 flex-1 bg-transparent font-mono text-body outline-none placeholder:font-sans placeholder:text-fg-subtle"
-        />
-        {draft.trim() && (
-          <button
-            type="button"
-            aria-label="Add"
-            onClick={add}
-            className="inline-flex size-7 items-center justify-center rounded-xs text-fg-muted hover:bg-surface-3 hover:text-fg"
-          >
-            <Check className="size-3.5" />
-          </button>
-        )}
       </div>
-    </div>
+    </SuggestPopover>
   )
 }
 

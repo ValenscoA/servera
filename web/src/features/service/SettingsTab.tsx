@@ -29,7 +29,7 @@ import {
   LockKeyhole,
   LockKeyholeOpen,
 } from 'lucide-react'
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { toast } from 'sonner'
 import { DeleteServiceDialog } from '@/components/DeleteServiceDialog'
 import { ServiceIcon } from '@/components/ServiceIcon'
@@ -50,7 +50,7 @@ import { ImageRegistry } from './settings/ImageRegistry'
 import { ImageUpdate } from './settings/ImageUpdate'
 import { BranchPicker, RepoPicker } from '@/components/RepoPicker'
 import { CRON_PRESETS } from '@/lib/cron'
-import { repoLabel, repoName, repoProvider } from '@/lib/github'
+import { isRepoRef, repoLabel, repoName, repoProvider } from '@/lib/github'
 import { bytes, relativeTime } from '@/lib/format'
 import { isTypingTarget } from '@/lib/platform'
 import { presetOf, SCHEDULE_PRESETS } from '@/lib/backupSchedule'
@@ -66,7 +66,10 @@ import { VersionSetting } from '../database/VersionSetting'
 import { MonitorsSection } from './MonitorsSection'
 import type { ServicePanelContext } from './ServicePanel'
 import { SettingsFilter } from './settings/filter'
+import { filterSuggestions, folderSuggestions, watchSuggestions } from './settings/pathSuggestions'
 import { ChoiceList, OptionalSetting, Setting, SettingsSection, Slider, Stepper, TagList, ToggleSetting } from './settings/primitives'
+import { SuggestPopover } from './settings/Suggest'
+import { useSuggest } from './settings/useSuggest'
 
 type SectionDef = { id: string; title: string; icon: ReactNode; danger?: boolean; body: ReactNode }
 
@@ -530,6 +533,17 @@ function RepoOrImageSettings({ draft, ctx }: { draft: Draft; ctx: ServicePanelCo
   const repo = repoName(c.source.repo)
   const qc = useQueryClient()
   const { current: workspace } = useWorkspace()
+  // The repository's folders, read once a root directory or watch path field is focused.
+  const [wantTree, setWantTree] = useState(false)
+  const branch = c.source.branch ?? ''
+  const tree = useQuery({
+    queryKey: keys.gitTree(repo, branch, workspace?.id ?? ''),
+    queryFn: () => api.gitTree(repo, branch, workspace?.id as string),
+    enabled: wantTree && isRepo && isRepoRef(repo) && !!workspace,
+    staleTime: 60_000,
+    retry: false,
+  })
+  const treeNote = tree.data?.truncated ? 'Only part of this repository was listed.' : undefined
   const startEditing = () => {
     setBefore({ ...c.source })
     setEditing(true)
@@ -671,17 +685,37 @@ function RepoOrImageSettings({ draft, ctx }: { draft: Draft; ctx: ServicePanelCo
             hasValue={!!c.source.rootDir}
             onClear={() => set('source', { rootDir: '' })}
           >
-            <Input aria-label="Root directory" autoFocus={!c.source.rootDir} spellCheck={false} placeholder="/apps/api" className="font-mono" value={c.source.rootDir ?? ''} onChange={(e) => set('source', { rootDir: e.target.value })} />
+            <RootDirField
+              value={c.source.rootDir ?? ''}
+              onChange={(v) => set('source', { rootDir: v })}
+              suggestions={tree.data ? folderSuggestions(tree.data.folders, c.source.rootDir) : undefined}
+              note={treeNote}
+              onFocus={() => setWantTree(true)}
+            />
           </OptionalSetting>
           <OptionalSetting
             title="Watch paths"
-            description="Deploy only when files matching these patterns change."
+            description={
+              rootScope(c.source.rootDir)
+                ? `Deploy only when files matching these patterns change. Without any, pushes that change ${rootScope(c.source.rootDir)} deploy.`
+                : 'Deploy only when files matching these patterns change.'
+            }
             keywords="gitignore glob patterns trigger"
             addLabel="Watch Paths"
             hasValue={!!c.source.watchPaths?.length}
             onClear={() => set('source', { watchPaths: [] })}
           >
-            <TagList label="Add a pattern" placeholder="Add a pattern, e.g. /apps/api/**" values={c.source.watchPaths ?? []} onChange={(v) => set('source', { watchPaths: v })} />
+            <TagList
+              label="Add a pattern"
+              placeholder="Add a pattern, e.g. /apps/api/**"
+              values={c.source.watchPaths ?? []}
+              onChange={(v) => set('source', { watchPaths: v })}
+              suggestions={tree.data ? watchSuggestions(tree.data.folders, c.source.rootDir) : undefined}
+              suggestionsLabel="Patterns from the repository"
+              suggestionsNote={treeNote}
+              onFieldFocus={() => setWantTree(true)}
+              autoFocus={!c.source.watchPaths?.length}
+            />
           </OptionalSetting>
         </>
       )}
@@ -1537,5 +1571,56 @@ function HealthcheckSetting({ draft }: { draft: Draft }) {
         </div>
       </div>
     </ToggleSetting>
+  )
+}
+
+/** The folder a push must change when a service has a root directory and no watch paths (ADR 0078). */
+function rootScope(rootDir?: string): string | undefined {
+  const root = (rootDir ?? '').trim().replace(/^\.\//, '').replace(/^\/+|\/+$/g, '')
+  return root && root !== '.' ? `/${root}` : undefined
+}
+
+/** The root directory, with the repository's folders offered as it is typed. */
+function RootDirField({
+  value,
+  onChange,
+  suggestions,
+  note,
+  onFocus,
+}: {
+  value: string
+  onChange: (v: string) => void
+  suggestions?: string[]
+  note?: string
+  onFocus: () => void
+}) {
+  const matches = useMemo(() => filterSuggestions(suggestions ?? [], value).filter((s) => s !== '/' + value.replace(/^\/+/, '')), [suggestions, value])
+  const suggest = useSuggest(matches, onChange)
+  return (
+    <SuggestPopover open={suggest.open} items={matches} active={suggest.active} onHover={suggest.setActive} onPick={suggest.pick} label="Folders in the repository" footer={note}>
+      <Input
+        aria-label="Root directory"
+        autoFocus={!value}
+        spellCheck={false}
+        placeholder="/apps/api"
+        className="font-mono"
+        value={value}
+        role={suggestions ? 'combobox' : undefined}
+        aria-expanded={suggestions ? suggest.open : undefined}
+        aria-autocomplete={suggestions ? 'list' : undefined}
+        onFocus={() => {
+          suggest.fieldProps.onFocus()
+          onFocus()
+        }}
+        onBlur={suggest.fieldProps.onBlur}
+        onChange={(e) => {
+          onChange(e.target.value)
+          suggest.reset()
+        }}
+        onKeyDown={(e) => {
+          suggest.onKeyDown(e)
+        }}
+      />
+    </SuggestPopover>
   )
 }

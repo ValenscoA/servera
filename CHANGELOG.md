@@ -41,6 +41,24 @@ How to write an entry:
   and timelines, goals and time tracking, in one step: Leantime on MySQL, installed with its
   owner's password generated, so its install page is never open to strangers.
 
+- **The root directory and watch path settings offer the repository's folders.** Focus either
+  field and it lists the folders at the branch's head, and for watch paths the file types under
+  each (`/apps/api/**`, `/apps/api/**/*.ts`), filtered as you type, from GitHub, GitLab, Gitea or
+  Forgejo.
+
+### Changed
+
+- **A push deploys a service with a root directory only when it changes that directory.** A build
+  reads nothing outside its root directory, so a monorepo push no longer rebuilds every service in
+  it. Watch paths, when set, still decide; `/**` deploys on every push as before
+  ([ADR 0078](docs/adr/0078-root-directory-watch-scope.md)).
+
+### Fixed
+
+- **Watch paths on Gitea and Forgejo.** The 30-second check could not list a push's files there and
+  deployed it, so a push the webhook had rightly skipped was deployed half a minute later. It now
+  asks the compare API, and never deploys a commit the webhook skipped.
+
 ## v0.1.0-rc.24 (2026-12-17)
 
 A deploy started on the phone follows on its Lock Screen, and the phone approves `servera login`.

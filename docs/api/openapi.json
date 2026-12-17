@@ -1530,6 +1530,65 @@
         "x-servera-access": "member"
       }
     },
+    "/git/tree": {
+      "get": {
+        "description": "Lists a repository's folders at a branch's head, each with the file extensions under it, for the root directory and watch path settings. Requires a member of the given workspace and excludes restricted tokens.",
+        "operationId": "githubTree",
+        "parameters": [
+          {
+            "name": "workspace",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "repo",
+            "in": "query",
+            "description": "A GitHub owner/name or the repository's HTTPS URL.",
+            "required": true,
+            "schema": {
+              "description": "A GitHub owner/name or the repository's HTTPS URL.",
+              "type": "string"
+            }
+          },
+          {
+            "name": "branch",
+            "in": "query",
+            "description": "The branch; empty: the repository's default branch.",
+            "schema": {
+              "description": "The branch; empty: the repository's default branch.",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "default": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GitTreeResponse"
+                }
+              }
+            }
+          }
+        },
+        "x-servera-access": "member"
+      }
+    },
     "/git/{connectionID}/push": {
       "post": {
         "description": "Accepts GitLab, Gitea and Forgejo webhook deliveries. Recognized events require the repository hook's token or signature. Ignored events and events that only refresh previews or CI return 204.",
@@ -17736,6 +17795,46 @@
           "cloneUrl",
           "pushedAt",
           "provider"
+        ],
+        "type": "object"
+      },
+      "GitTreeFolder": {
+        "properties": {
+          "extensions": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "path": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "path",
+          "extensions"
+        ],
+        "type": "object"
+      },
+      "GitTreeResponse": {
+        "properties": {
+          "commit": {
+            "type": "string"
+          },
+          "folders": {
+            "items": {
+              "$ref": "#/components/schemas/GitTreeFolder"
+            },
+            "type": "array"
+          },
+          "truncated": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "commit",
+          "folders",
+          "truncated"
         ],
         "type": "object"
       },

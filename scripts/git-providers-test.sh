@@ -203,6 +203,39 @@ for kind in "${KINDS[@]}"; do
   done
   [[ $statuses == *"servera/web"*success* ]] && ok "the commit shows Servera's status: $statuses" || fail "commit statuses: $statuses"
 
+  step "$kind: a service with a root directory deploys only on pushes that change it (ADR 0078)"
+  # commit_push TEXT FILE...: writes TEXT into each FILE, commits and pushes, and prints the sha.
+  commit_push() { (cd "$SRC" && local t=$1 && shift && for f in "$@"; do mkdir -p "$(dirname "$f")" && echo "$t" >"$f"; done &&
+    git add -A && git commit -qm "$t" && git push -q "http://servera:$TOKEN@127.0.0.1:$PORT/servera/$REPO.git" main && git rev-parse HEAD); }
+  # deployed_by SERVICE SHA: the id of the service's deployment of that commit, if any.
+  deployed_by() { api GET "/services/$1/deployments?environment=$E" | json "next((x['id'] for x in d if x['source'].get('commit')=='$2'), '')"; }
+  (cd "$SRC" && mkdir -p site && cp Dockerfile site/Dockerfile)
+  commit_push "site v1 $STAMP" site/index.html >/dev/null
+  SITE=$(api POST "/projects/$P/services?environment=$E" "{\"name\":\"site\",\"source\":{\"type\":\"repo\",\"repo\":\"$CLONE\",\"branch\":\"main\",\"rootDir\":\"site\",\"autoDeploy\":true},\"deploy\":true}" | json 'd["id"]')
+  for _ in $(seq 1 120); do
+    st=$(api GET "/services/$SITE/deployments?environment=$E" | json 'd[0]["status"] if d else ""')
+    case $st in active | failed | crashed) break ;; esac
+    sleep 3
+  done
+  [ "$st" = active ] && ok "a service built from site/ runs" || fail "site's first deployment: $st"
+  # A push outside site/: web (no root directory) deploys it; site must not, through the webhook
+  # or the poller, which runs every 30 seconds.
+  OUT=$(commit_push "outside $STAMP" index.html notes/readme.txt)
+  for _ in $(seq 1 30); do [ -n "$(deployed_by "$S" "$OUT")" ] && break; sleep 1; done
+  [ -n "$(deployed_by "$S" "$OUT")" ] && ok "the push outside site/ deployed web" || fail "web did not deploy the push"
+  sleep 40
+  [ -z "$(deployed_by "$SITE" "$OUT")" ] && ok "and did not deploy site, by webhook or poller" || fail "site deployed a push that did not change site/"
+  IN=$(commit_push "site v2 $STAMP" site/index.html)
+  dep=""
+  for _ in $(seq 1 30); do dep=$(deployed_by "$SITE" "$IN"); [ -n "$dep" ] && break; sleep 1; done
+  [ -n "$dep" ] && ok "a push that changes site/ deploys site" || fail "site did not deploy a push that changed site/"
+
+  step "$kind: the repository's folders, for the root directory and watch path settings"
+  TREE=$(api GET "/git/tree?repo=$CLONE&branch=main&workspace=$W")
+  [ "$(echo "$TREE" | json "(d['commit']=='$IN', {f['path']: f['extensions'] for f in d['folders']}.get('site'), 'notes' in [f['path'] for f in d['folders']])")" = "(True, ['html'], True)" ] &&
+    ok "the head commit's folders, with site/ holding html" || fail "tree: $TREE"
+  [ "$(code GET "/git/tree?repo=$CLONE&branch=main&workspace=$W2")" = 404 ] && ok "not for a workspace not given the connection" || fail "another workspace read the tree"
+
   step "$kind: a pull request preview"
   api PUT "/projects/$P/previews" '{"enabled":true}' >/dev/null
   (cd "$SRC" && git checkout -q -b feature && echo "pr $STAMP" >index.html && git commit -qam "pr" &&

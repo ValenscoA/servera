@@ -448,7 +448,7 @@ func (c GitConnection) setStatus(ctx context.Context, repo, commit, state, descr
 // compare lists the files changed between two commits; ok is false when the server cannot say.
 func (c GitConnection) compare(ctx context.Context, repo, base, head string) ([]string, bool) {
 	if c.Kind != gitKindGitLab {
-		return nil, false // Gitea's compare does not list files on every version: the push event does
+		return c.giteaCompare(ctx, repo, base, head)
 	}
 	var res struct {
 		Diffs []struct {
@@ -553,4 +553,40 @@ func (s *Server) gitCredential(ctx context.Context, workspace uuid.UUID, repo st
 func privateConn(c GitConnection) bool {
 	u, err := url.Parse(c.BaseURL)
 	return err == nil && model.PrivateGitHost(u.Hostname())
+}
+
+// giteaCompare lists the files changed between two commits on Gitea or Forgejo, through the
+// compare API (Gitea 1.22 and later, Forgejo 9 and later), which lists each commit's files. ok is
+// false when the server cannot say: an older version, an error, or a commit given without its files.
+func (c GitConnection) giteaCompare(ctx context.Context, repo, base, head string) ([]string, bool) {
+	if base == "" || head == "" {
+		return nil, false
+	}
+	var res struct {
+		Commits []struct {
+			Files *[]struct {
+				Filename string `json:"filename"`
+			} `json:"files"`
+		} `json:"commits"`
+	}
+	if _, err := c.api(ctx, http.MethodGet, fmt.Sprintf("/repos/%s/compare/%s...%s", repo, url.PathEscape(base), url.PathEscape(head)), nil, &res); err != nil {
+		return nil, false
+	}
+	if len(res.Commits) == 0 {
+		return nil, false
+	}
+	seen := map[string]bool{}
+	var files []string
+	for _, cm := range res.Commits {
+		if cm.Files == nil {
+			return nil, false
+		}
+		for _, f := range *cm.Files {
+			if f.Filename != "" && !seen[f.Filename] {
+				seen[f.Filename] = true
+				files = append(files, f.Filename)
+			}
+		}
+	}
+	return files, true
 }

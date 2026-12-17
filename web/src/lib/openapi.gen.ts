@@ -594,6 +594,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/git/tree": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Lists a repository's folders at a branch's head, each with the file extensions under it, for the root directory and watch path settings. Requires a member of the given workspace and excludes restricted tokens. */
+        get: operations["githubTree"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/git/{connectionID}/push": {
         parameters: {
             query?: never;
@@ -4955,6 +4972,15 @@ export interface components {
             /** Format: date-time */
             pushedAt: string;
         };
+        GitTreeFolder: {
+            extensions: string[];
+            path: string;
+        };
+        GitTreeResponse: {
+            commit: string;
+            folders: components["schemas"]["GitTreeFolder"][];
+            truncated: boolean;
+        };
         GithubAppManifest: {
             callback_urls?: string[];
             default_events?: string[];
@@ -8408,6 +8434,40 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["GitRepo"][];
+                };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    githubTree: {
+        parameters: {
+            query: {
+                workspace: string;
+                /** @description A GitHub owner/name or the repository's HTTPS URL. */
+                repo: string;
+                /** @description The branch; empty: the repository's default branch. */
+                branch?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GitTreeResponse"];
                 };
             };
             default: {

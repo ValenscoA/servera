@@ -1181,7 +1181,13 @@ func (s *Server) deployOnPushWhere(ctx context.Context, match func(repo string) 
 		if want == "" {
 			want = defaultBranch
 		}
-		if want != branch || !watchPathsMatch(in.Config.Source.WatchPaths, in.Config.Source.RootDir, changed) {
+		if want != branch {
+			continue
+		}
+		if !watchPathsMatch(in.Config.Source.WatchPaths, in.Config.Source.RootDir, changed) {
+			// The poller must not deploy what the webhook, which saw the changed files, skipped:
+			// on a host whose API cannot list them it would deploy every push.
+			skippedHeads.Store(in.ServiceID.String()+"/"+in.EnvironmentID.String(), commit)
 			continue
 		}
 		if done, _ := s.commitAlreadyAttempted(ctx, in.ServiceID, in.EnvironmentID, commit); done {
@@ -1203,9 +1209,24 @@ func (s *Server) deployOnPushWhere(ctx context.Context, match func(repo string) 
 	return n, nil
 }
 
-// watchPathsMatch: without watch paths every change deploys; with them, at least one changed
-// file must match a pattern (Railway-style globs, "/" = repository root, "**" any depth).
+// watchScope is what a push must touch to deploy a service: its watch paths, or else everything
+// under its root directory, the only files a build reads (ADR 0078). Nil means any change.
+func watchScope(patterns []string, rootDir string) []string {
+	if len(patterns) > 0 {
+		return patterns
+	}
+	root := strings.Trim(strings.TrimPrefix(strings.TrimSpace(rootDir), "./"), "/")
+	if root == "" || root == "." {
+		return nil
+	}
+	return []string{"/" + root + "/**"}
+}
+
+// watchPathsMatch: with no watch scope every change deploys; with one, at least one changed file
+// must match a pattern (Railway-style globs, "/" = repository root, "**" any depth). Changes that
+// could not be listed deploy.
 func watchPathsMatch(patterns []string, rootDir string, changed []string) bool {
+	patterns = watchScope(patterns, rootDir)
 	if len(patterns) == 0 || len(changed) == 0 {
 		return true
 	}

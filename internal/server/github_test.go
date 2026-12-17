@@ -59,6 +59,47 @@ func TestWatchPaths(t *testing.T) {
 	}
 }
 
+// ADR 0078: with a root directory and no watch paths, only changes under the root directory deploy.
+func TestRootDirectoryScopesPushes(t *testing.T) {
+	for _, root := range []string{"www", "/www", "www/", "./www", " www "} {
+		if watchPathsMatch(nil, root, []string{"internal/server/github.go", "docs/ROADMAP.md"}) {
+			t.Errorf("root %q: a push outside it must not deploy", root)
+		}
+		if !watchPathsMatch(nil, root, []string{"docs/x.md", "www/build.py"}) {
+			t.Errorf("root %q: a push that changes a file in it must deploy", root)
+		}
+	}
+	// "www" must not also cover a sibling that only starts with the same letters.
+	if watchPathsMatch(nil, "www", []string{"www-old/index.html", "wwwroot/a"}) {
+		t.Error("the root directory scope matched a sibling directory")
+	}
+	// Nested roots.
+	if !watchPathsMatch(nil, "apps/api", []string{"apps/api/src/main.go"}) || watchPathsMatch(nil, "apps/api", []string{"apps/web/page.tsx"}) {
+		t.Error("nested root directory scope is wrong")
+	}
+	// The whole repository: every push deploys.
+	for _, root := range []string{"", ".", "/", "./"} {
+		if !watchPathsMatch(nil, root, []string{"anything/at/all"}) {
+			t.Errorf("root %q is the whole repository and must deploy on any change", root)
+		}
+	}
+	// Watch paths win over the root directory, and may reach outside it.
+	if !watchPathsMatch([]string{"/packages/shared/**"}, "apps/api", []string{"packages/shared/x.ts"}) {
+		t.Error("watch paths must be used as they are")
+	}
+	if watchPathsMatch([]string{"/packages/shared/**"}, "apps/api", []string{"apps/api/main.go"}) {
+		t.Error("set watch paths replace the root directory scope")
+	}
+	// Changes that could not be listed deploy.
+	if !watchPathsMatch(nil, "www", nil) {
+		t.Error("an unknown change list must deploy")
+	}
+	// "/**" keeps the old behaviour of deploying on every push.
+	if !watchPathsMatch([]string{"/**"}, "www", []string{"README.md"}) {
+		t.Error("/** must match every file")
+	}
+}
+
 func TestRepoOwner(t *testing.T) {
 	for in, want := range map[string]string{
 		"acme/website": "acme/website",

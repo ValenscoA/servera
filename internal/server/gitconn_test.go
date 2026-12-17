@@ -117,6 +117,21 @@ func (f *fakeGit) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		j(`{"id":7}`)
 	case p == "/api/v1/repos/ayse/app/hooks/7":
 		w.WriteHeader(http.StatusNotFound) // gone already: not an error
+	case p == "/api/v1/repos/ayse/app/compare/a...b":
+		j(`{"total_commits":2,"commits":[{"sha":"c1","files":[{"filename":"www/index.html","status":"modified"}]},
+		    {"sha":"c2","files":[{"filename":"go.mod","status":"modified"},{"filename":"www/index.html","status":"modified"}]}]}`)
+	case p == "/api/v1/repos/ayse/app/compare/old...b":
+		j(`{"total_commits":1,"commits":[{"sha":"c1"}]}`) // a version that leaves the files out
+	case p == "/api/v1/repos/ayse/app/branches/main":
+		j(`{"name":"main","commit":{"id":"c0ffee"}}`)
+	case p == "/api/v1/repos/ayse/app/git/trees/c0ffee" && r.URL.Query().Get("page") == "1":
+		j(`{"sha":"c0ffee","tree":[{"path":"apps","type":"tree"},{"path":"apps/api/main.go","type":"blob"},{"path":"apps/api/go.mod","type":"blob"}],"truncated":true,"total_count":4}`)
+	case p == "/api/v1/repos/ayse/app/git/trees/c0ffee" && r.URL.Query().Get("page") == "2":
+		j(`{"sha":"c0ffee","tree":[{"path":"README.md","type":"blob"}],"truncated":false,"total_count":4}`)
+	case p == "/api/v4/projects/acme%2Fsub%2Fapp/repository/branches/main":
+		j(`{"name":"main","commit":{"id":"beef"}}`)
+	case p == "/api/v4/projects/acme%2Fsub%2Fapp/repository/tree" && r.URL.Query().Get("ref") == "beef":
+		j(`[{"path":"web","type":"tree"},{"path":"web/src/App.tsx","type":"blob"},{"path":".github/workflows/ci.yml","type":"blob"}]`)
 	default:
 		f.t.Errorf("unexpected request %s %s", r.Method, r.URL.RequestURI())
 		http.NotFound(w, r)
@@ -225,8 +240,9 @@ func TestGiteaConnection(t *testing.T) {
 	if err := c.deleteHook(ctx, "ayse/app", "7"); err != nil {
 		t.Errorf("a hook gone already is not an error: %v", err)
 	}
-	if _, ok := c.compare(ctx, "ayse/app", "a", "b"); ok {
-		t.Error("Gitea's compare should leave the files to the push event")
+	// Gitea's compare lists files (TestGiteaCompare); one with commits but no files says nothing.
+	if _, ok := c.compare(ctx, "ayse/app", "old", "b"); ok {
+		t.Error("a compare without files must read as unknown")
 	}
 }
 

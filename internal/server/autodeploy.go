@@ -112,9 +112,10 @@ func (s *Server) checkForNewCommit(ctx context.Context, client *http.Client, in 
 	if failed, _ := s.commitAlreadyAttempted(ctx, in.ServiceID, in.EnvironmentID, head); failed {
 		return
 	}
-	// Watch paths: deploy only if a watched file changed since the deployed commit, as the
-	// webhook does. When the changes cannot be listed (not GitHub, API error) it deploys.
-	if len(in.Config.Source.WatchPaths) > 0 {
+	// Watch paths, or else the root directory (ADR 0078): deploy only if a watched file changed
+	// since the deployed commit, as the webhook does. When the changes cannot be listed (not
+	// GitHub, API error) it deploys.
+	if len(watchScope(in.Config.Source.WatchPaths, in.Config.Source.RootDir)) > 0 {
 		key := in.ServiceID.String() + "/" + in.EnvironmentID.String()
 		if v, ok := skippedHeads.Load(key); ok && v.(string) == head {
 			return

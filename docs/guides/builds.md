@@ -103,3 +103,8 @@ kept.
 
 For monorepos, set the service's root directory: the build context is that directory. It must be
 inside the repository; a root directory that is a symlink out of the repository fails the build.
+
+Since a build reads nothing outside it, a push deploys the service only when it changes a file under
+the root directory, unless you set watch paths ([GitHub](github.md), [ADR 0078](../adr/0078-root-directory-watch-scope.md)).
+Watch paths replace that scope and can reach elsewhere in the repository; `/**` deploys on every
+push.

@@ -62,7 +62,9 @@ Webhooks need:
 
 Checking every 30 seconds keeps running beside webhooks, as a safety net for a missed delivery.
 A push that deletes a branch deploys nothing. **Watch paths** work as with GitHub: the webhook lists the changed
-files; a GitLab push of more than 20 commits, whose files it does not list, deploys.
+files; a GitLab push of more than 20 commits, whose files it does not list, deploys. The 30-second check asks the
+server's compare API for the changed files (GitLab, Gitea 1.22 and later, Forgejo 9 and later), and never deploys a
+commit the webhook already skipped; when it can list nothing, it deploys.
 
 ## A server on your own network
 
