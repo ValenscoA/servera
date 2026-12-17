@@ -147,6 +147,9 @@ func deploymentActivityState(dep Deployment) activityState {
 	switch {
 	case slices.Contains(endedStatuses(), dep.Status) && dep.FinishedAt != nil:
 		since = *dep.FinishedAt
+	case activityEnded(dep.Status):
+		// Live, or skipped: no time is kept for it, and it is sent within a poll of happening.
+		since = time.Now()
 	case dep.Status == StatusDeploying && dep.StartedAt != nil:
 		since = *dep.StartedAt
 	case dep.Status == StatusBuilding && dep.BuildStartedAt != nil:
