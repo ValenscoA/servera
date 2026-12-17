@@ -15,10 +15,17 @@ How to write an entry:
 
 ## Unreleased
 
+## v0.1.0-rc.24 (2026-12-17)
+
+A deploy started on the phone follows on its Lock Screen, and the phone approves `servera login`.
+
 ### Added
 
 - **Approve `servera login` on your phone**: in the iPhone app, Settings → CLI Sign-in, type the
   code the CLI shows and confirm with Face ID. The CLI's token expires no later than the phone's.
+- **A deploy started on the phone follows as a Live Activity**, on the Lock Screen and in the
+  Dynamic Island, from building to live, for phones with notifications on. Only the phase and when
+  it began pass through the relay ([ADR 0077](docs/adr/0077-phone-notifications.md)).
 
 ### Fixed
 

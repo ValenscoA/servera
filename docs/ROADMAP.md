@@ -42,7 +42,7 @@ A milestone is done only when all of these hold:
 
 ---
 
-## Current state (2026-12-17): public preview, v0.1.0-rc.23
+## Current state (2026-12-17): public preview, v0.1.0-rc.24
 
 The repository is public under Apache-2.0, release candidates are published with signed images, and
 a staging installation runs on a real server. The work covers most of M1-M11; each milestone below
@@ -238,8 +238,8 @@ in `servera-build/ios`.
   installation to a real iPhone through Apple
 - 🚧 First version: projects, services, deploys and their logs, metrics, databases, variables and
   settings as the dashboard shows them, with Face ID before destructive actions, on iPhone, iPad and
-  iPhone Duo, in beta on TestFlight, and approving a CLI sign-in; still to come: a Live Activity
-  for a deploy, a status widget
+  iPhone Duo, in beta on TestFlight, with a status widget, a Live Activity for a deploy started on
+  the phone, and approving a CLI sign-in
 - ○ App Store release, with a demo for review
 
 ---
