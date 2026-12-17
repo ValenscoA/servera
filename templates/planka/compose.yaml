@@ -26,6 +26,19 @@ services:
       DEFAULT_ADMIN_USERNAME: ${DEFAULT_ADMIN_USERNAME:-admin}
       DEFAULT_ADMIN_NAME: ${DEFAULT_ADMIN_NAME:-Admin}
       DEFAULT_ADMIN_PASSWORD: ${DEFAULT_ADMIN_PASSWORD}
+    # Planka exits if Postgres does not answer at once, as on a first deploy, where both start
+    # together; so it waits for Postgres, then starts as the image's own command does.
+    command:
+      - sh
+      - -c
+      - |
+        tries=0
+        until nc -z -w 2 postgres 5432; do
+          tries=$$((tries + 1))
+          if [ "$$tries" -ge 60 ]; then echo "Postgres did not answer in 5 minutes" >&2; exit 1; fi
+          sleep 5
+        done
+        exec ./start.sh
     volumes:
       - data:/app/data
     depends_on: [postgres]
