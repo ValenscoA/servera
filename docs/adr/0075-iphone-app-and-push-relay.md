@@ -69,8 +69,10 @@ development builds until the app is in the App Store.
 
 **Notifications (built, ADR 0077):** each phone sets its own, beside the installation's channels
 (e-mail, Slack, webhooks, [alerts](../guides/alerts.md)), through `/devices/current/notifications`,
-and the installation sends them through the relay. **Still to build:** Live Activities, updated
-through the relay with Apple's push-to-update tokens.
+and the installation sends them through the relay. **Live Activities (built, ADR 0077):** a deploy
+started on the phone follows on its Lock Screen, updated through the relay with the activity's
+push token. **Widgets (built):** the installation's status on the Home Screen and Lock Screen, asked
+with the phone's token.
 
 **Approving a CLI sign-in (built):** `POST /cli/login/approve` takes a paired phone's token as well
 as a dashboard session; any other API token is refused. A phone's token can already create tokens,

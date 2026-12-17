@@ -356,6 +356,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/devices/current/activities": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description A paired phone shows the deployment as a Live Activity; the installation sends it each new phase through the phone's relay. */
+        post: operations["followDeployment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/devices/current/notifications": {
         parameters: {
             query?: never;
@@ -5265,6 +5282,12 @@ export interface components {
             events: string[];
             webhooks: components["schemas"]["Webhook"][];
         };
+        LiveActivityRequest: {
+            /** Format: uuid */
+            deploymentId: string;
+            /** @description The Live Activity's push token, in hex. */
+            token: string;
+        };
         LogAttributesResponse: {
             attributes: string[];
         };
@@ -7807,6 +7830,36 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    followDeployment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LiveActivityRequest"];
+            };
+        };
         responses: {
             /** @description No Content */
             204: {

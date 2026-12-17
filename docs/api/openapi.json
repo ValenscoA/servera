@@ -825,6 +825,38 @@
         "x-servera-access": "member"
       }
     },
+    "/devices/current/activities": {
+      "post": {
+        "description": "A paired phone shows the deployment as a Live Activity; the installation sends it each new phase through the phone's relay.",
+        "operationId": "followDeployment",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LiveActivityRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "default": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "No Content"
+          }
+        },
+        "x-servera-access": "signed-in"
+      }
+    },
     "/devices/current/notifications": {
       "get": {
         "description": "A paired phone's notification settings, with every event it can receive. Device tokens only.",
@@ -18874,6 +18906,23 @@
           "webhooks",
           "events",
           "catalog"
+        ],
+        "type": "object"
+      },
+      "LiveActivityRequest": {
+        "properties": {
+          "deploymentId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "token": {
+            "description": "The Live Activity's push token, in hex.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "deploymentId",
+          "token"
         ],
         "type": "object"
       },

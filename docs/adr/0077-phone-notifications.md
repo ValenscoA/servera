@@ -64,6 +64,20 @@ that passes the same outbound checks as webhooks (private addresses refused unle
 - Revoking the phone (from the dashboard, or by a password reset or SCIM) deletes its
   subscription and tells the relay to delete the grant.
 
+### Live Activities: a deploy the phone started
+
+A phone that starts a deploy shows it as a Live Activity (Lock Screen, Dynamic Island) and posts
+the activity's own push token to `POST /devices/current/activities` with the deployment's id. The
+installation follows the deployment every few seconds and sends each new phase through the relay's
+`POST /v1/activity`, with the grant of the phone's notifications (no notifications, no relay, no
+Live Activity); once the deployment is live or failed it ends the activity, which stays on the Lock
+Screen ten minutes after a success and thirty after a failure, and forgets it.
+
+The system draws a Live Activity from its state without the app, so that state cannot be sealed.
+It holds the phase and when it began, nothing else: the project's and service's names are in the
+activity's attributes, which the phone set itself and never leave it. The relay and Apple learn
+that some deploy on that phone moved from building to deploying.
+
 ## Alternatives considered
 
 - **A custom scheme** (X25519, HKDF, AES-GCM, hand-assembled): the same strength, but two
@@ -82,5 +96,6 @@ that passes the same outbound checks as webhooks (private addresses refused unle
 - The relay is the one part the project hosts. It needs an APNs key (`.p8`) from the Apple
   developer account that publishes the app, and an address the app is built with:
   `https://relay.servera.build`, a Servera service like any other.
-- Live Activities (a deploy in progress) will go through the same grants with Apple's
-  push-to-update tokens; they carry no secret but a deployment's progress, and are a later step.
+- Live Activities go through the same grants with the activity's push token; they carry no
+  secret, only a deploy's phase, and only for a deploy started on the phone. A deploy started
+  elsewhere does not appear on its own; push-to-start would allow it, later.
