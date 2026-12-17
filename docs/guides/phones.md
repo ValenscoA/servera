@@ -21,6 +21,13 @@ The phone gets a device token of its own, with your access. It is not one of you
 Choose **Unpair** next to the phone under **Account → Phones**, or **Unpair** in the app's account
 menu. Either signs the phone out at once.
 
+## Approve a CLI sign-in
+
+`servera login` shows a code. In the app, **Settings → CLI Sign-in** for the installation, type it:
+the app shows the machine's name, its address and when it asked, and approves with Face ID or the
+passcode. As in the dashboard, the code is typed, never followed from a link, so a code someone
+sends you is a reason to stop. The token the CLI receives expires no later than the phone's own.
+
 ## Notifications
 
 In the app, open **Settings → Phone notifications** and turn **Notifications** on. iOS asks for

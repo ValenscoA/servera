@@ -72,6 +72,12 @@ development builds until the app is in the App Store.
 and the installation sends them through the relay. **Still to build:** Live Activities, updated
 through the relay with Apple's push-to-update tokens.
 
+**Approving a CLI sign-in (built):** `POST /cli/login/approve` takes a paired phone's token as well
+as a dashboard session; any other API token is refused. A phone's token can already create tokens,
+so this adds no power, only a way to use it; the app asks for Face ID first. The person still types
+the code from the terminal, as in the dashboard, and the token the CLI receives expires no later than
+the phone's.
+
 ## Alternatives considered
 
 - **No notifications**, the app refreshing in the background: iOS runs background refresh when it

@@ -552,7 +552,7 @@
     },
     "/cli/login/approve": {
       "post": {
-        "description": "Requires a dashboard session.",
+        "description": "Requires a dashboard session or a paired phone's token; a token approved on a phone expires no later than the phone's.",
         "operationId": "cliLoginApprove",
         "requestBody": {
           "content": {
@@ -2294,7 +2294,7 @@
     },
     "/me/invites/{inviteID}/decline": {
       "post": {
-        "description": "Requires a dashboard session.",
+        "description": "Requires a dashboard session or a paired phone's token; a token approved on a phone expires no later than the phone's.",
         "operationId": "declineMyInvite",
         "parameters": [
           {
@@ -2359,7 +2359,7 @@
     },
     "/me/security": {
       "get": {
-        "description": "Requires a dashboard session.",
+        "description": "Requires a dashboard session or a paired phone's token; a token approved on a phone expires no later than the phone's.",
         "operationId": "getAccountSecurity",
         "responses": {
           "default": {
@@ -2388,7 +2388,7 @@
     },
     "/me/sessions/{sessionID}": {
       "delete": {
-        "description": "Requires a dashboard session.",
+        "description": "Requires a dashboard session or a paired phone's token; a token approved on a phone expires no later than the phone's.",
         "operationId": "deleteAccountSession",
         "parameters": [
           {

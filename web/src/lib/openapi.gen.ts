@@ -248,7 +248,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description Requires a dashboard session. */
+        /** @description Requires a dashboard session or a paired phone's token; a token approved on a phone expires no later than the phone's. */
         post: operations["cliLoginApprove"];
         delete?: never;
         options?: never;
@@ -873,7 +873,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description Requires a dashboard session. */
+        /** @description Requires a dashboard session or a paired phone's token; a token approved on a phone expires no later than the phone's. */
         post: operations["declineMyInvite"];
         delete?: never;
         options?: never;
@@ -905,7 +905,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description Requires a dashboard session. */
+        /** @description Requires a dashboard session or a paired phone's token; a token approved on a phone expires no later than the phone's. */
         get: operations["getAccountSecurity"];
         put?: never;
         post?: never;
@@ -925,7 +925,7 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        /** @description Requires a dashboard session. */
+        /** @description Requires a dashboard session or a paired phone's token; a token approved on a phone expires no later than the phone's. */
         delete: operations["deleteAccountSession"];
         options?: never;
         head?: never;

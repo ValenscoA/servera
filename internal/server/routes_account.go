@@ -25,7 +25,7 @@ var accountRoutes = []route{
 		Description: "Requires a dashboard session. Changes the account's name.",
 		Request:     updateMeRequest{}, Response: User{}, Handler: (*Server).updateMe},
 	{Method: http.MethodGet, Path: "/me/security", Access: accessSignedIn,
-		Description: "Requires a dashboard session.",
+		Description: "Requires a dashboard session or a paired phone's token; a token approved on a phone expires no later than the phone's.",
 		Response:    accountSecurity{}, Handler: (*Server).getAccountSecurity},
 	{Method: http.MethodPost, Path: "/me/password", Access: accessSignedIn,
 		Description: "Requires a dashboard session. Signs out the account's other sessions.",
@@ -43,7 +43,7 @@ var accountRoutes = []route{
 		Description: "Requires a dashboard session. Replaces all existing recovery codes.",
 		Request:     newRecoveryCodesRequest{}, Response: recoveryCodesResponse{}, Handler: (*Server).newRecoveryCodes},
 	{Method: http.MethodDelete, Path: "/me/sessions/{sessionID}", Access: accessSignedIn,
-		Description: "Requires a dashboard session.",
+		Description: "Requires a dashboard session or a paired phone's token; a token approved on a phone expires no later than the phone's.",
 		Request:     accountSessionParams{}, Status: http.StatusNoContent, Handler: (*Server).deleteAccountSession},
 
 	// Open invitations for the account's own address.
@@ -51,7 +51,7 @@ var accountRoutes = []route{
 		Description: "Requires a dashboard session. Joins the workspace of an open invitation for the account's address.",
 		Request:     myInviteParams{}, Response: acceptedInvite{}, Handler: (*Server).acceptMyInvite},
 	{Method: http.MethodPost, Path: "/me/invites/{inviteID}/decline", Access: accessSignedIn,
-		Description: "Requires a dashboard session.",
+		Description: "Requires a dashboard session or a paired phone's token; a token approved on a phone expires no later than the phone's.",
 		Request:     myInviteParams{}, Status: http.StatusNoContent, Handler: (*Server).declineMyInvite},
 
 	// Invitation links are public credentials.
@@ -73,7 +73,7 @@ var accountRoutes = []route{
 	{Method: http.MethodGet, Path: "/cli/login-info", Access: accessSignedIn,
 		Request: cliLoginInfoRequest{}, Response: cliLoginInfoResponse{}, Handler: (*Server).cliLoginInfo},
 	{Method: http.MethodPost, Path: "/cli/login/approve", Access: accessSignedIn,
-		Description: "Requires a dashboard session.",
+		Description: "Requires a dashboard session or a paired phone's token; a token approved on a phone expires no later than the phone's.",
 		Request:     cliLoginApproveRequest{}, Status: http.StatusNoContent, Handler: (*Server).cliLoginApprove},
 
 	// API tokens.

@@ -30,7 +30,7 @@ new ones (the old ones stop working). **Turn Off** goes back to a password alone
 password and a current code or a recovery code, and are recorded in the audit log.
 
 What it covers: signing in to the dashboard, and so `servera login`, which is approved in a signed-in
-browser. **API tokens are not asked for a code**: a token is a secret you created while signed in,
+browser or on a paired phone. **API tokens are not asked for a code**: a token is a secret you created while signed in,
 limited to the projects and role you chose, and revocable under API Tokens. A token cannot change how
 the account signs in.
 

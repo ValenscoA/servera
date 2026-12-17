@@ -157,6 +157,13 @@ func (s *Store) isDeviceToken(ctx context.Context, tokenID uuid.UUID) bool {
 	return kind == "device"
 }
 
+// tokenExpiry is when an API token stops working; nil when it does not.
+func (s *Store) tokenExpiry(ctx context.Context, tokenID uuid.UUID) *time.Time {
+	var at *time.Time
+	_ = s.db.QueryRow(ctx, `SELECT expires_at FROM api_tokens WHERE id=$1`, tokenID).Scan(&at)
+	return at
+}
+
 // ---- sealing and sending -------------------------------------------------------------------------
 
 // phonePayload is what the phone shows, sealed. The ids let a tap open the right screen.

@@ -15,6 +15,11 @@ How to write an entry:
 
 ## Unreleased
 
+### Added
+
+- **Approve `servera login` on your phone**: in the iPhone app, Settings → CLI Sign-in, type the
+  code the CLI shows and confirm with Face ID. The CLI's token expires no later than the phone's.
+
 ### Fixed
 
 - **`upgrade.sh --check`, and `upgrade.sh` without `--version`, find the newest release on a release

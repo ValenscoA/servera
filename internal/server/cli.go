@@ -183,10 +183,16 @@ func (s *Server) cliLoginApprove(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	p := principal(r.Context())
+	// Approving mints a full token: only a person may do it, signed in to the dashboard or on a
+	// paired phone (which asks for Face ID first). Other API tokens may not.
+	via, expires := "cli-login", (*time.Time)(nil)
 	if p.Kind != "session" {
-		// Approving mints a full token; only a signed-in person in the dashboard may do it.
-		writeError(w, http.StatusForbidden, "approve CLI logins in the dashboard")
-		return
+		if p.Scope == nil || !s.store.isDeviceToken(r.Context(), p.Scope.TokenID) {
+			writeError(w, http.StatusForbidden, "approve CLI logins in the dashboard or on a paired phone")
+			return
+		}
+		// The new token lasts no longer than the phone's own.
+		via, expires = "cli-login-phone", s.store.tokenExpiry(r.Context(), p.Scope.TokenID)
 	}
 	s.cli.mu.Lock()
 	l := s.cli.byUserCode(in.UserCode)
@@ -210,7 +216,7 @@ func (s *Server) cliLoginApprove(w http.ResponseWriter, r *http.Request) {
 	if l.client != "" {
 		name = "CLI on " + l.client
 	}
-	id, err := s.store.CreateScopedToken(r.Context(), p.UserID, name, hash, tok[:8], nil, nil, s.capProviderToken(r, nil))
+	id, err := s.store.CreateScopedToken(r.Context(), p.UserID, name, hash, tok[:8], nil, nil, s.capProviderToken(r, expires))
 	if err != nil {
 		s.cli.mu.Lock()
 		l.approving = false
@@ -218,7 +224,7 @@ func (s *Server) cliLoginApprove(w http.ResponseWriter, r *http.Request) {
 		s.fail(w, err)
 		return
 	}
-	s.store.Audit(r.Context(), nil, &p.UserID, p.Kind, "token.create", "api_token", &id, map[string]string{"name": name, "via": "cli-login"})
+	s.store.Audit(r.Context(), nil, &p.UserID, p.Kind, "token.create", "api_token", &id, map[string]string{"name": name, "via": via})
 	s.cli.mu.Lock()
 	l.token, l.approvedBy = tok, &p.UserID
 	s.cli.mu.Unlock()
