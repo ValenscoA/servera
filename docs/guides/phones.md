@@ -36,7 +36,7 @@ phone, stops them at once. **Account → Phones** on the dashboard says which ph
 ### How they travel
 
 Apple delivers notifications only for the app's publisher, so they go through a small relay the
-project runs ([servera-build/push](https://github.com/servera-build/push)). The relay never sees
+project runs at `relay.servera.build` ([servera-build/push](https://github.com/servera-build/push)). The relay never sees
 what a notification says:
 
 - When you turn notifications on, the phone makes a key for this installation and gives it the
@@ -47,7 +47,8 @@ what a notification says:
 - The relay holds, per phone and installation, Apple's token for the phone and a grant that lets
   the installation reach it. Unpairing drops the grant.
 
-The installation sends to the relay over HTTPS, so it needs to reach the internet. If it cannot,
+The installation sends to the relay over HTTPS, so it needs to reach `relay.servera.build` on
+port 443. If it cannot,
 or the relay is down, everything else works and notifications do not arrive; the dashboard's other
 [channels](alerts.md) (e-mail, Slack, Telegram, webhooks) are unaffected. The design is
 [ADR 0077](../adr/0077-phone-notifications.md).

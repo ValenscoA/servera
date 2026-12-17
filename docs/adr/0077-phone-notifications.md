@@ -80,6 +80,7 @@ that passes the same outbound checks as webhooks (private addresses refused unle
 - A notification shows real text only after the extension runs; with no extension (or a key lost
   on a restored phone) it reads "New notification" until the app re-registers.
 - The relay is the one part the project hosts. It needs an APNs key (`.p8`) from the Apple
-  developer account that publishes the app, and an address the app is built with.
+  developer account that publishes the app, and an address the app is built with:
+  `https://relay.servera.build`, a Servera service like any other.
 - Live Activities (a deploy in progress) will go through the same grants with Apple's
   push-to-update tokens; they carry no secret but a deployment's progress, and are a later step.
