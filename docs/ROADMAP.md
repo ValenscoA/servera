@@ -240,8 +240,10 @@ in `servera-build/ios`.
   settings as the dashboard shows them, with Face ID before destructive actions, on iPhone, iPad and
   iPhone Duo, in beta on TestFlight, with a status widget, a Live Activity for a deploy started on
   the phone, and approving a CLI sign-in
-- 🚧 App Store release: a demo inside the app for review (no installation needed); still to come:
-  screenshots, a privacy policy, the submission
+- 🚧 App Store release: a demo inside the app for review (no installation needed), the
+  screenshots and header art, and the [privacy policy](https://servera.build/privacy) and
+  [support page](https://servera.build/support) (`www/`, served by Servera); still to come: the
+  submission
 
 ---
 
