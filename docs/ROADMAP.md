@@ -232,9 +232,10 @@ in `servera-build/ios`.
 
 - ✅ Pairing by QR code from the dashboard, device tokens listed and revoked with sessions
   ([guide](guides/phones.md))
-- 🚧 Push relay ([servera-build/push](https://github.com/servera-build/push)): notifications sealed for the phone with HPKE, push grants
+- ✅ Push relay ([servera-build/push](https://github.com/servera-build/push)): notifications sealed for the phone with HPKE, push grants
   per phone and installation, each phone choosing its events ([ADR 0077](adr/0077-phone-notifications.md));
-  built and checked on the simulator from the installation to the phone's key (all but Apple's own delivery, which needs the key); still to come: the APNs key and the relay running at `relay.servera.build` (the app is built with that address)
+  running at `relay.servera.build` (v0.1.0-rc.23, TestFlight build 8), a notification checked from an
+  installation to a real iPhone through Apple
 - 🚧 First version: projects, services, deploys and their logs, metrics, databases, variables and
   settings as the dashboard shows them, with Face ID before destructive actions, on iPhone, iPad and
   iPhone Duo, in beta on TestFlight; still to come: a Live Activity for a deploy, a status widget,
