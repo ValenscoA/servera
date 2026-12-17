@@ -6,7 +6,7 @@
 ## Context
 
 ADR 0075 decided that one App Store app serves every installation, and that notifications reach
-it through a small relay the project runs, `servera-build/push`: the relay holds the app's APNs
+it through a small relay the project runs, [servera-build/push](https://github.com/servera-build/push): the relay holds the app's APNs
 key, never sees what a notification says, and an installation can notify only the phones paired
 with it. It left open how the payload is encrypted, what the relay's API is, which events a phone
 receives, and how an installation learns where the relay is. Those are hard to change once phones
