@@ -238,8 +238,8 @@ in `servera-build/ios`.
   installation to a real iPhone through Apple
 - 🚧 First version: projects, services, deploys and their logs, metrics, databases, variables and
   settings as the dashboard shows them, with Face ID before destructive actions, on iPhone, iPad and
-  iPhone Duo, in beta on TestFlight; still to come: a Live Activity for a deploy, a status widget,
-  approving a CLI sign-in
+  iPhone Duo, in beta on TestFlight, and approving a CLI sign-in; still to come: a Live Activity
+  for a deploy, a status widget
 - ○ App Store release, with a demo for review
 
 ---
