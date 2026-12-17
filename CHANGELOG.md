@@ -15,6 +15,17 @@ How to write an entry:
 
 ## Unreleased
 
+### Fixed
+
+- **`upgrade.sh --check`, and `upgrade.sh` without `--version`, find the newest release on a release
+  candidate.** They looked only for a final release, and none is published yet; they now read the
+  same list of releases as the dashboard.
+
+### Upgrade notes
+
+- The fix arrives with the upgrade: from v0.1.0-rc.23 or earlier, upgrade from the dashboard or
+  pass `--version` once.
+
 ## v0.1.0-rc.23 (2026-12-17)
 
 Paired phones receive notifications, readable only on the phone.

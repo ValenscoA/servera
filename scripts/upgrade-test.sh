@@ -3,6 +3,8 @@
 #   1. a good upgrade (same code, new image tags): healthy, data kept
 #   2. a bad upgrade: the "new version" deletes data and crashes; the upgrade must roll back,
 #      restore the database from its pre-upgrade backup and run the previous images again
+#   3. finding the newest release (--check): a release candidate is offered the newest release,
+#      candidates included, and a final release the newest final one
 #
 # Usage: scripts/upgrade-test.sh
 set -euo pipefail
@@ -68,6 +70,26 @@ echo "$OUT" | grep -c "rolled back" >/dev/null && ok "rolled back" || fail "no r
 [ "$(docker inspect -f '{{.Config.Image}}' servera-server)" = servera/server:upgrade-good ] && ok "previous image is running again" || fail "previous image is running again"
 curl -sf "$URL/healthz" >/dev/null && ok "control plane healthy" || fail "control plane healthy"
 [ "$(marker_exists)" = 1 ] && ok "database restored: the data the bad version deleted is back" || fail "data not restored"
+
+step "Finding the newest release"
+# --check with a release feed of our own, newest first, as GitHub lists them; only reads files.
+CHK=$(mktemp -d)
+cat >"$CHK/feed.json" <<'JSON'
+[{"tag_name":"v0.2.0-rc.1","draft":false,"prerelease":true},
+ {"tag_name":"v0.1.1","draft":false,"prerelease":false},
+ {"tag_name":"v0.1.0","draft":false,"prerelease":false}]
+JSON
+: >"$CHK/compose.yaml"
+newest_for() { # installed version
+  printf 'FROM servera/agent:dev\nLABEL org.opencontainers.image.version=%s\n' "$1" |
+    docker build -q -t servera/agent:upgrade-check - >/dev/null
+  printf 'SERVERA_AGENT_IMAGE=servera/agent:upgrade-check\nSERVERA_RELEASES_URL="file://%s/feed.json"\n' "$CHK" >"$CHK/.env"
+  "$ROOT/scripts/upgrade.sh" --dir "$CHK" --no-pull --check | sed -n 's/^Newest: *//p'
+}
+[ "$(newest_for v0.1.0-rc.9)" = v0.2.0-rc.1 ] && ok "a release candidate is offered the newest candidate" || fail "rc: $(newest_for v0.1.0-rc.9)"
+[ "$(newest_for v0.1.0)" = v0.1.1 ] && ok "a final release is offered the newest final one" || fail "final: $(newest_for v0.1.0)"
+docker rmi servera/agent:upgrade-check >/dev/null 2>&1 || true
+rm -rf "$CHK"
 
 step "Clean up"
 login

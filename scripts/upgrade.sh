@@ -148,15 +148,38 @@ OLD_AGENT=$(env_get SERVERA_AGENT_IMAGE)
 
 # ---- 1. version and images ---------------------------------------------------------------------
 
-# The newest final release is the version label of the registry's `latest` image (pre-releases
-# never move `latest`). The exact version is what gets pinned in .env.
+# newest_release prints the newest release this installation can move to, as the dashboard offers
+# it (ADR 0069): final releases, and release candidates too when the installed version is one. It
+# reads the release feed the control plane reads (SERVERA_RELEASES_URL in .env, GitHub's list of
+# releases by default), which lists them newest first. Prints nothing when the feed is out of reach.
+newest_release() { # installed version
+  local feed list pairs
+  feed=$(env_get SERVERA_RELEASES_URL | tr -d "\"'")
+  feed=${feed:-https://api.github.com/repos/servera-build/servera/releases?per_page=30}
+  command -v curl >/dev/null || return 0
+  list=$(curl -fsSL -m 20 -H 'Accept: application/vnd.github+json' "$feed" 2>/dev/null) || return 0
+  # One "tag prerelease" pair per line, in the list's order (as get.sh reads it).
+  pairs=$(printf '%s' "$list" | tr ',' '\n' | sed -n 's/.*"tag_name": *"\([^"]*\)".*/T \1/p; s/.*"prerelease": *\([a-z]*\).*/P \1/p' |
+    awk '$1=="T"{t=$2} $1=="P"{print t, $2}')
+  case $1 in
+    *-*) printf '%s\n' "$pairs" | awk '$1 ~ /^v[0-9]/ && NF==2 {print $1; exit}' ;;
+    *)   printf '%s\n' "$pairs" | awk '$1 ~ /^v[0-9]/ && $2=="false" {print $1; exit}' ;;
+  esac
+}
+
+# Without --version, the newest release from the feed. Where the feed is out of reach (no
+# internet but a registry mirror), the version label of the registry's `latest` image, which only
+# final releases move. The exact version is what gets pinned in .env.
 if [ -z "$VERSION" ] && [ -z "$NEW_SERVER$NEW_AGENT" ]; then
-  if [ "$PULL" -eq 1 ]; then
-    docker pull -q "$REGISTRY-agent:latest" >/dev/null ||
-      die "cannot look up the newest release: pulling $REGISTRY-agent:latest failed (for a private registry: docker login ghcr.io)"
+  VERSION=$(newest_release "$(image_version "$OLD_AGENT")")
+  if [ -z "$VERSION" ]; then
+    if [ "$PULL" -eq 1 ]; then
+      docker pull -q "$REGISTRY-agent:latest" >/dev/null ||
+        die "cannot find the newest release: the release feed is out of reach and $REGISTRY-agent:latest could not be pulled; pass --version"
+    fi
+    VERSION=$(image_version "$REGISTRY-agent:latest")
+    [ -n "$VERSION" ] || die "$REGISTRY-agent:latest carries no version; pass --version"
   fi
-  VERSION=$(image_version "$REGISTRY-agent:latest")
-  [ -n "$VERSION" ] || die "$REGISTRY-agent:latest carries no version; pass --version"
 fi
 if [ "$CHECK" -eq 1 ]; then
   installed=$(image_version "$OLD_AGENT")

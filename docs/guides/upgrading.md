@@ -62,7 +62,11 @@ start the upgrader: an installation older than that upgrades with the command on
 sudo /opt/servera/upgrade.sh
 ```
 
-upgrades to the newest release (`--version v0.4.0` for a specific one). What happens:
+upgrades to the newest release (`--version v0.4.0` for a specific one): the one the dashboard
+offers, read from the same release feed (`SERVERA_RELEASES_URL`, GitHub's list by default), so an
+installation on a release candidate gets the next candidate too. Where the feed is out of reach,
+the script takes the version of the registry's `latest` image, which only final releases move.
+`--check` says which version that is. What happens:
 
 1. the images of the new version are pulled (the script stops if they are not available);
 2. the new version's stack definition and upgrade script are taken from its image; when that
