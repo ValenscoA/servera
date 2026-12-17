@@ -309,7 +309,7 @@ in `servera-build/ios`.
 
 - GitHub App: install, repo access, push and PR webhooks, commit statuses
 - Builders: Railpack (zero-config), Dockerfile, static sites ([ADR 0048](adr/0048-static-builder.md)), prebuilt image (public and private registries, [ADR 0050](adr/0050-private-registries.md))
-- Monorepo support: root directory, watch paths
+- Monorepo support: root directory (a push deploys only when it changes it, [ADR 0078](adr/0078-root-directory-watch-scope.md)), watch paths, both with the repository's folders offered
 - Build cache, build logs streamed live, build timeouts and resource limits
 - Internal registry with garbage collection
 - Deploy on push, wait-for-CI, manual deploys, rollbacks, pre-deploy commands
