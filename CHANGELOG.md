@@ -15,6 +15,17 @@ How to write an entry:
 
 ## Unreleased
 
+### Fixed
+
+- **Automatic takeover**: a database on the control plane's own server, after that server lost
+  power or was cut off for a while, comes back with its server instead of being taken over to its
+  standby the moment the other servers answer again. After it starts, or after losing the voters'
+  majority, the control plane now gives the database's server 15 seconds to be heard first.
+
+### Upgrade notes
+
+Nothing to do.
+
 ## v0.1.0-rc.22 (2026-12-16)
 
 Pair the new iPhone and iPad app with your account.

@@ -199,6 +199,32 @@ type takeoverState struct {
 	clients map[string]*takeover.Client
 	busy    map[uuid.UUID]bool   // registers being watched or taken over
 	held    map[uuid.UUID]string // why a register whose primary looks lost was not taken over
+	// answering: since when each register has answered through a majority without a break (the
+	// lease counts from then, takeover.LeaseRanOut).
+	answering map[uuid.UUID]time.Time
+}
+
+// registerAnswered notes a read of a register through a majority, and returns since when it has
+// answered without a break: this control plane's start, or the end of a stretch with no majority.
+func (s *Server) registerAnswered(id uuid.UUID, now time.Time) time.Time {
+	s.takeovers.mu.Lock()
+	defer s.takeovers.mu.Unlock()
+	if s.takeovers.answering == nil {
+		s.takeovers.answering = map[uuid.UUID]time.Time{}
+	}
+	since, ok := s.takeovers.answering[id]
+	if !ok {
+		since = now
+		s.takeovers.answering[id] = since
+	}
+	return since
+}
+
+// registerSilent notes that a register's majority did not answer.
+func (s *Server) registerSilent(id uuid.UUID) {
+	s.takeovers.mu.Lock()
+	defer s.takeovers.mu.Unlock()
+	delete(s.takeovers.answering, id)
 }
 
 // holdTakeover logs why a database whose primary looks lost is not taken over, once per reason:
@@ -337,9 +363,11 @@ func (s *Server) watchTakeover(ctx context.Context, r TakeoverRegister) {
 	res, err := c.Do(ctx, takeover.Read())
 	if err != nil {
 		// No majority now: nothing can be decided, and nothing needs to be.
+		s.registerSilent(r.ID)
 		s.holdTakeover(r, r.Key(), "the register has no majority", "err", err)
 		return
 	}
+	answering := s.registerAnswered(r.ID, time.Now())
 	if !res.Has {
 		return // turned on, not written yet: enableTakeover writes it
 	}
@@ -358,16 +386,23 @@ func (s *Server) watchTakeover(ctx context.Context, r TakeoverRegister) {
 		return
 	}
 	ages := s.leaseAges(ctx, r, st.Primary)
-	if !takeover.LeaseExpired(ages, len(r.Voters), takeoverLease) {
+	if !takeover.LeaseRanOut(ages, len(r.Voters), takeoverLease, time.Since(answering)) {
 		lost := 0
 		for _, a := range ages {
 			if a >= takeoverLease {
 				lost++
 			}
 		}
-		if lost > 0 {
+		switch {
+		case takeover.LeaseExpired(ages, len(r.Voters), takeoverLease):
+			// The majority answers again after a stretch this control plane could not see (it
+			// started, or the register had no majority): the primary, which may have fenced itself
+			// meanwhile, gets a lease to be heard first.
+			s.holdTakeover(r, t.sv.Name, "the register answers again; the primary gets a lease to be heard first",
+				"ages", ages, "answering", time.Since(answering).Round(time.Second))
+		case lost > 0:
 			s.holdTakeover(r, t.sv.Name, "too few voters answer that they lost it", "ages", ages, "voters", len(r.Voters))
-		} else {
+		default:
 			s.holdTakeover(r, t.sv.Name, "")
 		}
 		return

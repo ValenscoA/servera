@@ -42,3 +42,26 @@ func TestWaitTakeoverGivesUpWithTheRequest(t *testing.T) {
 		t.Fatal("claimed a register another takeover holds")
 	}
 }
+
+// The lease counts from when the register answers through a majority without a break: from the
+// control plane's start, and again after a stretch with no majority (takeover.LeaseRanOut).
+func TestRegisterAnsweringRestartsAfterNoMajority(t *testing.T) {
+	s := &Server{}
+	id, other := ids.New(), ids.New()
+	t0 := time.Now()
+	if got := s.registerAnswered(id, t0); !got.Equal(t0) {
+		t.Fatalf("first read: answering since %v, want %v", got, t0)
+	}
+	if got := s.registerAnswered(id, t0.Add(10*time.Second)); !got.Equal(t0) {
+		t.Fatalf("answering again: since %v, want %v", got, t0)
+	}
+	s.registerAnswered(other, t0)
+	s.registerSilent(id)
+	t1 := t0.Add(20 * time.Second)
+	if got := s.registerAnswered(id, t1); !got.Equal(t1) {
+		t.Fatalf("after no majority: answering since %v, want %v", got, t1)
+	}
+	if got := s.registerAnswered(other, t1); !got.Equal(t0) {
+		t.Fatalf("another register's majority restarted with this one's: since %v", got)
+	}
+}

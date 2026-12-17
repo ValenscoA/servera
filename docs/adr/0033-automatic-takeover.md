@@ -99,6 +99,19 @@ voters have not heard from the primary for **15 seconds**, and the register is i
 A heartbeat is not part of the register: losing one can delay or cause a takeover, never make one
 unsafe.
 
+**The lease counts only while the control plane reads the register** (added 2026-12-17). A voter's
+silence counts from when the control plane last began reading the register through a majority: its
+own start, or the end of a stretch with no majority. Before then it could not have acted, and the
+primary may have been cut off from the voters together with it: a primary that fenced itself while
+cut off starts again once it hears the majority and the register still names it (section 4). The
+72-hour soak found the race this closes: the database and the control plane on one server, which
+lost power and stayed cut off for two minutes; the primary fenced itself, as it should, and when
+the cut healed the control plane read a lease long expired and took the database over four seconds
+later, ahead of the primary starting again. Now the primary gets one lease (15 seconds) after the
+majority answers again; a primary still silent then is taken over. The cost is the same delay for a
+database whose server really is lost while the control plane cannot read the register, or right
+after the control plane starts.
+
 ### 4. Who does what
 
 - **The control plane carries out the takeover**, as for a confirmed one (ADR 0032): it changes the

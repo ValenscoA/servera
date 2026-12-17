@@ -161,6 +161,10 @@ How it decides:
 - **A server cut off but running** stops its database after 10 seconds without a majority, so its
   clients reconnect to the new one; it starts it again by itself if, once it hears the majority
   again, no takeover happened.
+- **The control plane counts only what it could see:** after it starts, or after the voters did not
+  answer it for a while, the database's server gets 15 seconds to be heard before a takeover. So a
+  database on the control plane's own server, cut off or out of power with it, comes back with its
+  server instead of being taken over the moment the voters answer again.
 - **The standby's server lost:** the database commits without it after about 12 seconds (the time
   PostgreSQL takes to notice), and waits for it again once it has caught up. Meanwhile the page
   says *Not ready*, and no takeover can happen.

@@ -156,3 +156,23 @@ func TestGuardFences(t *testing.T) {
 		t.Fatal("cut off from the majority, the database kept running")
 	}
 }
+
+func TestLeaseRanOut(t *testing.T) {
+	const lease = 15 * time.Second
+	lost := []time.Duration{3 * time.Minute, 3 * time.Minute}
+	// The 72-hour soak: the control plane and the database share a server, which was cut off for
+	// two minutes. The voters answer again together with the primary, which fenced itself meanwhile
+	// and is about to start again: a voter's silence before the control plane could read counts not.
+	if LeaseRanOut(lost, 3, lease, 0) || LeaseRanOut(lost, 3, lease, 14*time.Second) {
+		t.Fatal("took the primary over the moment the majority answered again")
+	}
+	if !LeaseRanOut(lost, 3, lease, lease) {
+		t.Fatal("a primary still silent a lease after the majority answered again was kept")
+	}
+	// Reading all along, nothing changes.
+	for _, ages := range [][]time.Duration{lost, {20 * time.Second, time.Second, 16 * time.Second}, {time.Second, 20 * time.Second}} {
+		if LeaseRanOut(ages, 3, lease, time.Hour) != LeaseExpired(ages, 3, lease) {
+			t.Fatalf("%v: differs from LeaseExpired while the register answers", ages)
+		}
+	}
+}

@@ -280,3 +280,18 @@ func LeaseExpired(ages []time.Duration, voters int, lease time.Duration) bool {
 	}
 	return n >= voters/2+1
 }
+
+// LeaseRanOut is LeaseExpired as the control plane sees it: a voter's silence counts only for as
+// long as the control plane has been reading the register through a majority (reading). Before
+// that it could not have acted, and the primary may have been cut off from the voters with it: a
+// primary that fenced itself while cut off starts again once it hears the majority (unless a
+// takeover happened), so when the majority answers again it gets one lease to be heard first.
+// Without this, a control plane that comes back with the database's server (both on one server,
+// or both cut off together) takes over the moment the voters answer again, ahead of the primary.
+func LeaseRanOut(ages []time.Duration, voters int, lease, reading time.Duration) bool {
+	capped := make([]time.Duration, len(ages))
+	for i, a := range ages {
+		capped[i] = min(a, reading)
+	}
+	return LeaseExpired(capped, voters, lease)
+}
