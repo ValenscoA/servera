@@ -1,0 +1,426 @@
+# Dify with its Postgres (also its vector store, with pgvector), Redis and an S3 bucket. A Servera
+# template (templates/README.md); `docker compose up` runs it too. Dify's install page makes its
+# first visitor the admin, so the api installs Dify itself before it serves: the page is never open,
+# and the first sign-in is DIFY_ADMIN_EMAIL with the generated DIFY_ADMIN_PASSWORD. Then add a
+# model provider under Settings → Model Provider.
+#
+# Left out of Dify's own Compose file: the Agent's shell sandbox (it relies on networks of its own),
+# the collaboration websocket, Certbot, and the vector stores other than pgvector. Agent apps run
+# without a shell. Dify links to itself by relative URLs; to show full URLs for webhook triggers and
+# plugin endpoints, set TRIGGER_URL and ENDPOINT_URL_TEMPLATE on api and worker to the domain.
+x-servera:
+  name: Dify
+  description: Build LLM apps, agents, workflows and RAG pipelines on the models you choose, on Postgres with pgvector; files live in a bucket on the control plane's disk.
+  category: AI
+  website: https://dify.ai
+  license: Dify Open Source License
+  icon: { color: "#0033ff" }
+
+# What api, worker and worker-beat share: one Dify configuration in three roles.
+x-dify: &dify
+  DEPLOY_ENV: PRODUCTION
+  LOG_LEVEL: INFO
+  DISABLE_TELEMETRY: "true"
+  # Signs sessions and tokens; the same in every role.
+  SECRET_KEY: ${SECRET_KEY}
+  # Empty, over the image's 127.0.0.1 defaults: links and file URLs stay on the domain the page
+  # was opened on.
+  CONSOLE_API_URL: ""
+  CONSOLE_WEB_URL: ""
+  SERVICE_API_URL: ""
+  APP_API_URL: ""
+  APP_WEB_URL: ""
+  FILES_URL: ""
+  DB_TYPE: postgresql
+  DB_HOST: postgres
+  DB_PORT: "5432"
+  DB_USERNAME: dify
+  DB_PASSWORD: ${POSTGRES_PASSWORD}
+  DB_DATABASE: dify
+  REDIS_HOST: redis
+  REDIS_PORT: "6379"
+  REDIS_PASSWORD: ${REDIS_PASSWORD}
+  REDIS_DB: "0"
+  CELERY_BROKER_URL: redis://:${REDIS_PASSWORD}@redis:6379/1
+  # Uploaded files and documents, in S3: on Servera the bucket's endpoint, key, name and region.
+  STORAGE_TYPE: s3
+  S3_ENDPOINT: http://minio:9000
+  S3_BUCKET_NAME: dify
+  S3_ACCESS_KEY: ${MINIO_ROOT_USER:-dify-files}
+  S3_SECRET_KEY: ${MINIO_ROOT_PASSWORD}
+  S3_REGION: us-east-1
+  S3_ADDRESS_STYLE: path
+  VECTOR_STORE: pgvector
+  PGVECTOR_HOST: postgres
+  PGVECTOR_PORT: "5432"
+  PGVECTOR_USER: dify
+  PGVECTOR_PASSWORD: ${POSTGRES_PASSWORD}
+  PGVECTOR_DATABASE: dify
+  # Files the plugins and the Agent fetch from the api, on the private network.
+  INTERNAL_FILES_URL: http://api:5001
+  CODE_EXECUTION_ENDPOINT: http://sandbox:8194
+  CODE_EXECUTION_API_KEY: ${SANDBOX_API_KEY}
+  PLUGIN_DAEMON_URL: http://plugin-daemon:5002
+  PLUGIN_DAEMON_KEY: ${PLUGIN_DAEMON_KEY}
+  INNER_API_KEY_FOR_PLUGIN: ${PLUGIN_DIFY_INNER_API_KEY}
+  PLUGIN_MAX_PACKAGE_SIZE: "52428800"
+  AGENT_BACKEND_BASE_URL: http://agent-backend:5050
+  AGENT_BACKEND_API_TOKEN: ${DIFY_AGENT_API_TOKEN}
+  AGENT_SHELL_ENABLED: "false"
+  # Requests that workflows, tools and the code sandbox make go through the SSRF proxy, which
+  # refuses private addresses.
+  SSRF_PROXY_HTTP_URL: http://ssrf-proxy:3128
+  SSRF_PROXY_HTTPS_URL: http://ssrf-proxy:3128
+  ENABLE_COLLABORATION_MODE: "false"
+  SERVER_WORKER_CLASS: gevent
+  GUNICORN_TIMEOUT: "360"
+
+services:
+  # The one published entry, routing as Dify's own nginx does. Its configuration is written at
+  # each start; the resolver is the container's own, so a service that is redeployed is found again.
+  dify:
+    image: nginx:1.30
+    x-servera: { name: Dify }
+    ports: ["80:80"]
+    command:
+      - sh
+      - -c
+      - |
+        set -eu
+        cat >/etc/nginx/dify-proxy.conf <<'NGINX'
+        proxy_set_header Host $$http_host;
+        proxy_set_header X-Forwarded-For $$remote_addr;
+        proxy_set_header X-Forwarded-Proto $$dify_proto;
+        proxy_http_version 1.1;
+        proxy_set_header Connection "";
+        proxy_buffering off;
+        proxy_read_timeout 3600s;
+        proxy_send_timeout 3600s;
+        NGINX
+        cat >/etc/nginx/conf.d/default.conf <<'NGINX'
+        map $$http_x_forwarded_proto $$dify_proto {
+          default $$http_x_forwarded_proto;
+          "" $$scheme;
+        }
+        server {
+          listen 80;
+          server_name _;
+          resolver RESOLVER valid=10s ipv6=off;
+          client_max_body_size 100M;
+          # The client's address, as Servera's proxy forwards it.
+          set_real_ip_from 10.0.0.0/8;
+          set_real_ip_from 172.16.0.0/12;
+          set_real_ip_from 192.168.0.0/16;
+          set_real_ip_from fc00::/7;
+          real_ip_header X-Forwarded-For;
+          real_ip_recursive on;
+
+          location /console/api { set $$api api:5001; proxy_pass http://$$api; include dify-proxy.conf; }
+          location /api { set $$api api:5001; proxy_pass http://$$api; include dify-proxy.conf; }
+          location /v1 { set $$api api:5001; proxy_pass http://$$api; include dify-proxy.conf; }
+          location /openapi { set $$api api:5001; proxy_pass http://$$api; include dify-proxy.conf; }
+          location /files { set $$api api:5001; proxy_pass http://$$api; include dify-proxy.conf; }
+          location /mcp { set $$api api:5001; proxy_pass http://$$api; include dify-proxy.conf; }
+          location /triggers { set $$api api:5001; proxy_pass http://$$api; include dify-proxy.conf; }
+          location /callbacks/human-input/v2/im/ { set $$api api:5001; proxy_pass http://$$api; include dify-proxy.conf; }
+          location /.well-known/oauth-protected-resource { set $$api api:5001; proxy_pass http://$$api; include dify-proxy.conf; }
+          location /.well-known/oauth-authorization-server { set $$api api:5001; proxy_pass http://$$api; include dify-proxy.conf; }
+          location /e/ {
+            set $$plugins plugin-daemon:5002;
+            proxy_pass http://$$plugins;
+            proxy_set_header Dify-Hook-Url $$dify_proto://$$host$$request_uri;
+            include dify-proxy.conf;
+          }
+          location / { set $$web web:3000; proxy_pass http://$$web; include dify-proxy.conf; }
+        }
+        NGINX
+        resolver=$$(awk '/^nameserver/ { print $$2; exit }' /etc/resolv.conf)
+        case "$$resolver" in *:*) resolver="[$$resolver]" ;; esac
+        sed -i "s/RESOLVER/$$resolver/" /etc/nginx/conf.d/default.conf
+        exec nginx -g 'daemon off;'
+    depends_on: [api, web, plugin-daemon]
+
+  api:
+    image: langgenius/dify-api:1.21.0
+    x-servera: { name: API }
+    restart: on-failure
+    environment:
+      <<: *dify
+      MODE: api
+      SERVER_WORKER_AMOUNT: "1"
+      # Read by the install below, not by Dify.
+      DIFY_ADMIN_EMAIL: ${DIFY_ADMIN_EMAIL:-admin@example.com}
+      DIFY_ADMIN_PASSWORD: ${DIFY_ADMIN_PASSWORD}
+      DIFY_ADMIN_NAME: ${DIFY_ADMIN_NAME:-Admin}
+    # Before the image's entrypoint starts the api, this waits for Postgres and Redis, migrates, and
+    # while Dify is not set up, sets it up as its install page does: the admin and their workspace.
+    # Dify asks for letters and digits in a password; a generated one without a digit is stored as
+    # it is. If any of this fails, the api exits without serving and the next start tries again.
+    # Once set up it changes nothing, so the password is set once: change it in Dify afterwards.
+    entrypoint:
+      - bash
+      - -c
+      - |
+        set -eu
+        cd /app/api
+        for target in postgres:5432 redis:6379; do
+          tries=0
+          until (exec 3<>"/dev/tcp/$${target%:*}/$${target#*:}") 2>/dev/null; do
+            tries=$$((tries + 1))
+            if [ "$$tries" -ge 60 ]; then echo "$$target did not answer in 5 minutes" >&2; exit 1; fi
+            sleep 5
+          done
+        done
+        flask upgrade-db
+        python - <<'PY'
+        import base64, os, re, secrets, sys
+        from app_factory import create_app
+
+        _, app = create_app()
+        with app.app_context():
+            from extensions.ext_application_services import application_services
+            from libs.password import hash_password, password_pattern
+            from services.account.contracts import SetupInput
+
+            setup = application_services().setup
+            if setup.get_status().completed:
+                sys.exit(0)
+            email = os.environ["DIFY_ADMIN_EMAIL"].strip().lower()
+            password = os.environ.get("DIFY_ADMIN_PASSWORD", "")
+            if len(password) < 8:
+                sys.exit("DIFY_ADMIN_PASSWORD is shorter than 8 characters, so Dify stays closed")
+            valid = re.match(password_pattern, password) is not None
+            setup.initialize(
+                SetupInput(email=email, name=os.environ["DIFY_ADMIN_NAME"][:30],
+                           password=password if valid else secrets.token_urlsafe(24) + "a1",
+                           ip_address="127.0.0.1", language="en-US"),
+                initialization_validated=True,
+            )
+            if not valid:
+                from extensions.ext_database import db
+                from models.account import Account
+
+                account = db.session.query(Account).filter_by(email=email).one()
+                salt = secrets.token_bytes(16)
+                account.password = base64.b64encode(hash_password(password, salt)).decode()
+                account.password_salt = base64.b64encode(salt).decode()
+                db.session.commit()
+            print("Dify is set up: sign in as " + email)
+        PY
+        export MIGRATION_ENABLED=false
+        exec /bin/bash /entrypoint.sh
+    depends_on: [postgres, redis, minio, sandbox, ssrf-proxy, agent-backend]
+
+  # Runs Dify's background jobs: document indexing, workflows, mail.
+  worker:
+    image: langgenius/dify-api:1.21.0
+    x-servera: { name: Worker }
+    restart: on-failure
+    environment:
+      <<: *dify
+      MODE: worker
+      MIGRATION_ENABLED: "false"
+      CELERY_WORKER_AMOUNT: "4"
+    depends_on: [postgres, redis, minio]
+
+  # Schedules Dify's periodic jobs for the worker.
+  worker-beat:
+    image: langgenius/dify-api:1.21.0
+    x-servera: { name: Scheduler }
+    restart: on-failure
+    environment:
+      <<: *dify
+      MODE: beat
+      MIGRATION_ENABLED: "false"
+    depends_on: [redis]
+
+  web:
+    image: langgenius/dify-web:1.21.0
+    x-servera: { name: Web }
+    environment:
+      DEPLOY_ENV: PRODUCTION
+      # Empty: the console and apps call the api on the same domain, through nginx.
+      CONSOLE_API_URL: ""
+      APP_API_URL: ""
+      SERVER_CONSOLE_API_URL: http://api:5001
+      MARKETPLACE_API_URL: https://marketplace.dify.ai
+      MARKETPLACE_URL: https://marketplace.dify.ai
+      NEXT_TELEMETRY_DISABLED: "1"
+      NEXT_PUBLIC_ENABLE_AGENT_V2: "true"
+      TEXT_GENERATION_TIMEOUT_MS: "60000"
+      LOOP_NODE_MAX_COUNT: "100"
+      MAX_TOOLS_NUM: "10"
+      MAX_PARALLEL_LIMIT: "10"
+      MAX_ITERATIONS_NUM: "99"
+      MAX_TREE_DEPTH: "50"
+      TOP_K_MAX_VALUE: "10"
+      INDEXING_MAX_SEGMENTATION_TOKENS_LENGTH: "4000"
+      ALLOW_EMBED: "false"
+
+  # Runs the Python and JavaScript of code nodes, with Dify's own syscall filter; its requests go
+  # through the SSRF proxy.
+  sandbox:
+    image: langgenius/dify-sandbox:0.2.15
+    x-servera: { name: Code sandbox }
+    expose: ["8194"]
+    environment:
+      API_KEY: ${SANDBOX_API_KEY}
+      GIN_MODE: release
+      WORKER_TIMEOUT: "15"
+      ENABLE_NETWORK: "true"
+      HTTP_PROXY: http://ssrf-proxy:3128
+      HTTPS_PROXY: http://ssrf-proxy:3128
+      SANDBOX_PORT: "8194"
+    depends_on: [ssrf-proxy]
+
+  # Installs and runs plugins (model providers, tools) as local processes. They are kept on the
+  # volume, in the image's home, which belongs to the user the daemon runs as.
+  plugin-daemon:
+    image: langgenius/dify-plugin-daemon:0.6.17-local
+    x-servera: { name: Plugins }
+    restart: on-failure
+    expose: ["5002"]
+    environment:
+      SERVER_PORT: "5002"
+      SERVER_KEY: ${PLUGIN_DAEMON_KEY}
+      GIN_MODE: release
+      PLATFORM: local
+      DIFY_INNER_API_URL: http://api:5001
+      DIFY_INNER_API_KEY: ${PLUGIN_DIFY_INNER_API_KEY}
+      DB_TYPE: postgresql
+      DB_HOST: postgres
+      DB_PORT: "5432"
+      DB_USERNAME: dify
+      DB_PASSWORD: ${POSTGRES_PASSWORD}
+      DB_DATABASE: dify_plugin
+      DB_DEFAULT_DATABASE: dify
+      DB_SSL_MODE: disable
+      REDIS_HOST: redis
+      REDIS_PORT: "6379"
+      REDIS_PASSWORD: ${REDIS_PASSWORD}
+      PLUGIN_STORAGE_TYPE: local
+      PLUGIN_STORAGE_LOCAL_ROOT: /home/dify/storage
+      PLUGIN_WORKING_PATH: /home/dify/storage/cwd
+      PLUGIN_INSTALLED_PATH: plugin
+      PLUGIN_PACKAGE_CACHE_PATH: plugin_packages
+      PLUGIN_MEDIA_CACHE_PATH: assets
+      PLUGIN_REMOTE_INSTALLING_HOST: 0.0.0.0
+      PLUGIN_REMOTE_INSTALLING_PORT: "5003"
+      MAX_PLUGIN_PACKAGE_SIZE: "52428800"
+      FORCE_VERIFYING_SIGNATURE: "true"
+      PYTHON_ENV_INIT_TIMEOUT: "120"
+      PLUGIN_MAX_EXECUTION_TIMEOUT: "600"
+    # The image's own command, after Postgres answers.
+    command:
+      - bash
+      - -c
+      - |
+        tries=0
+        until (exec 3<>/dev/tcp/postgres/5432) 2>/dev/null; do
+          tries=$$((tries + 1))
+          if [ "$$tries" -ge 60 ]; then echo "Postgres did not answer in 5 minutes" >&2; exit 1; fi
+          sleep 5
+        done
+        /app/commandline migrate && exec /app/main
+    volumes:
+      - plugins:/home/dify
+    depends_on: [postgres, redis]
+
+  # Runs Agent apps' model and tool loop.
+  agent-backend:
+    image: langgenius/dify-agent-backend:1.21.0
+    x-servera: { name: Agent }
+    environment:
+      DIFY_AGENT_API_TOKEN: ${DIFY_AGENT_API_TOKEN}
+      DIFY_AGENT_REDIS_URL: redis://:${REDIS_PASSWORD}@redis:6379/2
+      DIFY_AGENT_PLUGIN_DAEMON_URL: http://plugin-daemon:5002
+      DIFY_AGENT_PLUGIN_DAEMON_API_KEY: ${PLUGIN_DAEMON_KEY}
+      DIFY_AGENT_INNER_API_URL: http://api:5001
+      DIFY_AGENT_INNER_API_KEY: ${PLUGIN_DIFY_INNER_API_KEY}
+      DIFY_AGENT_SANDBOX_FILES_BASE_URL: http://api:5001
+    depends_on: [redis, plugin-daemon]
+
+  # Squid with Dify's rules: requests to private addresses are refused.
+  ssrf-proxy:
+    image: ubuntu/squid:6.6-24.04_beta
+    x-servera: { name: SSRF proxy }
+    restart: on-failure
+    expose: ["3128"]
+    entrypoint:
+      - bash
+      - -c
+      - |
+        set -eu
+        cat >/etc/squid/squid.conf <<'SQUID'
+        acl client_localnet src 0.0.0.1-0.255.255.255 10.0.0.0/8 100.64.0.0/10 169.254.0.0/16 172.16.0.0/12 192.168.0.0/16 fc00::/7 fe80::/10
+        acl to_private_networks dst 0.0.0.0/8 10.0.0.0/8 100.64.0.0/10 127.0.0.0/8 169.254.0.0/16 172.16.0.0/12 192.168.0.0/16 224.0.0.0/4 240.0.0.0/4
+        acl to_private_networks dst ::/128 ::1/128 ::ffff:0:0/96 ::/96 fc00::/7 fe80::/10
+        acl SSL_ports port 443
+        acl Safe_ports port 80 21 443 70 210 1025-65535 280 488 591 777
+        acl CONNECT method CONNECT
+        acl allowed_domains dstdomain .marketplace.dify.ai
+        http_port 3128
+        http_access deny !Safe_ports
+        http_access deny CONNECT !SSL_ports
+        http_access allow localhost manager
+        http_access deny manager
+        http_access deny to_private_networks
+        http_access allow allowed_domains
+        http_access allow client_localnet
+        http_access allow localhost
+        http_access deny all
+        tcp_outgoing_address 0.0.0.0
+        coredump_dir /var/spool/squid
+        client_request_buffer_max_size 100 MB
+        max_filedescriptors 65536
+        connect_timeout 30 seconds
+        request_timeout 2 minutes
+        read_timeout 2 minutes
+        client_lifetime 5 minutes
+        shutdown_lifetime 30 seconds
+        cache_mem 256 MB
+        maximum_object_size_in_memory 512 KB
+        dns_timeout 30 seconds
+        logformat dify_log %ts.%03tu %6tr %>a %Ss/%03>Hs %<st %rm %ru %[un %Sh/%<a %mt
+        access_log daemon:/var/log/squid/access.log dify_log
+        SQUID
+        # A restarted container keeps the last run's PID file, which Squid would take as running.
+        rm -f /run/squid.pid
+        tail -F /var/log/squid/access.log /var/log/squid/cache.log 2>/dev/null &
+        exec /usr/sbin/squid -f /etc/squid/squid.conf -NYC
+
+  # The S3 server Dify keeps its files in, for `docker compose up`. On Servera it becomes a bucket,
+  # and api, worker and worker-beat get the bucket's endpoint, key, name and region instead.
+  # Silo is a maintained fork of MinIO, whose images are no longer published.
+  minio:
+    image: pgsty/silo:RELEASE.2026-12-16T00-00-00Z
+    x-servera: { name: Files }
+    command: server /data
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-dify-files}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD}
+    volumes:
+      - minio:/data
+
+  # Postgres 18 with pgvector, which Dify keeps its embeddings in. On Servera it is a managed
+  # Postgres 18, whose image has pgvector too.
+  postgres:
+    image: pgvector/pgvector:pg18
+    x-servera: { name: Postgres }
+    environment:
+      POSTGRES_USER: dify
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: dify
+    volumes:
+      - postgres:/var/lib/postgresql
+
+  redis:
+    image: valkey/valkey:9
+    x-servera: { name: Redis }
+    # Dify takes the password as its own variable, not in a URL, so the file names it.
+    command: valkey-server --requirepass ${REDIS_PASSWORD}
+
+volumes:
+  plugins:
+  minio:
+  postgres:

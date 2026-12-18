@@ -1,0 +1,37 @@
+# LocalAI. A Servera template (templates/README.md); `docker compose up` runs it too.
+# LocalAI's API and web UI are open to anyone who reaches them until it has an API key, so it starts
+# with one: the web UI asks for the generated LOCALAI_API_KEY, and API clients send it as
+# `Authorization: Bearer <key>`, as to OpenAI. It starts with no model: install one from its
+# gallery in the web UI (Browse Model Gallery), which also fetches the backend that runs it. Models
+# run on the CPU, so the server's memory must hold the model: about 8 GB for a 7B model at Q4, and
+# less for the small models (1–4B) that suit most servers.
+x-servera:
+  name: LocalAI
+  description: An OpenAI-compatible API that runs open models for text, images, audio and embeddings on your server's CPU.
+  category: AI
+  website: https://localai.io
+  license: MIT
+  icon: { color: "var(--fg)" }
+
+services:
+  localai:
+    # The CPU image: the GPU builds have their own tags.
+    image: localai/localai:v5.2.0
+    x-servera: { name: LocalAI }
+    ports: ["8080:8080"]
+    environment:
+      # Every request, the web UI's included, needs one of these keys (comma-separated).
+      LOCALAI_API_KEY: ${LOCALAI_API_KEY}
+    # Models and the backends that run them are downloaded on demand, so each has a volume, as
+    # do LocalAI's data (chats, uploads) and its settings.
+    volumes:
+      - models:/models
+      - backends:/backends
+      - data:/data
+      - configuration:/configuration
+
+volumes:
+  models:
+  backends:
+  data:
+  configuration:

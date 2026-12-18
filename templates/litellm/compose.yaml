@@ -1,0 +1,60 @@
+# LiteLLM with its Postgres. A Servera template (templates/README.md); `docker compose up` runs it too.
+# Its admin UI, at /ui, signs in as admin (UI_USERNAME) with the generated UI_PASSWORD. Its API
+# takes the master key, sk- followed by the generated secret: the LiteLLM service's
+# LITELLM_MASTER_KEY variable holds the whole key. Add models and their providers' keys in the UI;
+# they are kept in Postgres, so no config file is needed. Make virtual keys there for your apps.
+x-servera:
+  name: LiteLLM
+  description: One OpenAI-compatible gateway to 100+ LLM providers, with virtual keys, budgets, spend tracking and an admin UI, on Postgres.
+  category: AI
+  website: https://www.litellm.ai
+  license: MIT
+  icon: { color: "#6da7da" }
+
+services:
+  litellm:
+    image: ghcr.io/berriai/litellm:v1.114.1
+    x-servera: { name: LiteLLM }
+    ports: ["4000:4000"]
+    environment:
+      DATABASE_URL: postgresql://litellm:${POSTGRES_PASSWORD}@postgres:5432/litellm
+      # Signs every virtual key and opens the whole API. LiteLLM's keys start with sk-, so the key
+      # is sk- and the 32 characters generated for the template.
+      LITELLM_MASTER_KEY: sk-${LITELLM_MASTER_KEY}
+      # Encrypts the providers' keys kept in Postgres, so it must never change after the first
+      # deploy: with another one LiteLLM cannot read them.
+      LITELLM_SALT_KEY: ${LITELLM_SALT_KEY}
+      # The admin UI's sign-in, read at each start. Without UI_PASSWORD the master key is the
+      # password.
+      UI_USERNAME: ${UI_USERNAME:-admin}
+      UI_PASSWORD: ${UI_PASSWORD}
+      # Models added in the UI are kept in Postgres rather than in a config.yaml.
+      STORE_MODEL_IN_DB: "True"
+    # LiteLLM exits if Postgres does not answer at once, as on a first deploy, where both start
+    # together; so it waits for Postgres first, then starts as its image does.
+    entrypoint:
+      - bash
+      - -c
+      - |
+        set -eu
+        tries=0
+        until (exec 3<>/dev/tcp/postgres/5432) 2>/dev/null; do
+          tries=$$((tries + 1))
+          if [ "$$tries" -ge 60 ]; then echo "Postgres did not answer in 5 minutes" >&2; exit 1; fi
+          sleep 5
+        done
+        exec /app/docker-entrypoint.sh
+    depends_on: [postgres]
+
+  postgres:
+    image: postgres:18
+    x-servera: { name: Postgres }
+    environment:
+      POSTGRES_USER: litellm
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: litellm
+    volumes:
+      - postgres:/var/lib/postgresql
+
+volumes:
+  postgres:

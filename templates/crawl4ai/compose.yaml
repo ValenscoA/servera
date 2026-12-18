@@ -1,0 +1,28 @@
+# Crawl4AI. A Servera template (templates/README.md); `docker compose up` runs it too.
+# Crawl4AI's API answers only callers with its token: send the generated CRAWL4AI_API_TOKEN as
+# `Authorization: Bearer <token>`, from your code, an AI agent or its MCP server (/mcp/sse). Its
+# playground (/playground) loads without it and takes it in its token bar. Without a token the image
+# would listen on its own loopback only, so a missing token leaves it closed, never open.
+x-servera:
+  name: Crawl4AI
+  description: A crawler that turns web pages into clean, LLM-ready Markdown and structured data, over an HTTP API and MCP.
+  category: AI
+  website: https://crawl4ai.com
+  license: Apache-2.0 (with attribution)
+  icon: { color: "#48dddd" }
+
+services:
+  crawl4ai:
+    image: unclecode/crawl4ai:0.9
+    x-servera: { name: Crawl4AI }
+    ports: ["11235:11235"]
+    environment:
+      # Every route but the health check and the playground's pages asks for it.
+      CRAWL4AI_API_TOKEN: ${CRAWL4AI_API_TOKEN}
+      # A deep crawl follows a site's links, within the page and depth limits of Crawl4AI's config.
+      CRAWL4AI_ALLOW_DEEP_CRAWL: ${CRAWL4AI_ALLOW_DEEP_CRAWL:-false}
+      # Extraction with an LLM needs a key on the service, LLM_API_KEY or its provider's own
+      # (OPENAI_API_KEY, ANTHROPIC_API_KEY…), and LLM_PROVIDER (provider/model) for another model.
+    # Its own Compose file gives Chromium a 1 GB /dev/shm, which Servera does not carry over. The
+    # image starts Chromium with --disable-dev-shm-usage, so Chromium keeps that memory in /tmp and
+    # runs on Docker's default 64 MB /dev/shm. Crawls keep nothing on disk, so there is no volume.

@@ -1,0 +1,48 @@
+# Phoenix with its Postgres. A Servera template (templates/README.md); `docker compose up` runs it too.
+# Sign in as admin@localhost with the generated PHOENIX_DEFAULT_ADMIN_INITIAL_PASSWORD, set on the
+# first start only; Phoenix then asks for a password of your own. Apps send traces with OTLP over
+# HTTP to https://<domain>/v1/traces, with a Phoenix API key (made in Settings) as a bearer token;
+# OTLP over gRPC (port 4317) is not published.
+x-servera:
+  name: Phoenix
+  description: Tracing, evaluation and prompt management for LLM apps and agents, on OpenTelemetry and Postgres.
+  category: AI
+  website: https://phoenix.arize.com
+  license: Elastic-2.0
+  icon: { color: "#00adee" }
+
+services:
+  phoenix:
+    image: arizephoenix/phoenix:version-23
+    x-servera: { name: Phoenix }
+    ports: ["6006:6006"]
+    environment:
+      PHOENIX_SQL_DATABASE_URL: postgresql://phoenix:${POSTGRES_PASSWORD}@postgres:5432/phoenix
+      # Every page, and every trace sent, needs a sign-in or an API key.
+      PHOENIX_ENABLE_AUTH: "true"
+      # Signs sessions and encrypts the credentials Phoenix keeps, so it must not change after the
+      # first deploy. Phoenix wants a digit and a lowercase letter in it, which a generated value
+      # may lack, so it ends with both.
+      PHOENIX_SECRET: ${PHOENIX_SECRET}0a
+      # The admin account's password, applied when Phoenix makes it on the first start: change it
+      # in Phoenix afterwards, not in the variables.
+      PHOENIX_DEFAULT_ADMIN_INITIAL_PASSWORD: ${PHOENIX_DEFAULT_ADMIN_INITIAL_PASSWORD}
+      PHOENIX_ROOT_URL: https://${SERVERA_PUBLIC_DOMAIN:-localhost}
+      PHOENIX_TELEMETRY_ENABLED: "false"
+    # Phoenix exits if Postgres does not answer at once, as on a first deploy, where both start
+    # together; it is restarted until Postgres answers. Its image has no shell, so a start command
+    # cannot wait for Postgres first.
+    depends_on: [postgres]
+
+  postgres:
+    image: postgres:18
+    x-servera: { name: Postgres }
+    environment:
+      POSTGRES_USER: phoenix
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: phoenix
+    volumes:
+      - postgres:/var/lib/postgresql
+
+volumes:
+  postgres:

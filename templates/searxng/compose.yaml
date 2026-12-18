@@ -1,0 +1,83 @@
+# SearXNG with its Redis. A Servera template (templates/README.md); `docker compose up` runs it too.
+# SearXNG has no sign-in: anyone with its address can search, which is its design. Its limiter is
+# on, so bots and floods from the internet are turned away, while apps in the same project query it
+# freely over the private network at http://searxng:8080 (`/search?q=…&format=json`). To keep it to
+# yourself, make its domain Team only (the lock beside the domain), or remove the domain and use the
+# private address alone.
+x-servera:
+  name: SearXNG
+  description: A private metasearch engine that queries dozens of search engines without tracking you, and the web search for your AI apps.
+  category: AI
+  website: https://searxng.org
+  license: AGPL-3.0-or-later
+  icon: { color: "#3050ff" }
+
+services:
+  searxng:
+    image: searxng/searxng:2026.12.18-f1f69fe65
+    x-servera: { name: SearXNG }
+    ports: ["8080:8080"]
+    environment:
+      SEARXNG_BASE_URL: https://${SERVERA_PUBLIC_DOMAIN:-localhost}/
+      # SearXNG turns Wikipedia, Wikidata and OpenStreetMap off unless it has a contact to name to
+      # them. This is the instance's own address; an email (mailto:you@example.com) reaches you.
+      SEARXNG_CONTACT_URL: https://${SERVERA_PUBLIC_DOMAIN:-localhost}/
+      # Signs SearXNG's cookies and its image proxy's links.
+      SEARXNG_SECRET: ${SEARXNG_SECRET}
+      # The limiter (bot detection and rate limits) keeps its counters in Redis.
+      SEARXNG_LIMITER: "true"
+      SEARXNG_VALKEY_URL: redis://redis:6379/0
+    # SearXNG reads /etc/searxng/settings.yml and limiter.toml, which its own Compose file mounts
+    # from the host. On the first start this writes both on the volume: the settings add the JSON
+    # format to HTML, so AI apps can read results, and the limiter trusts the client address that
+    # Servera's proxy passes on from the private network, and limits nothing that comes from that
+    # network itself. Existing files are left as they are, so they can be edited. Then the image's
+    # own entrypoint, which adds nothing over them.
+    entrypoint:
+      - sh
+      - -c
+      - |
+        set -eu
+        if [ -z "$${SEARXNG_SECRET:-}" ]; then
+          echo "SEARXNG_SECRET is empty" >&2
+          exit 1
+        fi
+        if [ ! -f /etc/searxng/settings.yml ]; then
+          cat > /etc/searxng/settings.yml.new <<'YAML'
+        # Written by the Servera template. SearXNG's defaults apply to everything not set here:
+        # https://docs.searxng.org/admin/settings/
+        use_default_settings: true
+        server:
+          image_proxy: true
+        search:
+          formats: [html, json]
+        YAML
+          mv /etc/searxng/settings.yml.new /etc/searxng/settings.yml
+          echo "Wrote /etc/searxng/settings.yml"
+        fi
+        if [ ! -f /etc/searxng/limiter.toml ]; then
+          cat > /etc/searxng/limiter.toml.new <<'TOML'
+        # Written by the Servera template: https://docs.searxng.org/admin/searx.limiter.html
+        [botdetection]
+        # Servera's proxy reaches SearXNG over the private network and names the client in
+        # X-Forwarded-For.
+        trusted_proxies = ['127.0.0.0/8', '::1', '10.0.0.0/8', '172.16.0.0/12', '192.168.0.0/16', 'fd00::/8']
+
+        [botdetection.ip_lists]
+        # Apps in the same project call SearXNG directly over the private network.
+        pass_ip = ['10.0.0.0/8', '172.16.0.0/12', '192.168.0.0/16', 'fd00::/8']
+        TOML
+          mv /etc/searxng/limiter.toml.new /etc/searxng/limiter.toml
+          echo "Wrote /etc/searxng/limiter.toml"
+        fi
+        exec /usr/local/searxng/entrypoint.sh
+    volumes:
+      - config:/etc/searxng
+    depends_on: [redis]
+
+  redis:
+    image: valkey/valkey:9
+    x-servera: { name: Redis }
+
+volumes:
+  config:

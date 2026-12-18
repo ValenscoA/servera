@@ -1,0 +1,53 @@
+# LightRAG. A Servera template (templates/README.md); `docker compose up` runs it too.
+# LightRAG serves every page and endpoint to anyone until it has accounts or a key, so it starts
+# with both: sign in to its web UI as `admin` (LIGHTRAG_ADMIN_USER) with the generated
+# LIGHTRAG_ADMIN_PASSWORD, and call its API, Ollama-compatible routes included, with the generated
+# LIGHTRAG_API_KEY in an X-API-Key header. It runs no models itself: set LLM_BINDING_API_KEY and
+# EMBEDDING_BINDING_API_KEY on the service (both the same key for OpenAI), or point the bindings at
+# another OpenAI-compatible provider, before uploading documents.
+x-servera:
+  name: LightRAG
+  description: Retrieval-augmented generation over a knowledge graph built from your documents, with a web UI and an API, on the LLM provider you choose.
+  category: AI
+  website: https://github.com/HKUDS/LightRAG
+  license: MIT
+  icon: { full: true }
+
+services:
+  lightrag:
+    image: ghcr.io/hkuds/lightrag:v1.5.8
+    x-servera: { name: LightRAG }
+    ports: ["9621:9621"]
+    environment:
+      HOST: 0.0.0.0
+      PORT: "9621"
+      # The web UI's accounts (user:password, comma-separated); TOKEN_SECRET signs their sessions.
+      AUTH_ACCOUNTS: ${LIGHTRAG_ADMIN_USER:-admin}:${LIGHTRAG_ADMIN_PASSWORD}
+      TOKEN_SECRET: ${TOKEN_SECRET}
+      # With a key, the API and the Ollama-compatible routes (/api/*) ask for it too; without one
+      # those routes stay open even with accounts set.
+      LIGHTRAG_API_KEY: ${LIGHTRAG_API_KEY}
+      WEBUI_TITLE: ${WEBUI_TITLE:-My Graph KB}
+      # The LLM that builds the graph and answers, and the model that embeds text. Any
+      # OpenAI-compatible provider works through the openai binding and its host; LightRAG also
+      # speaks ollama, azure_openai, gemini and bedrock. An embedding model cannot be changed once
+      # documents are indexed with it.
+      LLM_BINDING: ${LLM_BINDING:-openai}
+      LLM_BINDING_HOST: ${LLM_BINDING_HOST:-https://api.openai.com/v1}
+      LLM_MODEL: ${LLM_MODEL:-gpt-6-luna}
+      LLM_BINDING_API_KEY: ""
+      EMBEDDING_BINDING: ${EMBEDDING_BINDING:-openai}
+      EMBEDDING_BINDING_HOST: ${EMBEDDING_BINDING_HOST:-https://api.openai.com/v1}
+      EMBEDDING_MODEL: ${EMBEDDING_MODEL:-text-embedding-3-large}
+      EMBEDDING_DIM: ${EMBEDDING_DIM:-3072}
+      EMBEDDING_BINDING_API_KEY: ""
+      SUMMARY_LANGUAGE: ${SUMMARY_LANGUAGE:-English}
+    # The graph, vectors and document status in files under rag_storage; uploaded documents in
+    # inputs.
+    volumes:
+      - storage:/app/data/rag_storage
+      - inputs:/app/data/inputs
+
+volumes:
+  storage:
+  inputs:

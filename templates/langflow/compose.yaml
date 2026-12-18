@@ -1,0 +1,67 @@
+# Langflow with its Postgres. A Servera template (templates/README.md); `docker compose up` runs it too.
+# Sign in as admin (LANGFLOW_SUPERUSER) with the generated LANGFLOW_SUPERUSER_PASSWORD. Langflow makes
+# that superuser on the first start only, and sign-up is off, so nobody else gets an account until
+# you add one under Admin Page. Flows that run through the API need a Langflow API key, made in
+# Settings.
+x-servera:
+  name: Langflow
+  description: Build AI agents, RAG pipelines and MCP servers visually, and serve them as an API, on Postgres.
+  category: AI
+  website: https://www.langflow.org
+  license: MIT
+  icon: { color: "var(--fg)" }
+
+services:
+  langflow:
+    image: langflowai/langflow:1.14.1
+    x-servera: { name: Langflow }
+    ports: ["7860:7860"]
+    environment:
+      LANGFLOW_DATABASE_URL: postgresql://langflow:${POSTGRES_PASSWORD}@postgres:5432/langflow
+      # Logs, uploaded files and the generated keys Langflow keeps beside its database.
+      LANGFLOW_CONFIG_DIR: /app/langflow
+      # Every page asks for a sign-in. Langflow refuses to start without a superuser password then,
+      # and only creates the superuser on the first start: change the password in Langflow
+      # afterwards, not in the variables.
+      LANGFLOW_AUTO_LOGIN: "false"
+      LANGFLOW_SUPERUSER: ${LANGFLOW_SUPERUSER:-admin}
+      LANGFLOW_SUPERUSER_PASSWORD: ${LANGFLOW_SUPERUSER_PASSWORD}
+      # Encrypts the API keys saved in flows and global variables and signs the sessions, so it must
+      # not change after the first deploy.
+      LANGFLOW_SECRET_KEY: ${LANGFLOW_SECRET_KEY}
+      # Langflow's registration endpoint is open by default; the superuser adds accounts instead.
+      LANGFLOW_ENABLE_SIGNUP: "false"
+      LANGFLOW_NEW_USER_IS_ACTIVE: "false"
+      LANGFLOW_ENABLE_SUPERUSER_CLI: "false"
+      DO_NOT_TRACK: "true"
+    # Langflow exits if Postgres does not answer at once, as on a first deploy, where both start
+    # together; so it waits for Postgres first, then starts as its image does.
+    command:
+      - bash
+      - -c
+      - |
+        set -eu
+        tries=0
+        until (exec 3<>/dev/tcp/postgres/5432) 2>/dev/null; do
+          tries=$$((tries + 1))
+          if [ "$$tries" -ge 60 ]; then echo "Postgres did not answer in 5 minutes" >&2; exit 1; fi
+          sleep 5
+        done
+        exec langflow run
+    volumes:
+      - data:/app/langflow
+    depends_on: [postgres]
+
+  postgres:
+    image: postgres:18
+    x-servera: { name: Postgres }
+    environment:
+      POSTGRES_USER: langflow
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: langflow
+    volumes:
+      - postgres:/var/lib/postgresql
+
+volumes:
+  data:
+  postgres:

@@ -32,6 +32,34 @@ How to write an entry:
 - **AnythingLLM template.** Chat with your documents and run agents on the LLM provider you
   choose, in one step: AnythingLLM with its built-in vector database on a volume, locked with a
   generated instance password from the first minute.
+- **Langflow template.** Build AI agents, RAG pipelines and MCP servers visually and serve them as
+  an API, in one step: Langflow on Postgres, with its superuser's password generated and public
+  sign-up off, so no page is open to strangers. It takes over from Flowise.
+- **LiteLLM template.** One OpenAI-compatible gateway to 100+ LLM providers, with virtual keys,
+  budgets and spend tracking, in one step: LiteLLM on Postgres, with its master key and admin
+  password generated, so its API and admin UI are closed from the first start.
+- **Qdrant template.** A vector database and similarity search engine for embeddings, with a REST
+  API and a web dashboard, in one step: Qdrant with its storage and snapshots on volumes, locked
+  with a generated API key from the first start.
+- **Phoenix template.** Tracing, evaluation and prompt management for LLM apps and agents on
+  OpenTelemetry, in one step: Phoenix on Postgres, with sign-in on and its admin's first password
+  generated, so neither its pages nor its trace endpoint are open to strangers.
+- **SearXNG template.** A private metasearch engine, and the web search for your AI apps, in one
+  step: SearXNG with JSON results on and its limiter on Redis, so the internet gets a search page
+  but not a free search API, while apps in the project query it privately.
+- **Crawl4AI template.** Web pages turned into clean, LLM-ready Markdown over an API and MCP, in
+  one step: Crawl4AI with its headless browser, closed behind a generated API token.
+- **LightRAG template.** Retrieval-augmented generation over a knowledge graph built from your
+  documents, in one step: LightRAG with its web UI and its graph on volumes, behind a generated
+  admin password and API key.
+- **LocalAI template.** An OpenAI-compatible API that runs open models on your server's CPU, in
+  one step: LocalAI with its models on a volume and its API and web UI behind a generated key.
+- **Karakeep template.** A bookmark manager for links, notes and images that tags and summarises
+  them with AI, in one step: Karakeep with its headless Chrome for crawling and Meilisearch for
+  search, set up with its admin's password generated, so its sign-up page is never open.
+- **Dify template.** Build LLM apps, agents, workflows and RAG pipelines on the models you choose,
+  in one step: Dify on Postgres 18 with pgvector and Redis, with its files in a bucket, installed
+  with its admin's password generated, so its install page is never open.
 - **MinIO in a Compose file becomes a bucket.** An app's Compose file that ships MinIO, Silo or
   RustFS now imports with a Servera bucket in its place, backed up off-site like any bucket. The
   app is given the bucket's endpoint, key, name and region, and the `minio/mc` service that only

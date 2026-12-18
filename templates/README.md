@@ -27,8 +27,9 @@ A template is created exactly as importing its file would create it ([Compose gu
   helper the app reaches privately (a model server, a worker) publishes none. The app on a domain is
   listed first, whatever its name.
 - **Named volumes become volumes.** A database's own volume is replaced by the managed one.
-- **An S3 server becomes a bucket.** For an app that keeps its files in S3, ship MinIO beside it
-  (`minio/minio`, with `MINIO_ROOT_USER` and `MINIO_ROOT_PASSWORD`) and name one bucket in the app's
+- **An S3 server becomes a bucket.** For an app that keeps its files in S3, ship an S3 server beside
+  it (`pgsty/silo`, the maintained MinIO fork, since MinIO's own images are no longer published,
+  with `MINIO_ROOT_USER` and `MINIO_ROOT_PASSWORD`) and name one bucket in the app's
   variables: Servera creates a bucket instead, open to browser uploads, and gives the app its
   endpoint, key, name and region; a `minio/mc` service that creates the bucket is left out
   ([ADR 0080](../docs/adr/0080-s3-servers-in-compose-files-become-buckets.md)). Keep the app on
@@ -128,6 +129,11 @@ belong to their owners and only name the app a template deploys.
 | Trilium Notes | Simple Icons 16.40.0 |
 | Node-RED | Simple Icons 16.40.0 |
 | Apache Answer | Simple Icons 16.40.0 |
+| Langflow | Simple Icons 16.40.0 |
+| Qdrant | Simple Icons 16.40.0 |
+| SearXNG | Simple Icons 16.40.0 |
+| Karakeep | Simple Icons 16.40.0 |
+| Dify | Simple Icons 16.40.0; Dify's mark itself is under its [brand usage terms](https://dify.ai/dify-brand-usage-terms) |
 | Forgejo | Simple Icons 16.40.0; Forgejo's mark itself is CC-BY-SA-4.0 |
 | Miniflux, Healthchecks | their marks from [dashboard-icons](https://github.com/homarr-labs/dashboard-icons/tree/main/svg) (Apache-2.0) |
 | Open WebUI | its mark from [dashboard-icons](https://github.com/homarr-labs/dashboard-icons/blob/main/svg/open-webui.svg) (Apache-2.0), drawn as one shape so it shows as a one-colour mark |
@@ -154,6 +160,11 @@ belong to their owners and only name the app a template deploys.
 | Infisical | its mark from [dashboard-icons](https://github.com/homarr-labs/dashboard-icons/blob/main/svg/infisical.svg) (Apache-2.0), drawn as one shape so it shows as a one-colour mark |
 | Snipe-IT | its mascot from [dashboard-icons](https://github.com/homarr-labs/dashboard-icons/blob/main/png/snipe-it.png) (Apache-2.0), redrawn as a one-colour mark |
 | AnythingLLM | its mark from [dashboard-icons](https://github.com/homarr-labs/dashboard-icons/blob/main/svg/anything-llm.svg) (Apache-2.0), drawn as one shape so it shows as a one-colour mark |
+| LiteLLM | its bullet-train mark, vectorised by [selfh.st/icons](https://github.com/selfhst/icons/blob/main/svg/litellm.svg) (CC-BY-4.0), drawn as one shape so it shows as a one-colour mark; the mark itself is LiteLLM's |
+| Phoenix | its mark from [Arize-ai/phoenix](https://github.com/Arize-ai/phoenix/blob/main/plugins/claude/arize-phoenix/assets/logo.svg) (Elastic-2.0), drawn as one shape so it shows as a one-colour mark |
+| Crawl4AI | its mark from [unclecode/crawl4ai](https://github.com/unclecode/crawl4ai/blob/main/deploy/docker/static/assets/logo.png) (Apache-2.0), redrawn as a one-colour mark |
+| LightRAG | its logo from [HKUDS/LightRAG](https://github.com/HKUDS/LightRAG/blob/main/lightrag_webui/src/assets/logo.svg) (MIT), drawn as it is |
+| LocalAI | a generic processor mark, Lucide's [cpu](https://lucide.dev/icons/cpu) (ISC): LocalAI's own mark is not licensed for use as an app icon |
 
 ## Adding a template
 

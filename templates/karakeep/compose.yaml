@@ -1,0 +1,134 @@
+# Karakeep with its headless Chrome and Meilisearch. A Servera template (templates/README.md);
+# `docker compose up` runs it too. Karakeep makes the first account to sign up its admin, so sign-up
+# is off here and the container makes that account itself before Karakeep is reachable: sign in as
+# KARAKEEP_ADMIN_EMAIL with the generated KARAKEEP_ADMIN_PASSWORD, and add people under Admin
+# settings → Users. For AI tags and summaries, set OPENAI_API_KEY on the Karakeep service.
+x-servera:
+  name: Karakeep
+  description: Bookmark manager for links, notes and images that tags and summarises them with AI, with full-text search on Meilisearch.
+  category: Productivity
+  website: https://karakeep.app
+  license: AGPL-3.0
+  icon: { color: "var(--fg)" }
+
+services:
+  karakeep:
+    image: ghcr.io/karakeep-app/karakeep:0.36.0
+    x-servera: { name: Karakeep }
+    ports: ["3000:3000"]
+    environment:
+      DATA_DIR: /data
+      NEXTAUTH_URL: https://${SERVERA_PUBLIC_DOMAIN:-localhost}
+      NEXTAUTH_SECRET: ${NEXTAUTH_SECRET}
+      MEILI_ADDR: http://meilisearch:7700
+      MEILI_MASTER_KEY: ${MEILI_MASTER_KEY}
+      BROWSER_WEB_URL: http://chrome:9222
+      # The admin below is the only account made without an admin; add others in Karakeep.
+      DISABLE_SIGNUPS: "true"
+      # AI tagging and summaries are off while this is empty: put an OpenAI API key here, or, for
+      # Ollama, add OLLAMA_BASE_URL (http://ollama:11434) and INFERENCE_TEXT_MODEL, and redeploy.
+      OPENAI_API_KEY: ""
+      # Read by the admin setup below, not by Karakeep.
+      KARAKEEP_ADMIN_EMAIL: ${KARAKEEP_ADMIN_EMAIL:-admin@example.com}
+      KARAKEEP_ADMIN_PASSWORD: ${KARAKEEP_ADMIN_PASSWORD}
+    # Does what the image's s6 /init does, which cannot run under the init Servera starts every
+    # service with: migrates the database, then runs the web app and the workers, and exits when
+    # either stops so the service restarts. Before that, while Karakeep has no account, it starts
+    # Karakeep on the container's loopback only, with sign-up on, signs the admin up through
+    # Karakeep's own API (the first account is the admin) and stops it again, so sign-up is never
+    # open on the port. Once there is an account it changes nothing, so the password is set once:
+    # change it in Karakeep afterwards, not in the variables.
+    entrypoint:
+      - bash
+      - -c
+      - |
+        set -eu
+        cd /db_migrations
+        /etc/s6-overlay/scripts/drop-privileges node index.js
+        users=$$(node -e 'const db = new (require("better-sqlite3"))(process.env.DATA_DIR + "/db.db", { readonly: true }); process.stdout.write(String(db.prepare("SELECT count(*) AS n FROM user").get().n))')
+        if [ "$$users" = 0 ]; then
+          if [ -z "$${KARAKEEP_ADMIN_PASSWORD:-}" ]; then
+            echo "KARAKEEP_ADMIN_PASSWORD is empty, so there is no admin to make" >&2
+            exit 1
+          fi
+          cd /app/apps/web
+          HOSTNAME=127.0.0.1 DISABLE_SIGNUPS=false node server.js &
+          setup=$$!
+          status=0
+          node - <<'SETUP' || status=$$?
+        const base = "http://127.0.0.1:" + (process.env.PORT || "3000");
+        const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+        (async () => {
+          for (let i = 0; ; i++) {
+            try {
+              if ((await fetch(base + "/api/health")).ok) break;
+            } catch {}
+            if (i >= 300) throw new Error("Karakeep did not answer within 5 minutes");
+            await sleep(1000);
+          }
+          const email = process.env.KARAKEEP_ADMIN_EMAIL;
+          const res = await fetch(base + "/api/auth/sign-up/email", {
+            method: "POST",
+            // Karakeep takes sign-ups from its own origin only.
+            headers: { "Content-Type": "application/json", Origin: process.env.NEXTAUTH_URL },
+            body: JSON.stringify({ name: "Admin", email, password: process.env.KARAKEEP_ADMIN_PASSWORD }),
+          });
+          if (!res.ok) throw new Error("sign-up refused: " + res.status + " " + (await res.text()));
+          const db = new (require("better-sqlite3"))(process.env.DATA_DIR + "/db.db", { readonly: true });
+          const user = db.prepare("SELECT role FROM user WHERE email = ?").get(email.toLowerCase());
+          if (!user || user.role !== "admin") throw new Error(email + " is not the admin");
+          console.log("Admin setup: sign in as " + email + "; sign-up is off.");
+        })().catch((e) => {
+          console.error("Admin setup failed: " + e.message);
+          process.exit(1);
+        });
+        SETUP
+          kill "$$setup" 2>/dev/null || true
+          wait "$$setup" 2>/dev/null || true
+          if [ "$$status" -ne 0 ]; then exit "$$status"; fi
+        fi
+        cd /app/apps/workers
+        /etc/s6-overlay/scripts/drop-privileges node dist/index.js &
+        workers=$$!
+        cd /app/apps/web
+        /etc/s6-overlay/scripts/drop-privileges node server.js &
+        web=$$!
+        stopping=0
+        trap 'stopping=1; kill -TERM "$$workers" "$$web" 2>/dev/null || true' TERM INT
+        wait -n "$$workers" "$$web" || true
+        kill -TERM "$$workers" "$$web" 2>/dev/null || true
+        wait || true
+        if [ "$$stopping" = 1 ]; then exit 0; fi
+        echo "Karakeep's web app or workers stopped" >&2
+        exit 1
+    volumes:
+      - data:/data
+    depends_on: [chrome, meilisearch]
+
+  # Crawls saved pages for their text and screenshots; reached privately, it publishes no port.
+  chrome:
+    image: ghcr.io/karakeep-app/karakeep-chrome:158.0.8127.88-r2
+    x-servera: { name: Chrome }
+    # Reaps Chrome's exited processes; Servera starts every service with an init anyway.
+    init: true
+    # --disable-dev-shm-usage: Chrome keeps its shared memory in /tmp, not the small /dev/shm.
+    command:
+      - --disable-gpu
+      - --disable-dev-shm-usage
+      - --hide-scrollbars
+      - --disable-blink-features=AutomationControlled
+      - --window-size=1440,900
+
+  meilisearch:
+    image: getmeili/meilisearch:v1.55.0
+    x-servera: { name: Meilisearch }
+    environment:
+      MEILI_ENV: production
+      MEILI_MASTER_KEY: ${MEILI_MASTER_KEY}
+      MEILI_NO_ANALYTICS: "true"
+    volumes:
+      - meilisearch:/meili_data
+
+volumes:
+  data:
+  meilisearch:

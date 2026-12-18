@@ -1,0 +1,30 @@
+# Qdrant. A Servera template (templates/README.md); `docker compose up` runs it too.
+# Qdrant answers anyone until it has an API key, so it starts with one: every request sends the
+# generated QDRANT__SERVICE__API_KEY in the api-key header (or as a bearer token), and the dashboard
+# at /dashboard asks for it. Only the REST API is published; the gRPC port (6334) is not.
+x-servera:
+  name: Qdrant
+  description: Vector database and similarity search for embeddings, with a REST API and a web dashboard.
+  category: AI
+  website: https://qdrant.tech
+  license: Apache-2.0
+  icon: { color: "#dc244c" }
+
+services:
+  qdrant:
+    image: qdrant/qdrant:v1
+    x-servera: { name: Qdrant }
+    ports: ["6333:6333"]
+    environment:
+      # Without it, anyone who finds the domain can read, change and delete every collection. The
+      # health endpoints (/healthz, /livez, /readyz) stay open.
+      QDRANT__SERVICE__API_KEY: ${QDRANT__SERVICE__API_KEY}
+      QDRANT__TELEMETRY_DISABLED: "true"
+    volumes:
+      - storage:/qdrant/storage
+      # Snapshots made through the API, kept across redeploys.
+      - snapshots:/qdrant/snapshots
+
+volumes:
+  storage:
+  snapshots:
