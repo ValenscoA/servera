@@ -15,6 +15,10 @@ How to write an entry:
 
 ## Unreleased
 
+## v0.1.0-rc.28 (2026-12-18)
+
+A service can run as another user, in another directory, with more shared memory.
+
 ### Added
 
 - **User, working directory and shared memory.** Settings → Deploy can run a service as another
