@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
 import { ArrowDown, ArrowLeft, ArrowUp, Download, Pause, Play, ScrollText } from 'lucide-react'
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { projectLogsRoute } from '@/app/router'
 import { MenuContent, MenuItem, MenuLabel, MenuRoot, MenuSeparator, MenuTrigger } from '@/components/ui/Menu'
@@ -257,6 +257,9 @@ function LogStream({
     const el = list.current
     if (el) el.scrollTo({ top: el.scrollHeight, behavior: 'smooth' })
   }
+  const toggleSelect = useCallback((id: number) => {
+    setSelected((cur) => (cur === id ? null : id))
+  }, [])
 
   const index = shown.findIndex((l) => l.id === selected)
   const current = index >= 0 ? shown[index] : null
@@ -328,7 +331,7 @@ function LogStream({
                       compact={!!current}
                       selected={l.id === selected}
                       focus={context?.focus === l.id}
-                      onClick={() => setSelected(l.id === selected ? null : l.id)}
+                      onSelect={toggleSelect}
                     />
                   ))}
                   {!context && !live && <RangeEdge>You reached the end of the range</RangeEdge>}
@@ -395,18 +398,18 @@ function Placeholder({ title, text }: { title: string; text: string }) {
 }
 
 /** A line: time, service, and its message with the fields of structured lines after it. */
-function LogRow({
+export const LogRow = memo(function LogRow({
   log,
   compact,
   selected,
   focus,
-  onClick,
+  onSelect,
 }: {
   log: LogRecord
   compact: boolean
   selected: boolean
   focus: boolean
-  onClick: () => void
+  onSelect: (id: number) => void
 }) {
   const error = log.level === 'error'
   const attrs = Object.entries(log.attributes ?? {})
@@ -414,10 +417,11 @@ function LogRow({
     <button
       id={`log-${log.id}`}
       type="button"
-      onClick={onClick}
+      onClick={() => onSelect(log.id)}
       className={cn(
         // On a phone the message goes under its time and service, as wide as the screen.
-        'relative grid w-full grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-0.5 px-4 py-1.5 text-left transition-colors sm:grid-cols-[176px_140px_1fr] sm:gap-4 sm:px-5',
+        // Skip layout and paint for off-screen rows while keeping them in the DOM (find-in-page, selection, scroll anchoring).
+        'relative grid w-full grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-0.5 px-4 py-1.5 text-left transition-colors [contain-intrinsic-block-size:auto_18px] [content-visibility:auto] sm:grid-cols-[176px_140px_1fr] sm:gap-4 sm:px-5',
         error ? 'bg-danger-soft/50 hover:bg-danger-soft/70' : 'hover:bg-surface-2/60',
         selected && 'bg-surface-3/70 hover:bg-surface-3/70',
         focus && 'shadow-[inset_0_0_0_1px_var(--accent)]',
@@ -439,4 +443,4 @@ function LogRow({
       </span>
     </button>
   )
-}
+})

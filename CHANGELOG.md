@@ -41,6 +41,9 @@ How to write an entry:
 - **Lower database write load from active sessions.** Signed-in sessions now record activity at
   most once per minute instead of updating the database on every request, while still enforcing
   session expiry, revocation, and disabled accounts immediately.
+- **Smoother Logs view with thousands of lines.** The project Logs page now avoids re-rendering
+  unchanged rows when live lines arrive or selection changes, and lets the browser skip off-screen
+  row layout while keeping find-in-page, multi-line selection, and permalinks working.
 
 ## v0.1.0-rc.26 (2026-12-18)
 
