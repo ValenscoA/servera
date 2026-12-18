@@ -3,6 +3,14 @@
 The Servera app for iPhone, iPad and Mac ([servera-build/ios](https://github.com/servera-build/ios))
 shows your projects and how their services are doing; on the Mac it does what the dashboard does.
 
+## Install
+
+- **iPhone and iPad**: the Servera app, in beta on TestFlight until version 1.0 is on the App Store.
+- **Mac** (macOS 26 or later): download
+  [Servera.dmg](https://github.com/servera-build/ios/releases/latest/download/Servera.dmg), open it
+  and drag Servera to Applications. It is notarized by Apple, and updates itself: **Servera → Check
+  for Updates…** checks at once.
+
 ## Pair an app
 
 1. On the dashboard, open **Account** and, under **Apps**, choose **Connect an App**.
