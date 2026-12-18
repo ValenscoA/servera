@@ -693,7 +693,7 @@ func adaptToDatabases(plan *Plan) {
 			}
 		}
 		db.User, db.WorkingDir = "", "" // the managed image's own; its shared memory is kept
-		db.Volumes = nil // the template's own volume path takes the data
+		db.Volumes = nil                // the template's own volume path takes the data
 		db.HealthcheckPath = ""
 		for j := range plan.Services {
 			app := &plan.Services[j]

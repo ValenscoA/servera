@@ -183,7 +183,7 @@ const (
 )
 
 type DeployConfig struct {
-	StartCommand       string `json:"startCommand,omitempty"`
+	StartCommand string `json:"startCommand,omitempty"`
 	// User runs the container as this user instead of the image's own: name or UID, with an
 	// optional :group (ADR 0081).
 	User string `json:"user,omitempty"`
@@ -191,7 +191,7 @@ type DeployConfig struct {
 	WorkingDir string `json:"workingDir,omitempty"`
 	// ShmSizeMB is the size of /dev/shm, for browsers and other programs that share memory
 	// between processes. Unset: Docker's 64 MB (ADR 0081).
-	ShmSizeMB        int    `json:"shmSizeMB,omitempty" minimum:"0" maximum:"16384"`
+	ShmSizeMB          int    `json:"shmSizeMB,omitempty" minimum:"0" maximum:"16384"`
 	PreDeployCommand   string `json:"preDeployCommand,omitempty"`
 	HealthcheckPath    string `json:"healthcheckPath,omitempty"`
 	HealthcheckTimeout int    `json:"healthcheckTimeout,omitempty"` // seconds, default 300

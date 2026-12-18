@@ -299,18 +299,18 @@ type Workload struct {
 	Image         string `json:"image"`
 	// PullAuth is the X-Registry-Auth that pulls Image from a private registry (ADR 0050). Never
 	// part of the hash, logged or written to disk: a changed token must not restart anything.
-	PullAuth string            `json:"pullAuth,omitempty"`
-	Command  []string          `json:"command,omitempty"` // shell form start command, run with sh -c
+	PullAuth string   `json:"pullAuth,omitempty"`
+	Command  []string `json:"command,omitempty"` // shell form start command, run with sh -c
 	// User and WorkingDir replace the image's own; ShmSizeMB sizes /dev/shm (ADR 0081).
-	User       string `json:"user,omitempty"`
-	WorkingDir string `json:"workingDir,omitempty"`
-	ShmSizeMB  int    `json:"shmSizeMB,omitempty"`
-	Env      map[string]string `json:"env"`
-	Network  string            `json:"network"`
-	Aliases  []string          `json:"aliases"` // private DNS names
-	Edge     bool              `json:"edge"`    // attach to the edge network (has public routes)
-	Mounts   []Mount           `json:"mounts,omitempty"`
-	Port     int               `json:"port,omitempty"`
+	User       string            `json:"user,omitempty"`
+	WorkingDir string            `json:"workingDir,omitempty"`
+	ShmSizeMB  int               `json:"shmSizeMB,omitempty"`
+	Env        map[string]string `json:"env"`
+	Network    string            `json:"network"`
+	Aliases    []string          `json:"aliases"` // private DNS names
+	Edge       bool              `json:"edge"`    // attach to the edge network (has public routes)
+	Mounts     []Mount           `json:"mounts,omitempty"`
+	Port       int               `json:"port,omitempty"`
 	// WaitForPort makes the health check wait until Port accepts connections (services that
 	// receive traffic). Workers without one are healthy once they keep running.
 	WaitForPort bool         `json:"waitForPort,omitempty"`
