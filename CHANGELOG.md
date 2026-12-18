@@ -15,6 +15,10 @@ How to write an entry:
 
 ## Unreleased
 
+## v0.1.0-rc.27 (2026-12-18)
+
+Ten AI templates, Dify among them, and an S3 server in a Compose file now becomes a bucket.
+
 ### Added
 
 - **Infisical template.** A secrets manager for teams and their apps, with environments, versioning
