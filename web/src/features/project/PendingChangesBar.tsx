@@ -127,7 +127,7 @@ export function PendingChangesBar({
           <span className="truncate text-fg-muted">· {names(waiting)}</span>
         </p>
       )}
-      {onlyShared ? (
+      {onlyShared && (
         <Link
           to="/projects/$projectId/settings"
           params={{ projectId }}
@@ -136,15 +136,14 @@ export function PendingChangesBar({
         >
           Shared Variables
         </Link>
-      ) : (
-        <button
-          type="button"
-          onClick={() => setReview(true)}
-          className="inline-flex h-8 shrink-0 items-center rounded-control px-3 text-body font-medium text-fg-muted transition-colors hover:bg-surface-2 hover:text-fg"
-        >
-          Review
-        </button>
       )}
+      <button
+        type="button"
+        onClick={() => setReview(true)}
+        className="inline-flex h-8 shrink-0 items-center rounded-control px-3 text-body font-medium text-fg-muted transition-colors hover:bg-surface-2 hover:text-fg"
+      >
+        Review
+      </button>
       <button
         type="button"
         onClick={deployAll}
