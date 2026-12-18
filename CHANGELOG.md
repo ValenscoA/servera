@@ -15,6 +15,13 @@ How to write an entry:
 
 ## Unreleased
 
+### Changed
+
+- **Only shared variables waiting to deploy.** When the only changes on the canvas are shared
+  variables, the bar now says so: which ones, that every service gets them on its next deploy, and
+  a link to Shared Variables in place of Review. Discard All, which leaves shared variables as they
+  are, is not offered then, and after a discard that leaves them the message says they stay.
+
 ## v0.1.0-rc.28 (2026-12-18)
 
 A service can run as another user, in another directory, with more shared memory.
