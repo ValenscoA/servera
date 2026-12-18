@@ -366,12 +366,15 @@ func (s *Server) shipWAL(ctx context.Context, target *offsite.Target) {
 		if !strings.Contains(d.Config.Deploy.StartCommand, "archive_mode=on") {
 			// Point-in-time recovery turned off (ADR 0047): what it archived goes, once.
 			if strings.Contains(d.Config.Deploy.StartCommand, startEntrypoint) {
-				if ws, err := s.store.GetWALShipping(ctx, d.ServiceID, d.EnvironmentID); err == nil && (ws == nil || ws.ArchiveBytes == nil || *ws.ArchiveBytes > 0) {
+				// Off-site WAL is looked at once per database after the server starts: a database
+				// turned off before off-site WAL was deleted with it still has its copy there.
+				_, offsiteDone := offsiteWALCleared.Load(d.ServiceID.String() + "/" + d.EnvironmentID.String())
+				if ws, err := s.store.GetWALShipping(ctx, d.ServiceID, d.EnvironmentID); err == nil && (ws == nil || ws.ArchiveBytes == nil || *ws.ArchiveBytes > 0 || (target != nil && !offsiteDone)) {
 					wg.Add(1)
 					slots <- struct{}{}
 					go func(d Deployment, sv Service) {
 						defer func() { <-slots; wg.Done() }()
-						s.clearWALArchive(ctx, d, sv)
+						s.clearWALArchive(ctx, d, sv, target)
 					}(d, sv)
 				}
 			}
@@ -399,6 +402,15 @@ func (s *Server) shipWAL(ctx context.Context, target *offsite.Target) {
 				msg = err.Error()
 				s.log.Warn("WAL shipping failed", "service", sv.Name, "err", err)
 			}
+			if res.OffsitePruned > 0 {
+				s.log.Info("off-site WAL outside the recovery window deleted", "service", sv.Name, "files", res.OffsitePruned)
+			}
+			if res.OffsitePruneError != "" {
+				s.log.Warn("off-site WAL pruning stopped", "service", sv.Name, "err", res.OffsitePruneError)
+			}
+			if target != nil {
+				s.pruneOldClusterWAL(ctx, d, sv, window, *target)
+			}
 			var size *int64
 			if res.ArchiveBytes > 0 {
 				size = &res.ArchiveBytes
@@ -412,8 +424,9 @@ func (s *Server) shipWAL(ctx context.Context, target *offsite.Target) {
 }
 
 // clearWALArchive deletes the WAL archive of a database whose point-in-time recovery is off
-// (ADR 0047), and records that it is empty, so the next rounds leave it alone.
-func (s *Server) clearWALArchive(ctx context.Context, d Deployment, sv Service) {
+// (ADR 0047), on its server and off-site, and records that it is empty, so the next rounds leave
+// it alone. While the off-site copy could not be deleted it is tried again on the next round.
+func (s *Server) clearWALArchive(ctx context.Context, d Deployment, sv Service, target *offsite.Target) {
 	req := protocol.ShipWALRequest{Container: workloadName(sv.Slug, d.ID, 0), ArchiveDir: walArchiveDir, PruneThrough: "FFFFFFFFFFFFFFFFFFFFFFFF"}
 	cctx, cancel := context.WithTimeout(ctx, 5*time.Minute)
 	defer cancel()
@@ -429,7 +442,127 @@ func (s *Server) clearWALArchive(ctx context.Context, d Deployment, sv Service) 
 	if empty < 64<<10 { // what is left is a few labels at most
 		empty = 0
 	}
+	if target != nil {
+		// Every cluster's WAL: the database's own prefix and the folders of rebuilt clusters
+		// under it. No time can be recovered with point-in-time recovery off.
+		n, err := deleteOffsite(ctx, *target, walPrefix(d.ServiceID, d.EnvironmentID), nil)
+		if n > 0 {
+			s.log.Info("off-site WAL deleted: point-in-time recovery is off", "service", sv.Name, "files", n)
+		}
+		if err != nil {
+			s.log.Warn("off-site WAL: deleting failed", "service", sv.Name, "err", err)
+			return // not recorded as empty: the next round tries again
+		}
+		offsiteWALCleared.Store(d.ServiceID.String()+"/"+d.EnvironmentID.String(), true)
+	}
 	_ = s.store.SetWALShipping(ctx, d.ServiceID, d.EnvironmentID, "", "", &empty)
+}
+
+// offsiteWALCleared remembers, by service/environment, the databases with point-in-time recovery
+// off whose off-site WAL this server has deleted since it started.
+var offsiteWALCleared sync.Map
+
+// deleteOffsite deletes the objects under prefix; with del, only those del picks.
+func deleteOffsite(ctx context.Context, target offsite.Target, prefix string, del func(key string) bool) (int, error) {
+	cctx, cancel := context.WithTimeout(ctx, 10*time.Minute)
+	defer cancel()
+	st, err := offsite.Open(cctx, target)
+	if err != nil {
+		return 0, err
+	}
+	defer st.Close()
+	keys, err := st.List(cctx, prefix)
+	if err != nil {
+		return 0, err
+	}
+	n := 0
+	for _, k := range keys {
+		if del != nil && !del(k) {
+			continue
+		}
+		if err := st.Delete(cctx, k); err != nil {
+			return n, fmt.Errorf("delete %s: %w", k, err)
+		}
+		n++
+	}
+	return n, nil
+}
+
+// oldClusterChecked limits how often a rebuilt database's former clusters are looked at: they
+// change only when a rebuild switches or the recovery window moves past one.
+var oldClusterChecked sync.Map // service/environment → time.Time
+
+// pruneOldClusterWAL deletes the off-site WAL of a rebuilt database's former clusters once no
+// time inside its recovery window was spent on them (ADR 0047, off-site amendment): the agent
+// prunes only the cluster the database runs on now. Each former cluster's WAL is the files
+// directly under its prefix; the current cluster and any cluster in use since the earliest
+// recoverable time are kept.
+func (s *Server) pruneOldClusterWAL(ctx context.Context, d Deployment, sv Service, window int, target offsite.Target) {
+	key := d.ServiceID.String() + "/" + d.EnvironmentID.String()
+	if v, ok := oldClusterChecked.Load(key); ok && time.Since(v.(time.Time)) < time.Hour {
+		return
+	}
+	oldClusterChecked.Store(key, time.Now())
+	rbs, err := s.store.SwitchedRebuildHistory(ctx, d.ServiceID, d.EnvironmentID)
+	if err != nil || len(rbs) == 0 {
+		return
+	}
+	since := time.Now().AddDate(0, 0, -window)
+	if e := s.pitrEarliest(ctx, d.ServiceID, d.EnvironmentID, window); e != nil && e.Before(since) {
+		since = *e
+	}
+	drop := formerClusters(rbs, s.store.WALPrefix(ctx, d.ServiceID, d.EnvironmentID), s.store.walPrefixAt(ctx, d.ServiceID, d.EnvironmentID, since), since)
+	for _, p := range drop {
+		n, err := deleteOffsite(ctx, target, p, func(k string) bool { return isDirectChild(k, p) })
+		if n > 0 {
+			s.log.Info("off-site WAL of a former cluster deleted", "service", sv.Name, "prefix", p, "files", n)
+		}
+		if err != nil {
+			s.log.Warn("off-site WAL of a former cluster: deleting failed", "service", sv.Name, "prefix", p, "err", err)
+			oldClusterChecked.Delete(key)
+		}
+	}
+}
+
+// formerClusters are the WAL prefixes of a rebuilt database's clusters that no recoverable time
+// needs: every prefix its rebuilds name except the current one, the one it ran on at since, any
+// it switched to or rolled back to after since, and the one an unfinished rebuild can roll back to.
+func formerClusters(rbs []Rebuild, current, atSince string, since time.Time) []string {
+	keep := map[string]bool{current: true, atSince: true}
+	all := []string{}
+	seen := map[string]bool{}
+	for _, rb := range rbs {
+		for _, p := range []string{rb.Doc.FromPrefix, rb.Doc.ToPrefix} {
+			if p != "" && !seen[p] {
+				seen[p] = true
+				all = append(all, p)
+			}
+		}
+		if rb.SwitchedAt != nil && rb.SwitchedAt.After(since) {
+			keep[rb.Doc.FromPrefix], keep[rb.Doc.ToPrefix] = true, true
+		}
+		// A rebuild not finished yet can still be rolled back onto its former cluster, which
+		// then goes on from its own WAL.
+		if rb.Status == "switched" {
+			keep[rb.Doc.FromPrefix] = true
+		}
+		if rb.Status == "rolled-back" && rb.FinishedAt != nil && rb.FinishedAt.After(since) {
+			keep[rb.Doc.FromPrefix], keep[rb.Doc.ToPrefix] = true, true
+		}
+	}
+	var out []string
+	for _, p := range all {
+		if !keep[p] {
+			out = append(out, p)
+		}
+	}
+	return out
+}
+
+// isDirectChild says whether key is an object directly under prefix, not in a folder below it.
+func isDirectChild(key, prefix string) bool {
+	name, ok := strings.CutPrefix(key, strings.TrimSuffix(prefix, "/")+"/")
+	return ok && name != "" && !strings.Contains(name, "/")
 }
 
 // pitrEarliest is the earliest time point-in-time recovery reaches (ADR 0047): the newest base

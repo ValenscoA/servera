@@ -16,6 +16,7 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/moby/moby/api/types/container"
@@ -236,6 +237,23 @@ func (r *Runtime) ShipWAL(ctx context.Context, req protocol.ShipWALRequest) (*pr
 			lines := strings.Split(strings.TrimSpace(out), "\n")
 			n, _ := strconv.Atoi(strings.TrimSpace(lines[len(lines)-1]))
 			res.Pruned += n
+			// The off-site copy keeps the same window: what the local archive no longer needs
+			// goes there too (ADR 0047, off-site amendment). Without a kept start nothing is known
+			// to be outside the window, and nothing goes.
+			if keep := strings.TrimSpace(lines[0]); req.Offsite != nil && len(lines) == 2 && walSegmentName.MatchString(keep) {
+				// Listing off-site storage costs a request per thousand files: only when the kept
+				// start moved (a base backup left the window, about daily), or once after start.
+				if last, ok := offsitePrunedThrough.Load(req.Prefix); !ok || last.(string) != keep {
+					n, err := pruneOffsiteWAL(ctx, *req.Offsite, req.Prefix, keep)
+					res.OffsitePruned += n
+					switch {
+					case err != nil:
+						res.OffsitePruneError = err.Error()
+					case n < offsitePruneBatch:
+						offsitePrunedThrough.Store(req.Prefix, keep)
+					}
+				}
+			}
 		}
 	case req.RetainDays > 0:
 		cmd := fmt.Sprintf(`cd "$1" && find %s -maxdepth 1 -type f -mtime +%d -print -delete | wc -l`, pruneDirs, req.RetainDays)
@@ -504,6 +522,7 @@ func (r *Runtime) copyOffsiteWAL(ctx context.Context, helper, dir string, req pr
 	if err != nil {
 		return 0, err
 	}
+	keys = directChildren(keys, req.WALPrefix)
 	pr, pw := io.Pipe()
 	n := 0
 	go func() {
@@ -533,4 +552,75 @@ func (r *Runtime) copyOffsiteWAL(ctx context.Context, helper, dir string, req pr
 		err = fmt.Errorf("%s", strings.TrimSpace(stderr.String()))
 	}
 	return n, err
+}
+
+// offsitePruneBatch is how many off-site WAL files one shipping round deletes at most: a large
+// backlog (an archive kept forever by agents from before the amendment) goes over a few rounds.
+const offsitePruneBatch = 2000
+
+// offsitePrunedThrough remembers, by off-site prefix, the kept start the off-site WAL was last
+// fully pruned to.
+var offsitePrunedThrough sync.Map
+
+var walPrunableName = regexp.MustCompile(`^[0-9A-F]{24}((\.[0-9A-F]{8})?\.backup)?(\.gz)?$`)
+
+// offsiteWALToPrune picks, from the keys an off-site store lists under prefix, the WAL that no
+// time inside the recovery window needs: segments and backup labels directly under prefix whose
+// name sorts before keep, the start of the base backup the window begins from, as the local
+// archive prunes them. History files stay, and so does anything in a deeper folder: another
+// cluster's WAL after a rebuild, which the server prunes by its own time.
+func offsiteWALToPrune(keys []string, prefix, keep string) []string {
+	var out []string
+	dirPrefix := strings.TrimSuffix(prefix, "/") + "/"
+	for _, k := range keys {
+		name, ok := strings.CutPrefix(k, dirPrefix)
+		if !ok || strings.Contains(name, "/") || !walPrunableName.MatchString(name) {
+			continue
+		}
+		if name[:24] < keep {
+			out = append(out, k)
+		}
+	}
+	sort.Strings(out)
+	return out
+}
+
+// pruneOffsiteWAL deletes the off-site WAL under prefix that sorts before keep, oldest first, at
+// most offsitePruneBatch files a round.
+func pruneOffsiteWAL(ctx context.Context, target offsite.Target, prefix, keep string) (int, error) {
+	st, err := offsite.Open(ctx, target)
+	if err != nil {
+		return 0, err
+	}
+	defer st.Close()
+	keys, err := st.List(ctx, prefix)
+	if err != nil {
+		return 0, err
+	}
+	old := offsiteWALToPrune(keys, prefix, keep)
+	if len(old) > offsitePruneBatch {
+		old = old[:offsitePruneBatch]
+	}
+	n := 0
+	for _, k := range old {
+		if err := st.Delete(ctx, k); err != nil {
+			return n, fmt.Errorf("delete %s: %w", k, err)
+		}
+		n++
+	}
+	return n, nil
+}
+
+// directChildren keeps the keys directly under prefix: a rebuilt database ships its new
+// cluster's WAL to a folder below its original prefix, and that WAL must not be mixed with the
+// original cluster's (segment names can repeat across clusters).
+func directChildren(keys []string, prefix string) []string {
+	var out []string
+	dirPrefix := strings.TrimSuffix(prefix, "/") + "/"
+	for _, k := range keys {
+		if name, ok := strings.CutPrefix(k, dirPrefix); ok && name != "" && !strings.Contains(name, "/") {
+			out = append(out, k)
+		}
+	}
+	return out
 }

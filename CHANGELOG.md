@@ -17,6 +17,10 @@ How to write an entry:
 
 ### Fixed
 
+- **Off-site WAL keeps to the recovery window.** Archived WAL shipped off-site was never deleted,
+  so it grew without end. It now follows the server's archive: WAL older than the recovery window,
+  a rebuilt database's former clusters, and the whole archive when point-in-time recovery is turned
+  off are deleted off-site too ([ADR 0047](docs/adr/0047-wal-archive-size-and-pitr-setting.md)).
 - **A service shows its custom domain.** Its card, its panel and its Overview showed the domain
   added first, which is the generated one, even once a custom domain was live. A custom domain that
   serves now comes first; one still waiting for its DNS comes after the generated domain.

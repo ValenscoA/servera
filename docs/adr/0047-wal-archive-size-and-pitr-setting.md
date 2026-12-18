@@ -70,3 +70,36 @@ project's archives WAL as carefully as production does, and nobody can turn it o
   archive; the dashboard says both before it does.
 - Base backups are taken only while point-in-time recovery is on; daily logical backups are not
   affected.
+
+## Amendment (2026-12-18): the off-site copy keeps the same window
+
+Points 3 and 4 pruned and deleted only the archive on the database's server. The WAL shipped
+off-site under `wal/<environment>/<service>` was never deleted: not when it left the recovery
+window, and not when point-in-time recovery was turned off. A database written to every minute
+added about 110 MB a day to off-site storage without end, and the guide's promise that WAL is kept
+"for the recovery window" held only on the server.
+
+- **Window.** When the agent prunes the local archive by the window, it deletes the off-site WAL
+  directly under the database's prefix whose name sorts before the same start segment (the newest
+  base backup before the window's start). History files stay; they are small and recovery to a
+  later timeline needs them. A round deletes at most 2000 files, so an archive kept forever before
+  this change is caught up over a few rounds. The agent lists off-site storage only when that start
+  segment moves (about once a day) or after it starts, since listing costs a request per thousand
+  files.
+- **Turn Off.** Clearing the archive also deletes everything under the database's off-site WAL
+  prefix, every cluster's. Until that succeeds the archive is not recorded as empty, and the next
+  round tries again. After it starts, the server does this once for every database already off, so
+  a database turned off before this amendment loses its off-site copy too.
+- **Rebuilds.** A rebuilt database ships to a folder below its prefix, one per cluster. The agent
+  prunes only the folder it ships to; the server deletes a former cluster's WAL (the files directly
+  under its prefix) once neither the window's earliest time nor any switch or Roll Back since then
+  used it, and no unfinished rebuild can still roll back to it. Recovery reads only the files directly under the chosen cluster's prefix, so another
+  cluster's WAL, whose segment names can repeat, is never mixed in.
+
+Pruning by the window runs in the agent, so a server prunes its databases' off-site WAL once it has
+a current agent (**Upgrade Servers**); its first round after that catches up on what accumulated
+before. The Turn Off and former-cluster deletions run on the control plane.
+
+The deletion is in off-site storage and cannot be undone. It follows the same rule the local archive
+has followed since this ADR: what no time inside the window needs. Restores to a time outside the
+window were already refused.

@@ -8,8 +8,9 @@
 #   6. runs a restore drill, which must use the off-site copy
 #   7. simulates losing the database and the node's backup files, then restores to the same
 #      point in time from off-site storage only
-#   8. turns point-in-time recovery off on another database: a change to deploy, after which it no
-#      longer archives and its archive is deleted
+#   8. on another database, deletes off-site WAL that falls outside a shortened recovery window
+#   9. turns point-in-time recovery off on it: a change to deploy, after which it no longer
+#      archives and its archive is deleted, on the server and off-site
 #
 # Usage: SERVERA_URL=http://servera.localhost scripts/durability-test.sh
 set -euo pipefail
@@ -188,12 +189,39 @@ for _ in $(seq 1 30); do psql_in "$NEW2" "select 1" >/dev/null 2>&1 && break; sl
 ROWS=$(psql_in "$NEW2" "select string_agg(name, ',' order by name) from events")
 [ "$ROWS" = "A" ] && ok "recovered from off-site storage only: A and not B" || fail "recovered rows: '$ROWS' (want A)"
 
-step "Turning point-in-time recovery off deletes the archive"
+step "The off-site archive keeps only the recovery window"
 # On a database of its own: the disaster above stopped the first one.
 DB4=$(api POST "/projects/$PID/services" '{"template":"postgres","name":"Postgres off"}' | json 'd["id"]')
 wait_active "$DB4" "$ENV"
 for _ in $(seq 1 30); do psql_in "$DB4" "select 1" >/dev/null 2>&1 && break; sleep 1; done
 psql_in "$DB4" "create table t(x int); insert into t values (1); select pg_switch_wal()" >/dev/null
+psql_in "$DB4" "insert into t values (2); select pg_switch_wal()" >/dev/null
+B4=$(api POST "/services/$DB4/base-backups?environment=$ENV&wait=true")
+[ "$(echo "$B4" | json 'd["status"]')" = "succeeded" ] || fail "base backup: $B4"
+psql_in "$DB4" "insert into t values (3); select pg_switch_wal()" >/dev/null
+# The WAL files of DB4 on the SFTP server, by name.
+# (grep finds nothing while nothing is shipped: not a failure.)
+offsite_wal() { { docker exec servera-test-sftp sh -c "find /config -path '*/wal/$ENV/$DB4/*' -type f" 2>/dev/null || true; } | { grep -v partial || true; } | sed 's#.*/##' | sort; }
+LABEL=""
+for _ in $(seq 1 60); do
+  LABEL=$(offsite_wal | { grep -E '^[0-9A-F]{24}\.[0-9A-F]{8}\.backup' || true; } | tail -1)
+  [ -n "$LABEL" ] && break
+  sleep 3
+done
+[ -n "$LABEL" ] || fail "the base backup's label was not shipped off-site"
+KEEP=${LABEL:0:24}
+before_keep() { offsite_wal | { grep -E '^[0-9A-F]{24}' || true; } | awk -v k="$KEEP" 'substr($0, 1, 24) < k' | wc -l | tr -d ' '; }
+[ "$(before_keep)" -gt 0 ] && ok "off-site holds $(before_keep) WAL files from before the base backup ($KEEP)" || fail "no WAL from before the base backup was shipped"
+# Make the base backup look three days old and the window one day: everything before it falls
+# outside the window. The window needs no deploy.
+svc_exec "$DB4" sh -c 'cd /var/lib/postgresql/wal-archive && for f in .shipped/*.backup* *.backup*; do [ -e "$f" ] && touch -d "3 days ago" "$f"; done; true'
+CFG=$(api GET "/services/$DB4/config?environment=$ENV" | python3 -c 'import sys,json; c=json.load(sys.stdin); c.setdefault("backup",{})["pitrDays"]=1; print(json.dumps(c))')
+api PUT "/services/$DB4/config?environment=$ENV" "$CFG" >/dev/null
+for _ in $(seq 1 60); do [ "$(before_keep)" = 0 ] && break; sleep 5; done
+[ "$(before_keep)" = 0 ] && ok "off-site WAL outside the window was deleted" || fail "$(before_keep) off-site WAL files outside the window remain"
+offsite_wal | grep -q "^$KEEP" && ok "the base backup the window starts from, and what follows, stay" || fail "the window's own WAL was deleted"
+
+step "Turning point-in-time recovery off deletes the archive"
 archived() { svc_exec "$DB4" sh -c 'find /var/lib/postgresql/wal-archive -type f | wc -l' 2>/dev/null || echo 0; }
 for _ in $(seq 1 30); do [ "$(archived)" -gt 0 ] && break; sleep 2; done
 [ "$(archived)" -gt 0 ] && ok "it archives" || fail "the new database archives nothing"
@@ -207,6 +235,8 @@ for _ in $(seq 1 30); do psql_in "$DB4" "select 1" >/dev/null 2>&1 && break; sle
 [ "$(psql_in "$DB4" 'show archive_mode')" = "off" ] && ok "archive_mode=off after the deploy" || fail "archive_mode is still on"
 for _ in $(seq 1 40); do [ "$(archived)" = 0 ] && break; sleep 5; done
 [ "$(archived)" = 0 ] && ok "the archive was deleted" || fail "the archive still has $(archived) files"
+for _ in $(seq 1 24); do [ -z "$(offsite_wal)" ] && break; sleep 5; done
+[ -z "$(offsite_wal)" ] && ok "its off-site WAL was deleted" || fail "off-site WAL remains: $(offsite_wal | wc -l | tr -d ' ') files"
 [ "$(api GET "/services/$DB4/recovery?environment=$ENV" | json 'd["pitr"]')" = "False" ] && ok "recovery reports it off" || fail "recovery does not report it off"
 
 api DELETE /settings/backup-target >/dev/null

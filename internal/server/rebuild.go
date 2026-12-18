@@ -107,12 +107,7 @@ func (s *Store) LatestRebuild(ctx context.Context, serviceID, envID uuid.UUID) (
 // walPrefixAt is the WAL prefix of the cluster a database ran on at t: rebuilds switch it, Roll
 // Backs switch it back. "" when the database was never rebuilt (every backup is of its cluster).
 func (s *Store) walPrefixAt(ctx context.Context, serviceID, envID uuid.UUID, t time.Time) string {
-	rows, err := s.db.Query(ctx, `SELECT `+rebuildCols+` FROM rebuilds WHERE service_id=$1 AND environment_id=$2
-		AND switched_at IS NOT NULL AND status IN ('switched','finished','rolled-back') ORDER BY switched_at`, serviceID, envID)
-	if err != nil {
-		return ""
-	}
-	rbs, err := pgx.CollectRows(rows, func(r pgx.CollectableRow) (Rebuild, error) { return scanRebuild(r) })
+	rbs, err := s.SwitchedRebuildHistory(ctx, serviceID, envID)
 	if err != nil || len(rbs) == 0 {
 		return ""
 	}
@@ -127,6 +122,17 @@ func (s *Store) walPrefixAt(ctx context.Context, serviceID, envID uuid.UUID, t t
 		}
 	}
 	return prefix
+}
+
+// SwitchedRebuildHistory is every rebuild of a database that switched it to a new cluster, oldest
+// switch first: what its WAL prefixes were, and when.
+func (s *Store) SwitchedRebuildHistory(ctx context.Context, serviceID, envID uuid.UUID) ([]Rebuild, error) {
+	rows, err := s.db.Query(ctx, `SELECT `+rebuildCols+` FROM rebuilds WHERE service_id=$1 AND environment_id=$2
+		AND switched_at IS NOT NULL AND status IN ('switched','finished','rolled-back') ORDER BY switched_at`, serviceID, envID)
+	if err != nil {
+		return nil, err
+	}
+	return pgx.CollectRows(rows, func(r pgx.CollectableRow) (Rebuild, error) { return scanRebuild(r) })
 }
 
 // SwitchedRebuilds are an environment's rebuilds that are switched and not finished, by service.

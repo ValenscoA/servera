@@ -92,10 +92,11 @@ second server ([high availability](high-availability.md)).
 Point-in-time recovery reaches back **7 days** by default. Backups → Point-in-time recovery sets it
 to 1, 3, 7, 14 or 30 days; the archive keeps the WAL from the newest base backup taken before the
 window began, so every time inside it can be recovered, and the rest is deleted within a few
-minutes of a change. The card shows how much space the archive takes on the server.
+minutes of a change, on the server and in off-site storage alike. The card shows how much space the
+archive takes on the server.
 
-**Turn Off** stops archiving: the database restarts with its next deploy, its archive is deleted,
-and only the daily backups remain. Base backups, which serve only point-in-time recovery, stop too.
+**Turn Off** stops archiving: the database restarts with its next deploy, its archive is deleted
+from the server and from off-site storage, and only the daily backups remain. Base backups, which serve only point-in-time recovery, stop too.
 **Turn On** starts it again from the next base backup. It is on by default, and off by default in
 [preview environments](previews.md), whose databases are thrown away with their pull request
 ([ADR 0047](../adr/0047-wal-archive-size-and-pitr-setting.md)). In a config file it is
@@ -183,11 +184,16 @@ at a time per installation. Base backups (for point-in-time recovery) are exerci
 ## Retention
 
 Scheduled backups older than the service's retention (default 14 days) are deleted locally and
-off-site. Manual, pre-restore and pre-delete backups are kept until you delete them. Archived WAL is
-kept for the [recovery window](#the-recovery-window-and-turning-it-off), apart from the retention.
+off-site. Manual, pre-restore and pre-delete backups are kept until you delete them. Archived WAL,
+on the server and off-site, is kept for the
+[recovery window](#the-recovery-window-and-turning-it-off), apart from the retention. After a
+[rebuild](databases.md#rebuilds-another-image-major-or-sorting), the old cluster's off-site WAL goes once no time in the window
+was spent on it.
 
 ## Tests
 
 `scripts/durability-test.sh` proves the whole chain against the local stack: off-site target, base
 backup, WAL shipping, point-in-time restore, restore from off-site after deleting local files, a
-restore drill from the off-site copy, and a full disaster recovery from off-site storage only.
+restore drill from the off-site copy, a full disaster recovery from off-site storage only, and
+that off-site WAL outside the recovery window, or of a database whose point-in-time recovery is
+off, is deleted.

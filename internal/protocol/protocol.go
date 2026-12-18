@@ -1016,6 +1016,10 @@ type ShipWALResult struct {
 	// Compressed and ArchiveBytes come from agents that compress the archive (ADR 0047).
 	Compressed   int   `json:"compressed,omitempty"`
 	ArchiveBytes int64 `json:"archiveBytes,omitempty"`
+	// OffsitePruned is how many off-site WAL files outside the recovery window were deleted this
+	// round; OffsitePruneError why that stopped early (ADR 0047, off-site amendment).
+	OffsitePruned     int    `json:"offsitePruned,omitempty"`
+	OffsitePruneError string `json:"offsitePruneError,omitempty"`
 }
 
 // PITRRequest prepares a new, empty Postgres volume so that the database starts by
