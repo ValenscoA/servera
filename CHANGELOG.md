@@ -15,6 +15,18 @@ How to write an entry:
 
 ## Unreleased
 
+### Added
+
+- **The apps reach every setting.** Your password, two-step sign-in, backups and their recovery
+  key, sign-in providers and upgrades could be changed only in the dashboard. The iPhone and Mac
+  apps can now change them too, after asking for your password and code; a confirmation lasts ten
+  minutes on that app only. Script API tokens still cannot
+  ([guide](docs/guides/phones.md#settings-that-ask-for-your-password),
+  [ADR 0079](docs/adr/0079-paired-apps-confirm-the-password.md)).
+- **Connect an App.** Account → Phones is now **Apps**, for the iPhone and the Mac. Its dialog also
+  gives the pairing link: **Open on This Mac**, or **Copy Link** for another Mac, so an account that
+  signs in through an identity provider can pair a Mac.
+
 ### Fixed
 
 - **Off-site WAL keeps to the recovery window.** Archived WAL shipped off-site was never deleted,

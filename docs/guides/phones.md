@@ -1,25 +1,33 @@
-# Phones
+# The iPhone and Mac apps
 
-The Servera app for iPhone and iPad ([servera-build/ios](https://github.com/servera-build/ios))
-shows your projects and how their services are doing, from your pocket. It is in beta on TestFlight.
+The Servera app for iPhone, iPad and Mac ([servera-build/ios](https://github.com/servera-build/ios))
+shows your projects and how their services are doing; on the Mac it does what the dashboard does.
 
-## Pair a phone
+## Pair an app
 
-1. On the dashboard, open **Account** and, under **Phones**, choose **Connect a Phone**.
-2. Scan the code with the phone's camera, or open the app and choose **Scan Code**. Without a
-   camera, copy the link under the code and choose **Paste Link** in the app.
+1. On the dashboard, open **Account** and, under **Apps**, choose **Connect an App**.
+2. On an iPhone, scan the code with the camera, or open the app and choose **Scan Code**. On a Mac,
+   choose **Open on This Mac**, or **Copy Link** and paste it in the app on the Mac you want to pair.
 3. The app shows the installation's address. Connect only to an installation you signed in to and
    asked for a code.
 
-The code works once and for two minutes. The dialog closes by itself when the phone is paired.
+The code works once and for two minutes. The dialog closes by itself when the app is paired.
 
-The phone gets a device token of its own, with your access. It is not one of your
+Each app gets a device token of its own, with your access. It is not one of your
 [API tokens](api-tokens.md) and does not show among them.
+
+## Settings that ask for your password
+
+Your password, two-step sign-in, backups and their recovery key, sign-in providers and pairing
+another app ask for your password first, and a code when two-step sign-in is on. The app may then
+change them for ten minutes; another app, or a script's API token, may not
+([ADR 0079](../adr/0079-paired-apps-confirm-the-password.md)). An account that signs in only through
+an identity provider has no password to confirm, and makes these changes in the dashboard.
 
 ## Unpair
 
-Choose **Unpair** next to the phone under **Account → Phones**, or **Unpair** in the app's account
-menu. Either signs the phone out at once.
+Choose **Unpair** next to the app under **Account → Apps**, or **Unpair** in the app's account
+menu. Either signs the app out at once.
 
 ## Approve a CLI sign-in
 
@@ -38,7 +46,7 @@ and, if you administer the installation, a server going offline, a disk filling 
 
 Each phone sets its own notifications, for each installation it is paired with. A phone receives a
 project's events only while you are a member of its workspace; removing you, or unpairing the
-phone, stops them at once. **Account → Phones** on the dashboard says which phones have them on.
+phone, stops them at once. **Account → Apps** on the dashboard says which phones have them on.
 
 ### How they travel
 

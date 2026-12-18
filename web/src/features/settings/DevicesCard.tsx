@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Smartphone } from 'lucide-react'
+import { Check, Copy, Laptop, Smartphone } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/Button'
@@ -8,17 +8,18 @@ import { DialogContent, DialogRoot } from '@/components/ui/Dialog'
 import { ErrorState } from '@/components/ui/EmptyState'
 import { Skeleton, SkeletonRows } from '@/components/ui/Skeleton'
 import { api, errorMessage } from '@/lib/api'
+import { useCopy } from '@/lib/clipboard'
 import { relativeTime } from '@/lib/format'
 import { keys } from '@/lib/queries'
 import type { Device, DevicePairing } from '@/lib/types'
 import { Section, listClass } from '@/components/Pane'
 
-/** Phones paired with the account (ADR 0075): each has a sign-in of its own, ended here. */
+/** Apps paired with the account, on an iPhone or a Mac (ADR 0075): each has a sign-in of its own, ended here. */
 export function DevicesCard() {
   const qc = useQueryClient()
   const [connecting, setConnecting] = useState(false)
   const [unpairing, setUnpairing] = useState<Device | null>(null)
-  // While the QR code shows, the list is read every two seconds: the dialog closes when the phone appears.
+  // While the code shows, the list is read every two seconds: the dialog closes when the app appears.
   const devices = useQuery({ queryKey: keys.devices, queryFn: api.devices, refetchInterval: connecting ? 2000 : false })
   const unpair = useMutation({
     mutationFn: (d: Device) => api.revokeDevice(d.id),
@@ -31,22 +32,26 @@ export function DevicesCard() {
   const list = devices.data ?? []
   return (
     <Section
-      title="Phones"
+      title="Apps"
       count={list.length || undefined}
-      info="The Servera app on your iPhone. Each phone signs in on its own, and stops the moment you unpair it."
-      action={<Button size="sm" onClick={() => setConnecting(true)}>Connect a Phone</Button>}
+      info="The Servera app on your iPhone or Mac. Each signs in on its own, and stops the moment you unpair it."
+      action={<Button size="sm" onClick={() => setConnecting(true)}>Connect an App</Button>}
     >
       {devices.isPending ? (
         <SkeletonRows rows={1} />
       ) : devices.isError ? (
         <ErrorState message={errorMessage(devices.error)} onRetry={() => void devices.refetch()} />
       ) : list.length === 0 ? (
-        <p className="px-1 text-body text-fg-muted">No phone yet.</p>
+        <p className="px-1 text-body text-fg-muted">No app yet.</p>
       ) : (
         <ul className={listClass}>
           {list.map((d) => (
             <li key={d.id} className="flex items-center gap-3.5 px-3 py-3 transition-colors hover:bg-surface-2/60">
-              <Smartphone className="size-[18px] shrink-0 text-fg-muted" aria-hidden />
+              {isMac(d) ? (
+                <Laptop className="size-[18px] shrink-0 text-fg-muted" aria-hidden />
+              ) : (
+                <Smartphone className="size-[18px] shrink-0 text-fg-muted" aria-hidden />
+              )}
               <div className="min-w-0 flex-1">
                 <p className="truncate text-body font-medium">{d.name}</p>
                 <p className="truncate text-caption text-fg-muted">
@@ -77,7 +82,7 @@ export function DevicesCard() {
       <ConfirmDialog
         open={unpairing !== null}
         onOpenChange={(o) => !o && setUnpairing(null)}
-        title={`Unpair ${unpairing?.name ?? 'this phone'}?`}
+        title={`Unpair ${unpairing?.name ?? 'this app'}?`}
         description="The app on it signs out at once. You can connect it again with a new code."
         confirmLabel="Unpair"
         loading={unpair.isPending}
@@ -87,7 +92,7 @@ export function DevicesCard() {
   )
 }
 
-/** A QR code that pairs one phone, for two minutes; a new one when it runs out. */
+/** A code that pairs one app for two minutes: a QR code for an iPhone, a link for a Mac. A new one when it runs out. */
 function ConnectDialog({
   open,
   known,
@@ -108,14 +113,14 @@ function ConnectDialog({
     onSuccess: () => setNow(Date.now()),
   })
   const { mutate } = pairing
-  // The phones listed when the code was made: one beyond them is the phone that just paired.
+  // The apps listed when the code was made: one beyond them is the app that just paired.
   const before = useRef<Set<string>>(new Set())
   useTicking(open, setNow)
   useEffect(() => {
     if (!open) return
     before.current = new Set(known.map((d) => d.id))
     mutate()
-    // A new code each time the dialog opens; `known` changing while it shows is how a phone arrives.
+    // A new code each time the dialog opens; `known` changing while it shows is how an app arrives.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, mutate])
   useEffect(() => {
@@ -129,7 +134,7 @@ function ConnectDialog({
   const expired = !!p && left === 0
   return (
     <DialogRoot open={open} onOpenChange={onOpenChange}>
-      <DialogContent title="Connect a phone">
+      <DialogContent title="Connect an app">
         <div className="flex flex-col items-center gap-4 pt-1 pb-2 text-center">
           {pairing.isError ? (
             <ErrorState message={errorMessage(pairing.error)} onRetry={() => mutate()} />
@@ -139,11 +144,12 @@ function ConnectDialog({
             <div
               className={expired ? 'size-[208px] overflow-hidden rounded-card bg-white p-2 opacity-20' : 'size-[208px] overflow-hidden rounded-card bg-white p-2'}
               role="img"
-              aria-label="QR code that pairs a phone"
+              aria-label="QR code that pairs an app"
               dangerouslySetInnerHTML={{ __html: p.qr }}
             />
           )}
-          <p className="text-body text-fg-muted">Scan it with your iPhone&rsquo;s camera, or from the Servera app.</p>
+          <p className="text-body text-fg-muted">Scan it with your iPhone&rsquo;s camera. On a Mac, open the link.</p>
+          {p && !expired && !pairing.isPending && <LinkActions link={p.link} />}
           {expired ? (
             <Button size="sm" onClick={() => mutate()}>
               New Code
@@ -157,6 +163,33 @@ function ConnectDialog({
       </DialogContent>
     </DialogRoot>
   )
+}
+
+/** A Mac's app opens the pairing link: here when this is that Mac, or copied to the one it is on. */
+function LinkActions({ link }: { link: string }) {
+  const { copied, copy } = useCopy(link)
+  const onMac = /Macintosh|Mac OS X/.test(navigator.userAgent) && navigator.maxTouchPoints === 0
+  return (
+    <div className="flex gap-2">
+      {onMac && (
+        <Button size="sm" variant="primary" onClick={() => window.location.assign(link)}>
+          Open on This Mac
+        </Button>
+      )}
+      <Button
+        size="sm"
+        onClick={copy}
+        icon={copied ? <Check className="size-3.5 text-success" aria-hidden /> : <Copy className="size-3.5" aria-hidden />}
+      >
+        {copied ? 'Copied' : 'Copy Link'}
+      </Button>
+    </div>
+  )
+}
+
+/** A Mac's app pairs with the Mac's model, e.g. MacBook Pro or Mac mini. */
+function isMac(d: Device) {
+  return /^(Mac|iMac)/.test(d.model ?? '')
 }
 
 /** Sets the time every second while `on`. */
