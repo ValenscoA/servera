@@ -15,6 +15,12 @@ How to write an entry:
 
 ## Unreleased
 
+### Fixed
+
+- **A service shows its custom domain.** Its card, its panel and its Overview showed the domain
+  added first, which is the generated one, even once a custom domain was live. A custom domain that
+  serves now comes first; one still waiting for its DNS comes after the generated domain.
+
 ## v0.1.0-rc.25 (2026-12-18)
 
 Eight more templates, and a monorepo push deploys only the services whose folder it changed.

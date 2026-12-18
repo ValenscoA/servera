@@ -12,6 +12,7 @@ import { useDeployChanges } from '@/lib/queries'
 import { serviceKindLabel } from '@/lib/serviceKind'
 import type { CanvasService, Environment } from '@/lib/types'
 import { useIsProjectAdmin } from '@/lib/workspace'
+import { primaryDomain } from '@/lib/domainState'
 import { DatabaseTab } from '../database/DatabaseTab'
 import { CodeTab } from '../functions/CodeTab'
 import { BackupsTab } from './BackupsTab'
@@ -159,7 +160,7 @@ export function ServicePanel({
       },
     )
 
-  const domain = domains.find((x) => !x.hostname.startsWith('*.')) // a wildcard is no address to open
+  const domain = primaryDomain(domains)
 
   return (
     <aside

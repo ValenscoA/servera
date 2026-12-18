@@ -14,7 +14,7 @@ import { api } from '@/lib/api'
 import { cn } from '@/lib/cn'
 import { deploymentNodeNames, replicasWithNodes } from '@/lib/replicas'
 import { describeSchedule } from '@/lib/cron'
-import { domainState } from '@/lib/domainState'
+import { domainState, orderDomains, primaryDomain } from '@/lib/domainState'
 import { absoluteTime, bytes, clockTime, dayTime, megabytes, percent, relativeTime } from '@/lib/format'
 import { keys, useDeploy, useDeployments, useNodes, useRedeploy, useTCPProxies } from '@/lib/queries'
 import { deploymentReason, deploymentStatusInfo, isInProgress, serviceStatusInfo } from '@/lib/status'
@@ -108,9 +108,7 @@ function StatusHero({ ctx, onShowLogs }: { ctx: ServicePanelContext; onShowLogs:
   const deploy = useDeploy(ctx.projectId, ctx.environment.id)
   const failed = d && (d.status === 'failed' || d.status === 'crashed')
   const oom = replicas?.some((r) => r.oomKilled)
-  // A wildcard (*.example.com) is no address to open (ADR 0061).
-  const openable = domains.filter((x) => !x.hostname.startsWith('*.'))
-  const domain = openable.find((x) => x.dns?.state === 'live') ?? openable.find((x) => x.dns?.state === 'local') ?? openable[0]
+  const domain = primaryDomain(domains)
 
   const schedule = config.deploy.cronSchedule
   const runNow = useMutation({
@@ -260,7 +258,8 @@ function Facts({ ctx }: { ctx: ServicePanelContext }) {
     },
   })
   const [all, setAll] = useState(false)
-  const shown = all ? domains : domains.slice(0, 3)
+  const ordered = orderDomains(domains)
+  const shown = all ? ordered : ordered.slice(0, 3)
   const port = config.networking.port
   const privateHost = `${service.slug}.servera.internal${port ? `:${port}` : ''}`
   const aliases = [service.slug, ...(config.networking.aliases ?? []).filter((a) => a && a !== service.slug)]

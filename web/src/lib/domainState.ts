@@ -30,3 +30,25 @@ export function dnsState(state: DomainDNSState | undefined, provider?: string): 
       return { label: 'Checking…', tone: 'neutral', busy: true }
   }
 }
+
+/** Whether requests to the domain reach the service: its DNS points here (or it is a local address). */
+function serves(d: Pick<Domain, 'dns'>): boolean {
+  const s = d.dns?.state
+  return s === 'live' || s === 'local' || s === 'proxied'
+}
+
+/**
+ * A service's domains in the order to show them: custom domains that work, then generated ones that
+ * work, then custom domains still waiting for their DNS, then the rest; the order they were added
+ * otherwise. The first is the service's address on its card and in its panel.
+ */
+export function orderDomains<D extends Pick<Domain, 'kind' | 'dns'>>(domains: D[]): D[] {
+  const rank = (d: D) => (d.kind === 'custom' ? 0 : 1) + (serves(d) ? 0 : 2)
+  return domains.map((d, i) => ({ d, i })).sort((a, b) => rank(a.d) - rank(b.d) || a.i - b.i).map((x) => x.d)
+}
+
+/** The address to show and open for a service: the first domain in show order that is not a wildcard. */
+export function primaryDomain<D extends Pick<Domain, 'kind' | 'dns' | 'hostname'>>(domains: D[]): D | undefined {
+  // A wildcard (*.example.com) is no address to open (ADR 0061).
+  return orderDomains(domains).find((d) => !d.hostname.startsWith('*.'))
+}
