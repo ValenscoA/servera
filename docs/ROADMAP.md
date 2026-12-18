@@ -250,8 +250,9 @@ in `servera-build/ios`.
   [support page](https://servera.build/support) (`www/`, served by Servera); version 1.0 was
   submitted for review on 2026-12-17, with a video of pairing, notifications and a Live Activity
 - 🚧 The Mac app: the same app's macOS target (macOS 26+), signed with Developer ID and notarized,
-  pairing from **Connect an App** by link; the dashboard's screens, Mac shortcuts and live updates,
-  with the gaps left in `servera-build/ios` `docs/mac-parity.md`
+  pairing from **Connect an App** by link; the dashboard's screens and visual language on native
+  Mac structure (1.1, 2026-12-18), Mac shortcuts, live updates and updates through Sparkle, with
+  the gaps left in `servera-build/ios` `docs/mac-parity.md`
 - 🚧 Every setting in the apps: the dashboard-only settings take a paired app that confirmed the
   password ([ADR 0079](adr/0079-paired-apps-confirm-the-password.md)); the apps' screens for them
   are next
