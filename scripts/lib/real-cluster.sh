@@ -11,6 +11,19 @@ host() { # node name -> address, from HOSTS (no associative arrays: macOS ships 
   fail "no host for node $1"
 }
 on() { local n=$1; shift; ssh -o BatchMode=yes -o ConnectTimeout=10 "root@$(host "$n")" "$@"; }
+# sure NODE COMMAND: on, tried again for up to five minutes while ssh itself cannot reach the server
+# (exit 255). The machine that runs a multi-day test loses its own network now and then; a cut or a
+# heal that silently never ran would be blamed on the cluster.
+sure() {
+  local rc try
+  for try in $(seq 1 30); do
+    rc=0
+    on "$@" || rc=$?
+    [ "$rc" -ne 255 ] && return "$rc"
+    sleep 10
+  done
+  fail "cannot reach $1 over ssh for five minutes"
+}
 api() {
   local method=$1 path=$2 body=${3:-}
   local out
@@ -48,7 +61,7 @@ cut() {
   local n=$1 others="" o
   for o in $HOSTS; do [ "${o%%=*}" != "$n" ] && others="$others ${o#*=}"; done
   CUT+=("$n") # first: a cut that fails halfway is healed too
-  on "$n" "iptables -N SERVERA-TEST-CUT 2>/dev/null || iptables -F SERVERA-TEST-CUT
+  sure "$n" "iptables -N SERVERA-TEST-CUT 2>/dev/null || iptables -F SERVERA-TEST-CUT
     for ip in $others; do iptables -A SERVERA-TEST-CUT -s \$ip -j DROP; iptables -A SERVERA-TEST-CUT -d \$ip -j DROP; done
     iptables -A SERVERA-TEST-CUT -d 10.127.0.0/16 -j DROP; iptables -A SERVERA-TEST-CUT -s 10.127.0.0/16 -j DROP
     iptables -C INPUT -j SERVERA-TEST-CUT 2>/dev/null || iptables -I INPUT 1 -j SERVERA-TEST-CUT
@@ -57,7 +70,7 @@ cut() {
     conntrack -F >/dev/null 2>&1 || true"
 }
 heal() {
-  on "$1" 'for c in INPUT OUTPUT FORWARD; do iptables -D $c -j SERVERA-TEST-CUT 2>/dev/null || true; done; iptables -F SERVERA-TEST-CUT 2>/dev/null; iptables -X SERVERA-TEST-CUT 2>/dev/null; true'
+  sure "$1" 'for c in INPUT OUTPUT FORWARD; do iptables -D $c -j SERVERA-TEST-CUT 2>/dev/null || true; done; iptables -F SERVERA-TEST-CUT 2>/dev/null; iptables -X SERVERA-TEST-CUT 2>/dev/null; true'
 }
 # reboot NODE: at once, without syncing or unmounting: as close to pulling the power as a VM allows.
 hard_reboot() { on "$1" 'echo 1 > /proc/sys/kernel/sysrq; (sleep 1; echo b > /proc/sysrq-trigger) >/dev/null 2>&1 &' || true; }

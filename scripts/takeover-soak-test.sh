@@ -79,7 +79,7 @@ all_online() {
   die "not every server is online again"
 }
 # db_containers NODE: how many containers of the database run there.
-db_containers() { on "$1" "docker ps -q --filter label=dev.servera.service=$PG | wc -l" 2>/dev/null | tr -d ' '; }
+db_containers() { sure "$1" "docker ps -q --filter label=dev.servera.service=$PG | wc -l" 2>/dev/null | tr -d ' '; }
 one_runs() { # exactly one server runs the database: $DBN
   local a b
   a=$(db_containers "$DBN"); b=$(db_containers "$(other "$DBN")")
@@ -312,7 +312,7 @@ while [ $(($(date +%s) - START)) -lt "$SECS" ]; do
       no_takeover "$e0"; note="out ${d}s with the control plane: no takeover, back with its server" ;;
     cut-db-on-cp)
       d=$(rand 45 150)
-      cut "$DBN"
+      cut "$DBN"; T0=$(date +%s) # from the cut, however long reaching the server took
       for _ in $(seq 1 30); do [ "$(db_containers "$DBN")" = 0 ] && break; sleep 2; done
       tf=$(($(date +%s) - T0))
       [ "$(db_containers "$DBN")" = 0 ] || die "$DBN, cut off, kept its database running after ${tf}s"
@@ -334,7 +334,7 @@ while [ $(($(date +%s) - START)) -lt "$SECS" ]; do
     cut-db)
       d=$(rand 45 150)
       old=$DBN
-      cut "$old"
+      cut "$old"; T0=$(date +%s) # from the cut, however long reaching the server took
       for _ in $(seq 1 30); do [ "$(db_containers "$old")" = 0 ] && break; sleep 2; done
       tf=$(($(date +%s) - T0))
       [ "$(db_containers "$old")" = 0 ] || die "$old, cut off, kept its database running after ${tf}s"
