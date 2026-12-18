@@ -1,7 +1,10 @@
 # Flowise with its Postgres. A Servera template (templates/README.md); `docker compose up` runs it too.
 # The first account made on the Setup Account page is the owner: make yours right after deploying.
+# Retired: Flowise stopped in August 2026 (its repository is archived), so the template is no longer
+# offered; services made from it keep running and keep its mark. Langflow does the same work.
 x-servera:
   name: Flowise
+  retired: the project stopped in August 2026; the Langflow template does the same work
   description: Build AI agents and LLM workflows visually, on Postgres.
   category: AI
   website: https://flowiseai.com

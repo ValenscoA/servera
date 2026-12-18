@@ -635,6 +635,7 @@ export const api = {
   setWorkspaceGitHub: (id: UUID, accounts: string[]) =>
     request<void>('PUT', `/workspaces/${id}/github`, { body: { accounts } satisfies Schemas['SetWorkspaceGitHubRequest'] }),
   stacks: () => request<Stack[]>('GET', '/stacks'),
+  stacksWithRetired: () => request<Stack[]>('GET', '/stacks', { query: { retired: 'true' } }),
   createStack: (projectId: UUID, key: string) => request<Service[]>('POST', `/projects/${projectId}/stacks/${key}`),
   composePreview: (input: ComposeRequest) => request<ComposePreview>('POST', '/compose/preview', { body: input }),
   importCompose: (projectId: UUID, input: Schemas['ImportComposeRequest']) => request<Service[]>('POST', `/projects/${projectId}/compose`, { body: input }),

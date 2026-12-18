@@ -6813,6 +6813,7 @@ export interface components {
             license: string;
             mark: components["schemas"]["StackMark"];
             name: string;
+            retired?: string;
             services: components["schemas"]["StackService"][];
             website: string;
         };
@@ -15352,7 +15353,10 @@ export interface operations {
     };
     listStacks: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description Include retired templates, whose services keep their mark. */
+                retired?: boolean;
+            };
             header?: never;
             path?: never;
             cookie?: never;

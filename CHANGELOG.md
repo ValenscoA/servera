@@ -52,6 +52,13 @@ How to write an entry:
   unchanged rows when live lines arrive or selection changes, and lets the browser skip off-screen
   row layout while keeping find-in-page, multi-line selection, and permalinks working.
 
+### Removed
+
+- **The Flowise template is retired.** Flowise stopped in August 2026 and its repository is
+  archived, so the template is no longer offered; the Langflow template does the same work.
+  Services made from it keep running and keep their mark. A template now retires with
+  `retired: <why>` in its `x-servera` ([templates guide](templates/README.md#x-servera)).
+
 ## v0.1.0-rc.26 (2026-12-18)
 
 The iPhone and Mac apps can reach every setting, and off-site WAL stays within the recovery window.

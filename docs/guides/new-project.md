@@ -50,7 +50,6 @@ and the palette offers a prompt for your AI agent that builds and deploys it her
 | Docmost | Docmost (with a volume), Postgres, Redis | AGPL-3.0 |
 | Activepieces | Activepieces (with a volume), Postgres, Redis | MIT |
 | Ghostfolio | Ghostfolio, Postgres, Redis | AGPL-3.0 |
-| Flowise | Flowise (with a volume), Postgres | Apache-2.0 |
 | Linkwarden | Linkwarden (with volumes), Postgres, Meilisearch | AGPL-3.0 |
 | Excalidraw | Excalidraw | MIT |
 | Gotify | Gotify (with a volume) | MIT |
@@ -130,7 +129,6 @@ becomes the admin instead, sign up right after deploying.
 | Docmost | The first visit creates the workspace and its owner: open its domain right after deploying and make your account; anyone who gets there first becomes the owner. |
 | Activepieces | The first account to sign up is the platform admin; after it, people join by invitation. On plain Postgres the Knowledge Base feature stays off, as it needs pgvector. |
 | Ghostfolio | Right after deploying: 1. sign up with **Get Started**; that first account is the admin and signs in with the security token it is shown, so keep it. 2. Turn off **User Signup** in Admin Control → Overview; until then anyone can sign up. |
-| Flowise | The first account made on its Setup Account page is the owner; a second one cannot be made that way. |
 | Linkwarden | The first account made on its sign-up page is the admin. Make it right after deploying, then close sign-up with `NEXT_PUBLIC_DISABLE_REGISTRATION=true`. |
 | Excalidraw | No sign-in: drawings stay in your browser, and nothing is stored on the server. Live collaboration uses Excalidraw's own room server. |
 | Gotify | `admin` with `GOTIFY_DEFAULTUSER_PASS`. |
@@ -163,6 +161,9 @@ becomes the admin instead, sign up right after deploying.
 | Node-RED | `admin` (`NODE_RED_ADMIN_USER`) with `NODE_RED_ADMIN_PASSWORD`. Node-RED's editor is open to anyone by default, and a flow can run code on the server, so the first start writes `/data/settings.js` with a sign-in before the editor answers. The password is read at each start: change the variable and redeploy. `NODE_RED_CREDENTIAL_SECRET` encrypts the credentials your flows keep, so do not change it once flows have credentials. The endpoints your flows publish with HTTP In nodes stay public; protect them with `httpNodeAuth` in `/data/settings.js` (`servera ssh -s Node-RED`). Nodes installed from the palette are kept on the volume. |
 | Apache Answer | `admin@example.com` (`ADMIN_EMAIL`) with `ANSWER_ADMIN_PASSWORD`. Answer installs from a web wizard that anyone could finish first, so the template installs it from these variables before it serves on its domain, and the wizard is never open; a failed install exits and is tried again on the next start. The variables are read on the first deploy only, so change the email and password in your account settings afterwards. Sign-up is open but needs email verification: set an SMTP server in Admin → Advanced → SMTP, or turn sign-up off in Admin → Advanced → Login. The time zone starts as the image's Asia/Shanghai; change it in Admin → Appearance → Interface. |
 | AnythingLLM | The instance password is `AUTH_TOKEN`; AnythingLLM has no sign-in until it has one, so the template sets it, with `JWT_SECRET`, and no page is ever open. After signing in, pick an LLM provider (OpenAI, Anthropic, an Ollama it can reach…) and its key on the onboarding page; nothing runs models here, unlike the Open WebUI template, and documents are embedded and stored by AnythingLLM itself. Those settings are kept on the volume. For accounts with usernames, turn on multi-user mode in Settings → Security, which makes the account you enter there the admin and replaces the instance password. Until then, change the password with the `AUTH_TOKEN` variable: a password changed or turned off in Settings → Security lasts only until the next restart. |
+
+Flowise is no longer offered: the project stopped in August 2026. Services made from its template
+keep running; the Langflow template does the same work.
 
 The **Template** palette groups them by category (Analytics, Security…); the menu beside its search
 shows one category, and the search covers names, categories and descriptions. The same templates are

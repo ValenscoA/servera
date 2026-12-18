@@ -11692,6 +11692,17 @@
       "get": {
         "description": "",
         "operationId": "listStacks",
+        "parameters": [
+          {
+            "name": "retired",
+            "in": "query",
+            "description": "Include retired templates, whose services keep their mark.",
+            "schema": {
+              "description": "Include retired templates, whose services keep their mark.",
+              "type": "boolean"
+            }
+          }
+        ],
         "responses": {
           "default": {
             "description": "",
@@ -24371,6 +24382,9 @@
             "$ref": "#/components/schemas/StackMark"
           },
           "name": {
+            "type": "string"
+          },
+          "retired": {
             "type": "string"
           },
           "services": {

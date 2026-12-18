@@ -69,7 +69,7 @@ var integrationRoutes = []route{
 
 	// Catalogs.
 	{Method: http.MethodGet, Path: "/stacks", Access: accessSignedIn,
-		Response: []Stack{}, Handler: (*Server).listStacks},
+		Request: listStacksRequest{}, Response: []Stack{}, Handler: (*Server).listStacks},
 	{Method: http.MethodGet, Path: "/stacks/{key}/icon.svg", Access: accessPublic,
 		Request: stackIconRequest{}, Response: stackIconResponse{}, ResponseContentType: "image/svg+xml", Handler: (*Server).stackIcon},
 	{Method: http.MethodGet, Path: "/templates", Access: accessSignedIn,

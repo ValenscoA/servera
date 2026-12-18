@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { useMemo } from 'react'
 import { API_BASE } from '@/lib/api'
-import { stacksQuery } from '@/lib/queries'
+import { stackMarksQuery } from '@/lib/queries'
 
 /** How a template app's mark is drawn: a one-colour mask in `color`, or a full-colour logo. */
 export type StackMarkInfo = { src: string; color?: string; full?: boolean }
@@ -11,7 +11,7 @@ export type StackMarkInfo = { src: string; color?: string; full?: boolean }
  * the control plane, so a new template's mark needs no change here.
  */
 export function useStackMarks(): Record<string, StackMarkInfo> {
-  const { data } = useQuery(stacksQuery)
+  const { data } = useQuery(stackMarksQuery)
   return useMemo(
     () =>
       Object.fromEntries(

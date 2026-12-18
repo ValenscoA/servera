@@ -2,6 +2,7 @@ package server
 
 import (
 	"context"
+	"encoding/json"
 	"io/fs"
 	"net/http"
 	"net/http/httptest"
@@ -138,6 +139,30 @@ func TestStackIcon(t *testing.T) {
 		if rec.Code == 200 {
 			t.Errorf("%s answered 200", bad)
 		}
+	}
+}
+
+// A retired template leaves the list unless asked for, keeping its mark for the services made from it.
+func TestRetiredTemplates(t *testing.T) {
+	s := &Server{}
+	keysOf := func(url string) []string {
+		rec := httptest.NewRecorder()
+		s.listStacks(rec, httptest.NewRequest(http.MethodGet, url, nil))
+		var list []Stack
+		if err := json.Unmarshal(rec.Body.Bytes(), &list); err != nil {
+			t.Fatal(err)
+		}
+		var keys []string
+		for _, st := range list {
+			keys = append(keys, st.Key)
+		}
+		return keys
+	}
+	if slices.Contains(keysOf("/stacks"), "flowise") {
+		t.Error("the retired Flowise template is offered")
+	}
+	if !slices.Contains(keysOf("/stacks?retired=true"), "flowise") {
+		t.Error("the retired Flowise template is missing where its mark is looked up")
 	}
 }
 

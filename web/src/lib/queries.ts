@@ -28,6 +28,7 @@ export const keys = {
   checklist: ['setup', 'checklist'] as const,
   templates: ['templates'] as const,
   stacks: ['stacks'] as const,
+  stackMarks: ['stacks', 'marks'] as const,
   composePreview: (projectId: UUID | undefined, request: ComposeRequest) => ['compose-preview', projectId, request] as const,
   nodes: ['nodes'] as const,
   nodeMetrics: (id: UUID, since: string) => ['node', id, 'metrics', since] as const,
@@ -138,6 +139,8 @@ export const registriesQuery = (workspaceId: UUID) =>
 export const useTemplates = () => useQuery({ queryKey: keys.templates, queryFn: api.templates, staleTime: Infinity })
 /** The stacks a project can start from, each with its mark (ADR 0040). */
 export const stacksQuery = queryOptions({ queryKey: keys.stacks, queryFn: api.stacks, staleTime: Infinity })
+/** Every template's mark, the retired ones' too: services made from them keep it. */
+export const stackMarksQuery = queryOptions({ queryKey: keys.stackMarks, queryFn: api.stacksWithRetired, staleTime: Infinity })
 /** The runtimes a function can be written for (ADR 0067). */
 export const functionRuntimesQuery = queryOptions({ queryKey: keys.functionRuntimes, queryFn: api.functionRuntimes, staleTime: Infinity })
 export const useNodes = (refetchInterval: number | false = 5000) =>

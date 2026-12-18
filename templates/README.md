@@ -67,6 +67,10 @@ x-servera:
   # icon: { full: true }            # or a full-colour logo, drawn as it is
 ```
 
+A template whose project stopped gets `retired: <why>` in its `x-servera`: it leaves the palette, the
+CLI and the agents' tools and cannot be created again, while services made from it keep running
+and keep its mark. Its file stays, so it still has to pass the tests.
+
 On a service, `x-servera: { name: Postgres }` is the name its card shows; the Compose name stays
 its name on the private network.
 
@@ -131,7 +135,7 @@ belong to their owners and only name the app a template deploys.
 | Linkwarden | its mark from [linkwarden/linkwarden](https://github.com/linkwarden/linkwarden/blob/main/assets/logo.png) (AGPL-3.0), redrawn as a one-colour mark |
 | NocoDB | NocoDB's mark from [dashboard-icons](https://github.com/homarr-labs/dashboard-icons/blob/main/svg/nocodb.svg) (Apache-2.0) |
 | Activepieces | its mark from [dashboard-icons](https://github.com/homarr-labs/dashboard-icons/blob/main/svg/activepieces.svg) (Apache-2.0), drawn as a one-colour mark |
-| Flowise | its mark from [dashboard-icons](https://github.com/homarr-labs/dashboard-icons/blob/main/svg/flowise.svg) (Apache-2.0) |
+| Flowise (retired) | its mark from [dashboard-icons](https://github.com/homarr-labs/dashboard-icons/blob/main/svg/flowise.svg) (Apache-2.0) |
 | GlitchTip | the "G" of GlitchTip's logo, from [glitchtip-frontend](https://gitlab.com/glitchtip/glitchtip-frontend/-/blob/master/src/assets/images/glitchtip-logo-v1.svg) (MIT) |
 | Wiki.js | its mark from [dashboard-icons](https://github.com/homarr-labs/dashboard-icons/blob/main/svg/wikijs.svg) (Apache-2.0) |
 | Docmost | its app mark, vectorised from the app icon by [selfh.st/icons](https://github.com/selfhst/icons) (CC-BY-4.0); the mark itself is Docmost's |

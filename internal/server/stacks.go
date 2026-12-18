@@ -34,6 +34,9 @@ type Stack struct {
 	Website  string         `json:"website"`
 	License  string         `json:"license"`
 	Services []StackService `json:"services" nullable:"false"`
+	// Retired says why a template is no longer offered (its project stopped, say). Services made
+	// from it keep running and keep its mark; it cannot be created again.
+	Retired string `json:"retired,omitempty"`
 	// content is the Compose file.
 	content string
 }
@@ -63,6 +66,7 @@ type stackMeta struct {
 	Category    string `yaml:"category"`
 	Website     string `yaml:"website"`
 	License     string `yaml:"license"`
+	Retired     string `yaml:"retired"`
 	Icon        struct {
 		ID    string `yaml:"id"`
 		Color string `yaml:"color"`
@@ -130,7 +134,7 @@ func loadStack(fsys fs.FS, key string) (Stack, error) {
 	}
 	m := top.Meta
 	st := Stack{Key: key, Name: m.Name, Description: m.Description, Category: m.Category, Website: m.Website,
-		License: m.License, Icon: m.Icon.ID, Mark: StackMark{Color: m.Icon.Color, Full: m.Icon.Full}, content: string(raw)}
+		License: m.License, Retired: m.Retired, Icon: m.Icon.ID, Mark: StackMark{Color: m.Icon.Color, Full: m.Icon.Full}, content: string(raw)}
 	if st.Icon == "" {
 		st.Icon = key
 	}
@@ -210,11 +214,18 @@ func stackByKey(key string) (Stack, bool) {
 	return Stack{}, false
 }
 
-// GET /stacks: the templates a project can start from.
+type listStacksRequest struct {
+	Retired bool `query:"retired" json:"-" description:"Include retired templates, whose services keep their mark."`
+}
+
+// GET /stacks: the templates a project can start from; with ?retired=true, also the retired ones.
 func (s *Server) listStacks(w http.ResponseWriter, r *http.Request) {
-	list, _ := loadedStacks()
-	if list == nil {
-		list = []Stack{}
+	all, _ := loadedStacks()
+	list := []Stack{}
+	for _, st := range all {
+		if st.Retired == "" || r.URL.Query().Get("retired") == "true" {
+			list = append(list, st)
+		}
 	}
 	writeJSON(w, http.StatusOK, list)
 }
@@ -270,6 +281,10 @@ func (s *Server) createStack(w http.ResponseWriter, r *http.Request) {
 	st, ok := stackByKey(chi.URLParam(r, "key"))
 	if !ok {
 		s.fail(w, ErrNotFound)
+		return
+	}
+	if st.Retired != "" {
+		s.fail(w, validationError{fmt.Errorf("the %s template is retired: %s", st.Name, st.Retired)})
 		return
 	}
 	if !s.storageEnabled() && slices.ContainsFunc(st.Services, func(ss StackService) bool { return ss.Database == compose.Bucket }) {
