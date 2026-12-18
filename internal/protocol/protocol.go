@@ -301,6 +301,10 @@ type Workload struct {
 	// part of the hash, logged or written to disk: a changed token must not restart anything.
 	PullAuth string            `json:"pullAuth,omitempty"`
 	Command  []string          `json:"command,omitempty"` // shell form start command, run with sh -c
+	// User and WorkingDir replace the image's own; ShmSizeMB sizes /dev/shm (ADR 0081).
+	User       string `json:"user,omitempty"`
+	WorkingDir string `json:"workingDir,omitempty"`
+	ShmSizeMB  int    `json:"shmSizeMB,omitempty"`
 	Env      map[string]string `json:"env"`
 	Network  string            `json:"network"`
 	Aliases  []string          `json:"aliases"` // private DNS names
@@ -905,6 +909,10 @@ type ExecRequest struct {
 	Timeout  int     `json:"timeout"`
 	MemoryMB int     `json:"memoryMB,omitempty"`
 	CPUs     float64 `json:"cpus,omitempty"` // the service's CPU limit, as its containers have
+	// User, WorkingDir and ShmSizeMB: the service's own, as its containers have (ADR 0081).
+	User       string `json:"user,omitempty"`
+	WorkingDir string `json:"workingDir,omitempty"`
+	ShmSizeMB  int    `json:"shmSizeMB,omitempty"`
 	// Function runs a function once (its cron) instead of Command (ADR 0067).
 	Function *Function `json:"function,omitempty"`
 }

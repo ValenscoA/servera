@@ -184,6 +184,14 @@ const (
 
 type DeployConfig struct {
 	StartCommand       string `json:"startCommand,omitempty"`
+	// User runs the container as this user instead of the image's own: name or UID, with an
+	// optional :group (ADR 0081).
+	User string `json:"user,omitempty"`
+	// WorkingDir is the directory the container starts in instead of the image's own (ADR 0081).
+	WorkingDir string `json:"workingDir,omitempty"`
+	// ShmSizeMB is the size of /dev/shm, for browsers and other programs that share memory
+	// between processes. Unset: Docker's 64 MB (ADR 0081).
+	ShmSizeMB        int    `json:"shmSizeMB,omitempty" minimum:"0" maximum:"16384"`
 	PreDeployCommand   string `json:"preDeployCommand,omitempty"`
 	HealthcheckPath    string `json:"healthcheckPath,omitempty"`
 	HealthcheckTimeout int    `json:"healthcheckTimeout,omitempty"` // seconds, default 300
@@ -272,6 +280,9 @@ type NetworkingConfig struct {
 }
 
 var aliasRe = regexp.MustCompile(`^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$`)
+
+// userRe is a user and an optional group, each a name or a numeric ID, as Docker's --user takes.
+var userRe = regexp.MustCompile(`^[A-Za-z0-9_][A-Za-z0-9_.-]{0,31}(:[A-Za-z0-9_][A-Za-z0-9_.-]{0,31})?$`)
 
 type BackupConfig struct {
 	Schedule      string `json:"schedule,omitempty"`      // cron expression; empty = no scheduled backups
@@ -442,6 +453,15 @@ func (c ServiceConfig) Validate() error {
 	}
 	if c.Deploy.DrainSeconds < 0 || c.Deploy.DrainSeconds > 3600 {
 		errs = append(errs, errors.New("deploy.drainSeconds must be between 0 and 3600"))
+	}
+	if u := c.Deploy.User; u != "" && !userRe.MatchString(u) {
+		errs = append(errs, fmt.Errorf("deploy.user %q is not a user name or UID, with an optional :group", u))
+	}
+	if d := c.Deploy.WorkingDir; d != "" && (!strings.HasPrefix(d, "/") || len(d) > 255 || strings.ContainsAny(d, "\x00\r\n")) {
+		errs = append(errs, errors.New("deploy.workingDir must be an absolute path of at most 255 characters"))
+	}
+	if c.Deploy.ShmSizeMB < 0 || c.Deploy.ShmSizeMB > 16384 {
+		errs = append(errs, errors.New("deploy.shmSizeMB must be between 0 and 16384"))
 	}
 	if len(c.Networking.Aliases) > 10 {
 		errs = append(errs, errors.New("networking.aliases: at most 10"))

@@ -2136,7 +2136,7 @@ export interface paths {
             cookie?: never;
         };
         get: operations["getConfig"];
-        /** @description Changing a database's image, or a command it runs (start, health check, pre-deploy, cron), needs the project's admin. */
+        /** @description Changing a database's image, a command it runs (start, health check, pre-deploy, cron), or its user or working directory needs the project's admin. */
         put: operations["putConfig"];
         post?: never;
         delete?: never;
@@ -4191,15 +4191,18 @@ export interface components {
             restart?: string;
             rewrites?: components["schemas"]["ComposeRewrite"][];
             settings?: string[];
+            shmSizeMB?: number;
             slug: string;
             startCommand?: string;
             title?: string;
+            user?: string;
             uses?: string[];
             variables: {
                 [key: string]: string;
             };
             version?: string;
             volumes?: components["schemas"]["ComposeVolume"][];
+            workingDir?: string;
         };
         ComposeSkipped: {
             name: string;
@@ -4646,7 +4649,10 @@ export interface components {
             /** @enum {string} */
             restartPolicy?: "always" | "on-failure" | "never" | "";
             scale?: components["schemas"]["ScaleConfig"];
+            shmSizeMB?: number;
             startCommand?: string;
+            user?: string;
+            workingDir?: string;
         };
         DeployFailure: {
             error: string;

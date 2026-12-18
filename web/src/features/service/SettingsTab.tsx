@@ -1089,6 +1089,47 @@ function DeploySettings({ draft, isDatabase }: { draft: Draft; isDatabase: boole
       </OptionalSetting>
       {!isDatabase && (
         <OptionalSetting
+          title="User"
+          description="Replaces the image's own user: a name or UID, with an optional :group."
+          keywords="uid gid run as user group"
+          addLabel="User"
+          hasValue={!!c.deploy.user}
+          onClear={() => set('deploy', { user: '' })}
+        >
+          <Input aria-label="User" autoFocus={!c.deploy.user} spellCheck={false} placeholder="1000:1000" className="font-mono" value={c.deploy.user ?? ''} onChange={(e) => set('deploy', { user: e.target.value })} />
+        </OptionalSetting>
+      )}
+      {!isDatabase && (
+        <OptionalSetting
+          title="Working directory"
+          description="Replaces the image's own directory the command starts in."
+          keywords="workdir cwd working_dir directory"
+          addLabel="Working Directory"
+          hasValue={!!c.deploy.workingDir}
+          onClear={() => set('deploy', { workingDir: '' })}
+        >
+          <Input aria-label="Working directory" autoFocus={!c.deploy.workingDir} spellCheck={false} placeholder="/app" className="font-mono" value={c.deploy.workingDir ?? ''} onChange={(e) => set('deploy', { workingDir: e.target.value })} />
+        </OptionalSetting>
+      )}
+      {!isDatabase && (
+        <OptionalSetting
+          title="Shared memory"
+          description="The size of /dev/shm, for browsers and others that share memory between processes. Default 64 MB."
+          keywords="shm_size shm dev/shm chrome chromium playwright puppeteer"
+          addLabel="Shared Memory"
+          hasValue={!!c.deploy.shmSizeMB}
+          onClear={() => set('deploy', { shmSizeMB: undefined })}
+        >
+          <span className="flex items-center gap-2 text-body text-fg-muted">
+            <span className="w-24">
+              <Input aria-label="Shared memory in MB" autoFocus={!c.deploy.shmSizeMB} type="number" min={1} max={16384} placeholder="1024" value={c.deploy.shmSizeMB ?? ''} onChange={(e) => set('deploy', { shmSizeMB: num(e.target.value) })} />
+            </span>
+            MB
+          </span>
+        </OptionalSetting>
+      )}
+      {!isDatabase && (
+        <OptionalSetting
           title="Pre-deploy command"
           description="Runs once before the new version starts, e.g. migrations."
           keywords="migrate migration release"

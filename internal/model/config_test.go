@@ -116,3 +116,22 @@ func TestDeployOverlap(t *testing.T) {
 		t.Errorf("an overlap of 4000 seconds: %v", err)
 	}
 }
+
+func TestValidateUserWorkingDirShm(t *testing.T) {
+	for _, d := range []DeployConfig{
+		{User: "1000"}, {User: "node"}, {User: "1000:1000"}, {User: "www-data:www-data"},
+		{WorkingDir: "/srv/app"}, {ShmSizeMB: 2048},
+	} {
+		if err := (&ServiceConfig{Deploy: d}).Validate(); err != nil {
+			t.Errorf("%+v: %v", d, err)
+		}
+	}
+	for _, d := range []DeployConfig{
+		{User: "1000:"}, {User: "a b"}, {User: "-u"}, {User: "x;rm"},
+		{WorkingDir: "srv"}, {WorkingDir: "/a\nb"}, {ShmSizeMB: -1}, {ShmSizeMB: 20000},
+	} {
+		if err := (&ServiceConfig{Deploy: d}).Validate(); err == nil {
+			t.Errorf("%+v is refused", d)
+		}
+	}
+}

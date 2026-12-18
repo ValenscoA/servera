@@ -429,3 +429,30 @@ services:
 		t.Errorf("an unsafe setting is carried: %v %v", o.Settings, o.NotCarried)
 	}
 }
+
+func TestUserWorkingDirAndShmSize(t *testing.T) {
+	p, err := Parse(context.Background(), []byte(`
+services:
+  browser:
+    image: example/browser
+    user: "1000:1000"
+    working_dir: /srv/app
+    shm_size: 1gb
+  odd:
+    image: example/odd
+    user: "${MISSING_UID}:"
+    working_dir: relative/dir
+    shm_size: 1500k
+`), nil, opts())
+	if err != nil {
+		t.Fatal(err)
+	}
+	b := service(t, p, "browser")
+	if b.User != "1000:1000" || b.WorkingDir != "/srv/app" || b.ShmSizeMB != 1024 || len(b.NotCarried) != 0 {
+		t.Errorf("user, working_dir and shm_size are carried: %+v", b)
+	}
+	o := service(t, p, "odd")
+	if o.User != "" || o.WorkingDir != "" || o.ShmSizeMB != 2 || len(o.NotCarried) != 2 {
+		t.Errorf("a malformed user and a relative directory are noted; shm_size rounds up: %+v", o)
+	}
+}

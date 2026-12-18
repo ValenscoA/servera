@@ -1352,6 +1352,7 @@ func (s *Server) putConfig(w http.ResponseWriter, r *http.Request) {
 		if cur, err := s.store.GetInstance(r.Context(), sv.ID, env.ID); err == nil &&
 			(cur.Config.Source.Image != cfg.Source.Image || cur.Config.Deploy.StartCommand != cfg.Deploy.StartCommand ||
 				cur.Config.Deploy.HealthcheckCommand != cfg.Deploy.HealthcheckCommand ||
+				cur.Config.Deploy.User != cfg.Deploy.User || cur.Config.Deploy.WorkingDir != cfg.Deploy.WorkingDir ||
 				cur.Config.Deploy.PreDeployCommand != cfg.Deploy.PreDeployCommand ||
 				cur.Config.Deploy.CronSchedule != cfg.Deploy.CronSchedule) {
 			if err := s.authorizeProject(r, sv.ProjectID, "admin"); err != nil {

@@ -18,6 +18,9 @@ const labels: Record<string, string> = {
   'build.staticDir': 'Static directory',
   'build.spaFallback': 'Single-page app fallback',
   'deploy.startCommand': 'Start command',
+  'deploy.user': 'User',
+  'deploy.workingDir': 'Working directory',
+  'deploy.shmSizeMB': 'Shared memory',
   'deploy.preDeployCommand': 'Pre-deploy command',
   'deploy.healthcheckPath': 'Healthcheck path',
   'deploy.healthcheckTimeout': 'Healthcheck timeout',
@@ -36,6 +39,7 @@ const labels: Record<string, string> = {
 }
 
 const units: Record<string, string> = {
+  'deploy.shmSizeMB': ' MB',
   'deploy.healthcheckTimeout': 's',
   'deploy.drainSeconds': 's',
   'deploy.overlapSeconds': 's',

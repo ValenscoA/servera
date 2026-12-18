@@ -44,6 +44,12 @@ declare module "servera/config" {
 
   interface DeployOptions {
     startCommand?: string;
+    /** Run as this user instead of the image's own: a name or UID, with an optional :group. */
+    user?: string;
+    /** Start in this absolute directory instead of the image's own. */
+    workingDir?: string;
+    /** Size of /dev/shm in MB, for browsers and others that share memory (default 64). */
+    shmSizeMB?: number;
     /** Runs once per deployment before traffic switches, e.g. migrations. */
     preDeployCommand?: string;
     healthcheckPath?: string;

@@ -7396,7 +7396,7 @@
         "x-servera-access": "viewer"
       },
       "put": {
-        "description": "Changing a database's image, or a command it runs (start, health check, pre-deploy, cron), needs the project's admin.",
+        "description": "Changing a database's image, a command it runs (start, health check, pre-deploy, cron), or its user or working directory needs the project's admin.",
         "operationId": "putConfig",
         "parameters": [
           {
@@ -15046,6 +15046,9 @@
             },
             "type": "array"
           },
+          "shmSizeMB": {
+            "type": "integer"
+          },
           "slug": {
             "type": "string"
           },
@@ -15053,6 +15056,9 @@
             "type": "string"
           },
           "title": {
+            "type": "string"
+          },
+          "user": {
             "type": "string"
           },
           "uses": {
@@ -15075,6 +15081,9 @@
               "$ref": "#/components/schemas/ComposeVolume"
             },
             "type": "array"
+          },
+          "workingDir": {
+            "type": "string"
           }
         },
         "required": [
@@ -16585,7 +16594,18 @@
           "scale": {
             "$ref": "#/components/schemas/ScaleConfig"
           },
+          "shmSizeMB": {
+            "maximum": 16384,
+            "minimum": 0,
+            "type": "integer"
+          },
           "startCommand": {
+            "type": "string"
+          },
+          "user": {
+            "type": "string"
+          },
+          "workingDir": {
             "type": "string"
           }
         },

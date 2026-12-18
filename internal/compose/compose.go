@@ -90,6 +90,10 @@ type Service struct {
 	MemoryMB        int      `json:"memoryMB,omitempty"`
 	Restart         string   `json:"restart,omitempty"`
 	DrainSeconds    int      `json:"drainSeconds,omitempty"`
+	// User, WorkingDir and ShmSizeMB are the file's user, working_dir and shm_size (ADR 0081).
+	User       string `json:"user,omitempty"`
+	WorkingDir string `json:"workingDir,omitempty"`
+	ShmSizeMB  int    `json:"shmSizeMB,omitempty"`
 	// Uses are the services this one reaches, by their names in its variables or depends_on.
 	Uses []string `json:"uses,omitempty"`
 	// NotCarried lists what the file says that Servera does not do, and what to do instead.
@@ -385,6 +389,19 @@ func planService(name string, s types.ServiceConfig, opts Options) Service {
 		}
 	}
 
+	if s.User != "" && !userRe.MatchString(s.User) {
+		note("user: "+s.User, "a user is a name or UID with an optional :group; the image's own user runs it")
+	} else {
+		sv.User = s.User
+	}
+	if s.WorkingDir != "" && !strings.HasPrefix(s.WorkingDir, "/") {
+		note("working_dir: "+s.WorkingDir, "the working directory must be an absolute path; the image's own is used")
+	} else {
+		sv.WorkingDir = s.WorkingDir
+	}
+	if s.ShmSize > 0 {
+		sv.ShmSizeMB = min(int((s.ShmSize+(1<<20)-1)>>20), 16384) // whole megabytes, rounded up
+	}
 	sv.Entrypoint, sv.Command = s.Entrypoint, s.Command
 	switch {
 	case len(s.Entrypoint) > 0:
@@ -473,15 +490,6 @@ func unsupported(sv *Service, s types.ServiceConfig, note func(what, why string)
 	if len(s.Secrets) > 0 || len(s.Configs) > 0 {
 		note("secrets and configs", "they are files: put their values in variables")
 	}
-	if s.User != "" {
-		note("user: "+s.User, "the image's own user runs it; set USER in a Dockerfile to change it")
-	}
-	if s.WorkingDir != "" {
-		note("working_dir: "+s.WorkingDir, "the image's own working directory is used; cd in the start command if needed")
-	}
-	if s.ShmSize > 0 {
-		note("shm_size", "the default shared memory size (64 MB) is used")
-	}
 	if s.Platform != "" {
 		note("platform: "+s.Platform, "the image for the server's own platform is pulled")
 	}
@@ -495,6 +503,9 @@ func unsupported(sv *Service, s types.ServiceConfig, note func(what, why string)
 		note("volumes_from", "each service has its own volumes")
 	}
 }
+
+// userRe is what Servera takes as a user (model.userRe): a name or UID, with an optional :group.
+var userRe = regexp.MustCompile(`^[A-Za-z0-9_][A-Za-z0-9_.-]{0,31}(:[A-Za-z0-9_][A-Za-z0-9_.-]{0,31})?$`)
 
 // looksLikeFile says whether a bind mount's path names a file, not a directory.
 func looksLikeFile(p string) bool {
@@ -681,6 +692,7 @@ func adaptToDatabases(plan *Plan) {
 					Why: "a managed database starts from its own empty data; run init scripts from the database browser's Query tab, or restore a dump"})
 			}
 		}
+		db.User, db.WorkingDir = "", "" // the managed image's own; its shared memory is kept
 		db.Volumes = nil // the template's own volume path takes the data
 		db.HealthcheckPath = ""
 		for j := range plan.Services {

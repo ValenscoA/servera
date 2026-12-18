@@ -77,8 +77,11 @@ password another service copied becomes a reference to the database's own variab
 
 **Not carried over**, and listed on the service: mounted files (put them in the image, or their
 contents in a variable), the Docker socket, `network_mode`, `privileged`, `cap_add`, devices and
-GPUs, `secrets` and `configs`, `user`, `working_dir`, `env_file`, healthcheck commands, routing
-labels and a database's own `command`. Every service joins the project's one private network.
+GPUs, `secrets` and `configs`, `env_file`, healthcheck commands, routing labels and a database's
+own `command`. Every service joins the project's one private network. `user`, `working_dir` and
+`shm_size` are carried, as the service's **User**, **Working directory** and **Shared memory**
+settings; a `user` that is not a name or ID with an optional `:group`, or a relative `working_dir`,
+is listed instead.
 
 Every image is looked up in its registry while the preview is drawn. One the registry does not
 have, or has only behind a login, is flagged on its service before anything is created: its

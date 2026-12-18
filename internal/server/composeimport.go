@@ -488,6 +488,7 @@ func (s *Server) composeService(projectID uuid.UUID, cs compose.Service) (NewSer
 	cfg.Deploy = model.DeployConfig{
 		StartCommand: cs.StartCommand, HealthcheckPath: cs.HealthcheckPath, Replicas: cs.Replicas,
 		RestartPolicy: cs.Restart, DrainSeconds: cs.DrainSeconds,
+		User: cs.User, WorkingDir: cs.WorkingDir, ShmSizeMB: cs.ShmSizeMB,
 		Resources: model.Resources{CPUs: cs.CPUs, MemoryMB: cs.MemoryMB},
 	}
 	for i, v := range cs.Volumes {

@@ -438,6 +438,7 @@ func (r *Runtime) createWorkload(ctx context.Context, w protocol.Workload) error
 		cfg.Entrypoint = []string{"/bin/sh", "-c"}
 		cfg.Cmd = []string{strings.Join(w.Command, " ")}
 	}
+	cfg.User, cfg.WorkingDir = w.User, w.WorkingDir
 	if w.StopTimeout > 0 {
 		t := w.StopTimeout
 		cfg.StopTimeout = &t
@@ -455,6 +456,9 @@ func (r *Runtime) createWorkload(ctx context.Context, w protocol.Workload) error
 		CapDrop:     []string{"NET_RAW"},
 	}
 	host.Resources.PidsLimit = int64Ptr(defaultPidsLimit)
+	if w.ShmSizeMB > 0 {
+		host.ShmSize = int64(w.ShmSizeMB) << 20
+	}
 	if w.MemoryMB > 0 {
 		host.Resources.Memory = int64(w.MemoryMB) << 20
 	}

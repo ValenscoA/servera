@@ -631,6 +631,7 @@ func (d *deployer) process(parent context.Context, dep Deployment) {
 		err := d.srv.hub.RequestOK(ctx, nodeID, protocol.RequestExec, protocol.ExecRequest{
 			Name: "srv-predeploy-" + compactID(dep.ID), Image: dep.Image, PullAuth: auth, Command: []string{cfg.Deploy.PreDeployCommand},
 			Env: env, Network: networkName(dep.EnvironmentID), Subnet: d.srv.envSubnet(ctx, nodeID, dep.EnvironmentID), Timeout: 1800, MemoryMB: cfg.Deploy.Resources.MemoryMB, CPUs: cfg.Deploy.Resources.CPUs,
+			User: cfg.Deploy.User, WorkingDir: cfg.Deploy.WorkingDir, ShmSizeMB: cfg.Deploy.ShmSizeMB,
 		}, func(lines []protocol.LogLine) {
 			out := make([]LogLine, len(lines))
 			for i, l := range lines {
@@ -1160,6 +1161,7 @@ func (s *Server) runCron(ctx context.Context, si ServiceInstance, trigger string
 	req := protocol.ExecRequest{
 		Name: "srv-cron-" + compactID(dep.ID), Image: dep.Image, PullAuth: auth, Command: cmd, Mounts: mounts,
 		Env: env, Network: networkName(dep.EnvironmentID), Subnet: s.envSubnet(ctx, *dep.NodeID, dep.EnvironmentID), Timeout: 24 * 3600, MemoryMB: cfg.Deploy.Resources.MemoryMB, CPUs: cfg.Deploy.Resources.CPUs,
+		User: cfg.Deploy.User, WorkingDir: cfg.Deploy.WorkingDir, ShmSizeMB: cfg.Deploy.ShmSizeMB,
 	}
 	if dep.Source.Bundle != "" {
 		// A function's run: scheduled(), or its top level, on its prepared files (ADR 0067).
@@ -1167,6 +1169,7 @@ func (s *Server) runCron(ctx context.Context, si ServiceInstance, trigger string
 			spec := s.functionSpec(sv, cfg, dep.Source.Bundle)
 			spec.Mode = protocol.FunctionRun
 			req.Function, req.Command = &spec, nil
+			req.User, req.WorkingDir = "", "" // the launcher's own
 		}
 	}
 	err = s.hub.RequestOK(ctx, *dep.NodeID, protocol.RequestExec, req, func(lines []protocol.LogLine) {

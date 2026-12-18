@@ -125,6 +125,7 @@ func (r *Runtime) Exec(ctx context.Context, req protocol.ExecRequest, send func(
 		Env:    env,
 		Labels: map[string]string{LabelManaged: "true", LabelKind: "exec"},
 	}
+	cfg.User, cfg.WorkingDir = req.User, req.WorkingDir
 	if len(req.Command) > 0 && req.Function == nil { // otherwise the image's own entrypoint and command run
 		cfg.Entrypoint = []string{"/bin/sh", "-c"}
 		cfg.Cmd = []string{strings.Join(req.Command, " ")}
@@ -133,6 +134,9 @@ func (r *Runtime) Exec(ctx context.Context, req protocol.ExecRequest, send func(
 	// cron run is its code too, and must not sniff the network or fork without end.
 	host := &container.HostConfig{SecurityOpt: []string{"no-new-privileges:true"}, Init: boolPtr(true), CapDrop: []string{"NET_RAW"}}
 	host.Resources.PidsLimit = int64Ptr(defaultPidsLimit)
+	if req.ShmSizeMB > 0 {
+		host.ShmSize = int64(req.ShmSizeMB) << 20
+	}
 	if req.MemoryMB > 0 {
 		host.Resources.Memory = int64(req.MemoryMB) << 20
 	}

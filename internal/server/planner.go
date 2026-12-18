@@ -395,6 +395,7 @@ func (s *Server) desiredStateWithSnapshot(ctx context.Context, nodeID uuid.UUID,
 			if cfg.Deploy.StartCommand != "" {
 				w.Command = []string{cfg.Deploy.StartCommand}
 			}
+			w.User, w.WorkingDir, w.ShmSizeMB = cfg.Deploy.User, cfg.Deploy.WorkingDir, cfg.Deploy.ShmSizeMB
 			if d.Source.Bundle != "" {
 				// A function (ADR 0067): the runtime's launcher on the prepared files.
 				spec := protocol.Function{Bundle: d.Source.Bundle, Runtime: d.Source.Runtime,
@@ -407,6 +408,7 @@ func (s *Server) desiredStateWithSnapshot(ctx context.Context, nodeID uuid.UUID,
 					w.Restart, w.MaxRestarts = model.RestartNever, 0
 				}
 				w.Function, w.Command = &spec, nil
+				w.User, w.WorkingDir = "", "" // the launcher's own
 			}
 			w.WaitForPort = d.service.Kind == "database" || withDomain[d.ServiceID.String()+"/"+d.EnvironmentID.String()] ||
 				d.Source.Bundle != "" && functionMode(cfg) == protocol.FunctionServe // a function that serves answers once up

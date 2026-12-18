@@ -15,6 +15,18 @@ How to write an entry:
 
 ## Unreleased
 
+### Added
+
+- **User, working directory and shared memory.** Settings → Deploy can run a service as another
+  user (`1000:1000`, `node`), start it in another directory, and give it more than 64 MB of shared
+  memory, which headless browsers need for large pages. A Compose file's `user`, `working_dir` and
+  `shm_size` now carry over instead of being listed as not carried. The pre-deploy command and cron
+  runs use the same settings.
+
+### Upgrade notes
+
+- Nothing to do. A server's agent applies the new settings once it is upgraded too.
+
 ## v0.1.0-rc.27 (2026-12-18)
 
 Ten AI templates, Dify among them, and an S3 server in a Compose file now becomes a bucket.

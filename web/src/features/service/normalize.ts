@@ -30,6 +30,9 @@ export function normalize(c: ServiceConfig): ServiceConfig {
     deploy: {
       ...c.deploy,
       startCommand: str(c.deploy.startCommand),
+      user: str(c.deploy.user),
+      workingDir: str(c.deploy.workingDir),
+      shmSizeMB: c.deploy.shmSizeMB || undefined,
       preDeployCommand: str(c.deploy.preDeployCommand),
       healthcheckPath: str(c.deploy.healthcheckPath),
       healthcheckTimeout: c.deploy.healthcheckPath ? c.deploy.healthcheckTimeout || undefined : undefined,

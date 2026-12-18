@@ -94,6 +94,22 @@ ECR) are not supported.
 Through the API: `GET`, `POST /api/v1/workspaces/{id}/registries`, `PATCH` and `DELETE
 …/registries/{registryID}` (see the API reference).
 
+## How it runs
+
+A service runs its image's own command, as its image's user, in its image's working directory, with
+Docker's 64 MB of shared memory. Settings → Deploy changes each:
+
+- **Start command** replaces the command, run with `sh -c`.
+- **User** runs it as another user: a name or UID, with an optional `:group` (`1000:1000`,
+  `node`). Files it writes to a volume belong to that user.
+- **Working directory** is where the command starts, an absolute path.
+- **Shared memory** sizes `/dev/shm`, in MB. Headless browsers (Chromium, Playwright, Puppeteer)
+  need more than the default for large pages; 1024 is a common choice. It counts against the
+  service's memory limit.
+
+The pre-deploy command and cron runs use the same settings. On a database, changing the user or the
+working directory takes a project admin.
+
 ## What to know
 
 - **A deleted image:** a registry that deletes an old image makes its digest impossible to pull. A
