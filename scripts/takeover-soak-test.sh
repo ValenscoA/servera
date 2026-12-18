@@ -65,6 +65,16 @@ die() { log "FAIL round $ROUND ($FAULT): $*"; fail "$*"; }
 rand() { echo $(($1 + RANDOM % ($2 - $1 + 1))); }
 other() { [ "$1" = "$PRIMARY" ] && echo "$STANDBY" || echo "$PRIMARY"; }
 epoch() { tk "$PG" '["epoch"]' 2>/dev/null || true; }
+# epoch0: the epoch a round starts from. A blank one would make every later comparison wrong.
+epoch0() {
+  local e
+  for _ in $(seq 1 12); do
+    e=$(epoch)
+    [[ $e =~ ^[0-9]+$ ]] && { echo "$e"; return 0; }
+    sleep 10
+  done
+  return 1
+}
 # relogin: the session outlives most faults, not a control plane that lost power.
 relogin() { for _ in $(seq 1 60); do login 2>/dev/null && return 0; sleep 5; done; die "cannot sign in to $PANEL"; }
 api_up() { for _ in $(seq 1 120); do api GET /nodes >/dev/null 2>&1 && return 0; relogin; sleep 5; done; die "the control plane did not come back"; }
@@ -300,12 +310,12 @@ while [ $(($(date +%s) - START)) -lt "$SECS" ]; do
   set -- $FAULTS
   shift $((RANDOM % $#))
   FAULT=$1
-  e0=$(epoch)
+  e0=$(epoch0) || die "cannot read the epoch"
   T0=$(date +%s)
   TT="" note=""
   # The database on the control plane's server: losing it is not taken over (not yet). One round
   # there, then it moves back.
-  if [ "$DBN" = "$CONTROL_PLANE" ] && [ "$ON_CP" -ge 1 ]; then rebalance; ON_CP=0; e0=$(epoch); T0=$(date +%s); fi
+  if [ "$DBN" = "$CONTROL_PLANE" ] && [ "$ON_CP" -ge 1 ]; then rebalance; ON_CP=0; e0=$(epoch0) || die "cannot read the epoch"; T0=$(date +%s); fi
   STARTED_ON_CP=0
   if [ "$DBN" = "$CONTROL_PLANE" ]; then
     STARTED_ON_CP=1

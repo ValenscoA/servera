@@ -10,7 +10,8 @@ host() { # node name -> address, from HOSTS (no associative arrays: macOS ships 
   for kv in $HOSTS; do [ "${kv%%=*}" = "$1" ] && { echo "${kv#*=}"; return; }; done
   fail "no host for node $1"
 }
-on() { local n=$1; shift; ssh -o BatchMode=yes -o ConnectTimeout=10 "root@$(host "$n")" "$@"; }
+# A connection that dies under ssh is noticed within a minute instead of never.
+on() { local n=$1; shift; ssh -o BatchMode=yes -o ConnectTimeout=10 -o ServerAliveInterval=15 -o ServerAliveCountMax=4 "root@$(host "$n")" "$@"; }
 # sure NODE COMMAND: on, tried again for up to five minutes while ssh itself cannot reach the server
 # (exit 255). The machine that runs a multi-day test loses its own network now and then; a cut or a
 # heal that silently never ran would be blamed on the cluster.
@@ -35,7 +36,8 @@ api() {
   # are tried again for up to a minute; a timeout or a cut answer is not, as it may have arrived.
   for try in 1 2 3 4 5 6 7; do
     rc=0
-    out=$(curl -sS --fail-with-body -m 120 -b "$JAR" -c "$JAR" ${auth[@]+"${auth[@]}"} -X "$method" "$PANEL/api/v1$path" \
+    # timeout: a backstop to curl's own -m, so that no call can hang a multi-day run.
+    out=$(timeout -k 5 150 curl -sS --fail-with-body -m 120 -b "$JAR" -c "$JAR" ${auth[@]+"${auth[@]}"} -X "$method" "$PANEL/api/v1$path" \
       -H "Content-Type: application/json" -H "Origin: $PANEL" ${body:+-d "$body"} 2>&1) || rc=$?
     case $rc in 6 | 7 | 35) [ "$try" -lt 7 ] && { sleep 10; continue; } ;; esac
     break
@@ -46,7 +48,9 @@ api() {
   fi
   printf '%s' "$out"
 }
-json() { python3 -c "import sys,json; d=json.load(sys.stdin); print($1)"; }
+# json EXPR: EXPR over the JSON on stdin. It gives up after 20 minutes (longer than api, retries
+# included, can take): a pipe whose writer never closes once held a 72-hour run for an hour and a half.
+json() { python3 -c "import sys,json,signal; signal.alarm(1200); d=json.load(sys.stdin); print($1)"; }
 step() { printf '\n\033[1;36m▸ %s\033[0m\n' "$*"; }
 ok() { printf '\033[32m✔ %s\033[0m\n' "$*"; }
 fail() { printf '\033[31m✖ %s\033[0m\n' "$*" >&2; exit 1; }
@@ -81,7 +85,7 @@ hard_reboot() { on "$1" 'echo 1 > /proc/sys/kernel/sysrq; (sleep 1; echo b > /pr
 power_cut() {
   local n=$1 secs=$2 others="" o
   for o in $HOSTS; do [ "${o%%=*}" != "$n" ] && others="$others ${o#*=}"; done
-  scp -q -o BatchMode=yes scripts/lib/power-cut.sh "root@$(host "$n"):/usr/local/sbin/servera-test-down"
+  scp -q -o BatchMode=yes -o ConnectTimeout=10 -o ServerAliveInterval=15 -o ServerAliveCountMax=4 scripts/lib/power-cut.sh "root@$(host "$n"):/usr/local/sbin/servera-test-down"
   on "$n" "chmod 755 /usr/local/sbin/servera-test-down && printf '%s\n' '[Unit]' 'Description=Servera test: out of reach after boot' \
     'DefaultDependencies=no' 'After=local-fs.target' 'Before=network-pre.target docker.service' 'Wants=network-pre.target' \
     '[Service]' 'Type=simple' 'ExecStart=/usr/local/sbin/servera-test-down $secs$others' '[Install]' 'WantedBy=sysinit.target' \
