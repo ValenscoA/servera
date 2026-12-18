@@ -109,7 +109,7 @@ CHECKED_FROM=""
 TOTAL_ACKED=0
 CHECKED=0
 check_window() {
-  local now ids n have chunk
+  local now ids n have chunk c
   now=$(date -u -v-60S +%FT%TZ 2>/dev/null || date -u -d '-60 sec' +%FT%TZ)
   ids=$(acked_since "$CHECKED_FROM")
   n=$(echo "$ids" | grep -c .)
@@ -117,7 +117,16 @@ check_window() {
   for _ in $(seq 1 60); do q "$PG" "select 1" >/dev/null 2>&1 && break; sleep 3; done
   have=0
   while read -r chunk; do
-    have=$((have + $(q "$PG" "select count(*) from acks where id in ($chunk)")))
+    # A read, so tried again while this machine's own network is down; a count that never comes
+    # stops the run rather than breaking the arithmetic (bash then drops the whole loop of rounds).
+    c=""
+    for _ in $(seq 1 30); do
+      c=$(q "$PG" "select count(*) from acks where id in ($chunk)" 2>/dev/null) && [[ $c =~ ^[0-9]+$ ]] && break
+      c=""
+      sleep 10
+    done
+    [ -n "$c" ] || die "cannot count the acknowledged commits in the database"
+    have=$((have + c))
   done < <(echo "$ids" | sed "s/.*/'&'/" | paste -sd, - | python3 -c "
 import sys
 ids = sys.stdin.read().strip().split(',')
@@ -401,6 +410,9 @@ while [ $(($(date +%s) - START)) -lt "$SECS" ]; do
 done
 
 # ---- summary --------------------------------------------------------------------------------------
+# Only a run that lasted its whole time holds; anything else that ends the rounds early is a failure.
+ran=$(($(date +%s) - START))
+[ "$ran" -ge "$SECS" ] || die "the rounds stopped after ${ran}s of ${SECS}s"
 sorted=$(echo "$TIMES" | tr ' ' '\n' | grep . | sort -n)
 pct() { echo "$sorted" | awk -v p="$1" '{a[NR]=$1} END {if (NR==0) {print "-"; exit}; i=int((NR-1)*p)+1; print a[i]}'; }
 log "done: $ROUND rounds in $(( ($(date +%s) - START) / 3600 )) h, $TAKEOVERS takeovers (median $(pct 0.5) s, p95 $(pct 0.95) s, max $(pct 1) s), $TOTAL_ACKED acknowledged commits checked, none lost"
