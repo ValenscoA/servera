@@ -43,6 +43,7 @@ type apiError struct {
 // The codes, named for what went wrong.
 const (
 	codeFinalBackupFailed = "final_backup_failed" // a delete stopped: a database's final backup failed
+	codeConfirmIdentity   = "confirm_identity"    // a paired app confirms the password (POST /me/confirm), then retries
 )
 
 func writeError(w http.ResponseWriter, status int, msg string) {

@@ -22,7 +22,8 @@ publisher's key, and that key cannot be handed to thousands of installations.
 - **Pairing**: in the dashboard, Account → Devices → Connect a phone shows a QR code holding the
   installation's address, its id and a pairing code that works once, for two minutes. The app
   exchanges it for a **device token** and the dashboard lists the phone. The phone inherits the
-  dashboard session's trust: no password, two-step code or SAML flow on the phone.
+  dashboard session's trust: no password, two-step code or SAML flow on the phone. The settings that
+  need the dashboard take a paired app once it confirms the password ([ADR 0079](0079-paired-apps-confirm-the-password.md)).
 - **Device tokens** are a kind of their own, not API tokens: listed with the account's sessions,
   revoked from there, kept in the iPhone's Keychain, and revoked with the rest when a password or
   two-step sign-in is reset or SCIM deactivates the account (ADR 0072, 0073).

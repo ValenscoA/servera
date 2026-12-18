@@ -301,15 +301,23 @@ func (s *Server) checkSecondStep(ctx context.Context, uid uuid.UUID, code string
 
 // ---- the account's security ----------------------------------------------------------------------------
 
-// sessionPrincipal refuses requests made with an API token: a token cannot change how its own
-// account signs in.
-func (s *Server) sessionPrincipal(w http.ResponseWriter, r *http.Request) (*Principal, bool) {
-	p := principal(r.Context())
-	if p == nil || p.Kind != "session" {
-		writeError(w, http.StatusForbidden, "sign in to the dashboard to change this: API tokens cannot")
+// ownerPrincipal refuses requests made with an API token: a token cannot change how its own
+// account signs in. A paired app may (ADR 0079): what it changes here either checks the password
+// itself or gives nothing away.
+func (s *Server) ownerPrincipal(w http.ResponseWriter, r *http.Request) (*Principal, bool) {
+	if !s.requireOwner(w, r) {
 		return nil, false
 	}
-	return p, true
+	return principal(r.Context()), true
+}
+
+// confirmedPrincipal is ownerPrincipal for changes to how the account signs in: a paired app
+// confirms the password and second step first (POST /me/confirm).
+func (s *Server) confirmedPrincipal(w http.ResponseWriter, r *http.Request) (*Principal, bool) {
+	if !s.requireSession(w, r) {
+		return nil, false
+	}
+	return principal(r.Context()), true
 }
 
 func currentSessionHash(r *http.Request) []byte {
@@ -350,7 +358,7 @@ type AccountProvider struct {
 }
 
 func (s *Server) getAccountSecurity(w http.ResponseWriter, r *http.Request) {
-	p, ok := s.sessionPrincipal(w, r)
+	p, ok := s.ownerPrincipal(w, r)
 	if !ok {
 		return
 	}
@@ -403,7 +411,7 @@ type twoStepSetup struct {
 
 // setupTwoStep makes a new secret, kept pending until a code from the app confirms it.
 func (s *Server) setupTwoStep(w http.ResponseWriter, r *http.Request) {
-	p, ok := s.sessionPrincipal(w, r)
+	p, ok := s.confirmedPrincipal(w, r)
 	if !ok {
 		return
 	}
@@ -447,7 +455,7 @@ type recoveryCodesResponse struct {
 // enableTwoStep confirms the pending secret with a code, turns two-step sign-in on, returns the
 // recovery codes (shown once) and signs out the other sessions.
 func (s *Server) enableTwoStep(w http.ResponseWriter, r *http.Request) {
-	p, ok := s.sessionPrincipal(w, r)
+	p, ok := s.confirmedPrincipal(w, r)
 	if !ok {
 		return
 	}
@@ -503,6 +511,10 @@ func (s *Server) confirmIdentity(w http.ResponseWriter, r *http.Request, uid uui
 		writeError(w, http.StatusTooManyRequests, "too many failed attempts for this account; try again in 15 minutes")
 		return false
 	}
+	if u.hash == "" {
+		writeError(w, http.StatusConflict, "this account signs in through an identity provider and has no password: make this change in the dashboard")
+		return false
+	}
 	if !checkPassword(u.hash, password) {
 		s.accountLimiter.allow(account)
 		writeError(w, http.StatusUnprocessableEntity, "the password is not right")
@@ -518,13 +530,48 @@ func (s *Server) confirmIdentity(w http.ResponseWriter, r *http.Request, uid uui
 	return true
 }
 
+type confirmRequest struct {
+	Password string `json:"password"`
+	Code     string `json:"code,omitempty" description:"Authenticator or recovery code, required while two-step sign-in is enabled."`
+}
+
+type confirmResponse struct {
+	Until time.Time `json:"until" description:"When the confirmation lapses: the app asks again after it."`
+}
+
+// confirmDevice records that a paired app confirmed the account's password and second step: for
+// confirmWindow its token may use the most sensitive settings, as a dashboard session does (ADR 0079).
+func (s *Server) confirmDevice(w http.ResponseWriter, r *http.Request) {
+	p := principal(r.Context())
+	if !p.device() {
+		writeError(w, http.StatusForbidden, "only a paired app confirms its password: the dashboard needs no confirmation")
+		return
+	}
+	var in confirmRequest
+	if err := decode(r, &in); err != nil {
+		s.fail(w, err)
+		return
+	}
+	if !s.confirmIdentity(w, r, p.UserID, in.Password, in.Code) {
+		return
+	}
+	var at time.Time
+	if err := s.store.db.QueryRow(r.Context(), `UPDATE api_tokens SET confirmed_at=now() WHERE id=$1 RETURNING confirmed_at`,
+		p.Scope.TokenID).Scan(&at); err != nil {
+		s.fail(w, err)
+		return
+	}
+	s.store.Audit(r.Context(), nil, &p.UserID, p.Kind, "auth.device.confirm", "api_token", &p.Scope.TokenID, map[string]string{"ip": s.clientIP(r)})
+	writeJSON(w, http.StatusOK, confirmResponse{Until: at.Add(confirmWindow)})
+}
+
 type disableTwoStepRequest struct {
 	Password string `json:"password"`
 	Code     string `json:"code,omitempty" description:"Authenticator or recovery code, required while two-step sign-in is enabled."`
 }
 
 func (s *Server) disableTwoStep(w http.ResponseWriter, r *http.Request) {
-	p, ok := s.sessionPrincipal(w, r)
+	p, ok := s.ownerPrincipal(w, r)
 	if !ok {
 		return
 	}
@@ -562,7 +609,7 @@ type newRecoveryCodesRequest struct {
 }
 
 func (s *Server) newRecoveryCodes(w http.ResponseWriter, r *http.Request) {
-	p, ok := s.sessionPrincipal(w, r)
+	p, ok := s.ownerPrincipal(w, r)
 	if !ok {
 		return
 	}
@@ -609,7 +656,7 @@ type updateMeRequest struct {
 // PATCH /me {"name"}: the name the account shows to the people it works with. Only a dashboard
 // session changes it, as with the password.
 func (s *Server) updateMe(w http.ResponseWriter, r *http.Request) {
-	p, ok := s.sessionPrincipal(w, r)
+	p, ok := s.ownerPrincipal(w, r)
 	if !ok {
 		return
 	}
@@ -636,7 +683,7 @@ func (s *Server) updateMe(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) changePassword(w http.ResponseWriter, r *http.Request) {
-	p, ok := s.sessionPrincipal(w, r)
+	p, ok := s.confirmedPrincipal(w, r)
 	if !ok {
 		return
 	}
@@ -684,7 +731,7 @@ type accountSessionParams struct {
 
 // deleteAccountSession signs out one session of the account, or every other one ("others").
 func (s *Server) deleteAccountSession(w http.ResponseWriter, r *http.Request) {
-	p, ok := s.sessionPrincipal(w, r)
+	p, ok := s.ownerPrincipal(w, r)
 	if !ok {
 		return
 	}

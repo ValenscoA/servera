@@ -30,7 +30,8 @@ open on the [roadmap](../ROADMAP.md).
    and would sign the visitor in to the attacker's account (login CSRF). Requests without an Origin
    (the CLI, webhooks) are unaffected.
 4. **Sign-in providers are changed from the dashboard only.** An API token of an administrator could
-   add an OpenID provider that vouches for any address, and sign in as anyone.
+   add an OpenID provider that vouches for any address, and sign in as anyone. A paired app may
+   once it confirms the password ([ADR 0079](0079-paired-apps-confirm-the-password.md)).
 5. **A provider never opens an account with two-step sign-in, or an administrator's, by address.**
    ADR 0065 leaves the second step to the provider, so linking such an account by e-mail would skip
    it. Its owner connects the provider from Settings → Account while signed in, and only an identity

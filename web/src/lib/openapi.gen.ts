@@ -30,7 +30,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description Requires a dashboard session. The QR code works once, for two minutes. */
+        /** @description Requires a dashboard session or a paired app that confirmed its password (POST /me/confirm). The code works once, for two minutes; a token paired from an app expires no later than the app's. */
         post: operations["createDevicePairing"];
         delete?: never;
         options?: never;
@@ -877,8 +877,25 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        /** @description Requires a dashboard session. Changes the account's name. */
+        /** @description Requires a dashboard session or a paired app's token. Changes the account's name. */
         patch: operations["updateMe"];
+        trace?: never;
+    };
+    "/me/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description A paired app confirms the account's password and second step: for ten minutes its token may use the settings that otherwise need the dashboard (ADR 0079). Device tokens only. */
+        post: operations["confirmDevice"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/me/invites/{inviteID}/accept": {
@@ -890,7 +907,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description Requires a dashboard session. Joins the workspace of an open invitation for the account's address. */
+        /** @description Requires a dashboard session or a paired app's token. Joins the workspace of an open invitation for the account's address. */
         post: operations["acceptMyInvite"];
         delete?: never;
         options?: never;
@@ -907,7 +924,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description Requires a dashboard session or a paired phone's token; a token approved on a phone expires no later than the phone's. */
+        /** @description Requires a dashboard session or a paired app's token. */
         post: operations["declineMyInvite"];
         delete?: never;
         options?: never;
@@ -924,7 +941,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description Requires a dashboard session. Signs out the account's other sessions. */
+        /** @description Requires a dashboard session or a paired app that confirmed its password (POST /me/confirm). Signs out the account's other sessions. */
         post: operations["changePassword"];
         delete?: never;
         options?: never;
@@ -939,7 +956,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description Requires a dashboard session or a paired phone's token; a token approved on a phone expires no later than the phone's. */
+        /** @description Requires a dashboard session or a paired app's token. */
         get: operations["getAccountSecurity"];
         put?: never;
         post?: never;
@@ -959,7 +976,7 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        /** @description Requires a dashboard session or a paired phone's token; a token approved on a phone expires no later than the phone's. */
+        /** @description Requires a dashboard session or a paired app's token. From an app, others signs out every dashboard session. */
         delete: operations["deleteAccountSession"];
         options?: never;
         head?: never;
@@ -975,7 +992,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description Requires a dashboard session. Signs out the account's other sessions. */
+        /** @description Requires a dashboard session or a paired app's token. Signs out the account's other sessions. */
         post: operations["disableTwoStep"];
         delete?: never;
         options?: never;
@@ -992,7 +1009,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description Requires a dashboard session. Confirms the pending secret, signs out the account's other sessions and returns recovery codes once. */
+        /** @description Requires a dashboard session or a paired app that confirmed its password (POST /me/confirm). Confirms the pending secret, signs out the account's other sessions and returns recovery codes once. */
         post: operations["enableTwoStep"];
         delete?: never;
         options?: never;
@@ -1009,7 +1026,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description Requires a dashboard session. Replaces all existing recovery codes. */
+        /** @description Requires a dashboard session or a paired app's token. Replaces all existing recovery codes. */
         post: operations["newRecoveryCodes"];
         delete?: never;
         options?: never;
@@ -1026,7 +1043,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description Requires a dashboard session. Creates a pending authenticator secret. */
+        /** @description Requires a dashboard session or a paired app that confirmed its password (POST /me/confirm). Creates a pending authenticator secret. */
         post: operations["setupTwoStep"];
         delete?: never;
         options?: never;
@@ -2828,10 +2845,10 @@ export interface paths {
         };
         /** @description Shows the off-site backup target with its secrets redacted. */
         get: operations["getBackupTarget"];
-        /** @description Requires a dashboard session. Saves the target after a write and read-back test. Send `********` in a secret field to keep its stored value. */
+        /** @description Requires a dashboard session or a paired app that confirmed its password (POST /me/confirm). Saves the target after a write and read-back test. Send `********` in a secret field to keep its stored value. */
         put: operations["putBackupTarget"];
         post?: never;
-        /** @description Requires a dashboard session. Previously uploaded backups stay on the target. */
+        /** @description Requires a dashboard session or a paired app that confirmed its password (POST /me/confirm). Previously uploaded backups stay on the target. */
         delete: operations["deleteBackupTarget"];
         options?: never;
         head?: never;
@@ -2847,7 +2864,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description Requires a dashboard session. Reads an SFTP server's host key and fingerprint without signing in to it. */
+        /** @description Requires a dashboard session or a paired app's token. Reads an SFTP server's host key and fingerprint without signing in to it. */
         post: operations["fetchSFTPHostKey"];
         delete?: never;
         options?: never;
@@ -2998,7 +3015,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description Requires a dashboard session. Reveals the age identity needed to recover off-site backups independently of this installation. */
+        /** @description Requires a dashboard session or a paired app that confirmed its password (POST /me/confirm). Reveals the age identity needed to recover off-site backups independently of this installation. */
         get: operations["getRecoveryKey"];
         put?: never;
         post?: never;
@@ -3017,7 +3034,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description Requires a dashboard session. Records that an administrator saved the recovery kit away from this server. */
+        /** @description Requires a dashboard session or a paired app's token. Records that an administrator saved the recovery kit away from this server. */
         post: operations["markRecoveryKitSaved"];
         delete?: never;
         options?: never;
@@ -3216,7 +3233,7 @@ export interface paths {
         };
         get: operations["getUpgrade"];
         put?: never;
-        /** @description Starts an upgrade to the newest release. Requires a browser session and the administrator's password. */
+        /** @description Starts an upgrade to the newest release. Requires a dashboard session or a paired app's token, and the administrator's password. */
         post: operations["startUpgrade"];
         delete?: never;
         options?: never;
@@ -3233,7 +3250,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description Upgrades the other nodes' agents in order. Requires a browser session and the administrator's password. */
+        /** @description Upgrades the other nodes' agents in order. Requires a dashboard session or a paired app's token, and the administrator's password. */
         post: operations["startNodeUpgrades"];
         delete?: never;
         options?: never;
@@ -4177,6 +4194,18 @@ export interface components {
             bind?: boolean;
             path: string;
             source?: string;
+        };
+        ConfirmRequest: {
+            /** @description Authenticator or recovery code, required while two-step sign-in is enabled. */
+            code?: string;
+            password: string;
+        };
+        ConfirmResponse: {
+            /**
+             * Format: date-time
+             * @description When the confirmation lapses: the app asks again after it.
+             */
+            until: string;
         };
         Connection: {
             /** Format: uuid */
@@ -9044,6 +9073,38 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["User"];
+                };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    confirmDevice: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConfirmRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConfirmResponse"];
                 };
             };
             default: {

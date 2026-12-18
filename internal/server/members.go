@@ -611,7 +611,7 @@ type myInviteParams struct {
 }
 
 func (s *Server) myInvite(w http.ResponseWriter, r *http.Request) (*User, MyInvitation, bool) {
-	p, ok := s.sessionPrincipal(w, r)
+	p, ok := s.ownerPrincipal(w, r)
 	if !ok {
 		return nil, MyInvitation{}, false
 	}

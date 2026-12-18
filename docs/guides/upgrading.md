@@ -39,7 +39,7 @@ rollback included.
   the control plane nor the agent, so it keeps going while both restart.
 - The images are the release's own, by digest: its `images.txt`, published with the release by the
   workflow that verified their signatures. The API takes only the newest release's version, never
-  an image name, and only from an owner's dashboard session with the password.
+  an image name, and only from an owner's dashboard session or paired app, with the password.
 - The page shows one list of steps: downloading, backing up, restarting Servera, then the other
   servers. While Servera restarts (a few seconds) the page waits for it without errors, and your
   session stays: it is kept in Servera's database. Once the new version answers, the page loads

@@ -4,7 +4,8 @@ Settings → **Profile & security** ([ADR 0034](../adr/0034-account-security.md)
 server, database and secret of the installation, so its sign-in is worth a second step.
 
 **Profile** at the top changes your name, which the people in your workspaces see on members and
-invitations (`PATCH /api/v1/me` from a dashboard session; an API token cannot change it). You sign in
+invitations (`PATCH /api/v1/me` from a dashboard session or the Servera app; an API token cannot change
+it). You sign in
 with your email address, or through an identity provider when the installation has one
 ([Signing in with an identity provider](sign-in.md)).
 
@@ -45,6 +46,15 @@ browser.
 
 **Sessions**: every browser signed in as you, with its address and when it was last active. **Sign Out** ends one,
 **Sign Out Everywhere Else** all but this one. CLI sign-ins are API tokens, listed under API Tokens.
+
+## In the Servera app
+
+The iPhone and Mac apps show the same settings under **Settings → Profile & security**. Changing the
+password or setting up two-step sign-in first asks for your password, and a code when two-step
+sign-in is on; the app may then change them for ten minutes. The same goes for backups and sign-in
+providers ([ADR 0079](../adr/0079-paired-apps-confirm-the-password.md)). **Sign Out Everywhere Else**
+in the app signs out every browser; apps are unpaired under [Apps](phones.md). An account that
+signs in only through an identity provider has no password to confirm, and uses the dashboard.
 
 ## Locked out
 

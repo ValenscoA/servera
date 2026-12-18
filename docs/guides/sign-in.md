@@ -6,7 +6,8 @@ provider (ADFS, OneLogin, Shibboleth…), or GitHub through the installation's G
 ([ADR 0065](../adr/0065-sign-in-with-an-identity-provider.md),
 [ADR 0073](../adr/0073-groups-scim-and-saml.md)). A provider's groups can give workspaces, and SCIM
 lets it add and deactivate people. Only the installation's administrators see this page, and only
-from the dashboard: an API token cannot change it.
+from the dashboard or the Servera app, which asks for your password first
+([ADR 0079](../adr/0079-paired-apps-confirm-the-password.md)): an API token cannot change it.
 
 ## Adding a provider
 

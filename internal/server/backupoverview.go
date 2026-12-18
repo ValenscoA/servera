@@ -76,7 +76,7 @@ func (s *Server) getBackupOverview(w http.ResponseWriter, r *http.Request) {
 // POST /settings/recovery-key/saved: the administrator says the recovery kit is kept somewhere
 // off this server. Audited; the Backups settings then show when.
 func (s *Server) markRecoveryKitSaved(w http.ResponseWriter, r *http.Request) {
-	if !s.requireSession(w, r) {
+	if !s.requireOwner(w, r) {
 		return
 	}
 	p := principal(r.Context())
@@ -110,7 +110,7 @@ var errGotHostKey = errors.New("host key received")
 // without running ssh-keyscan by hand. The administrator compares the fingerprint before saving
 // (trust on first use, as ssh does); the save still proves the target with a write and read.
 func (s *Server) fetchSFTPHostKey(w http.ResponseWriter, r *http.Request) {
-	if !s.requireSession(w, r) {
+	if !s.requireOwner(w, r) {
 		return
 	}
 	var in sftpHostKeyRequest

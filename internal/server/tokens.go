@@ -31,9 +31,11 @@ type APIToken struct {
 
 // TokenScope is the narrowing of a token; the zero value means none.
 type TokenScope struct {
-	TokenID  uuid.UUID
-	Role     string      // "" = no ceiling
-	Projects []uuid.UUID // nil = all
+	TokenID     uuid.UUID
+	Role        string      // "" = no ceiling
+	Projects    []uuid.UUID // nil = all
+	Device      bool        // a paired app's token (ADR 0075)
+	ConfirmedAt *time.Time  // when the app last confirmed the account's password (ADR 0079)
 }
 
 func (t *TokenScope) restricted() bool { return t != nil && (t.Role != "" || t.Projects != nil) }
@@ -54,13 +56,15 @@ func (s *Store) APITokenScope(ctx context.Context, hash []byte) (uuid.UUID, *Tok
 	var uid uuid.UUID
 	sc := &TokenScope{}
 	var role *string
+	var kind string
 	err := s.db.QueryRow(ctx, `UPDATE api_tokens SET last_used_at=now() WHERE token_hash=$1
 		AND (expires_at IS NULL OR expires_at > now())
 		AND NOT EXISTS (SELECT 1 FROM users u WHERE u.id=api_tokens.user_id AND u.disabled_at IS NOT NULL)
-		RETURNING user_id, id, role, project_ids`, hash).Scan(&uid, &sc.TokenID, &role, &sc.Projects)
+		RETURNING user_id, id, role, project_ids, kind, confirmed_at`, hash).Scan(&uid, &sc.TokenID, &role, &sc.Projects, &kind, &sc.ConfirmedAt)
 	if role != nil {
 		sc.Role = *role
 	}
+	sc.Device = kind == "device"
 	return uid, sc, mapErr(err)
 }
 
@@ -248,9 +252,6 @@ func (s *Server) denyRestricted(w http.ResponseWriter, r *http.Request) bool {
 	return false
 }
 
-// requireSession keeps the most sensitive installation settings (the backup recovery key and
-// where backups go) to a signed-in person in the dashboard: an API token, even an
-// unrestricted one, cannot read or change them.
 // providerTokenTTL is the longest a token made while signed in through an identity provider lasts:
 // someone the provider shuts out keeps Servera for a day through the session (ADR 0065), and no
 // more than this through a token.
@@ -274,10 +275,52 @@ func (s *Server) capProviderToken(r *http.Request, expires *time.Time) *time.Tim
 	return expires
 }
 
-func (s *Server) requireSession(w http.ResponseWriter, r *http.Request) bool {
-	if principal(r.Context()).Kind != "session" {
-		writeError(w, http.StatusForbidden, "this setting can only be used from the dashboard")
+// confirmWindow is how long a paired app's password confirmation opens the most sensitive settings
+// to its token (ADR 0079): long enough for one change, short enough that a token taken from an
+// unlocked phone later finds them closed.
+const confirmWindow = 10 * time.Minute
+
+// device reports whether the request comes with a paired app's token.
+func (p *Principal) device() bool {
+	return p != nil && p.Kind == "token" && p.Scope != nil && p.Scope.Device
+}
+
+// confirmed reports whether the request may use the most sensitive settings: from the dashboard,
+// or from a paired app that confirmed the account's password within confirmWindow.
+func (p *Principal) confirmed(now time.Time) bool {
+	if p == nil {
 		return false
 	}
-	return true
+	if p.Kind == "session" {
+		return true
+	}
+	return p.device() && p.Scope.ConfirmedAt != nil && now.Sub(*p.Scope.ConfirmedAt) < confirmWindow
+}
+
+// requireSession keeps the most sensitive settings (the backup recovery key and where backups go,
+// sign-in providers, the SCIM token, pairing another app) to the account's owner at hand: a
+// dashboard session, or a paired app that has just confirmed the password. Other API tokens, even
+// unrestricted ones, cannot read or change them (ADR 0072).
+func (s *Server) requireSession(w http.ResponseWriter, r *http.Request) bool {
+	p := principal(r.Context())
+	switch {
+	case p.confirmed(time.Now()):
+		return true
+	case p.device():
+		writeJSON(w, http.StatusForbidden, apiError{Error: "confirm your password to change this", Code: codeConfirmIdentity})
+	default:
+		writeError(w, http.StatusForbidden, "this setting can only be used from the dashboard or a paired app")
+	}
+	return false
+}
+
+// requireOwner is requireSession for actions that check the password themselves, or that change
+// nothing an attacker could use: a paired app needs no separate confirmation.
+func (s *Server) requireOwner(w http.ResponseWriter, r *http.Request) bool {
+	p := principal(r.Context())
+	if p != nil && (p.Kind == "session" || p.device()) {
+		return true
+	}
+	writeError(w, http.StatusForbidden, "this setting can only be used from the dashboard or a paired app")
+	return false
 }

@@ -134,7 +134,13 @@ func (s *Server) createDevicePairing(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	code := pairingCode()
-	if err := s.store.createDevicePairing(r.Context(), p.UserID, hashToken(code), s.capProviderToken(r, nil)); err != nil {
+	expires := s.capProviderToken(r, nil)
+	if p.device() { // an app pairs another: the new token lasts no longer than its own (ADR 0079)
+		if own := s.store.tokenExpiry(r.Context(), p.Scope.TokenID); own != nil && (expires == nil || own.Before(*expires)) {
+			expires = own
+		}
+	}
+	if err := s.store.createDevicePairing(r.Context(), p.UserID, hashToken(code), expires); err != nil {
 		s.fail(w, err)
 		return
 	}

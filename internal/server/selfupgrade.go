@@ -192,7 +192,7 @@ func (s *Server) upgradeAvailable(ctx context.Context, cp uuid.UUID, cpOnline bo
 
 // POST /system/upgrade {"version", "password", "code"}: start the upgrade to the newest release.
 func (s *Server) startUpgrade(w http.ResponseWriter, r *http.Request) {
-	if !s.requireSession(w, r) {
+	if !s.requireOwner(w, r) {
 		return
 	}
 	var in startUpgradeRequest
@@ -378,7 +378,7 @@ func (s *Server) followUpgradePlan(ctx context.Context) {
 // POST /system/upgrade/nodes {"password", "code"}: upgrade the other servers' agents to this version, one
 // at a time, stopping at the first that fails.
 func (s *Server) startNodeUpgrades(w http.ResponseWriter, r *http.Request) {
-	if !s.requireSession(w, r) {
+	if !s.requireOwner(w, r) {
 		return
 	}
 	var in startNodeUpgradesRequest
