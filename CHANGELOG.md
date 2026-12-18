@@ -15,6 +15,10 @@ How to write an entry:
 
 ## Unreleased
 
+## v0.1.0-rc.26 (2026-12-18)
+
+The iPhone and Mac apps can reach every setting, and off-site WAL stays within the recovery window.
+
 ### Added
 
 - **The apps reach every setting.** Your password, two-step sign-in, backups and their recovery
@@ -36,6 +40,13 @@ How to write an entry:
 - **A service shows its custom domain.** Its card, its panel and its Overview showed the domain
   added first, which is the generated one, even once a custom domain was live. A custom domain that
   serves now comes first; one still waiting for its DNS comes after the generated domain.
+
+### Upgrade notes
+
+- Off-site WAL is pruned by each server's agent, so it starts once every agent runs this version:
+  the one-click upgrade carries them all; **Upgrade Servers** catches any left behind. An agent
+  deletes up to 2000 files a round, so a large backlog goes over the next rounds. Databases with
+  point-in-time recovery turned off have their off-site WAL deleted once the new version starts.
 
 ## v0.1.0-rc.25 (2026-12-18)
 
