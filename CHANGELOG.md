@@ -33,6 +33,12 @@ How to write an entry:
   choose, in one step: AnythingLLM with its built-in vector database on a volume, locked with a
   generated instance password from the first minute.
 
+### Changed
+
+- **Faster, lighter live service logs.** Streaming a service's live logs now wakes up as soon as
+  new lines are stored instead of polling the database every second, cutting steady-state database
+  queries while a log stream is open and reducing delivery delay.
+
 ## v0.1.0-rc.26 (2026-12-18)
 
 The iPhone and Mac apps can reach every setting, and off-site WAL stays within the recovery window.

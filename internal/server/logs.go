@@ -23,6 +23,77 @@ import (
 
 // ---- the central log store (ADR 0020) -------------------------------------------------------
 
+const (
+	runtimeLogFlushInterval    = 500 * time.Millisecond
+	runtimeLogFallbackInterval = 15 * time.Second
+)
+
+type logKey struct {
+	serviceID     uuid.UUID
+	environmentID uuid.UUID
+}
+
+// logNotifier wakes live log streams after new lines are stored for a (service, environment)
+// pair. Kept minimal so a multi-control-plane deployment can later swap in Postgres
+// LISTEN/NOTIFY without touching runtimeLogs or runLogWriter.
+type logNotifier interface {
+	subscribe(key logKey) (<-chan struct{}, func())
+	notify(key logKey)
+}
+
+// logFeed is an in-process logNotifier. Each subscriber gets a 1-buffered channel so repeated
+// signals coalesce and notify never blocks runLogWriter.
+type logFeed struct {
+	mu   sync.Mutex
+	subs map[logKey]map[chan struct{}]struct{}
+}
+
+func (f *logFeed) subscribe(key logKey) (<-chan struct{}, func()) {
+	ch := make(chan struct{}, 1)
+	f.mu.Lock()
+	if f.subs == nil {
+		f.subs = make(map[logKey]map[chan struct{}]struct{})
+	}
+	if f.subs[key] == nil {
+		f.subs[key] = make(map[chan struct{}]struct{})
+	}
+	f.subs[key][ch] = struct{}{}
+	f.mu.Unlock()
+
+	var once sync.Once
+	unsub := func() {
+		once.Do(func() {
+			f.mu.Lock()
+			if set := f.subs[key]; set != nil {
+				delete(set, ch)
+				if len(set) == 0 {
+					delete(f.subs, key)
+				}
+			}
+			f.mu.Unlock()
+		})
+	}
+	return ch, unsub
+}
+
+func (f *logFeed) notify(key logKey) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	for ch := range f.subs[key] {
+		select {
+		case ch <- struct{}{}:
+		default:
+		}
+	}
+}
+
+func (s *Server) logsSignal() logNotifier {
+	if s.logNotify != nil {
+		return s.logNotify
+	}
+	return &s.logFeed
+}
+
 // logRetention is how long runtime logs are kept: SERVERA_LOG_RETENTION, 7 days by default.
 func logRetention() time.Duration {
 	if d, err := time.ParseDuration(os.Getenv("SERVERA_LOG_RETENTION")); err == nil && d >= time.Hour {
@@ -46,9 +117,14 @@ func (s *Server) ingestLogs(lines []protocol.ShippedLog) {
 func (s *Server) runLogWriter(ctx context.Context) {
 	cleanup := time.NewTicker(time.Hour)
 	defer cleanup.Stop()
-	flush := time.NewTicker(500 * time.Millisecond)
+	flushEvery := s.logFlush
+	if flushEvery <= 0 {
+		flushEvery = runtimeLogFlushInterval
+	}
+	flush := time.NewTicker(flushEvery)
 	defer flush.Stop()
 	var pending [][]any
+	dirty := make(map[logKey]struct{})
 	write := func() {
 		if len(pending) == 0 {
 			return
@@ -56,10 +132,18 @@ func (s *Server) runLogWriter(ctx context.Context) {
 		_, err := s.store.db.CopyFrom(ctx, pgx.Identifier{"service_logs"},
 			[]string{"ts", "environment_id", "service_id", "deployment_id", "replica", "stream", "level", "message", "attributes"},
 			pgx.CopyFromRows(pending))
-		if err != nil && ctx.Err() == nil {
-			s.log.Error("store logs", "lines", len(pending), "err", err)
+		if err != nil {
+			if ctx.Err() == nil {
+				s.log.Error("store logs", "lines", len(pending), "err", err)
+			}
+		} else {
+			sig := s.logsSignal()
+			for k := range dirty {
+				sig.notify(k)
+			}
 		}
 		pending = pending[:0]
+		clear(dirty)
 	}
 	var pruning atomic.Bool
 	var pruneWG sync.WaitGroup
@@ -87,6 +171,7 @@ func (s *Server) runLogWriter(ctx context.Context) {
 				// Postgres text cannot hold NUL bytes or invalid UTF-8 sequences.
 				msg = strings.ToValidUTF8(strings.ReplaceAll(msg, "\x00", ""), "")
 				pending = append(pending, []any{l.TS, env, svc, dep, l.Replica, l.Stream, level, msg, raw})
+				dirty[logKey{serviceID: svc, environmentID: env}] = struct{}{}
 			}
 			if len(pending) >= 2000 {
 				write()
@@ -571,6 +656,15 @@ func (s *Server) serviceLines(ctx context.Context, svc, env uuid.UUID, afterTS t
 	return lines, nil
 }
 
+type serviceLinesFunc func(ctx context.Context, svc, env uuid.UUID, afterTS time.Time, afterID int64, limit int, newest bool) ([]storedLine, error)
+
+func (s *Server) fetchServiceLines(ctx context.Context, svc, env uuid.UUID, afterTS time.Time, afterID int64, limit int, newest bool) ([]storedLine, error) {
+	if s.serviceLinesFn != nil {
+		return s.serviceLinesFn(ctx, svc, env, afterTS, afterID, limit, newest)
+	}
+	return s.serviceLines(ctx, svc, env, afterTS, afterID, limit, newest)
+}
+
 // GET /services/{id}/logs?environment=&tail=200[&follow=false]
 //
 // A service's runtime output from the log store (ADR 0020): the last tail lines, then, unless
@@ -586,12 +680,12 @@ func (s *Server) runtimeLogs(w http.ResponseWriter, r *http.Request) {
 	if tail <= 0 || tail > 5000 {
 		tail = 200
 	}
-	lines, err := s.serviceLines(r.Context(), sv.ID, env.ID, time.Time{}, 0, tail, true)
-	if err != nil {
-		s.fail(w, err)
-		return
-	}
 	if r.URL.Query().Get("follow") == "false" {
+		lines, err := s.fetchServiceLines(r.Context(), sv.ID, env.ID, time.Time{}, 0, tail, true)
+		if err != nil {
+			s.fail(w, err)
+			return
+		}
 		var dep *uuid.UUID
 		if d, err := s.store.ActiveDeployment(r.Context(), sv.ID, env.ID); err == nil {
 			dep = &d.ID
@@ -602,6 +696,19 @@ func (s *Server) runtimeLogs(w http.ResponseWriter, r *http.Request) {
 	fl, ok := w.(http.Flusher)
 	if !ok {
 		writeError(w, http.StatusInternalServerError, "streaming unsupported")
+		return
+	}
+	s.streamRuntimeLogs(w, r, fl, sv.ID, env.ID, tail)
+}
+
+func (s *Server) streamRuntimeLogs(w http.ResponseWriter, r *http.Request, fl http.Flusher, svID, envID uuid.UUID, tail int) {
+	// Subscribe before reading the initial tail so lines stored in between are not missed.
+	wake, unsub := s.logsSignal().subscribe(logKey{serviceID: svID, environmentID: envID})
+	defer unsub()
+
+	lines, err := s.fetchServiceLines(r.Context(), svID, envID, time.Time{}, 0, tail, true)
+	if err != nil {
+		s.fail(w, err)
 		return
 	}
 	w.Header().Set("Content-Type", "text/event-stream")
@@ -620,10 +727,30 @@ func (s *Server) runtimeLogs(w http.ResponseWriter, r *http.Request) {
 	} else {
 		lastTS = time.Now().Add(-time.Minute)
 	}
-	poll := time.NewTicker(time.Second)
-	defer poll.Stop()
+	fallbackEvery := s.logFallback
+	if fallbackEvery <= 0 {
+		fallbackEvery = runtimeLogFallbackInterval
+	}
+	fallback := time.NewTicker(fallbackEvery)
+	defer fallback.Stop()
 	beat := time.NewTicker(15 * time.Second)
 	defer beat.Stop()
+
+	const pageLimit = 1000
+	drain := func() {
+		for r.Context().Err() == nil {
+			next, err := s.fetchServiceLines(r.Context(), svID, envID, lastTS, lastID, pageLimit, false)
+			if err != nil || len(next) == 0 {
+				return
+			}
+			lastTS, lastID = next[len(next)-1].TS, next[len(next)-1].ID
+			send(next)
+			if len(next) < pageLimit {
+				return
+			}
+		}
+	}
+
 	for {
 		select {
 		case <-r.Context().Done():
@@ -631,13 +758,11 @@ func (s *Server) runtimeLogs(w http.ResponseWriter, r *http.Request) {
 		case <-beat.C:
 			fmt.Fprint(w, ": keep-alive\n\n")
 			fl.Flush()
-		case <-poll.C:
-			next, err := s.serviceLines(r.Context(), sv.ID, env.ID, lastTS, lastID, 1000, false)
-			if err != nil || len(next) == 0 {
-				continue
-			}
-			lastTS, lastID = next[len(next)-1].TS, next[len(next)-1].ID
-			send(next)
+		case <-wake:
+			drain()
+			fallback.Reset(fallbackEvery)
+		case <-fallback.C:
+			drain()
 		}
 	}
 }

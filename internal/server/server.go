@@ -104,23 +104,28 @@ type Config struct {
 const shutdownGrace = 2 * time.Second
 
 type Server struct {
-	takeovers    takeoverState // automatic takeover (ADR 0033)
-	cfg          Config
-	cronRunning  sync.Map                   // "serviceID/envID" of cron services with a run in progress
-	logQueue     chan []protocol.ShippedLog // shipped runtime logs on their way to the store
-	log          *slog.Logger
-	store        *Store
-	hub          *Hub
-	live         liveFeed // changes the dashboard follows (livechanges.go)
-	deployer     *deployer
-	ciKick       chan struct{} // wakes the Wait for CI loop (waitci.go)
-	previewKick  chan struct{} // wakes the pull request previews loop (previews.go)
-	github       *ghClient
-	cli          *cliLogins
-	monitors     *monitorTracker
-	platform     *platformMonitor
-	web          http.Handler
-	loginLimiter *limiter
+	takeovers      takeoverState // automatic takeover (ADR 0033)
+	cfg            Config
+	cronRunning    sync.Map                   // "serviceID/envID" of cron services with a run in progress
+	logQueue       chan []protocol.ShippedLog // shipped runtime logs on their way to the store
+	log            *slog.Logger
+	store          *Store
+	hub            *Hub
+	live           liveFeed // changes the dashboard follows (livechanges.go)
+	logFeed        logFeed
+	logNotify      logNotifier   // optional override (e.g. Postgres LISTEN/NOTIFY); defaults to &s.logFeed
+	logFallback    time.Duration // optional fallback interval for runtimeLogs; defaults to runtimeLogFallbackInterval
+	logFlush       time.Duration // optional flush interval for runLogWriter; defaults to runtimeLogFlushInterval
+	serviceLinesFn serviceLinesFunc
+	deployer       *deployer
+	ciKick         chan struct{} // wakes the Wait for CI loop (waitci.go)
+	previewKick    chan struct{} // wakes the pull request previews loop (previews.go)
+	github         *ghClient
+	cli            *cliLogins
+	monitors       *monitorTracker
+	platform       *platformMonitor
+	web            http.Handler
+	loginLimiter   *limiter
 	// lastReqs is when each service was last asked for, from the agents (ADR 0066).
 	lastReqs lastRequests
 	// accountLimiter caps failed sign-ins per account, whatever address they come from.
