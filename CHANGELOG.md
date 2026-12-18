@@ -38,6 +38,9 @@ How to write an entry:
 - **Faster, lighter live service logs.** Streaming a service's live logs now wakes up as soon as
   new lines are stored instead of polling the database every second, cutting steady-state database
   queries while a log stream is open and reducing delivery delay.
+- **Lower database write load from active sessions.** Signed-in sessions now record activity at
+  most once per minute instead of updating the database on every request, while still enforcing
+  session expiry, revocation, and disabled accounts immediately.
 
 ## v0.1.0-rc.26 (2026-12-18)
 

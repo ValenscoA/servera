@@ -492,17 +492,31 @@ func (s *Store) CreateSession(ctx context.Context, idHash []byte, userID uuid.UU
 	return err
 }
 
+const sessionTouchInterval = time.Minute
+
 // SessionUser returns the user of a valid session and slides its expiry, never past maxAge
-// from its creation.
+// from its creation. Expiry, maxAge, and disabled-user status are checked on every call;
+// last_seen_at and the sliding expiry are written at most once per sessionTouchInterval.
 func (s *Store) SessionUser(ctx context.Context, idHash []byte, ttl, maxAge time.Duration) (uuid.UUID, error) {
 	var uid uuid.UUID
-	// A session started through a provider keeps its day (ADR 0065); a password session slides.
-	err := s.db.QueryRow(ctx, `UPDATE sessions SET last_seen_at=now(),
-		expires_at=CASE WHEN sso THEN expires_at ELSE least(greatest(expires_at, now()+make_interval(secs => $2)), created_at+make_interval(secs => $3)) END
-		WHERE id_hash=$1 AND expires_at > now() AND created_at > now()-make_interval(secs => $3)
-			AND NOT EXISTS (SELECT 1 FROM users u WHERE u.id=sessions.user_id AND u.disabled_at IS NOT NULL) RETURNING user_id`,
-		idHash, ttl.Seconds(), maxAge.Seconds()).Scan(&uid)
-	return uid, mapErr(err)
+	var stale bool
+	err := s.db.QueryRow(ctx, `SELECT s.user_id, s.last_seen_at <= now() - make_interval(secs => $3)
+		FROM sessions s
+		WHERE s.id_hash=$1 AND s.expires_at > now() AND s.created_at > now()-make_interval(secs => $2)
+			AND NOT EXISTS (SELECT 1 FROM users u WHERE u.id=s.user_id AND u.disabled_at IS NOT NULL)`,
+		idHash, maxAge.Seconds(), sessionTouchInterval.Seconds()).Scan(&uid, &stale)
+	if err != nil {
+		return uuid.Nil, mapErr(err)
+	}
+	if stale {
+		// A session started through a provider keeps its day (ADR 0065); a password session slides.
+		_, _ = s.db.Exec(ctx, `UPDATE sessions SET last_seen_at=now(),
+			expires_at=CASE WHEN sso THEN expires_at ELSE least(greatest(expires_at, now()+make_interval(secs => $2)), created_at+make_interval(secs => $3)) END
+			WHERE id_hash=$1 AND last_seen_at <= now() - make_interval(secs => $4)
+				AND expires_at > now() AND created_at > now()-make_interval(secs => $3)`,
+			idHash, ttl.Seconds(), maxAge.Seconds(), sessionTouchInterval.Seconds())
+	}
+	return uid, nil
 }
 
 // DeleteExpiredSessions removes sessions that can no longer be used.
