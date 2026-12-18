@@ -2012,6 +2012,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/services/{serviceID}/bucket/cors": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** @description Lets browsers on any site use the bucket with presigned URLs (CORS), or stops them. Takes effect at once in the environment. */
+        put: operations["putBucketCORS"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/services/{serviceID}/bucket/credentials": {
         parameters: {
             query?: never;
@@ -3850,12 +3867,17 @@ export interface components {
             /** @enum {string} */
             restoreState: "running" | "succeeded" | "failed" | "";
         };
+        BucketConfig: {
+            cors: boolean;
+        };
         BucketInfo: {
             /** @description Available to project members and admins. */
             accessKeyId?: string;
             /** @description The off-site copy and the last restore from it. */
             backup?: components["schemas"]["BucketBackupInfo"];
             bucket: string;
+            /** @description Whether browsers on any site may use the bucket (ADR 0080); absent when Servera leaves its CORS rule alone. */
+            cors?: boolean;
             /** Format: date-time */
             createdAt: string;
             endpoint: string;
@@ -6092,12 +6114,16 @@ export interface components {
             /** @enum {string} */
             type: "sftp" | "s3";
         };
+        PutBucketCORSRequest: {
+            cors: boolean;
+        };
         PutChecklistRequest: {
             dismissed?: boolean;
             offsiteNoticeDismissed?: boolean;
         };
         PutConfigRequest: {
             backup: components["schemas"]["BackupConfig"];
+            bucket?: components["schemas"]["BucketConfig"];
             build: components["schemas"]["BuildConfig"];
             database?: components["schemas"]["DatabaseConfig"];
             deploy: components["schemas"]["DeployConfig"];
@@ -6616,6 +6642,7 @@ export interface components {
         };
         ServiceConfig: {
             backup: components["schemas"]["BackupConfig"];
+            bucket?: components["schemas"]["BucketConfig"];
             build: components["schemas"]["BuildConfig"];
             database?: components["schemas"]["DatabaseConfig"];
             deploy: components["schemas"]["DeployConfig"];
@@ -12148,6 +12175,42 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["BucketInfo"];
+                };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    putBucketCORS: {
+        parameters: {
+            query: {
+                environment: string;
+            };
+            header?: never;
+            path: {
+                serviceID: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PutBucketCORSRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BucketConfig"];
                 };
             };
             default: {

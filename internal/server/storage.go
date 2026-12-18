@@ -363,6 +363,13 @@ func (d *deployer) deployBucket(ctx context.Context, dep Deployment, sv Service)
 	} else {
 		d.logf(dep.ID, "deploy", "Bucket %s is ready", b.BucketName)
 	}
+	if err := d.srv.applyBucketCORS(ctx, b, dep.Config); err != nil {
+		d.fail(dep, fmt.Errorf("set the bucket's CORS rule: %w", err))
+		return
+	}
+	if c := dep.Config.Bucket; c != nil && c.CORS {
+		d.logf(dep.ID, "deploy", "Browsers on any site may use it with presigned URLs (CORS)")
+	}
 	if err := d.srv.store.ActivateDeployment(ctx, dep); err != nil {
 		d.fail(dep, err)
 		return
@@ -495,6 +502,7 @@ type bucketInfo struct {
 	Objects         *int64            `json:"objects,omitempty"`
 	SizeBytes       *int64            `json:"sizeBytes,omitempty"`
 	Backup          *bucketBackupInfo `json:"backup,omitempty" description:"The off-site copy and the last restore from it."`
+	CORS            *bool             `json:"cors,omitempty" description:"Whether browsers on any site may use the bucket (ADR 0080); absent when Servera leaves its CORS rule alone."`
 }
 
 type resetBucketCredentialsResponse struct {
@@ -534,6 +542,10 @@ func (s *Server) getBucket(w http.ResponseWriter, r *http.Request) {
 		out.Objects, out.SizeBytes = &info.Objects, &info.Bytes
 	}
 	out.Backup = s.store.bucketBackupStatus(r.Context(), sv.ID, env.ID)
+	if inst, err := s.store.GetInstance(r.Context(), sv.ID, env.ID); err == nil && inst.Config.Bucket != nil {
+		on := inst.Config.Bucket.CORS
+		out.CORS = &on
+	}
 	writeJSON(w, http.StatusOK, out)
 }
 

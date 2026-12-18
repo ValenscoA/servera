@@ -44,6 +44,7 @@ service to the services it reaches.
 | `image` | an image service |
 | `build` | a service without a source: connect it to its repository afterwards (the root directory is the build context) |
 | an official `postgres`, `mysql`, `mariadb`, `redis`/`valkey` or `mongo` image (also `postgis/postgis`, `pgvector/pgvector`, `timescale/timescaledb`) | a managed database of the same major, or the nearest newer one Servera offers |
+| an S3 server (`minio/minio`, `quay.io/minio/minio`, `bitnami/minio`, `pgsty/silo`, `rustfs/rustfs`) the other services use as one bucket | a [bucket](buckets.md#from-a-compose-file); a `minio/mc` service that creates the bucket is left out |
 | `environment` | variables |
 | `ports` | the first published HTTP port gets a generated domain; a database or other TCP port is offered a TCP proxy |
 | `expose`, or the image's own exposed port | the service's port |
@@ -83,6 +84,12 @@ Every image is looked up in its registry while the preview is drawn. One the reg
 have, or has only behind a login, is flagged on its service before anything is created: its
 deployment would fail. A file that is not valid YAML says so under the editor, and the line the
 parser stopped at is marked (**Go to Line** jumps there).
+
+**S3 servers.** MinIO and the like become a Servera bucket when the services that use them name one
+bucket (`AWS_S3_BUCKET_NAME`, `S3_BUCKET`…): those services get the bucket's endpoint, key, name
+and region in place of the file's, each rewrite shown in the preview. With two bucket names, or
+none (an app that creates its own buckets), it stays a container and the preview says why. Turn
+**Servera bucket** off to keep the file's image ([ADR 0080](../adr/0080-s3-servers-in-compose-files-become-buckets.md)).
 
 An imported database starts empty. To bring data along, restore a dump from its Backups tab, or
 import the project from Railway with its data ([guide](import-from-railway.md)).

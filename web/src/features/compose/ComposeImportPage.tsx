@@ -464,13 +464,15 @@ function Variables({
 
 /** What the import makes, in one line, and what it leaves out. */
 function Summary({ plan }: { plan: ComposePlan }) {
-  const dbs = plan.services.filter((s) => s.managed).length
+  const dbs = plan.services.filter((s) => s.managed && s.database !== 'bucket').length
+  const buckets = plan.services.filter((s) => s.managed && s.database === 'bucket').length
   const domains = plan.services.filter((s) => s.public === 'domain').length
   const builds = plan.services.filter((s) => s.build).length
   const notes = plan.services.reduce((n, s) => n + (s.notCarried?.length ?? 0), 0)
   const parts = [
     pluralize(plan.services.length, 'service'),
     dbs ? pluralize(dbs, 'managed database') : '',
+    buckets ? pluralize(buckets, 'bucket') : '',
     domains ? pluralize(domains, 'domain') : '',
     builds ? `${builds} to connect to a repository` : '',
   ].filter(Boolean)

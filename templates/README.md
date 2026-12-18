@@ -27,6 +27,13 @@ A template is created exactly as importing its file would create it ([Compose gu
   helper the app reaches privately (a model server, a worker) publishes none. The app on a domain is
   listed first, whatever its name.
 - **Named volumes become volumes.** A database's own volume is replaced by the managed one.
+- **An S3 server becomes a bucket.** For an app that keeps its files in S3, ship MinIO beside it
+  (`minio/minio`, with `MINIO_ROOT_USER` and `MINIO_ROOT_PASSWORD`) and name one bucket in the app's
+  variables: Servera creates a bucket instead, open to browser uploads, and gives the app its
+  endpoint, key, name and region; a `minio/mc` service that creates the bucket is left out
+  ([ADR 0080](../docs/adr/0080-s3-servers-in-compose-files-become-buckets.md)). Keep the app on
+  path-style URLs. Creating such a template needs object storage on the installation, and its
+  description says the files live on the control plane's disk.
 
 ## Secrets
 

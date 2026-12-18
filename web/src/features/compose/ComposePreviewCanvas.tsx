@@ -18,7 +18,7 @@ import { ConnectionEdge, type ConnectionEdgeType, type ConnectionState } from '@
 import { NODE_WIDTH } from '@/features/project/canvasLayout'
 import { cn } from '@/lib/cn'
 import type { ComposePreview, ComposeService, SourceConfig } from '@/lib/types'
-import { becomes } from './composeText'
+import { becomes, plannedKind } from './composeText'
 
 type PreviewNodeData = { service: ComposeService; dimmed: boolean; linked: boolean }
 type PreviewNodeType = Node<PreviewNodeData, 'planned'>
@@ -31,7 +31,11 @@ const PUBLIC = {
 
 const PlannedNode = memo(function PlannedNode({ data, selected }: NodeProps<PreviewNodeType>) {
   const { service: s, dimmed, linked } = data
-  const pub = s.build ? { icon: Wrench, label: 'Needs its repository' } : PUBLIC[s.public]
+  const pub = s.build
+    ? { icon: Wrench, label: 'Needs its repository' }
+    : s.managed && s.database === 'bucket'
+      ? { icon: HardDrive, label: 'Storage endpoint' }
+      : PUBLIC[s.public]
   const volume = s.volumes?.[0]
   const notes = s.notCarried?.length ?? 0
   return (
@@ -61,7 +65,7 @@ const PlannedNode = memo(function PlannedNode({ data, selected }: NodeProps<Prev
       >
         <div className="flex items-start gap-3.5">
           <ServiceIcon
-            service={{ kind: s.managed ? 'database' : 'app', template: s.managed ? (s.database ?? '') : '', icon: s.managed ? (s.database ?? '') : '' }}
+            service={plannedKind(s)}
             source={(s.image ? { type: 'image', image: s.image } : { type: s.build ? 'repo' : '' }) as SourceConfig}
             className="mt-0.5 size-7 bg-transparent [&_img]:size-[28px] [&_svg]:size-[22px]"
           />

@@ -5,7 +5,7 @@ import { IconButton } from '@/components/ui/IconButton'
 import { Switch } from '@/components/ui/Input'
 import { cn } from '@/lib/cn'
 import type { ComposePublic, ComposeService, SourceConfig } from '@/lib/types'
-import { becomes, DATABASE_NAMES } from './composeText'
+import { becomes, DATABASE_NAMES, plannedKind } from './composeText'
 
 const SECRET = /(password|passwd|secret|token|_key$|^key$|apikey|api_key|private)/i
 
@@ -24,6 +24,7 @@ export function ComposeInspector({
   const rewritten = new Map((s.rewrites ?? []).map((r) => [r.variable, r]))
   const vars = Object.entries(s.variables).sort(([a], [b]) => a.localeCompare(b))
   const canDomain = !s.managed && !s.build
+  const bucket = s.managed && s.database === 'bucket'
   return (
     <aside
       aria-label={`${s.name} in the import`}
@@ -31,7 +32,7 @@ export function ComposeInspector({
     >
       <header className="flex items-start gap-3.5 border-b border-border px-5 pt-5 pb-4">
         <ServiceIcon
-          service={{ kind: s.managed ? 'database' : 'app', template: s.managed ? (s.database ?? '') : '', icon: s.managed ? (s.database ?? '') : '' }}
+          service={plannedKind(s)}
           source={(s.image ? { type: 'image', image: s.image } : { type: s.build ? 'repo' : '' }) as SourceConfig}
           className="mt-0.5 size-7 bg-transparent [&_img]:size-[28px] [&_svg]:size-[22px]"
         />
@@ -49,54 +50,62 @@ export function ComposeInspector({
           <Section>
             <div className="flex items-start gap-3">
               <div className="min-w-0 flex-1">
-                <p className="text-lead font-medium">Managed database</p>
+                <p className="text-lead font-medium">{s.database === 'bucket' ? 'Servera bucket' : 'Managed database'}</p>
                 <p className="mt-0.5 text-caption leading-snug text-fg-muted">
-                  {s.managed
-                    ? `${DATABASE_NAMES[s.database]} ${s.version}, with daily backups, point-in-time recovery, the database browser and upgrades. Its credentials come from the file.`
-                    : `The file's image as it is (${s.image}): a plain container, without backups.`}
+                  {!s.managed
+                    ? `The file's image as it is (${s.image}): a plain container, without backups.`
+                    : s.database === 'bucket'
+                      ? 'One bucket with its own key, copied off-site every hour. The services that use it get its endpoint and key, and browsers may upload to it.'
+                      : `${DATABASE_NAMES[s.database]} ${s.version}, with daily backups, point-in-time recovery, the database browser and upgrades. Its credentials come from the file.`}
                 </p>
               </div>
-              <Switch label="Managed database" checked={s.managed} onChange={onManaged} />
+              <Switch label={s.database === 'bucket' ? 'Servera bucket' : 'Managed database'} checked={s.managed} onChange={onManaged} />
             </div>
           </Section>
         )}
 
-        <Section title="From outside">
-          <div role="radiogroup" aria-label="Reached from outside" className="grid grid-cols-3 gap-1 rounded-control bg-surface-2 p-1">
-            {(
-              [
-                { value: 'domain', label: 'Domain', icon: Globe, disabled: !canDomain },
-                { value: 'tcp', label: 'TCP proxy', icon: EthernetPort, disabled: !!s.build },
-                { value: '', label: 'Private', icon: Lock, disabled: false },
-              ] as const
-            ).map((o) => (
-              <button
-                key={o.label}
-                type="button"
-                role="radio"
-                aria-checked={s.public === o.value}
-                disabled={o.disabled}
-                onClick={() => onPublic(o.value)}
-                className={cn(
-                  'flex h-8 items-center justify-center gap-1.5 rounded-control text-caption font-medium transition-[background-color,color,box-shadow] duration-150 disabled:opacity-40',
-                  s.public === o.value
-                    ? 'bg-[var(--segment)] text-fg shadow-[0_1px_3px_rgb(0_0_0/0.12),0_0_0_0.5px_var(--border)]'
-                    : 'text-fg-muted enabled:hover:text-fg',
-                )}
-              >
-                <o.icon className="size-3.5" aria-hidden />
-                {o.label}
-              </button>
-            ))}
-          </div>
-          <p className="mt-2 text-caption leading-snug text-fg-muted">
-            {s.public === 'domain'
-              ? `A generated domain with HTTPS, to port ${s.port || 'PORT'}.`
-              : s.public === 'tcp'
-                ? 'A public port with TLS, and a *_PUBLIC_URL variable for databases.'
-                : `Reached by other services as ${s.slug}${s.port ? `:${s.port}` : ''}, and nothing outside.`}
-          </p>
-        </Section>
+        {bucket ? (
+          <Section title="From outside">
+            <p className="text-caption leading-snug text-fg-muted">Through the storage endpoint, with the bucket's own key.</p>
+          </Section>
+        ) : (
+          <Section title="From outside">
+            <div role="radiogroup" aria-label="Reached from outside" className="grid grid-cols-3 gap-1 rounded-control bg-surface-2 p-1">
+              {(
+                [
+                  { value: 'domain', label: 'Domain', icon: Globe, disabled: !canDomain },
+                  { value: 'tcp', label: 'TCP proxy', icon: EthernetPort, disabled: !!s.build },
+                  { value: '', label: 'Private', icon: Lock, disabled: false },
+                ] as const
+              ).map((o) => (
+                <button
+                  key={o.label}
+                  type="button"
+                  role="radio"
+                  aria-checked={s.public === o.value}
+                  disabled={o.disabled}
+                  onClick={() => onPublic(o.value)}
+                  className={cn(
+                    'flex h-8 items-center justify-center gap-1.5 rounded-control text-caption font-medium transition-[background-color,color,box-shadow] duration-150 disabled:opacity-40',
+                    s.public === o.value
+                      ? 'bg-[var(--segment)] text-fg shadow-[0_1px_3px_rgb(0_0_0/0.12),0_0_0_0.5px_var(--border)]'
+                      : 'text-fg-muted enabled:hover:text-fg',
+                  )}
+                >
+                  <o.icon className="size-3.5" aria-hidden />
+                  {o.label}
+                </button>
+              ))}
+            </div>
+            <p className="mt-2 text-caption leading-snug text-fg-muted">
+              {s.public === 'domain'
+                ? `A generated domain with HTTPS, to port ${s.port || 'PORT'}.`
+                : s.public === 'tcp'
+                  ? 'A public port with TLS, and a *_PUBLIC_URL variable for databases.'
+                  : `Reached by other services as ${s.slug}${s.port ? `:${s.port}` : ''}, and nothing outside.`}
+            </p>
+          </Section>
+        )}
 
         <Section title="Runs">
           <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 text-caption">
@@ -110,7 +119,9 @@ export function ComposeInspector({
               <Fact label="Limits" value={[s.cpus ? `${s.cpus} CPU` : '', s.memoryMB ? `${s.memoryMB} MB` : ''].filter(Boolean).join(' · ')} />
             )}
             {s.restart && <Fact label="Restart" value={s.restart} />}
-            {s.managed && <Fact label="Data" value="its own volume, backed up every day" />}
+            {s.managed && (
+              <Fact label="Data" value={bucket ? 'a bucket, copied off-site every hour' : 'its own volume, backed up every day'} />
+            )}
           </dl>
         </Section>
 

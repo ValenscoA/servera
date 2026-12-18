@@ -47,6 +47,27 @@ Use **path-style** URLs (`endpoint/bucket/key`); most SDKs need one option for t
 Presigned URLs, multipart uploads and the usual object operations work. There are no public
 buckets: share files with presigned URLs, or serve them through your app.
 
+## From a Compose file
+
+An app's Compose file that ships MinIO (or its fork Silo, or RustFS) gets a bucket in its place,
+whether you import the file or create one of the templates that need one
+([ADR 0080](../adr/0080-s3-servers-in-compose-files-become-buckets.md)):
+
+- The services that use it get the bucket's `ENDPOINT`, `ACCESS_KEY_ID`, `SECRET_ACCESS_KEY`,
+  `BUCKET` and `REGION` in place of the file's URL, root user, root password, bucket name and
+  region. A `minio/mc` service that only created the bucket is left out.
+- **Browser uploads** are on for such a bucket: web pages on any site may use it with presigned
+  URLs and signed requests (CORS), as apps that upload from the browser need. Every request still
+  needs a signature. Turn it off in the **Bucket** tab; buckets you create yourself have it off and
+  keep whatever CORS rule you set on them.
+- The app gets the bucket's own key, not MinIO's root credentials: it cannot create other buckets.
+  An app that does at run time fails with *Access Denied*; keep its MinIO a container by turning
+  **Servera bucket** off in the import preview.
+- A variable that names MinIO's host without a URL (`MINIO_ENDPOINT=minio:9000`) is listed in the
+  preview: set it to the host of `ENDPOINT`, and the app's SSL setting to match its scheme.
+- Path-style addressing stays the app's own setting, which these files usually set already
+  (`AWS_S3_FORCE_PATH_STYLE`, `S3_FORCE_PATH_STYLE`…).
+
 ## Credentials
 
 The **Bucket** tab shows the endpoint, the credentials and the bucket's size. `servera bucket

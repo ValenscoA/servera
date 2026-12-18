@@ -43,7 +43,7 @@ record supersedes an earlier one.
 | [0035](0035-volume-backups.md) | Backups of app volumes | Accepted |
 | [0036](0036-mysql-point-in-time-recovery.md) | Point-in-time recovery for MySQL and MariaDB | Accepted |
 | [0037](0037-tls-for-tcp-proxies.md) | TLS for databases reached through a TCP proxy | Accepted |
-| [0038](0038-docker-compose-import.md) | Importing a Docker Compose file | Accepted |
+| [0038](0038-docker-compose-import.md) | Importing a Docker Compose file | Accepted (amended by 0080) |
 | [0039](0039-removing-deleted-volumes.md) | Removing the data of deleted volumes | Accepted |
 | [0040](0040-templates-as-compose-files.md) | Templates are Compose files | Accepted |
 | [0041](0041-pull-request-previews.md) | Pull request previews | Accepted |
@@ -83,6 +83,9 @@ record supersedes an earlier one.
 | [0075](0075-iphone-app-and-push-relay.md) | The iPhone app and its push relay | Accepted |
 | [0076](0076-previous-data-retention.md) | Keeping only the latest previous data of a database on each server | Accepted |
 | [0077](0077-phone-notifications.md) | Phone notifications: grants, encryption and what a phone receives | Accepted |
+| [0078](0078-root-directory-watch-scope.md) | A push deploys a service with a root directory only when it changes that directory | Accepted |
+| [0079](0079-paired-apps-confirm-the-password.md) | A paired app reaches the dashboard-only settings after confirming the password | Accepted |
+| [0080](0080-s3-servers-in-compose-files-become-buckets.md) | An S3 server in a Compose file becomes a bucket | Accepted |
 
 ## Template
 

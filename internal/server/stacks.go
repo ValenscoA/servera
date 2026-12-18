@@ -173,7 +173,8 @@ func planStack(ctx context.Context, st Stack, values map[string]string) (*compos
 			return nil, err
 		}
 	}
-	return compose.Parse(ctx, []byte(st.content), values, compose.Options{Offered: offeredVersions})
+	// A template is described as it is created where object storage is on: its S3 server is a bucket.
+	return compose.Parse(ctx, []byte(st.content), values, compose.Options{Offered: offeredVersions, Buckets: true})
 }
 
 // stackSecrets are new values for a template's variables without a default: its secrets.
@@ -269,6 +270,10 @@ func (s *Server) createStack(w http.ResponseWriter, r *http.Request) {
 	st, ok := stackByKey(chi.URLParam(r, "key"))
 	if !ok {
 		s.fail(w, ErrNotFound)
+		return
+	}
+	if !s.storageEnabled() && slices.ContainsFunc(st.Services, func(ss StackService) bool { return ss.Database == compose.Bucket }) {
+		s.fail(w, validationError{fmt.Errorf("%s keeps its files in a bucket, and %w", st.Name, errStorageDisabled)})
 		return
 	}
 	existing, err := s.store.ListServices(r.Context(), p.ID)

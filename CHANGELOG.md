@@ -32,6 +32,13 @@ How to write an entry:
 - **AnythingLLM template.** Chat with your documents and run agents on the LLM provider you
   choose, in one step: AnythingLLM with its built-in vector database on a volume, locked with a
   generated instance password from the first minute.
+- **MinIO in a Compose file becomes a bucket.** An app's Compose file that ships MinIO, Silo or
+  RustFS now imports with a Servera bucket in its place, backed up off-site like any bucket. The
+  app is given the bucket's endpoint, key, name and region, and the `minio/mc` service that only
+  created the bucket is left out. Templates can now ship apps that keep their files in S3. Such a
+  bucket lets browsers upload with presigned URLs (CORS), which its **Bucket** tab can turn off
+  ([guide](docs/guides/buckets.md#from-a-compose-file),
+  [ADR 0080](docs/adr/0080-s3-servers-in-compose-files-become-buckets.md)).
 
 ### Changed
 

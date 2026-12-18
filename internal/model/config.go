@@ -23,6 +23,15 @@ type ServiceConfig struct {
 	Networking NetworkingConfig `json:"networking"`
 	Backup     BackupConfig     `json:"backup"`
 	Database   *DatabaseConfig  `json:"database,omitempty"`
+	Bucket     *BucketConfig    `json:"bucket,omitempty"`
+}
+
+// BucketConfig is what a bucket service sets on its buckets (ADR 0080).
+type BucketConfig struct {
+	// CORS lets browsers on any site use the bucket with presigned URLs and signed requests, for
+	// apps that upload from the browser. Set on every deploy of the bucket; a bucket without this
+	// setting keeps whatever CORS rule it has.
+	CORS bool `json:"cors"`
 }
 
 // DatabaseConfig is what a database template's service declares about itself (ADR 0027).

@@ -11,6 +11,10 @@
 #   7. deleting the bucket service revokes its key at once, and its data is removed after the
 #      purge delay (shortened to 0 for the test; 48 hours normally)
 #   8. the CLI: bucket create, list, credentials and delete
+#   9. a Compose file's MinIO becomes a bucket (ADR 0080): the minio/mc service is left out, the
+#      app's variables resolve to the bucket's endpoint, key, name and region and work, and the
+#      bucket answers a browser's preflight and presigned requests with CORS, which a bucket made by
+#      hand does not
 #
 # Usage: make build-cli && scripts/storage-test.sh
 set -euo pipefail
@@ -96,6 +100,17 @@ CODE=$(curl -sS -o /dev/null -w '%{http_code}' "$EP/$NAME/dir/hello.txt")
 [ "$CODE" = 403 ] && ok "anonymous access refused (403)" || fail "anonymous access answered $CODE"
 for _ in $(seq 1 20); do [ "$(api GET "/services/$UP/bucket?environment=$ENV" | json 'd.get("objects", 0)')" = 1 ] && break; sleep 1; done
 [ "$(api GET "/services/$UP/bucket?environment=$ENV" | json 'd.get("objects", 0)')" = 1 ] && ok "usage counts the object" || fail "usage"
+# Garage answers every preflight (OPTIONS) with "allow"; a browser still drops a response that
+# lacks Access-Control-Allow-Origin, which Garage adds only where a CORS rule matches.
+# preflight URL: the Access-Control-Allow-Origin a browser's PUT preflight gets.
+preflight() {
+  curl -sS -o /dev/null -D - -X OPTIONS "$1" -H "Origin: https://app.example.com" \
+    -H "Access-Control-Request-Method: PUT" -H "Access-Control-Request-Headers: content-type" |
+    tr -d '\r' | sed -n 's/^[Aa]ccess-[Cc]ontrol-[Aa]llow-[Oo]rigin: //p'
+}
+# cors_get URL: the Access-Control-Allow-Origin a browser's request (a presigned GET) gets.
+cors_get() { curl -sS -o /dev/null -D - "$1" -H "Origin: https://app.example.com" | tr -d '\r' | sed -n 's/^[Aa]ccess-[Cc]ontrol-[Aa]llow-[Oo]rigin: //p'; }
+[ -z "$(cors_get "$URLSIGNED")" ] && ok "a bucket made by hand gives browsers no CORS" || fail "a hand-made bucket has a CORS rule"
 
 step "2. Isolation between buckets"
 OTHER=$(api POST "/projects/$PID/services" '{"template":"bucket","name":"Other"}' | json 'd["id"]')
@@ -191,6 +206,73 @@ for _ in $(seq 1 20); do garage_buckets | grep -c "$NAME" >/dev/null || break; s
 if garage_buckets | grep -c "$NAME" >/dev/null; then fail "deleted bucket's data still there after the purge delay"; fi
 ok "data removed after the purge delay"
 garage_buckets | grep -c "$ONAME" >/dev/null && ok "other buckets untouched" || fail "another bucket was removed"
+
+step "9. A Compose file's MinIO becomes a bucket"
+cat >"$WORK/minio.yml" <<'EOF2'
+services:
+  uploader:
+    image: nginx:alpine
+    ports: ["80:80"]
+    environment:
+      AWS_S3_ENDPOINT_URL: http://minio:9000
+      AWS_S3_BUCKET_NAME: uploads
+      AWS_ACCESS_KEY_ID: ${MINIO_USER:-files}
+      AWS_SECRET_ACCESS_KEY: ${MINIO_PASSWORD}
+      AWS_REGION: us-east-1
+    depends_on: [minio]
+  minio:
+    image: minio/minio
+    command: server /data --console-address ":9001"
+    ports: ["9000:9000", "9001:9001"]
+    environment:
+      MINIO_ROOT_USER: ${MINIO_USER:-files}
+      MINIO_ROOT_PASSWORD: ${MINIO_PASSWORD}
+    volumes: [minio:/data]
+  createbuckets:
+    image: minio/mc
+    depends_on: [minio]
+    entrypoint: ["/bin/sh", "-c", "mc alias set local http://minio:9000 files $$MINIO_PASSWORD && mc mb -p local/uploads"]
+volumes:
+  minio:
+EOF2
+CBODY=$(python3 -c "import json,sys; print(json.dumps({'content': open(sys.argv[1]).read(), 'values': {'MINIO_PASSWORD': 'not-a-real-password'}}))" "$WORK/minio.yml")
+PV=$(api POST /compose/preview "$CBODY")
+[ "$(echo "$PV" | json '[s.get("database","") for s in d["plan"]["services"] if s["name"]=="minio"][0]')" = bucket ] && ok "MinIO is planned as a bucket" || fail "MinIO is not a bucket: $PV"
+[ "$(echo "$PV" | json '",".join(x["name"] for x in d["plan"].get("skipped",[]))')" = createbuckets ] && ok "the minio/mc service is left out" || fail "createbuckets was not skipped"
+api POST "/projects/$PID/compose" "$CBODY" >/dev/null
+sid() { docker exec servera-db psql -U servera -d servera -tAc "SELECT id FROM services WHERE project_id='$PID' AND slug='$1' AND deleted_at IS NULL"; }
+FILES=$(sid minio); WEB=$(sid uploader)
+[ "$(docker exec servera-db psql -U servera -d servera -tAc "SELECT kind FROM services WHERE id='$FILES'")" = bucket ] && ok "it was created as a bucket service" || fail "minio is not a bucket service"
+FB=$(bucket "$FILES" "$ENV")
+FNAME=$(echo "$FB" | json 'd["bucket"]'); FKEY=$(echo "$FB" | json 'd["accessKeyId"]'); FSECRET=$(echo "$FB" | json 'd["secretAccessKey"]')
+[ "$(echo "$FB" | json 'd.get("cors")')" = True ] && ok "its CORS setting is on" || fail "the bucket's CORS setting: $FB"
+# The app's environment, as its container sees it.
+# The dev stack's servers are this host and the node containers; the app runs on one of them.
+appenv() {
+  local c="" n=""
+  for _ in $(seq 1 60); do
+    for n in "" servera-node2 servera-node3; do
+      c=$(${n:+docker exec $n} docker ps -q --filter "label=dev.servera.service=$WEB" --filter "label=dev.servera.environment=$ENV" 2>/dev/null | head -1)
+      [ -n "$c" ] && break 2
+    done
+    sleep 2
+  done
+  [ -n "$c" ] || fail "uploader is not running"
+  ${n:+docker exec $n} docker exec "$c" printenv "$1"
+}
+[ "$(appenv AWS_S3_ENDPOINT_URL)" = "$EP" ] && ok "the app's endpoint is the bucket's" || fail "endpoint: $(appenv AWS_S3_ENDPOINT_URL)"
+[ "$(appenv AWS_S3_BUCKET_NAME)" = "$FNAME" ] && ok "the app's bucket name is the bucket's ($FNAME)" || fail "bucket name: $(appenv AWS_S3_BUCKET_NAME)"
+[ "$(appenv AWS_ACCESS_KEY_ID)" = "$FKEY" ] && [ "$(appenv AWS_SECRET_ACCESS_KEY)" = "$FSECRET" ] && ok "the app has the bucket's own key" || fail "the app's key is not the bucket's"
+[ "$(appenv AWS_REGION)" = servera ] && ok "the app's region is the endpoint's" || fail "region: $(appenv AWS_REGION)"
+s3 "$(appenv AWS_ACCESS_KEY_ID)" "$(appenv AWS_SECRET_ACCESS_KEY)" "$(appenv AWS_S3_ENDPOINT_URL)" s3 cp hello.txt "s3://$(appenv AWS_S3_BUCKET_NAME)/hello.txt" >/dev/null &&
+  ok "an upload with the app's own variables works" || fail "upload with the app's variables"
+[ "$(preflight "$EP/$FNAME/new.txt")" = "*" ] && ok "a browser's preflight for a PUT is allowed" || fail "preflight: $(preflight "$EP/$FNAME/new.txt")"
+FSIGNED=$(s3 "$FKEY" "$FSECRET" "$EP" s3 presign "s3://$FNAME/hello.txt" --expires-in 300)
+[ "$(cors_get "$FSIGNED")" = "*" ] && ok "a presigned request from a browser gets CORS headers" || fail "presigned GET with an Origin: '$(cors_get "$FSIGNED")'"
+api PUT "/services/$FILES/bucket/cors?environment=$ENV" '{"cors":false}' >/dev/null
+[ -z "$(cors_get "$FSIGNED")" ] && ok "turning browser uploads off takes effect at once" || fail "CORS still answers after turning it off"
+api PUT "/services/$FILES/bucket/cors?environment=$ENV" '{"cors":true}' >/dev/null
+[ "$(cors_get "$FSIGNED")" = "*" ] && ok "and back on" || fail "CORS did not come back"
 
 step "8. CLI"
 [ -x "$CLI" ] || fail "build the CLI first: make build-cli"

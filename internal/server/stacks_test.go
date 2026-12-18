@@ -43,7 +43,7 @@ func TestTemplates(t *testing.T) {
 		}
 		checkIcon(t, st.Key)
 
-		plan, err := compose.Parse(context.Background(), []byte(st.content), nil, compose.Options{Offered: offeredVersions})
+		plan, err := compose.Parse(context.Background(), []byte(st.content), nil, compose.Options{Offered: offeredVersions, Buckets: true})
 		if err != nil {
 			t.Errorf("%s: %v", st.Key, err)
 			continue
@@ -63,6 +63,9 @@ func TestTemplates(t *testing.T) {
 			}
 			if sv.Database != "" && !sv.Managed {
 				t.Errorf("%s/%s: %s is not a database Servera manages", st.Key, sv.Name, sv.Image)
+			}
+			if sv.Database == compose.Bucket {
+				continue
 			}
 			if sv.Managed {
 				tpl, _ := templateByKey(sv.Database)

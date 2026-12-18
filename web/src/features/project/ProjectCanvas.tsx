@@ -433,11 +433,12 @@ const ServiceNode = memo(function ServiceNode({ data, selected }: NodeProps<Serv
             Edited
           </span>
         )}
-        <div className="flex items-start gap-3.5 pr-12">
+        {/* Without a subtitle the name sits level with the icon's middle. */}
+        <div className={cn('flex gap-3.5 pr-12', subtitle ? 'items-start' : 'items-center')}>
           <ServiceIcon
             service={service}
             source={config.source}
-            className="mt-0.5 size-7 bg-transparent [&_img]:size-[28px] [&_svg]:size-[22px]"
+            className={cn('size-7 bg-transparent [&_img]:size-[28px] [&_svg]:size-[22px]', subtitle && 'mt-0.5')}
           />
           <div className="min-w-0 flex-1">
             <p className="truncate text-subtitle leading-tight font-semibold">{service.name}</p>

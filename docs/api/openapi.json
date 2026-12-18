@@ -6935,6 +6935,65 @@
         "x-servera-access": "viewer"
       }
     },
+    "/services/{serviceID}/bucket/cors": {
+      "put": {
+        "description": "Lets browsers on any site use the bucket with presigned URLs (CORS), or stops them. Takes effect at once in the environment.",
+        "operationId": "putBucketCORS",
+        "parameters": [
+          {
+            "name": "environment",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "serviceID",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PutBucketCORSRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "default": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BucketConfig"
+                }
+              }
+            }
+          }
+        },
+        "x-servera-access": "member"
+      }
+    },
     "/services/{serviceID}/bucket/credentials": {
       "post": {
         "description": "",
@@ -13848,6 +13907,17 @@
         ],
         "type": "object"
       },
+      "BucketConfig": {
+        "properties": {
+          "cors": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "cors"
+        ],
+        "type": "object"
+      },
       "BucketInfo": {
         "properties": {
           "accessKeyId": {
@@ -13860,6 +13930,10 @@
           },
           "bucket": {
             "type": "string"
+          },
+          "cors": {
+            "description": "Whether browsers on any site may use the bucket (ADR 0080); absent when Servera leaves its CORS rule alone.",
+            "type": "boolean"
           },
           "createdAt": {
             "format": "date-time",
@@ -21778,6 +21852,17 @@
         ],
         "type": "object"
       },
+      "PutBucketCORSRequest": {
+        "properties": {
+          "cors": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "cors"
+        ],
+        "type": "object"
+      },
       "PutChecklistRequest": {
         "properties": {
           "dismissed": {
@@ -21793,6 +21878,9 @@
         "properties": {
           "backup": {
             "$ref": "#/components/schemas/BackupConfig"
+          },
+          "bucket": {
+            "$ref": "#/components/schemas/BucketConfig"
           },
           "build": {
             "$ref": "#/components/schemas/BuildConfig"
@@ -23685,6 +23773,9 @@
         "properties": {
           "backup": {
             "$ref": "#/components/schemas/BackupConfig"
+          },
+          "bucket": {
+            "$ref": "#/components/schemas/BucketConfig"
           },
           "build": {
             "$ref": "#/components/schemas/BuildConfig"

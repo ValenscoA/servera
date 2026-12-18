@@ -526,6 +526,8 @@ export const api = {
     }),
   restoreBucket: (id: UUID, environmentId: UUID) =>
     request<void>('POST', `/services/${id}/bucket/restore`, { query: env(environmentId) }),
+  setBucketCORS: (id: UUID, environmentId: UUID, cors: boolean) =>
+    request<Schemas['BucketConfig']>('PUT', `/services/${id}/bucket/cors`, { query: env(environmentId), body: { cors } }),
   passwordRotation: (id: UUID, environmentId: UUID) =>
     request<PasswordRotation>('GET', `/services/${id}/database/password-rotation`, { query: env(environmentId) }),
   tokens: () => request<APIToken[]>('GET', '/tokens'),

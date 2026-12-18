@@ -7,6 +7,7 @@ import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
 import { CodeBlock, CodeTabs, CopyInline } from '@/components/ui/CopyField'
 import { ErrorState } from '@/components/ui/EmptyState'
 import { IconButton } from '@/components/ui/IconButton'
+import { Switch } from '@/components/ui/Input'
 import { SkeletonRows } from '@/components/ui/Skeleton'
 import { api, errorMessage, isApiError } from '@/lib/api'
 import { bytes, relativeTime } from '@/lib/format'
@@ -44,6 +45,10 @@ export function BucketTab({ ctx }: { ctx: ServicePanelContext }) {
       setConfirmRestore(false)
       void qc.invalidateQueries({ queryKey: key })
     },
+  })
+  const cors = useMutation({
+    mutationFn: (on: boolean) => api.setBucketCORS(service.id, envId, on),
+    onSuccess: () => void qc.invalidateQueries({ queryKey: key }),
   })
   const reset = useMutation({
     mutationFn: () => api.resetBucketCredentials(service.id, envId),
@@ -103,6 +108,23 @@ export function BucketTab({ ctx }: { ctx: ServicePanelContext }) {
           <Row label="Endpoint" value={b.endpoint} copy />
           <Row label="Region" value={b.region} copy />
           <Row label="URL style" value="path (endpoint/bucket/key)" />
+          {b.cors !== undefined && (
+            <div className="flex min-h-11 items-center gap-3 py-1 pr-3 pl-3">
+              <dt className="w-32 shrink-0 text-fg-muted">Browser uploads</dt>
+              <dd
+                className="min-w-0 flex-1 truncate text-body"
+                title="Lets web pages on any site use presigned URLs to this bucket (CORS). Every request still needs a signature."
+              >
+                {(cors.isPending ? cors.variables : b.cors) ? 'From any site' : 'Off'}
+              </dd>
+              <Switch
+                label="Browser uploads"
+                checked={cors.isPending ? !!cors.variables : b.cors}
+                disabled={cors.isPending}
+                onChange={(on) => cors.mutate(on)}
+              />
+            </div>
+          )}
           {b.accessKeyId && <Row label="Access key ID" value={b.accessKeyId} copy />}
           {b.secretAccessKey && (
             <div className="flex min-h-11 items-center gap-1 py-1 pr-1.5 pl-3">

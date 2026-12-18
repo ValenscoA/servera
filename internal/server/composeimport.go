@@ -127,6 +127,7 @@ func (s *Server) planCompose(ctx context.Context, in composeRequest, existing []
 			return sl
 		},
 		Unmanaged: unmanaged,
+		Buckets:   s.storageEnabled(),
 	})
 	if err != nil {
 		if errors.Is(err, compose.ErrInvalid) {
@@ -146,6 +147,9 @@ func (s *Server) planCompose(ctx context.Context, in composeRequest, existing []
 		default:
 			return nil, validationError{fmt.Errorf("public must be domain, tcp or empty for %s", sv.Name)}
 		}
+		if sv.Managed && sv.Database == compose.Bucket && sv.Public != "" {
+			return nil, validationError{fmt.Errorf("%s is a bucket: it is reached through the storage endpoint", sv.Name)}
+		}
 		if sv.Managed && sv.Public == "domain" {
 			return nil, validationError{fmt.Errorf("%s is a database: it can have a TCP proxy, not a domain", sv.Name)}
 		}
@@ -153,7 +157,7 @@ func (s *Server) planCompose(ctx context.Context, in composeRequest, existing []
 	s.readImages(ctx, plan)
 	for i := range plan.Services {
 		sv := &plan.Services[i]
-		if !sv.Managed {
+		if !sv.Managed || sv.Database == compose.Bucket {
 			continue
 		}
 		vars, notes := databaseFileVariables(sv.Variables)
@@ -377,6 +381,26 @@ func (s *Server) createPlanned(ctx context.Context, p Project, pv *composePrevie
 	if err != nil {
 		return nil, err
 	}
+	// A bucket exists before the apps that use it deploy: their references read its endpoint, key
+	// and name, which only a created bucket has.
+	for _, cs := range order {
+		sv := created[cs.Name]
+		if sv.Kind != "bucket" {
+			continue
+		}
+		for _, e := range envs {
+			b, _, err := s.ensureBucket(ctx, sv, e.ID)
+			if err == nil {
+				var inst ServiceInstance
+				if inst, err = s.store.GetInstance(ctx, sv.ID, e.ID); err == nil {
+					err = s.applyBucketCORS(ctx, b, inst.Config)
+				}
+			}
+			if err != nil {
+				s.log.Warn("compose import: bucket", "service", sv.Name, "err", err)
+			}
+		}
+	}
 	lo, hi := s.tcpProxyRange()
 	for _, cs := range order {
 		sv := created[cs.Name]
@@ -429,6 +453,16 @@ func (s *Server) composeService(projectID uuid.UUID, cs compose.Service) (NewSer
 		ns.Name = cs.Title
 	case cs.Slug != model.Slugify(cs.Name):
 		ns.Name = cs.Slug // the name is taken in the project: two cards called "db" would be confusing
+	}
+	if cs.Managed && cs.Database == compose.Bucket {
+		// An S3 server the apps use as one bucket (ADR 0080), open to their browser uploads.
+		ns.Kind, ns.Template, ns.Icon, ns.Config = "bucket", bucketTemplate, "bucket", bucketConfig()
+		ns.Config.Bucket = &model.BucketConfig{CORS: true}
+		if cs.Title == "" {
+			ns.Name = "Bucket"
+		}
+		ns.Variables = nil
+		return ns, ns.Config.Validate()
 	}
 	if cs.Managed {
 		t, ok := templateByKey(cs.Database)

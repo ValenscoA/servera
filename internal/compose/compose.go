@@ -60,7 +60,8 @@ type Service struct {
 	Image string `json:"image"`           // empty when it is built
 	Build *Build `json:"build,omitempty"`
 	// Database is the template a managed database would use ("postgres", "mysql", "mariadb",
-	// "redis", "valkey", "mongo"), with Version; Managed is whether it does by default.
+	// "redis", "valkey", "mongo"), with Version, or Bucket for an S3 server that becomes a bucket
+	// (ADR 0080); Managed is whether it does by default.
 	Database string `json:"database,omitempty"`
 	Version  string `json:"version,omitempty"`
 	Managed  bool   `json:"managed"`
@@ -126,6 +127,8 @@ type Options struct {
 	Slug func(name string) string
 	// Unmanaged names database services to keep as plain containers.
 	Unmanaged map[string]bool
+	// Buckets says object storage is enabled: an S3 server can become a bucket (ADR 0080).
+	Buckets bool
 }
 
 // Placeholder stands for a variable that has no value yet.
@@ -221,6 +224,7 @@ func Parse(ctx context.Context, content []byte, values map[string]string, opts O
 	renameHosts(plan)
 	shareVolumes(plan)
 	adaptToDatabases(plan)
+	adaptToBuckets(plan, opts)
 	plan.Variables = variables(raw, vars)
 	plan.Notes = fileNotes(project)
 	for _, name := range missing {

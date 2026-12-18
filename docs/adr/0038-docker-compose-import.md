@@ -1,6 +1,6 @@
 # 0038. Importing a Docker Compose file
 
-- **Status:** Accepted
+- **Status:** Accepted (amended by 0080)
 - **Date:** 2026-12-11
 
 ## Context
@@ -81,3 +81,7 @@ Railway imports a Compose file dropped on its canvas as separate services, image
 - An imported database's data starts empty, as a new database does. Data comes along through the
   Railway importer's copy ([ADR 0025](0025-moving-from-railway.md)) or a dump restored from the
   database's Backups tab.
+
+*Amended by [ADR 0080](0080-s3-servers-in-compose-files-become-buckets.md):* an S3 server image
+(MinIO, its fork Silo, RustFS) becomes a Servera bucket the way a database image becomes a managed
+database. The services that use it are rewritten to the bucket's endpoint, key, name and region.
