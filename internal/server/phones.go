@@ -521,7 +521,7 @@ func (s *Server) testPhoneNotification(w http.ResponseWriter, r *http.Request) {
 		s.fail(w, err)
 		return
 	}
-	ev := &Event{ID: ids.New(), Type: EventTest, Timestamp: time.Now().UTC(), Message: "Notifications from this installation reach this phone."}
+	ev := &Event{ID: ids.New(), Type: EventTest, Timestamp: time.Now().UTC(), Message: "Notifications from this installation reach this device."}
 	if err := s.sendPhone(r.Context(), sub, ev); err != nil {
 		s.store.recordPhoneDelivery(r.Context(), id, err.Error())
 		writeError(w, http.StatusBadGateway, err.Error())
