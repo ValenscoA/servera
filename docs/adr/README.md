@@ -82,11 +82,12 @@ record supersedes an earlier one.
 | [0074](0074-github-organization.md) | The servera-build organization | Accepted |
 | [0075](0075-iphone-app-and-push-relay.md) | The iPhone app and its push relay | Accepted |
 | [0076](0076-previous-data-retention.md) | Keeping only the latest previous data of a database on each server | Accepted |
-| [0077](0077-phone-notifications.md) | Phone notifications: grants, encryption and what a phone receives | Accepted |
+| [0077](0077-phone-notifications.md) | Phone notifications: grants, encryption and what a phone receives | Accepted (extended by 0082) |
 | [0078](0078-root-directory-watch-scope.md) | A push deploys a service with a root directory only when it changes that directory | Accepted |
 | [0079](0079-paired-apps-confirm-the-password.md) | A paired app reaches the dashboard-only settings after confirming the password | Accepted |
 | [0080](0080-s3-servers-in-compose-files-become-buckets.md) | An S3 server in a Compose file becomes a bucket | Accepted |
 | [0081](0081-container-user-working-directory-and-shared-memory.md) | A service's user, working directory and shared memory | Accepted |
+| [0082](0082-mac-notifications-through-the-relay.md) | Mac notifications through the relay | Accepted |
 
 ## Template
 
