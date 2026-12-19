@@ -15,6 +15,12 @@ How to write an entry:
 
 ## Unreleased
 
+### Fixed
+
+- **A new domain shows as live soon after its certificate arrives.** A domain that already points
+  here is looked at again every minute in its first hour, instead of every ten minutes, so
+  "Waiting for certificate" gives way to the domain working within a minute or two.
+
 ### Changed
 
 - **Only shared variables waiting to deploy.** When the only changes on the canvas are shared
