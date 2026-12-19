@@ -17,6 +17,9 @@ How to write an entry:
 
 ### Fixed
 
+- **Activity charts never stand empty.** A service that has nothing measured in the range yet now
+  shows a flat line under CPU and Memory instead of an empty space.
+
 - **A new domain shows as live soon after its certificate arrives.** A domain that already points
   here is looked at again every minute in its first hour, instead of every ten minutes, so
   "Waiting for certificate" gives way to the domain working within a minute or two.

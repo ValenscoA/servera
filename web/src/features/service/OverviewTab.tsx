@@ -471,13 +471,18 @@ function Trend({
   const H = 32
   const peak = Math.max(...values, 0)
   const peakAt = values.indexOf(peak)
+  // A trend needs two points: with fewer (nothing measured in the range yet) the line still runs
+  // across, flat at the one value or at zero, so the row never stands empty.
+  const series = values.length > 1 ? values : [values[0] ?? 0, values[0] ?? 0]
+  const measured = values.length > 1
   // With a limit the question is how close the peak came to it, so the scale runs to the limit.
-  const top = Math.max(limit ?? 0, peak) || 1
-  const step = values.length > 1 ? W / (values.length - 1) : W
+  // One value alone sits halfway up, not pinned to the top.
+  const top = Math.max(limit ?? 0, measured ? peak : peak * 2) || 1
+  const step = W / (series.length - 1)
   const y = (v: number) => H - 3 - (v / top) * (H - 6)
-  const line = values.map((v, i) => `${i ? 'L' : 'M'}${(i * step).toFixed(1)},${y(v).toFixed(1)}`).join(' ')
-  const area = `${line} L${((values.length - 1) * step).toFixed(1)},${H} L0,${H} Z`
-  const hover = at !== null && values[at] !== undefined
+  const line = series.map((v, i) => `${i ? 'L' : 'M'}${(i * step).toFixed(1)},${y(v).toFixed(1)}`).join(' ')
+  const area = `${line} L${((series.length - 1) * step).toFixed(1)},${H} L0,${H} Z`
+  const hover = measured && at !== null && values[at] !== undefined
   // The day too when the range spans more than one.
   const long = times.length > 1 && new Date(times[times.length - 1]).getTime() - new Date(times[0]).getTime() > 86_400_000
   const clock = (iso: string) => (long ? dayTime(iso) : clockTime(iso, { seconds: false }))
@@ -494,14 +499,14 @@ function Trend({
           {hover ? clock(times[at]) : peak > 0 && values.length > 1 ? `peak ${format(peak)}` : (note ?? '')}
         </p>
       </div>
-      {values.length > 1 && (
-        <svg
+      <svg
           viewBox={`0 0 ${W} ${H}`}
           preserveAspectRatio="none"
-          className={cn('h-9 min-w-0 flex-1 cursor-crosshair', tone)}
+          className={cn('h-9 min-w-0 flex-1', measured && 'cursor-crosshair', tone)}
           role="img"
-          aria-label={`${label} over the range, peak ${format(peak)}`}
+          aria-label={measured ? `${label} over the range, peak ${format(peak)}` : `${label}: nothing measured in the range`}
           onMouseMove={(e) => {
+            if (!measured) return
             const r = e.currentTarget.getBoundingClientRect()
             setAt(Math.round(((e.clientX - r.left) / r.width) * (values.length - 1)))
           }}
@@ -518,7 +523,7 @@ function Trend({
             <line x1={0} x2={W} y1={y(limit)} y2={y(limit)} stroke="var(--fg-subtle)" strokeDasharray="3 3" vectorEffect="non-scaling-stroke" />
           )}
           <path d={line} fill="none" stroke="currentColor" strokeWidth={1.5} vectorEffect="non-scaling-stroke" strokeLinejoin="round" />
-          {!hover && peak > 0 && <circle cx={peakAt * step} cy={y(peak)} r={2.5} fill="currentColor" vectorEffect="non-scaling-stroke" />}
+          {!hover && measured && peak > 0 && <circle cx={peakAt * step} cy={y(peak)} r={2.5} fill="currentColor" vectorEffect="non-scaling-stroke" />}
           {hover && (
             <>
               <line x1={at * step} x2={at * step} y1={0} y2={H} stroke="var(--border-strong)" vectorEffect="non-scaling-stroke" />
@@ -526,7 +531,6 @@ function Trend({
             </>
           )}
         </svg>
-      )}
     </div>
   )
 }
