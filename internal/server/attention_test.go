@@ -176,3 +176,15 @@ func TestImageRelease(t *testing.T) {
 		}
 	}
 }
+
+// A service deployed from an upload (servera up, a folder dropped on the Mac) has its source, so it
+// is not listed as having none (ADR 0083).
+func TestUploadedServiceHasASource(t *testing.T) {
+	app := Service{Name: "web", Kind: "app"}
+	if got := serviceAttention(attentionInput{service: app, config: model.ServiceConfig{}}); len(got) != 1 || got[0].Kind != "source" {
+		t.Fatalf("without a source or an upload: %+v", got)
+	}
+	if got := serviceAttention(attentionInput{service: app, config: model.ServiceConfig{}, uploaded: true}); len(got) != 0 {
+		t.Fatalf("deployed from an upload: %+v", got)
+	}
+}

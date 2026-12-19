@@ -36,6 +36,9 @@ type attentionInput struct {
 	// cloudflareConnected: a Cloudflare token is configured, so a domain in one of its zones can
 	// be set up from the dashboard.
 	cloudflareConnected bool
+	// uploaded: the service runs, or is building, what was uploaded to it (ADR 0083), so it has a
+	// source even without a repository or an image.
+	uploaded bool
 	// rebuild: the database's rebuild that is switched and not finished, if any; now: when the
 	// rules look.
 	rebuild *Rebuild
@@ -58,7 +61,7 @@ const rebuildWait = 7 * 24 * time.Hour
 // listed.
 func serviceAttention(in attentionInput) []Attention {
 	var out []Attention
-	if in.service.Kind == "app" && in.config.Source.Type == "" {
+	if in.service.Kind == "app" && in.config.Source.Type == "" && !in.uploaded {
 		out = append(out, Attention{Kind: "source", Title: "No source connected",
 			Detail: "Connect a repository or an image so it can be deployed.", Tab: "settings", Section: "source"})
 	}

@@ -14,6 +14,9 @@ project starts with; Servera creates the project, deploys it and opens it on tha
 | **Import from Railway** | A Railway project, with its services, variables and data ([guide](import-from-railway.md)). |
 | **Empty Project** | Nothing yet; add services from its canvas. |
 
+On the Mac app, dragging a folder or a `.zip` onto the Projects page starts a project from it
+([guide](drop-a-folder.md)).
+
 Typing in the palette narrows the choices. Paste a GitHub URL or `owner/name` and it is offered to
 deploy right away; paste an image reference and the same. Describe what you want to build in words,
 and the palette offers a prompt for your AI agent that builds and deploys it here

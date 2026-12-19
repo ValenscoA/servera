@@ -15,6 +15,12 @@ How to write an entry:
 
 ## Unreleased
 
+### Added
+
+- **A service's root directory applies to uploads too.** A deploy from `servera up` or from a
+  folder dropped on the Mac app builds from the service's root directory, so an app in a workspace
+  builds with the whole workspace around it.
+
 ### Fixed
 
 - **Moving from Railway says what its last step does.** A project with no custom domain has no

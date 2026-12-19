@@ -371,6 +371,10 @@ func (c ServiceConfig) Validate() error {
 			errs = append(errs, errors.New("database.pooling.poolSize must be between 1 and 1000"))
 		}
 	}
+	// Any source may build from a directory of what it brings: a repository, or an upload (ADR 0083).
+	if strings.Contains(c.Source.RootDir, "..") {
+		errs = append(errs, errors.New("source.rootDir must not contain .."))
+	}
 	switch c.Source.Type {
 	case SourceRepo:
 		if c.Source.Repo == "" {
@@ -380,9 +384,6 @@ func (c ServiceConfig) Validate() error {
 		}
 		if c.Source.Branch != "" && !branchRe.MatchString(c.Source.Branch) {
 			errs = append(errs, errors.New("source.branch contains invalid characters"))
-		}
-		if strings.Contains(c.Source.RootDir, "..") {
-			errs = append(errs, errors.New("source.rootDir must not contain .."))
 		}
 	case SourceImage:
 		if !imageRe.MatchString(c.Source.Image) {

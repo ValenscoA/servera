@@ -253,6 +253,9 @@ in `servera-build/ios`.
   pairing from **Connect an App** by link; the dashboard's screens and visual language on native
   Mac structure (1.1, 2026-12-18), Mac shortcuts, live updates and updates through Sparkle, with
   the gaps left in `servera-build/ios` `docs/mac-parity.md`
+- 🚧 Dropping a folder or a zip on the Mac app deploys it: a new project or into one, read and
+  planned on the Mac and confirmed before anything is created
+  ([ADR 0083](adr/0083-deploy-a-dropped-folder-from-the-mac.md), [guide](guides/drop-a-folder.md))
 - 🚧 Every setting in the apps: the dashboard-only settings take a paired app that confirmed the
   password ([ADR 0079](adr/0079-paired-apps-confirm-the-password.md)); the apps' screens for them
   are next

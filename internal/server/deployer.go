@@ -444,7 +444,8 @@ func (d *deployer) process(parent context.Context, dep Deployment) {
 		image := fmt.Sprintf("servera/%s:%s", dep.ServiceID, dep.ID)
 		req := protocol.BuildRequest{
 			DeploymentID: dep.ID.String(), ArchiveID: dep.Source.Upload, ArchiveSHA256: dep.Source.UploadSHA256,
-			Builder: cfg.Build.Builder, DockerfilePath: cfg.Build.DockerfilePath,
+			// A workspace uploaded whole builds its app from the app's directory (ADR 0083).
+			RootDir: cfg.Source.RootDir, Builder: cfg.Build.Builder, DockerfilePath: cfg.Build.DockerfilePath,
 			BuildCommand: cfg.Build.BuildCommand, StartCommand: cfg.Deploy.StartCommand, Env: env, Image: image,
 			StaticDir: cfg.Build.StaticDir, SPAFallback: cfg.Build.SPAFallback,
 			CacheID: dep.ServiceID.String(),
