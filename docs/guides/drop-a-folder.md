@@ -23,11 +23,31 @@ The first that matches:
 | --- | --- |
 | `compose.yaml`, `compose.yml`, `docker-compose.yaml` or `docker-compose.yml` at its root | The file's services, as an [import from Compose](compose.md) makes them; each service with `build:` gets its build context from the folder |
 | Apps under `apps/`, `services/` or `packages/` (a Dockerfile, `package.json`, `requirements.txt`, `pyproject.toml`, `go.mod`, `Gemfile`, `composer.json`, `Cargo.toml` and the like) | One service per app. A workspace (`pnpm-workspace.yaml`, `workspaces` in `package.json`, `turbo.json`, `nx.json`) is uploaded whole, each service built from its app's directory |
-| One of those at its root | One service from the whole folder |
+| One of those at its root (also a lone `index.php`, `main.py`, `main.go` or `start.sh`, a `.csproj`, `gleam.toml` or `CMakeLists.txt`: whatever [Railpack](https://railpack.com) recognises) | One service from the whole folder |
 | An `index.html` at its root, or in `public/`, `dist/`, `build/`, `site/`, `www/` or `docs/` | A static site |
 | None of these | Nothing, until you choose: HTML anywhere can be served as a static site |
 
 Apps are built as a repository is: by their Dockerfile, or by Railpack ([builds](builds.md)).
+
+## A clone of a repository
+
+When the folder is a clone of a repository this installation can build from (connected through
+GitHub or a [Git server](git-servers.md)), the plan offers to build from the repository instead:
+on the branch checked out, each app from its directory, deployed again on every push. What deploys
+is then the repository's: commits not pushed and changes not committed are not, and the plan
+warns when this Mac's branch differs from the repository's. **The files on this Mac** uploads them
+instead.
+
+## Values the apps need
+
+The plan asks for what the apps read and the folder does not give: the keys in `.env.example`
+(`.env.sample`, `.env.template`, `.env.dist`) missing from `.env`, a Prisma schema's `env()`, a
+Compose file's `${VAR}` without a default. The example's value is a hint only. Left empty, a
+variable is not set; set it later under Variables.
+
+An address such as `DATABASE_URL`, `REDIS_URL`, `MYSQL_URL` or `MONGO_URL` is offered a database
+instead (**Add Postgres** and the like): created first, and the variable set to refer to it
+([variables](variables.md)), so there is nothing to type.
 
 ## What stays on the Mac
 

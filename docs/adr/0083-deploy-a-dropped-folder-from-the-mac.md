@@ -29,6 +29,9 @@ drop costs one key. The plan is never carried out without that confirmation.
 
 **What the folder becomes**, the first rule that matches:
 
+An app is what a Dockerfile or Railpack builds, by Railpack's own detection rules: a lone
+`index.php`, `main.py`, `main.go` or `start.sh` is an app as much as a `package.json` is.
+
 1. **A Compose file at its root** (`compose.yaml`, `compose.yml`, `docker-compose.yaml`,
    `docker-compose.yml`): the file is imported as an import from Compose is, and each service
    with `build:` gets its build context from the folder: the context directory is packed and
@@ -55,6 +58,22 @@ Dockerfile when it has one, on the build node, as a repository is.
 `.env.sample`), private keys (`*.pem`, `*.key`, `*.p12`, `id_rsa*`, `id_ed25519*`). The values in a
 root `.env` are offered as the services' variables instead, listed in the plan and chosen there. A
 pack above 1 GiB is refused before anything is created; one above 250 MB is shown with its size.
+
+**What the apps read is asked before they deploy.** The keys an `.env.example` (or `.env.sample`,
+`.env.template`, `.env.dist`) names that the `.env` does not give, a Prisma schema's `env()`, and a
+Compose file's `${VAR}` without a default are listed in the plan with a field each; an example's
+value is shown as a hint and never used. Left empty, a variable is not set. An address the folder
+cannot give (`DATABASE_URL`, `REDIS_URL`, `MYSQL_URL`, `MONGO_URL` and the like) is offered a
+database of its kind instead (by the name, the example's scheme or Prisma's provider), created
+first and referenced (`${{Postgres.DATABASE_URL}}`), one of each kind for every app that wants it.
+
+**A clone builds from its repository.** When the folder is a clone (its `.git/config` names an
+`origin`) of a repository the installation can build from (`GET /git/repos`), the plan offers it
+first: the services are connected to it, on the branch checked out, with each app's directory as
+its root, and redeploy on every push. The plan says that what deploys is the repository's, not the
+files on the Mac, and warns when this Mac's branch is not where origin's was last fetched. The
+files can still be uploaded instead. A repository the installation cannot reach is said so, and the
+files are uploaded.
 
 **Uploads honour the root directory.** A deployment from an upload builds from the service's
 root directory, as one from a repository does, so a workspace's app builds inside the whole
