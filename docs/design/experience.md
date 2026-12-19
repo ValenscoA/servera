@@ -398,8 +398,9 @@ into a pill ("Moving from Railway · 3 of 5"), remembered per project. Its steps
 marks (done green with a check, the current one ringed, work in progress amber and pulsing, a failure
 red) and each is read from the real state, never ticked by hand: Services and settings, Copy the data
 (each database with what its copy verified, "12 tables, 3,401 rows, the same as on Railway"), Check
-the services, Switch traffic (each domain with its state), Remove the project on Railway (a link to
-Railway and **Finish**).
+the services, Switch traffic (each domain with its state; without a custom domain "Stop Railway and
+copy a last time", and left out when there is no data either), Remove the project on Railway (a link
+to Railway and **Finish**).
 
 **Switch…** opens one confirmation that shows everything before anything happens: the choice for
 Railway's apps (*Pause them*, recommended, or *Keep them running*, each saying what it costs), the

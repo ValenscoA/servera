@@ -143,9 +143,13 @@ function migrationSteps(env: MigrationEnv, services: CanvasService[]): Step[] {
           : 'current',
   })
   const co = env.cutover
-  steps.push({
+  // Without a custom domain there is no traffic to switch: the step stops Railway's apps and
+  // copies the data a last time; with no data either, there is nothing for it to do.
+  const domains = customDomains(env, services)
+  const needed = !!co || domains.length > 0 || dbs.length > 0
+  if (needed) steps.push({
     id: 'switch',
-    title: 'Switch traffic',
+    title: domains.length > 0 ? 'Switch traffic' : 'Stop Railway and copy a last time',
     state:
       co?.state === 'switched'
         ? 'done'
@@ -155,7 +159,7 @@ function migrationSteps(env: MigrationEnv, services: CanvasService[]): Step[] {
             ? 'failed'
             : 'current',
   })
-  steps.push({ id: 'finish', title: 'Remove the project on Railway', state: co?.state === 'switched' ? 'current' : 'pending' })
+  steps.push({ id: 'finish', title: 'Remove the project on Railway', state: co?.state === 'switched' || !needed ? 'current' : 'pending' })
   // Only the first step not done is "current"; later ones wait.
   let seen = false
   for (const s of steps) {
@@ -164,6 +168,13 @@ function migrationSteps(env: MigrationEnv, services: CanvasService[]): Step[] {
     seen = true
   }
   return steps
+}
+
+/** The custom domains of the services the move brought over: what switching points here. */
+function customDomains(env: MigrationEnv, services: CanvasService[]) {
+  return services
+    .filter((s) => env.services.some((x) => x.serviceId === s.service.id))
+    .flatMap((s) => s.domains.filter((d) => d.kind === 'custom'))
 }
 
 function StepRow({ step, last, children }: { step: Step; last: boolean; children?: ReactNode }) {
@@ -379,9 +390,7 @@ function SwitchStep({
   const [dialog, setDialog] = useState(false)
   const [confirmBack, setConfirmBack] = useState(false)
   const co = env.cutover
-  const domains = services
-    .filter((s) => env.services.some((x) => x.serviceId === s.service.id))
-    .flatMap((s) => s.domains.filter((d) => d.kind === 'custom'))
+  const domains = customDomains(env, services)
   const back = useTokenAction(
     (token) => api.moveBack(projectId, env.environmentId, token),
     (r) => {
@@ -410,7 +419,7 @@ function SwitchStep({
       )}
       {co?.state === 'switched' && co.finishedAt && (
         <p className="text-caption text-fg-muted">
-          Switched {relativeTime(co.finishedAt)}
+          {domains.length > 0 ? 'Switched' : 'Done'} {relativeTime(co.finishedAt)}
           {co.pause ? '. The apps on Railway are paused.' : '.'}
         </p>
       )}
@@ -435,13 +444,13 @@ function SwitchStep({
         </ul>
       )}
       {!busy && domains.length === 0 && co?.state !== 'switched' && (
-        <p className="text-caption text-fg-muted">No custom domains: switching pauses Railway and copies the data a last time.</p>
+        <p className="text-caption text-fg-muted">So nothing written on Railway since the copy is lost. No domain to switch.</p>
       )}
       {isOwner && !busy && (
         <div className="mt-2 flex flex-wrap gap-2">
           {co?.state !== 'switched' && (
             <Button size="sm" variant="primary" onClick={() => setDialog(true)}>
-              {co?.state === 'failed' ? 'Try Again…' : 'Switch…'}
+              {co?.state === 'failed' ? 'Try Again…' : domains.length > 0 ? 'Switch…' : 'Stop and Copy…'}
             </Button>
           )}
           {canMoveBack && (

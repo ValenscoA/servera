@@ -17,6 +17,10 @@ How to write an entry:
 
 ### Fixed
 
+- **Moving from Railway says what its last step does.** A project with no custom domain has no
+  traffic to switch: the step now reads "Stop Railway and copy a last time", and a project with no
+  database either skips it and goes straight to removing the project on Railway.
+
 - **Activity charts never stand empty.** A service that has nothing measured in the range yet now
   shows a flat line under CPU and Memory instead of an empty space.
 

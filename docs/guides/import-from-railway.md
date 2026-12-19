@@ -51,7 +51,10 @@ the environment in view, until the move is finished. Each step is read from the 
    here (a backup is taken first). It is refused once traffic has moved here, since it would
    overwrite what was written on Servera since.
 3. **Check the services**: how many run, and the ones that do not.
-4. **Switch traffic**: the domains with their state, and **Switch…** (owners).
+4. **Switch traffic**: the domains with their state, and **Switch…** (owners). Without a custom
+   domain there is no traffic to switch, and the step reads **Stop Railway and copy a last time**
+   (**Stop and Copy…**): it pauses the apps on Railway and copies the data once more, so nothing
+   written there since the first copy is lost. With no database either, the step is left out.
 5. **Remove the project on Railway**: a link to its settings on Railway, and **Finish**, which drops
    the Railway token and the panel. Servera never deletes anything on Railway.
 
