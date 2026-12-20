@@ -41,8 +41,9 @@ def git(*args: str) -> str:
         return ""
 
 
-# The release the page names: the newest tag in the repository.
-VERSION = git("describe", "--tags", "--abbrev=0") or "v0.1.0"
+# The release the page names: the newest release in CHANGELOG.md, so the release commit itself
+# builds the page that names it.
+VERSION = (re.search(r"^## (v\d[^ ]*) \(", (REPO / "CHANGELOG.md").read_text(), re.M) or [None, git("describe", "--tags", "--abbrev=0") or "v0.1.0"])[1]
 
 
 def changed(*paths: str) -> str:

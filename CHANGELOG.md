@@ -15,6 +15,10 @@ How to write an entry:
 
 ## Unreleased
 
+## v0.1.0-rc.30 (2026-12-20)
+
+Umami and Gitea start with their admin protected, and paired apps show their device's name.
+
 ### Fixed
 
 - **Paired apps by their device's name.** Settings → Profile & security lists each paired app's
