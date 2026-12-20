@@ -27,6 +27,9 @@ How to write an entry:
   creates the tunnel and keeps a record for the dashboard and every domain in your Cloudflare zone.
   HTTP only; the apps domain must be a Cloudflare zone.
 
+- **Servera on your own computer.** A guide for running it in an Ubuntu VM on a Mac (checked with
+  Lima on Apple Silicon), a Windows PC or another Linux.
+
 - **The Servers page shows a broken private network.** A server that has not reached another over
   the encrypted network for five minutes says which, so blocked UDP or a wrong join shows at once.
 
@@ -36,6 +39,12 @@ How to write an entry:
   for a while, its domain answers at once with "503: the server running this service is offline"
   (and `Retry-After`), instead of trying for six seconds and returning an empty 502, or a 404 once
   the server was disconnected.
+
+- **A server with history can be removed.** Removing a server that had run deployments failed with
+  an internal error; its past deployments and the services' last place now forget it instead.
+
+- **The installer prints the right address.** An installation with `--tls none` or a `.localhost`
+  dashboard is shown as `http://`, not `https://`.
 
 - **An image pull survives a short drop of the connection.** A deploy no longer fails with "agent
   disconnected" when its server's connection to the control plane drops for a moment while the

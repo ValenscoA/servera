@@ -67,6 +67,8 @@ sets `SERVERA_POSTGRES_IMAGE` accordingly, and a mirror can be named there.
   a lab where Let's Encrypt cannot reach the server (browsers ask to trust it once). `--tls none`
   serves plain HTTP, for setups where another proxy terminates TLS. `--email` is optional: Let's Encrypt
 no longer sends expiry warnings, and Servera renews certificates on its own.
+- **A Mac, a Windows PC or another Linux:** in an Ubuntu virtual machine
+  ([Servera on your own computer](your-own-computer.md)).
 - **A machine joining an installation from behind a router:** `--join … --no-public-address`
   ([multi-node guide](multi-node.md#a-machine-behind-a-router)).
 
