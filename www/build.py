@@ -110,7 +110,7 @@ NAV = f"""<nav id="nav"><div class="wrap">
   <a class="brand" href="/" aria-label="Servera home">{MARK}Servera</a>
   <div class="navlinks"><a href="/#platform">Platform</a><a href="/templates/">Templates</a><a href="{DOCS}">Docs</a></div>
   <div class="navright">
-    <a class="star" href="{GITHUB_URL}">{GITHUB}<span>GitHub</span></a>
+    <a class="star" href="{GITHUB_URL}" aria-label="Servera on GitHub">{GITHUB}<span>GitHub</span></a>
     <a class="btn btn-primary" href="/#start">Get started</a>
   </div>
 </div></nav>"""

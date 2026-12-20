@@ -291,3 +291,10 @@ footer .fl{margin-left:auto;display:flex;gap:22px}
 @media (max-width:860px){.tp-grid{grid-template-columns:1fr}.tp-side{position:static}.tp-head{gap:18px}.tp-icon{width:60px;height:60px}}
 
 .tg-empty{margin-top:48px;color:var(--muted)}.tg-empty a{color:var(--fg);text-decoration:underline;text-underline-offset:3px}
+
+/* keyboard focus: the dashboard's ring, only when moving with the keyboard */
+:focus{outline:none}
+:focus-visible{outline:2px solid rgb(255 255 255/.55);outline-offset:3px;border-radius:8px}
+.tpl a:focus-visible{outline:none}.tpl:has(a:focus-visible){border-color:var(--border-strong);background:var(--surface);color:var(--fg)}
+.search:focus-within{border-color:var(--border-strong);box-shadow:0 0 0 3px rgb(255 255 255/.08)}
+.tabs button:focus-visible{outline-offset:-2px}
