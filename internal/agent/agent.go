@@ -198,7 +198,7 @@ func (a *Agent) session(ctx context.Context) error {
 		MeshEndpoint:    a.meshEndpoint(),
 		Witness:         a.cfg.Witness,
 		NoPublicAddress: a.cfg.NoPublicAddress,
-		Features:        []string{protocol.FeatureAddresses, protocol.FeatureUpgrader, protocol.FeatureImageCopy, protocol.FeatureImageGC, protocol.FeatureVolumeGC, protocol.FeatureSupervised, protocol.FeatureNetworkPrune, protocol.FeatureTakeover, protocol.FeatureStaticBuild, protocol.FeatureEdgeAuth, protocol.FeaturePooler, protocol.FeatureSleep, protocol.FeatureFunctions, protocol.FeatureGateway},
+		Features:        []string{protocol.FeatureAddresses, protocol.FeatureUpgrader, protocol.FeatureImageCopy, protocol.FeatureImageGC, protocol.FeatureVolumeGC, protocol.FeatureSupervised, protocol.FeatureNetworkPrune, protocol.FeatureTakeover, protocol.FeatureStaticBuild, protocol.FeatureEdgeAuth, protocol.FeaturePooler, protocol.FeatureSleep, protocol.FeatureFunctions, protocol.FeatureGateway, protocol.FeatureUnavailable},
 	}); err != nil {
 		return err
 	}

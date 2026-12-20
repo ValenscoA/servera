@@ -190,7 +190,7 @@ func (e *Edge) renderWith(routes []protocol.Route, limits bool, certs ...CertHos
 			}
 			ups = []obj{{"dial": wake}}
 		}
-		if len(ups) == 0 {
+		if len(ups) == 0 && !r.Unavailable {
 			continue
 		}
 		handlers := []obj{}
@@ -204,6 +204,27 @@ func (e *Edge) renderWith(routes []protocol.Route, limits bool, certs ...CertHos
 				continue // never serve a protected host unprotected
 			}
 			handlers = append(handlers, auth)
+		}
+		if r.Unavailable {
+			// Every server running it is offline: say so at once (Retry-After for clients that
+			// honour it), rather than trying replicas that cannot answer.
+			route := obj{"match": []obj{{"host": []string{r.Host}}}, "terminal": true, "handle": append(handlers, obj{
+				"handler":     "static_response",
+				"status_code": 503,
+				"headers":     obj{"Retry-After": []string{"30"}, "Content-Type": []string{"text/plain; charset=utf-8"}, "Cache-Control": []string{"no-store"}},
+				"body":        "The server running this service is offline. It answers again when the server is back.\n",
+			})}
+			switch r.TLS {
+			case "acme":
+				acmeHosts = append(acmeHosts, r.Host)
+				httpsRoutes = append(httpsRoutes, route)
+			case "internal":
+				internalHosts = append(internalHosts, r.Host)
+				httpsRoutes = append(httpsRoutes, route)
+			default:
+				httpRoutes = append(httpRoutes, route)
+			}
+			continue
 		}
 		if r.Asleep {
 			proxy := route0(ups)

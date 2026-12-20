@@ -483,6 +483,10 @@ type Route struct {
 	// waits for it and sends the client back. Upstreams are empty. Sent only to agents with
 	// FeatureSleep.
 	Asleep bool `json:"asleep,omitempty"`
+	// Unavailable: every server running the service has been disconnected for a while. The edge
+	// answers 503 at once, saying so, instead of trying the replicas for seconds and failing with
+	// an empty 502. Upstreams are empty. Sent only to agents with FeatureUnavailable.
+	Unavailable bool `json:"unavailable,omitempty"`
 }
 
 // RateLimit is how many requests one client address may make in a sliding window (ADR 0063).
@@ -647,11 +651,11 @@ const (
 )
 
 // Durable reports whether a request is a finite job that finishes, and reports its result, even
-// when the connection that asked for it drops and comes back: builds, backups, one-off commands.
-// Streams and interactive sessions end with their connection.
+// when the connection that asked for it drops and comes back: builds, image pulls, backups, one-off
+// commands. Streams and interactive sessions end with their connection.
 func Durable(kind string) bool {
 	switch kind {
-	case RequestBuild, RequestBackup, RequestRestore, RequestExec, RequestImportDB, RequestOffsiteUpload, RequestPrepareFunction, RequestFetchFiles,
+	case RequestBuild, RequestInspectImage, RequestBackup, RequestRestore, RequestExec, RequestImportDB, RequestOffsiteUpload, RequestPrepareFunction, RequestFetchFiles,
 		RequestDeleteBackup, RequestShipWAL, RequestPITR, RequestRestart, RequestRestoreDrill:
 		return true
 	}
@@ -1233,6 +1237,9 @@ const FeatureEdgeAuth = "edge-auth"
 
 // FeatureSleep: the agent reports LastRequests and wakes asleep routes (ADR 0066).
 const FeatureSleep = "sleep"
+
+// FeatureUnavailable: the edge answers a Route marked Unavailable itself (503).
+const FeatureUnavailable = "unavailable"
 
 // FeatureFunctions: the agent prepares and runs functions (ADR 0067).
 const FeatureFunctions = "functions"

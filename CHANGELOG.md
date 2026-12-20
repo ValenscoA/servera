@@ -25,6 +25,17 @@ How to write an entry:
 - **The Servers page shows a broken private network.** A server that has not reached another over
   the encrypted network for five minutes says which, so blocked UDP or a wrong join shows at once.
 
+### Fixed
+
+- **A domain whose server is offline says so.** When every server running a service has been gone
+  for a while, its domain answers at once with "503: the server running this service is offline"
+  (and `Retry-After`), instead of trying for six seconds and returning an empty 502, or a 404 once
+  the server was disconnected.
+
+- **An image pull survives a short drop of the connection.** A deploy no longer fails with "agent
+  disconnected" when its server's connection to the control plane drops for a moment while the
+  image is pulled: the pull goes on and the deploy finishes once the server is back.
+
 ### Changed
 
 - **Server notifications name the project.** "shop / web (production)" rather than "web

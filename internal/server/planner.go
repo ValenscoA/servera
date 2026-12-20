@@ -585,6 +585,26 @@ func (s *Server) desiredStateWithSnapshot(ctx context.Context, nodeID uuid.UUID,
 
 	upstreams := map[string][]string{}
 	publicTargets := map[string]bool{}
+	// reachable: a service has a replica on a server that is connected, or was until a minute ago.
+	// A route whose replicas are all on servers gone longer answers at once that the server is
+	// offline, instead of trying them for seconds and failing blank. A shorter absence (an agent
+	// restarting) keeps its upstreams: its containers may well be serving.
+	reachable, deployed := map[string]bool{}, map[string]bool{}
+	for _, d := range plan {
+		if !slices.Contains(currentStatuses(), d.Status) {
+			continue
+		}
+		key := d.ServiceID.String() + "/" + d.EnvironmentID.String()
+		deployed[key] = true
+		for _, n := range d.Nodes() {
+			if s.hub.OfflineFor(n) < routeOfflineAfter {
+				reachable[key] = true
+			}
+		}
+		if sp := serverless[d.ID]; sp != nil && sp.gwAddr != "" {
+			reachable[key] = true // its gateway answers, waking it where it can
+		}
+	}
 	for _, d := range plan {
 		if !slices.Contains(currentStatuses(), d.Status) {
 			continue
@@ -673,14 +693,21 @@ func (s *Server) desiredStateWithSnapshot(ctx context.Context, nodeID uuid.UUID,
 			if asleep {
 				ups = nil // the agent wakes it (ADR 0066)
 			}
-			if len(ups) == 0 && !asleep {
+			// Its replicas' addresses leave with their server's reports, so the upstreams may be
+			// empty already: a deployed service still gets a route that says why it does not answer.
+			key := dom.ServiceID.String() + "/" + dom.EnvironmentID.String()
+			unavailable := false
+			if deployed[key] && !reachable[key] && !asleep && s.hub.hasFeature(nodeID, protocol.FeatureUnavailable) {
+				ups, unavailable = nil, true
+			}
+			if len(ups) == 0 && !asleep && !unavailable {
 				continue
 			}
 			if dom.Hostname == s.cfg.PanelDomain || (s.storageEnabled() && dom.Hostname == s.storageHost()) {
 				continue // Servera's own hosts never go to a service (the API refuses them too)
 			}
 			route := protocol.Route{Host: dom.Hostname, Upstreams: ups, TLS: s.tlsMode(dom.Hostname),
-				ServiceID: dom.ServiceID.String(), EnvironmentID: dom.EnvironmentID.String(), RateLimit: dom.RateLimit, Asleep: asleep}
+				ServiceID: dom.ServiceID.String(), EnvironmentID: dom.EnvironmentID.String(), RateLimit: dom.RateLimit, Asleep: asleep, Unavailable: unavailable}
 			if dom.Protected {
 				// An edge that cannot ask would serve it to anyone: it gets no route at all (ADR 0058).
 				route.AuthURL = s.edgeAuthURL(ctx, nodeID)
@@ -794,6 +821,12 @@ func (s *Server) desiredStateWithSnapshot(ctx context.Context, nodeID uuid.UUID,
 
 // isControlPlaneNode: the dashboard route is served by the node that runs the control
 // plane (the bootstrap node), whose edge can reach servera-server by name.
+// routeOfflineAfter is how long the servers running all of a service's replicas must have been
+// disconnected before its domains answer at once that the server is offline. An agent restarts in
+// seconds, its containers serving meanwhile; a server that lost power is disconnected after 45
+// seconds of silence, so its domains answer this way about a minute and a half after it went.
+const routeOfflineAfter = 45 * time.Second
+
 // meshHub is the public server that carries traffic between servers behind routers (ADR 0085):
 // the online one with the lowest mesh index, else the lowest of all; nil without public servers.
 func (s *Server) meshHub(nodes []Node) *Node {

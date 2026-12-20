@@ -133,3 +133,18 @@ func TestHostMatches(t *testing.T) {
 		}
 	}
 }
+
+// A route whose servers are all offline answers 503 itself, at once, with no upstreams (ADR 0085).
+func TestEdgeRendersUnavailable(t *testing.T) {
+	e := NewEdge("unix:///run/servera-edge/admin.sock", "", "")
+	raw, _ := json.Marshal(e.render([]protocol.Route{{Host: "gone.example.com", TLS: "acme", Unavailable: true}}))
+	s := string(raw)
+	for _, want := range []string{`"gone.example.com"`, `"status_code":503`, `"Retry-After":["30"]`, `The server running this service is offline`} {
+		if !strings.Contains(s, want) {
+			t.Errorf("rendered config missing %s", want)
+		}
+	}
+	if strings.Contains(s, `"reverse_proxy"`) {
+		t.Error("an unavailable route proxies")
+	}
+}

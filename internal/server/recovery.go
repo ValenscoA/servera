@@ -20,6 +20,9 @@ type recovery struct {
 	mu sync.Mutex
 	// unrouted are the nodes whose replicas left the routing tables in this disconnection.
 	unrouted map[uuid.UUID]bool
+	// offlineRouted are the nodes gone long enough that their services' domains answer that the
+	// server is offline (routeOfflineAfter), pushed once in this disconnection.
+	offlineRouted map[uuid.UUID]bool
 	// tried are the services already handled for a lost node in this disconnection: one attempt
 	// each, so a recovery that fails does not create a deployment every tick.
 	tried map[uuid.UUID]map[[2]uuid.UUID]bool
@@ -34,7 +37,7 @@ func (s *Server) runRecovery(ctx context.Context) {
 	if s.cfg.NodeLostAfter <= 0 {
 		return
 	}
-	rc := &recovery{unrouted: map[uuid.UUID]bool{}, tried: map[uuid.UUID]map[[2]uuid.UUID]bool{}, report: map[uuid.UUID]*lostReport{}}
+	rc := &recovery{unrouted: map[uuid.UUID]bool{}, offlineRouted: map[uuid.UUID]bool{}, tried: map[uuid.UUID]map[[2]uuid.UUID]bool{}, report: map[uuid.UUID]*lostReport{}}
 	t := time.NewTicker(5 * time.Second)
 	defer t.Stop()
 	for {
@@ -58,6 +61,9 @@ func (s *Server) checkNodes(ctx context.Context, rc *recovery) {
 		rc.mu.Lock()
 		if routable {
 			delete(rc.unrouted, n.ID)
+		}
+		if off == 0 {
+			delete(rc.offlineRouted, n.ID)
 		}
 		if off == 0 && routable {
 			delete(rc.tried, n.ID)
@@ -85,6 +91,16 @@ func (s *Server) checkNodes(ctx context.Context, rc *recovery) {
 		}
 		if off == 0 {
 			continue // silent but connected: not lost until its connection is dropped
+		}
+		rc.mu.Lock()
+		offline := off >= routeOfflineAfter && !rc.offlineRouted[n.ID]
+		if offline {
+			rc.offlineRouted[n.ID] = true
+		}
+		rc.mu.Unlock()
+		if offline {
+			// Domains served only from it answer at once that its server is offline.
+			s.hub.PushAll(ctx)
 		}
 		if off < s.cfg.NodeLostAfter || time.Since(s.hub.started) < s.cfg.NodeLostAfter || n.Status == "disabled" || s.nodeUpgrading(n.Name) {
 			continue

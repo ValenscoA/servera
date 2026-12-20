@@ -219,3 +219,88 @@ func TestMeshUnreachable(t *testing.T) {
 		t.Errorf("older agent: %v", got)
 	}
 }
+
+// A domain whose service runs only on servers gone for a while answers at once that its server is
+// offline (a 503 from the edge), even once the replicas' addresses have left with their reports;
+// a shorter absence (an agent restarting) keeps the route as it is.
+func TestDomainOfAnOfflineServerSaysSo(t *testing.T) {
+	c := newHomeCluster(t)
+	ctx := t.Context()
+	store := c.s.store
+	_, workspace, err := store.CreateOwner(ctx, "owner@example.com", "Owner", "x")
+	if err != nil {
+		t.Fatal(err)
+	}
+	p, env, err := store.CreateProject(ctx, workspace.ID, "Shop", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	sv, err := store.CreateService(ctx, NewService{ProjectID: p.ID, Name: "web", Kind: "app"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := store.CreateDomain(ctx, sv.ID, env.ID, "shop.example.com", "generated", nil); err != nil {
+		t.Fatal(err)
+	}
+	d := Deployment{ServiceID: sv.ID, EnvironmentID: env.ID, Trigger: "manual"}
+	d.Config.Networking.Port = 80
+	if err := store.CreateDeployment(ctx, &d); err != nil {
+		t.Fatal(err)
+	}
+	if err := store.SetDeploymentNode(ctx, d.ID, c.h1.ID); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := store.db.Exec(ctx, `UPDATE deployments SET status='active', image='web:1', finished_at=now() WHERE id=$1`, d.ID); err != nil {
+		t.Fatal(err)
+	}
+	route := func() *protocol.Route {
+		t.Helper()
+		ds, err := c.s.desiredState(ctx, c.a.ID)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for i := range ds.Routes {
+			if ds.Routes[i].Host == "shop.example.com" {
+				return &ds.Routes[i]
+			}
+		}
+		return nil
+	}
+	h1ip := fmt.Sprintf("10.%d.0.2", 128+c.idx[c.h1.ID])
+	connect := func(offlineFor time.Duration) {
+		c.s.hub.mu.Lock()
+		defer c.s.hub.mu.Unlock()
+		c.s.hub.started = time.Now().Add(-time.Hour)
+		c.s.hub.agents[c.a.ID].features = []string{protocol.FeatureUnavailable}
+		if offlineFor == 0 {
+			c.s.hub.agents[c.h1.ID] = &agentConn{nodeID: c.h1.ID, connected: time.Now().Add(-time.Hour), pending: map[string]*pendingRequest{}}
+			c.s.hub.status[c.h1.ID] = protocol.NodeStatus{Workloads: []protocol.WorkloadStatus{
+				{Name: "web-1", DeploymentID: d.ID.String(), State: protocol.StateHealthy, IP: h1ip}}}
+			return
+		}
+		delete(c.s.hub.agents, c.h1.ID)
+		delete(c.s.hub.status, c.h1.ID)
+		c.s.hub.disconnectedAt[c.h1.ID] = time.Now().Add(-offlineFor)
+	}
+
+	c.online(c.a.ID, c.h1.ID)
+	connect(0)
+	if r := route(); r == nil || r.Unavailable || !slices.Equal(r.Upstreams, []string{h1ip + ":80"}) {
+		t.Fatalf("online: %+v", r)
+	}
+	connect(10 * time.Second)
+	if r := route(); r != nil && r.Unavailable {
+		t.Errorf("unavailable after 10 s: %+v", r)
+	}
+	connect(2 * time.Minute)
+	if r := route(); r == nil || !r.Unavailable || len(r.Upstreams) != 0 {
+		t.Errorf("after 2 min: %+v", r)
+	}
+	// An edge that does not know the flag keeps the old behaviour.
+	c.s.hub.mu.Lock()
+	c.s.hub.agents[c.a.ID].features = nil
+	c.s.hub.mu.Unlock()
+	if r := route(); r != nil && r.Unavailable {
+		t.Errorf("sent to an older agent: %+v", r)
+	}
+}
