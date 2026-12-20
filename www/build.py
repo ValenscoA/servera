@@ -67,6 +67,19 @@ def meta(compose: str, key: str) -> str:
     return m.group(1).strip().strip('"') if m else ""
 
 
+def scope_svg(svg: str, prefix: str) -> str:
+    """An icon's own ids and classes, renamed after its template: inline on one page, a <style> in
+    one icon or a gradient's id would otherwise reach every other icon."""
+    svg = re.sub(r"<\?xml[^>]*>\s*", "", svg)
+    for name in set(re.findall(r'\bid="([^"]+)"', svg)):
+        svg = re.sub(rf'\bid="{re.escape(name)}"', f'id="{prefix}-{name}"', svg)
+        svg = svg.replace(f"url(#{name})", f"url(#{prefix}-{name})").replace(f'href="#{name}"', f'href="#{prefix}-{name}"')
+    for name in set(c for cls in re.findall(r'\bclass="([^"]+)"', svg) for c in cls.split()):
+        svg = re.sub(rf'(?<=class=")([^"]*\b){re.escape(name)}\b', rf"\g<1>{prefix}-{name}", svg)
+        svg = re.sub(rf"\.{re.escape(name)}\b(?=[^{{}}]*\{{)", f".{prefix}-{name}", svg)
+    return svg
+
+
 def load_templates() -> list[dict]:
     """The templates a project can start from (not the retired ones), with their marks."""
     out = []
@@ -77,7 +90,7 @@ def load_templates() -> list[dict]:
         compose = compose_f.read_text()
         if re.search(r"^  retired:", compose, re.M):
             continue
-        icon = icon_f.read_text().strip()
+        icon = scope_svg(icon_f.read_text().strip(), d.name)
         full = bool(re.search(r"icon:\s*\{[^}]*full:\s*true", compose))
         color = (re.search(r'icon:\s*\{[^}]*color:\s*"(#[0-9a-fA-F]{3,8})"', compose) or [None, ""])[1]
         if not full:
@@ -94,7 +107,7 @@ TEMPLATES = load_templates()
 CSS = (SRC / "site.css").read_text()
 NAV = f"""<nav id="nav"><div class="wrap">
   <a class="brand" href="/" aria-label="Servera home">{MARK}Servera</a>
-  <div class="navlinks"><a href="/#platform">Platform</a><a href="/#templates">Templates</a><a href="{DOCS}">Docs</a></div>
+  <div class="navlinks"><a href="/#platform">Platform</a><a href="/templates/">Templates</a><a href="{DOCS}">Docs</a></div>
   <div class="navright">
     <a class="star" href="{GITHUB_URL}">{GITHUB}<span>GitHub</span></a>
     <a class="btn btn-primary" href="/#start">Get started</a>
@@ -286,9 +299,9 @@ or <a href="https://github.com/servera-build/servera">the project on GitHub</a>.
 def tile(t: dict) -> str:
     style = f' style="--brand:{t["color"]}"' if t["color"] else ""
     cls = "tpl full" if t["full"] else "tpl"
-    return (f'<li class="{cls}"{style} data-name="{html.escape(t["name"].lower())} {html.escape(t["category"].lower())}" '
-            f'title="{html.escape(t["description"])}"><span class="tpl-icon">{t["icon"]}</span>'
-            f'<span class="tpl-name">{html.escape(t["name"])}</span></li>')
+    return (f'<li class="{cls}"{style} data-name="{html.escape(t["name"].lower())} {html.escape(t["category"].lower())}">'
+            f'<a href="/templates/{t["key"]}/" title="{html.escape(t["description"])}"><span class="tpl-icon">{t["icon"]}</span>'
+            f'<span class="tpl-name">{html.escape(t["name"])}</span></a></li>')
 
 
 home = (SRC / "home.html").read_text()
@@ -340,9 +353,180 @@ write("index.md", f"""# Servera
 
 """ + "\n".join(f"- {c}: {', '.join(sorted(names))}" for c, names in sorted(categories.items())) + "\n")
 
+# --- the template pages ------------------------------------------------------------------------
+# One page per template, made only of what Servera itself knows about it: what it is (written for
+# the template), the services it creates and which become managed databases, the secrets generated
+# for it, where its domain goes, how the first sign-in is protected (docs/guides/new-project.md),
+# and that it is deployed and checked every night. Nothing is copied from the app's own site.
+
+MANAGED = {"postgres": "Postgres", "mysql": "MySQL", "mariadb": "MariaDB", "mongo": "MongoDB",
+           "redis": "Redis", "valkey/valkey": "Redis (Valkey)"}
+SECRET = re.compile(r"\$\{([A-Z0-9_]+)\}")
+
+
+def services_of(compose: str) -> list[dict]:
+    """The services in a template's Compose file, read from its plain two-space layout."""
+    block = compose.split("\nservices:\n", 1)[1]
+    block = re.split(r"\n(?=[a-z])", block, maxsplit=1)[0]
+    out = []
+    for m in re.finditer(r"^  ([a-z0-9][a-z0-9_-]*):\n(.*?)(?=^  [a-z0-9][a-z0-9_-]*:\n|\Z)", block, re.S | re.M):
+        key, body = m.group(1), m.group(2)
+        image = (re.search(r"^    image: (\S+)", body, re.M) or [None, ""])[1]
+        name = (re.search(r"x-servera: \{[^}]*name: ([^,}]+)", body) or [None, key])[1].strip()
+        base = image.split(":")[0].split("@")[0]
+        kind = "database" if base in MANAGED else "bucket" if re.search(r"(minio|silo|rustfs|garage)", base) else "app"
+        out.append({"key": key, "name": name, "image": image, "kind": kind,
+                    "public": bool(re.search(r"^    ports:", body, re.M)),
+                    "volumes": len(re.findall(r"^      - [a-z0-9_-]+:/", body, re.M)) if kind == "app" else 0})
+    return out
+
+
+def sign_ins() -> dict[str, str]:
+    """The guide's "Signing in" table, by template name, as HTML."""
+    guide = (REPO / "docs/guides/new-project.md").read_text()
+    section = guide[guide.index("### Signing in"):]
+    rows = {}
+    for name, text in re.findall(r"^\| ([^|]+?) \| (.+?) \|$", section, re.M):
+        if name.strip() in ("Template", "---"):
+            continue
+        t = html.escape(text.strip())
+        t = re.sub(r"`([^`]+)`", r"<code>\1</code>", t)
+        t = re.sub(r"\*\*([^*]+)\*\*", r"<strong>\1</strong>", t)
+        rows[name.strip()] = t
+    return rows
+
+
+SIGN_IN = sign_ins()
+LICENSES = {}
+for t in TEMPLATES:
+    compose = (REPO / "templates" / t["key"] / "compose.yaml").read_text()
+    t["license"] = meta(compose, "license")
+    t["website"] = meta(compose, "website")
+    t["services"] = services_of(compose)
+    t["secrets"] = sorted({v for v in SECRET.findall(compose)
+                           if re.search(r"(PASSWORD|SECRET|TOKEN|_KEY$|_PASS$)", v)})
+    t["sign_in"] = SIGN_IN.get(t["name"], "")
+    t["changed"] = changed(f"templates/{t['key']}")
+
+
+def slug(text: str) -> str:
+    return re.sub(r"[^a-z0-9]+", "-", text.lower()).strip("-")
+
+
+def service_line(s: dict) -> str:
+    if s["kind"] == "database":
+        return f'<li><b>{html.escape(s["name"])}</b><span>Managed database · backups and the database browser · <code>{html.escape(s["image"])}</code></span></li>'
+    if s["kind"] == "bucket":
+        return f'<li><b>{html.escape(s["name"])}</b><span>Bucket: S3-compatible storage on your installation</span></li>'
+    where = "On its own domain" if s["public"] else "Private: reached by the others, not from the internet"
+    vols = {0: "", 1: " · a volume"}.get(s["volumes"], f" · {s['volumes']} volumes")
+    return f'<li><b>{html.escape(s["name"])}</b><span>{where}{vols} · <code>{html.escape(s["image"])}</code></span></li>'
+
+
+def template_page(t: dict) -> None:
+    key, name = t["key"], t["name"]
+    url = f"templates/{key}"
+    related = [r for r in TEMPLATES if r["category"] == t["category"] and r["key"] != key][:6]
+    icon_style = f' style="--brand:{t["color"]}"' if t["color"] else ""
+    apps = [s for s in t["services"] if s["kind"] == "app"]
+    names = ", ".join(s["name"] for s in t["services"])
+    secrets = "".join(f"<code>{html.escape(v)}</code>" for v in t["secrets"]) or "None"
+    upstream = f'<a href="{html.escape(t["website"])}">{html.escape(t["website"].split("//")[-1].rstrip("/"))}</a>' if t["website"] else ""
+    body = f"""<main class="tp wrap">
+  <nav class="crumbs" aria-label="Breadcrumb"><a href="/templates/">Templates</a><span>/</span><a href="/templates/#{slug(t['category'])}">{html.escape(t['category'])}</a></nav>
+  <header class="tp-head">
+    <span class="tp-icon{' full' if t['full'] else ''}"{icon_style}>{t['icon']}</span>
+    <div>
+      <h1>{html.escape(name)}</h1>
+      <p class="lede">{html.escape(t['description'])}</p>
+    </div>
+  </header>
+  <div class="tp-grid">
+    <div class="tp-main">
+      <section class="panel tp-card"><h2>What it creates</h2><ul class="svc">{''.join(service_line(s) for s in t['services'])}</ul></section>
+      <section class="panel tp-card"><h2>The first sign-in</h2><p>{t['sign_in']}</p></section>
+      <section class="panel tp-card"><h2>Start it</h2>
+        <p>On your installation, choose <b>New Project → Template → {html.escape(name)}</b>, or from a terminal:</p>
+        <div class="cmd panel"><span class="p">$</span><span>servera add -t {key}</span><button class="copy" data-copy="servera add -t {key}" aria-label="Copy the command"><svg class="cp" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2.5"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg><svg class="ok" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg><span class="tip">Copied</span></button></div>
+        <p class="note">No Servera yet? <a href="/#start">Install it on a server</a> with one command.</p>
+      </section>
+    </div>
+    <aside class="tp-side panel">
+      <dl>
+        <dt>Category</dt><dd>{html.escape(t['category'])}</dd>
+        <dt>License</dt><dd>{html.escape(t['license'] or '—')}</dd>
+        {f'<dt>Website</dt><dd>{upstream}</dd>' if upstream else ''}
+        <dt>Generated for it</dt><dd class="secrets">{secrets}</dd>
+        <dt>Checked</dt><dd>Deployed and checked on a test server every night</dd>
+        <dt>Template</dt><dd><a href="{GITHUB_URL}/tree/main/templates/{key}">compose.yaml on GitHub</a></dd>
+      </dl>
+    </aside>
+  </div>
+  {f'''<section class="tp-related"><h2>More in {html.escape(t["category"])}</h2><ul class="grid">{"".join(tile(r) for r in related)}</ul></section>''' if related else ''}
+</main>"""
+    crumbs = {"@type": "BreadcrumbList", "itemListElement": [
+        {"@type": "ListItem", "position": 1, "name": "Templates", "item": f"{SITE}/templates/"},
+        {"@type": "ListItem", "position": 2, "name": t["category"], "item": f"{SITE}/templates/#{slug(t['category'])}"},
+        {"@type": "ListItem", "position": 3, "name": name, "item": f"{SITE}/{url}"}]}
+    about = {"@type": "SoftwareApplication", "name": name, "applicationCategory": t["category"],
+             **({"url": t["website"]} if t["website"] else {}), **({"license": t["license"]} if t["license"] else {})}
+    page = {"@type": "WebPage", "@id": f"{SITE}/{url}", "url": f"{SITE}/{url}", "name": f"{name} on Servera",
+            "dateModified": t["changed"], "about": about, "isPartOf": {"@id": f"{SITE}/#website"}}
+    description = f"Self-host {name} on your own server with Servera: {names}, set up in one step. {t['description']}"
+    write(f"{url}/index.html", frame(url, f"Self-host {name} · Servera", description[:300], body, script=True,
+                                     ld=[WEBSITE, page, crumbs], markdown=f"/{url}/index.md"))
+    plain = lambda s: re.sub(r"<[^>]+>", "", s).replace("&amp;", "&").replace("&#x27;", "'").replace("&quot;", '"')
+    write(f"{url}/index.md", f"""# {name} on Servera
+
+{t['description']}
+
+- Category: {t['category']}
+- License: {t['license'] or 'unknown'}
+{f"- Website: {t['website']}" + chr(10) if t['website'] else ''}- Template: {GITHUB_URL}/tree/main/templates/{key}
+- Deployed and checked on a test server every night.
+
+## What it creates
+
+""" + "\n".join(f"- {s['name']}: " + ("managed database" if s['kind'] == 'database' else "bucket" if s['kind'] == 'bucket'
+                   else ("on its own domain" if s['public'] else "private")) + f" (`{s['image']}`)" for s in t["services"]) + f"""
+
+Generated for it: {', '.join(t['secrets']) or 'nothing'}.
+
+## The first sign-in
+
+{plain(t['sign_in'])}
+
+## Start it
+
+On a Servera installation: New Project → Template → {name}, or `servera add -t {key}`.
+""")
+
+
+for t in TEMPLATES:
+    template_page(t)
+
+# The gallery: every template by category.
+by_cat: dict[str, list[dict]] = {}
+for t in TEMPLATES:
+    by_cat.setdefault(t["category"] or "Other", []).append(t)
+gallery = f"""<main class="wrap tg">
+  <div class="head"><div class="label">Templates</div>
+    <h1>{len(TEMPLATES)} apps, one click each. <span class="soft">Databases wired in, secrets generated.</span></h1>
+    <p class="lede">Each template is an app with the databases it needs, set up on your own server in one step. Every one is deployed and checked on a test server every night.</p>
+  </div>
+  <label class="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="q" placeholder="Search templates" autocomplete="off"></label>
+  <p class="tg-empty" hidden>No template by that name yet. <a href="{GITHUB_URL}/issues/new?title=Template:%20">Ask for one</a>.</p>
+  {''.join(f'<section class="tg-cat" id="{slug(c)}"><h2>{html.escape(c)}</h2><ul class="grid">{"".join(tile(t) for t in ts)}</ul></section>' for c, ts in sorted(by_cat.items()))}
+</main>"""
+write("templates/index.html", frame("templates", f"{len(TEMPLATES)} self-hosted apps, one click each · Servera Templates",
+                                    f"Self-host {len(TEMPLATES)} open-source apps on your own server with Servera, each with its databases set up and its admin protected: "
+                                    + ", ".join(t["name"] for t in TEMPLATES[:12]) + " and more.", gallery, script=True, ld=[WEBSITE]))
+
 # --- what crawlers read ------------------------------------------------------------------------
 
-PAGES = {"": changed("www/src", "templates"), "support": changed("www/build.py"), "privacy": changed("www/build.py")}
+PAGES = {"": changed("www/src", "templates"), "templates/": changed("templates", "docs/guides/new-project.md"),
+         **{f"templates/{t['key']}/": max(t["changed"], changed("docs/guides/new-project.md")) for t in TEMPLATES},
+         "support": changed("www/build.py"), "privacy": changed("www/build.py")}
 write("sitemap.xml", '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
       + "".join(f"  <url><loc>{SITE}/{p}</loc><lastmod>{d}</lastmod></url>\n" for p, d in PAGES.items()) + "</urlset>\n")
 

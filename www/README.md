@@ -6,6 +6,8 @@ App Store links to.
 | Path | Page |
 |---|---|
 | `/` | Home: what Servera is, the platform, the Mac app and agents, the templates, moving a project in |
+| `/templates/` | The template gallery, by category, with search |
+| `/templates/<key>/` | One page per template: what it creates, which secrets are generated, how the first sign-in is protected, how to start it |
 | `/privacy` | Privacy policy for the app, the push relay and this site |
 | `/support` | Where to get help |
 | `/index.md`, `/llms.txt` | The home page in Markdown, and a short guide to the project for AI assistants |
@@ -16,6 +18,9 @@ App Store links to.
 - `src/home.html`, `src/site.css` and `src/site.js`: the home page's markup, the shared stylesheet and
   the page's script (the canvas, tabs and other moments that play once when they come into view);
 - the privacy and support text inside `build.py`;
+- each template's `compose.yaml` (its description, licence, website, services and secrets) and the
+  "Signing in" table in `docs/guides/new-project.md`, for the template pages; a template is listed
+  there before its page says how to sign in;
 - the mark in `web/src/app/mark.ts`, the template gallery from `templates/`, the Mac recording in
   `docs/images/mac-folder-drop.mp4`, and the release from the newest git tag.
 
