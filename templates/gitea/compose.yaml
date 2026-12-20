@@ -1,4 +1,8 @@
 # Gitea with its Postgres. A Servera template (templates/README.md); `docker compose up` runs it too.
+# Its installer would belong to whoever opens the domain first, so it is locked: before Gitea serves,
+# the container creates the administrator GITEA_ADMIN_USERNAME (gitadmin; Gitea reserves "admin")
+# with the generated GITEA_ADMIN_PASSWORD, once, when there is none. Sign-up is closed: add people in
+# Site Administration → User Accounts, or open it with GITEA__service__DISABLE_REGISTRATION=false.
 x-servera:
   name: Gitea
   description: Git hosting with pull requests, issues and CI, on Postgres.
@@ -21,8 +25,37 @@ services:
       GITEA__server__ROOT_URL: https://${SERVERA_PUBLIC_DOMAIN:-localhost}/
       GITEA__server__DOMAIN: ${SERVERA_PUBLIC_DOMAIN:-localhost}
       GITEA__server__HTTP_PORT: "3000"
+      GITEA__security__INSTALL_LOCK: "true"
       GITEA__security__SECRET_KEY: ${GITEA_SECRET_KEY}
       GITEA__security__INTERNAL_TOKEN: ${GITEA_INTERNAL_TOKEN}
+      GITEA__service__DISABLE_REGISTRATION: "true"
+      # Read by the step below, not by Gitea.
+      GITEA_ADMIN_USERNAME: ${GITEA_ADMIN_USERNAME:-gitadmin}
+      GITEA_ADMIN_EMAIL: ${GITEA_ADMIN_EMAIL:-admin@example.com}
+      GITEA_ADMIN_PASSWORD: ${GITEA_ADMIN_PASSWORD}
+    # Writes Gitea's config as its image does, migrates once Postgres answers, creates the
+    # administrator when there is none, then starts Gitea as its image does.
+    command:
+      - sh
+      - -c
+      - |
+        set -e
+        /usr/bin/entrypoint true
+        bash /etc/s6/gitea/setup
+        tries=0
+        until su-exec git gitea migrate; do
+          tries=$$((tries + 1))
+          if [ "$$tries" -ge 60 ]; then echo "Postgres did not answer in 5 minutes" >&2; exit 1; fi
+          sleep 5
+        done
+        if su-exec git gitea admin user list --admin | tail -n +2 | grep -q .; then
+          echo "Admin setup: Gitea has an administrator already"
+        else
+          su-exec git gitea admin user create --admin --username "$$GITEA_ADMIN_USERNAME" \
+            --email "$$GITEA_ADMIN_EMAIL" --password "$$GITEA_ADMIN_PASSWORD" --must-change-password=false
+          echo "Admin setup: $$GITEA_ADMIN_USERNAME is the administrator"
+        fi
+        exec /usr/bin/entrypoint
     volumes:
       - data:/data
     depends_on: [postgres]

@@ -13,11 +13,11 @@ Git hosting with pull requests, issues and CI, on Postgres.
 - Gitea: on its own domain (`gitea/gitea:1`)
 - Postgres: managed database (`postgres:18`)
 
-Generated for it: GITEA_INTERNAL_TOKEN, GITEA_SECRET_KEY, POSTGRES_PASSWORD.
+Generated for it: GITEA_ADMIN_PASSWORD, GITEA_INTERNAL_TOKEN, GITEA_SECRET_KEY, POSTGRES_PASSWORD.
 
 ## The first sign-in
 
-Its installer opens on the first visit: finish it right after deploying; the first account registered is the admin.
+gitadmin with GITEA_ADMIN_PASSWORD. The installer is locked and sign-up is closed: add people in Site Administration → User Accounts.
 
 ## Start it
 

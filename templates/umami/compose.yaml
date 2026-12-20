@@ -1,4 +1,7 @@
 # Umami with its Postgres. A Servera template (templates/README.md); `docker compose up` runs it too.
+# Umami's database starts with the account admin / umami, which anyone could use until it is changed.
+# Before the app serves, the container gives that account the generated UMAMI_ADMIN_PASSWORD instead,
+# only while it still has the password every Umami starts with, so a password changed in Umami stays.
 x-servera:
   name: Umami
   description: Privacy-friendly web analytics, a Google Analytics alternative, on Postgres.
@@ -9,12 +12,49 @@ x-servera:
 
 services:
   umami:
-    image: ghcr.io/umami-software/umami:postgresql-latest
+    image: ghcr.io/umami-software/umami:3
     x-servera: { name: Umami }
     ports: ["3000:3000"]
     environment:
       DATABASE_URL: postgresql://umami:${POSTGRES_PASSWORD}@postgres:5432/umami
       APP_SECRET: ${APP_SECRET}
+      # Read by the step below, not by Umami.
+      UMAMI_ADMIN_PASSWORD: ${UMAMI_ADMIN_PASSWORD}
+    # Migrates (which creates admin / umami on a new database), replaces that password while it is
+    # still the one Umami seeds (Umami's own SYSTEM_USER_ID and its hash, src/lib/password.ts), then
+    # starts Umami as its image does. The image keeps bcrypt inside Next's bundle, so Postgres makes
+    # the bcrypt hash (pgcrypto's crypt with a "bf" salt, which Umami checks like its own); the
+    # password goes to the query as a parameter.
+    command:
+      - sh
+      - -c
+      - |
+        set -e
+        export PATH="$$PWD/node_modules/.bin:$$PATH"
+        # The database may still be starting: try again for up to five minutes.
+        tries=0
+        until node scripts/check-db.js; do
+          tries=$$((tries + 1))
+          if [ "$$tries" -ge 60 ]; then echo "The database did not answer in 5 minutes" >&2; exit 1; fi
+          sleep 5
+        done
+        node -e '
+          const fs = require("fs");
+          const store = "/app/node_modules/.pnpm/";
+          const pg = require(store + fs.readdirSync(store).filter((d) => /^pg@\d/.test(d)).sort().pop() + "/node_modules/pg");
+          const db = new pg.Client({ connectionString: process.env.DATABASE_URL });
+          (async () => {
+            await db.connect();
+            await db.query("CREATE EXTENSION IF NOT EXISTS pgcrypto");
+            const r = await db.query(
+              "UPDATE \"user\" SET password = crypt($$1, gen_salt($$4, 10)) WHERE user_id = $$2 AND password = $$3",
+              [process.env.UMAMI_ADMIN_PASSWORD, "41e2b680-648e-4b09-bcd7-3e2b10c06264",
+               "$$2b$$10$$BUli0c.muyCW1ErNJc3jL.vFRFtFJWrT8/GcR4A.sUdCznaXiqFXa", "bf"]);
+            console.log(r.rowCount ? "Admin setup: admin has UMAMI_ADMIN_PASSWORD" : "Admin setup: the password was changed already");
+            await db.end();
+          })().catch((e) => { console.error(e); process.exit(1); });
+        '
+        exec sh scripts/start-docker.sh
     depends_on: [postgres]
 
   postgres:

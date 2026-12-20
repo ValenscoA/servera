@@ -188,9 +188,9 @@ becomes the admin instead, sign up right after deploying.
 | Plane | `admin@example.com` (`PLANE_ADMIN_EMAIL`) with `PLANE_ADMIN_PASSWORD`, at `/god-mode` for the instance's settings and at `/` for the app, where it creates the first workspace. Plane's God mode makes its first visitor the instance admin, so the container sets Plane up before it serves (the first start migrates for a minute or two) and God mode is never open; it does so on the first deploy only, so change the email and password in Plane afterwards, not in the variables. Sign-up is off: invite people from a workspace once email is set up in God mode → Email, or turn sign-up on in God mode → Authentication. Uploads go from the browser straight to the bucket, so the installation's S3 endpoint must be reachable from people's browsers. Creating it needs object storage on the installation. |
 | n8n | The first visit sets up the owner account: make it right after deploying. |
 | Uptime Kuma | The first visit creates the admin account: make it right after deploying. |
-| Umami | `admin` with the password `umami`, which every Umami starts with: sign in and change it right away, as anyone can until you do. |
+| Umami | `admin` with `UMAMI_ADMIN_PASSWORD`, which replaces the `umami` every Umami starts with before it serves. |
 | Metabase | Its setup page makes the first visitor the admin: finish it right after deploying. |
-| Gitea | Its installer opens on the first visit: finish it right after deploying; the first account registered is the admin. |
+| Gitea | `gitadmin` with `GITEA_ADMIN_PASSWORD`. The installer is locked and sign-up is closed: add people in Site Administration → User Accounts. |
 | Ghost | Open `/ghost` right after deploying and create the owner account; whoever does it first owns the site. |
 | WordPress | The installer belongs to whoever opens the domain first: finish it right after deploying. |
 | Directus | `admin@example.com` with `ADMIN_PASSWORD`; change both after signing in. |

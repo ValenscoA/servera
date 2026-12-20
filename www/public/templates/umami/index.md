@@ -10,14 +10,14 @@ Privacy-friendly web analytics, a Google Analytics alternative, on Postgres.
 
 ## What it creates
 
-- Umami: on its own domain (`ghcr.io/umami-software/umami:postgresql-latest`)
+- Umami: on its own domain (`ghcr.io/umami-software/umami:3`)
 - Postgres: managed database (`postgres:18`)
 
-Generated for it: APP_SECRET, POSTGRES_PASSWORD.
+Generated for it: APP_SECRET, POSTGRES_PASSWORD, UMAMI_ADMIN_PASSWORD.
 
 ## The first sign-in
 
-admin with the password umami, which every Umami starts with: sign in and change it right away, as anyone can until you do.
+admin with UMAMI_ADMIN_PASSWORD, which replaces the umami every Umami starts with before it serves.
 
 ## Start it
 

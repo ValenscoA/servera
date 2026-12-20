@@ -337,7 +337,7 @@ footer .fl{margin-left:auto;display:flex;gap:22px}
   <div class="tp-grid">
     <div class="tp-main">
       <section class="panel tp-card"><h2>What it creates</h2><ul class="svc"><li><b>Gitea</b><span>On its own domain · a volume · <code>gitea/gitea:1</code></span></li><li><b>Postgres</b><span>Managed database · backups and the database browser · <code>postgres:18</code></span></li></ul></section>
-      <section class="panel tp-card"><h2>The first sign-in</h2><p>Its installer opens on the first visit: finish it right after deploying; the first account registered is the admin.</p></section>
+      <section class="panel tp-card"><h2>The first sign-in</h2><p><code>gitadmin</code> with <code>GITEA_ADMIN_PASSWORD</code>. The installer is locked and sign-up is closed: add people in Site Administration → User Accounts.</p></section>
       <section class="panel tp-card"><h2>Start it</h2>
         <p>On your installation, choose <b>New Project → Template → Gitea</b>, or from a terminal:</p>
         <div class="cmd panel"><span class="p">$</span><span>servera add -t gitea</span><button class="copy" data-copy="servera add -t gitea" aria-label="Copy the command"><svg class="cp" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2.5"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg><svg class="ok" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg><span class="tip">Copied</span></button></div>
@@ -349,7 +349,7 @@ footer .fl{margin-left:auto;display:flex;gap:22px}
         <dt>Category</dt><dd>Developer tools</dd>
         <dt>License</dt><dd>MIT</dd>
         <dt>Website</dt><dd><a href="https://about.gitea.com">about.gitea.com</a></dd>
-        <dt>Generated for it</dt><dd class="secrets"><code>GITEA_INTERNAL_TOKEN</code><code>GITEA_SECRET_KEY</code><code>POSTGRES_PASSWORD</code></dd>
+        <dt>Generated for it</dt><dd class="secrets"><code>GITEA_ADMIN_PASSWORD</code><code>GITEA_INTERNAL_TOKEN</code><code>GITEA_SECRET_KEY</code><code>POSTGRES_PASSWORD</code></dd>
         <dt>Checked</dt><dd>Deployed and checked on a test server every night</dd>
         <dt>Template</dt><dd><a href="https://github.com/servera-build/servera/tree/main/templates/gitea">compose.yaml on GitHub</a></dd>
       </dl>

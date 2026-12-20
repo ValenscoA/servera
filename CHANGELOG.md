@@ -20,6 +20,13 @@ How to write an entry:
 - **Paired apps by their device's name.** Settings → Profile & security lists each paired app's
   device as "iPhone 17 Pro" or "Mac Studio (2025)" rather than "iPhone18,1" or "Mac15,14".
 
+- **Umami and Gitea start with their admin protected.** Umami no longer starts with the account
+  `admin` / `umami` that anyone could use: before it serves, `admin` gets the generated
+  `UMAMI_ADMIN_PASSWORD`, and its image is pinned to Umami 3. Gitea's installer, which belonged to
+  whoever opened the domain first, is locked: the administrator `gitadmin` is created with the
+  generated `GITEA_ADMIN_PASSWORD`, and sign-up is closed. Existing installs keep the passwords they
+  have.
+
 ## v0.1.0-rc.29 (2026-12-20)
 
 People can show their own picture, a Plane template, and uploads build from the root directory.
