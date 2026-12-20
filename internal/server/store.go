@@ -385,6 +385,9 @@ type Node struct {
 	WGPublicKey  string        `json:"-"`
 	MeshEndpoint string        `json:"meshEndpoint"`
 	Schedulable  bool          `json:"schedulable"`
+	// Public: the other servers and the internet reach it. A server behind a router has no
+	// public address (ADR 0085): it dials out, takes no work on its own and does not vote.
+	Public bool `json:"public"`
 }
 
 type Backup struct {
@@ -2151,12 +2154,12 @@ func (s *Store) DeploymentLogs(ctx context.Context, deploymentID uuid.UUID, afte
 
 // ---- nodes ----------------------------------------------------------------------------
 
-const nodeCols = `id,name,status,address,version,capacity,last_seen_at,created_at,mesh_index,wg_public_key,mesh_endpoint,schedulable`
+const nodeCols = `id,name,status,address,version,capacity,last_seen_at,created_at,mesh_index,wg_public_key,mesh_endpoint,schedulable,public`
 
 func scanNode(r pgx.Row) (Node, error) {
 	var n Node
 	err := r.Scan(&n.ID, &n.Name, &n.Status, &n.Address, &n.Version, &n.Capacity, &n.LastSeenAt, &n.CreatedAt,
-		&n.MeshIndex, &n.WGPublicKey, &n.MeshEndpoint, &n.Schedulable)
+		&n.MeshIndex, &n.WGPublicKey, &n.MeshEndpoint, &n.Schedulable, &n.Public)
 	return n, mapErr(err)
 }
 
@@ -2191,6 +2194,13 @@ func (s *Store) SetNodeMesh(ctx context.Context, id uuid.UUID, publicKey, endpoi
 			WHERE id=$1 RETURNING mesh_index`, id).Scan(&idx)
 	})
 	return idx, err
+}
+
+// SetNodePublic records whether a server has a public address (ADR 0085). One without has no
+// mesh endpoint: peers learn its current address from its own packets.
+func (s *Store) SetNodePublic(ctx context.Context, id uuid.UUID, public bool) error {
+	_, err := s.db.Exec(ctx, `UPDATE nodes SET public=$2, mesh_endpoint=CASE WHEN $2 THEN mesh_endpoint ELSE '' END, updated_at=now() WHERE id=$1`, id, public)
+	return err
 }
 
 func (s *Store) SetNodeSchedulable(ctx context.Context, id uuid.UUID, v bool) error {
@@ -2282,8 +2292,8 @@ func (s *Store) ListNodes(ctx context.Context) ([]Node, error) {
 	return pgx.CollectRows(rows, func(r pgx.CollectableRow) (Node, error) { return scanNode(r) })
 }
 
-func (s *Store) CreateNode(ctx context.Context, name string, tokenHash []byte) (Node, error) {
-	return scanNode(s.db.QueryRow(ctx, `INSERT INTO nodes (id,name,token_hash) VALUES ($1,$2,$3) RETURNING `+nodeCols, ids.New(), name, tokenHash))
+func (s *Store) CreateNode(ctx context.Context, name string, tokenHash []byte, public bool) (Node, error) {
+	return scanNode(s.db.QueryRow(ctx, `INSERT INTO nodes (id,name,token_hash,public) VALUES ($1,$2,$3,$4) RETURNING `+nodeCols, ids.New(), name, tokenHash, public))
 }
 
 func (s *Store) NodeByToken(ctx context.Context, tokenHash []byte) (Node, error) {

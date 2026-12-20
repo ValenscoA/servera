@@ -62,6 +62,9 @@ type Hello struct {
 	Features []string `json:"features,omitempty"`
 	// Witness: the server was installed to vote only (ADR 0033): it takes no work.
 	Witness bool `json:"witness,omitempty"`
+	// NoPublicAddress: the server is behind a router (ADR 0085). It reports no mesh endpoint;
+	// the others learn its address from its packets.
+	NoPublicAddress bool `json:"noPublicAddress,omitempty"`
 }
 
 // FeatureAddresses: the agent runs address holders (ADR 0028).
@@ -508,6 +511,10 @@ type NodeStatus struct {
 	NetworkAddrs map[string]string `json:"networkAddrs,omitempty"`
 	// Functions are the serverless functions this node's gateway fronts (FeatureGateway).
 	Functions []FunctionStatus `json:"functions,omitempty"`
+	// MeshHandshakes is when this node last completed a WireGuard handshake with each peer, by
+	// the peer's public key, in Unix seconds (0: never). Nil until the agent has read them
+	// (ADR 0085): the dashboard shows servers whose private network does not connect.
+	MeshHandshakes map[string]int64 `json:"meshHandshakes,omitempty"`
 }
 
 // FunctionStatus is what a gateway reports of one serverless function (ADR 0067).

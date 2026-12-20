@@ -12,7 +12,7 @@ import { useIsAdmin, useNodes } from '@/lib/queries'
 import type { ClusterNode } from '@/lib/types'
 import { AddNodeDialog } from './AddNodeDialog'
 import { Meter, MeterCell } from './Meter'
-import { dotClass, meshAddress, nodeState, publicAddress, rank, usage, type Tone } from './node'
+import { dotClass, nodeState, rank, usage, whereText, type Tone } from './node'
 
 const SUMMARY = 'The machines your projects run on, joined by an encrypted private network.'
 
@@ -176,7 +176,7 @@ function NodeRow({ node: n }: { node: ClusterNode }) {
   const c = n.capacity ?? {}
   const u = usage(n)
   const st = nodeState(n)
-  const where = [n.controlPlane && 'runs Servera', publicAddress(n) || meshAddress(n)].filter(Boolean).join(' · ')
+  const where = [n.controlPlane && 'runs Servera', whereText(n)].filter(Boolean).join(' · ')
   return (
     <li>
       <Link

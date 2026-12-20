@@ -318,7 +318,7 @@ func (s *Server) bootstrapNode(ctx context.Context) error {
 	hash := hashToken(s.cfg.BootstrapNodeToken)
 	n, err := s.store.NodeByName(ctx, s.cfg.BootstrapNodeName)
 	if errors.Is(err, ErrNotFound) {
-		_, err = s.store.CreateNode(ctx, s.cfg.BootstrapNodeName, hash)
+		_, err = s.store.CreateNode(ctx, s.cfg.BootstrapNodeName, hash, true)
 		return err
 	}
 	if err != nil {

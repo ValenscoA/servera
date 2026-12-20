@@ -5,11 +5,11 @@ import "testing"
 func TestSweepRemovedNodeAlerts(t *testing.T) {
 	store := newTestStore(t)
 	ctx := t.Context()
-	kept, err := store.CreateNode(ctx, "kept", []byte("kept-token-hash"))
+	kept, err := store.CreateNode(ctx, "kept", []byte("kept-token-hash"), true)
 	if err != nil {
 		t.Fatal(err)
 	}
-	gone, err := store.CreateNode(ctx, "gone", []byte("gone-token-hash"))
+	gone, err := store.CreateNode(ctx, "gone", []byte("gone-token-hash"), true)
 	if err != nil {
 		t.Fatal(err)
 	}

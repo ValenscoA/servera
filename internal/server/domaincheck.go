@@ -346,6 +346,9 @@ func (s *Server) publicAddrs(ctx context.Context) []netip.Addr {
 	}
 	if nodes, err := s.store.ListNodes(ctx); err == nil {
 		for _, n := range nodes {
+			if !n.Public {
+				continue // behind a router: no traffic from the internet reaches it (ADR 0085)
+			}
 			if host, _, err := net.SplitHostPort(n.MeshEndpoint); err == nil {
 				add(host)
 			}

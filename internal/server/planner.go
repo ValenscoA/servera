@@ -709,14 +709,35 @@ func (s *Server) desiredStateWithSnapshot(ctx context.Context, nodeID uuid.UUID,
 		if err != nil {
 			return ds, err
 		}
+		// A server behind a router (ADR 0085) listens on any port (nobody dials it), reaches the
+		// public servers directly, and the others behind routers through the hub.
+		var hub *Node
+		var relayed []string
+		if !self.Public {
+			mesh.ListenPort = 0
+			hub = s.meshHub(nodes)
+		}
 		for _, n := range nodes {
 			if n.ID == nodeID || n.MeshIndex == nil || n.WGPublicKey == "" || n.Status == "disabled" {
 				continue
 			}
-			mesh.Peers = append(mesh.Peers, protocol.MeshPeer{
-				Index: *n.MeshIndex, PublicKey: n.WGPublicKey, Endpoint: n.MeshEndpoint,
-				AllowedIPs: []string{fmt.Sprintf("10.127.0.%d/32", *n.MeshIndex), fmt.Sprintf("10.%d.0.0/16", 128+*n.MeshIndex)},
-			})
+			ranges := []string{fmt.Sprintf("10.127.0.%d/32", *n.MeshIndex), fmt.Sprintf("10.%d.0.0/16", 128+*n.MeshIndex)}
+			if !self.Public && !n.Public {
+				relayed = append(relayed, ranges...)
+				continue
+			}
+			endpoint := n.MeshEndpoint
+			if !n.Public {
+				endpoint = "" // learned from its packets, never pinned
+			}
+			mesh.Peers = append(mesh.Peers, protocol.MeshPeer{Index: *n.MeshIndex, PublicKey: n.WGPublicKey, Endpoint: endpoint, AllowedIPs: ranges})
+		}
+		if hub != nil {
+			for i := range mesh.Peers {
+				if mesh.Peers[i].Index == *hub.MeshIndex {
+					mesh.Peers[i].AllowedIPs = append(mesh.Peers[i].AllowedIPs, relayed...)
+				}
+			}
 		}
 		for envID := range localEnvs {
 			subnets, err := s.store.EnvironmentSubnets(ctx, envID)
@@ -773,6 +794,24 @@ func (s *Server) desiredStateWithSnapshot(ctx context.Context, nodeID uuid.UUID,
 
 // isControlPlaneNode: the dashboard route is served by the node that runs the control
 // plane (the bootstrap node), whose edge can reach servera-server by name.
+// meshHub is the public server that carries traffic between servers behind routers (ADR 0085):
+// the online one with the lowest mesh index, else the lowest of all; nil without public servers.
+func (s *Server) meshHub(nodes []Node) *Node {
+	var best *Node
+	bestOnline := false
+	for i := range nodes {
+		n := &nodes[i]
+		if !n.Public || n.MeshIndex == nil || n.WGPublicKey == "" || n.Status == "disabled" {
+			continue
+		}
+		online := s.hub.Online(n.ID)
+		if best == nil || (online && !bestOnline) || (online == bestOnline && *n.MeshIndex < *best.MeshIndex) {
+			best, bestOnline = n, online
+		}
+	}
+	return best
+}
+
 func (s *Server) isControlPlaneNode(ctx context.Context, nodeID uuid.UUID) bool {
 	if s.cfg.BootstrapNodeName == "" {
 		return true
@@ -815,4 +854,18 @@ func restartFor(policy string, sv Service, envID uuid.UUID, haPrimaries map[[2]u
 		return "supervised"
 	}
 	return policy
+}
+
+// anyPrivateNode reports whether a server behind a router (ADR 0085) is part of the installation.
+func (s *Server) anyPrivateNode(ctx context.Context) bool {
+	nodes, err := s.store.ListNodes(ctx)
+	if err != nil {
+		return false
+	}
+	for _, n := range nodes {
+		if !n.Public && n.Status != "disabled" {
+			return true
+		}
+	}
+	return false
 }

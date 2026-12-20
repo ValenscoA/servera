@@ -49,6 +49,9 @@ type Config struct {
 	MeshEndpoint string
 	// Witness: installed to vote on automatic takeover only (ADR 0033): it takes no work.
 	Witness bool
+	// NoPublicAddress: the server is behind a router (ADR 0085): it has no mesh endpoint, and
+	// the others learn its address from its packets.
+	NoPublicAddress bool
 	// NetworkGrace is how old a network of a gone environment must be before it is removed
 	// (DefaultNetworkGrace if zero).
 	NetworkGrace time.Duration
@@ -192,8 +195,9 @@ func (a *Agent) session(ctx context.Context) error {
 		Hostname:        hostname(),
 		Capacity:        a.capacity(ctx),
 		WGPublicKey:     a.meshPublic,
-		MeshEndpoint:    a.cfg.MeshEndpoint,
+		MeshEndpoint:    a.meshEndpoint(),
 		Witness:         a.cfg.Witness,
+		NoPublicAddress: a.cfg.NoPublicAddress,
 		Features:        []string{protocol.FeatureAddresses, protocol.FeatureUpgrader, protocol.FeatureImageCopy, protocol.FeatureImageGC, protocol.FeatureVolumeGC, protocol.FeatureSupervised, protocol.FeatureNetworkPrune, protocol.FeatureTakeover, protocol.FeatureStaticBuild, protocol.FeatureEdgeAuth, protocol.FeaturePooler, protocol.FeatureSleep, protocol.FeatureFunctions, protocol.FeatureGateway},
 	}); err != nil {
 		return err
@@ -357,7 +361,8 @@ func (a *Agent) statusLoop(ctx context.Context, conn *wire.Conn) {
 		if err == nil {
 			a.desiredMu.Lock()
 			st := protocol.NodeStatus{Revision: a.applied, Error: a.applyErr, Workloads: ws, Capacity: a.capacity(ctx), VolumeSize: a.runtime.VolumeSizes(), EnvNetworks: a.runtime.EnvNetworks(), Takeover: a.takeover.Status(),
-				LastRequests: a.access.LastRequests(), NetworkAddrs: a.runtime.selfAddrs(ctx), Functions: a.runtime.gw.statuses()}
+				LastRequests: a.access.LastRequests(), NetworkAddrs: a.runtime.selfAddrs(ctx), Functions: a.runtime.gw.statuses(),
+				MeshHandshakes: a.runtime.meshHandshakes(ctx)}
 			a.desiredMu.Unlock()
 			if err := conn.Send(ctx, protocol.TypeNodeStatus, "", st); err != nil {
 				return
@@ -866,3 +871,12 @@ func serverHTTP(wsURL string) string {
 
 // edgeContainer is the edge proxy's container name on the system network.
 const edgeContainer = "servera-edge"
+
+// meshEndpoint is how the other servers reach this one's WireGuard port: none for a server
+// behind a router (ADR 0085), whatever the configuration says.
+func (a *Agent) meshEndpoint() string {
+	if a.cfg.NoPublicAddress {
+		return ""
+	}
+	return a.cfg.MeshEndpoint
+}

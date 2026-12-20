@@ -301,6 +301,14 @@ func (s *Server) createTCPProxy(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusUnprocessableEntity, "applicationPort must be between 1 and 65535")
 		return
 	}
+	// A TCP proxy is published on the server its service runs on; one behind a router has no
+	// address the internet reaches (ADR 0085).
+	if inst, err := s.store.GetInstance(r.Context(), sv.ID, env.ID); err == nil && inst.NodeID != nil {
+		if n, err := s.store.GetNode(r.Context(), *inst.NodeID); err == nil && !n.Public {
+			writeError(w, http.StatusConflict, sv.Name+" runs on "+n.Name+", which has no public address: a TCP proxy needs a server the internet reaches. Move the service to one first")
+			return
+		}
+	}
 	lo, hi := s.tcpProxyRange()
 	p, err := s.store.CreateTCPProxy(r.Context(), sv.ID, env.ID, in.ApplicationPort, lo, hi)
 	if err != nil {

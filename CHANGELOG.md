@@ -15,6 +15,21 @@ How to write an entry:
 
 ## Unreleased
 
+### Added
+
+- **Servers behind a router.** A computer at home or in an office (a mini PC, a Raspberry Pi, a box
+  with a GPU, an Ubuntu VM on a Mac) joins your installation with nothing opened on its router:
+  Servers → Add Server → Behind a router. It runs only the services you move to it, reached on their
+  domains through your public servers; they wait for it while it is off instead of moving.
+
+- **The Servers page shows a broken private network.** A server that has not reached another over
+  the encrypted network for five minutes says which, so blocked UDP or a wrong join shows at once.
+
+### Changed
+
+- **Server notifications name the project.** "shop / web (production)" rather than "web
+  (production)", since services of different projects often share a name.
+
 ## v0.1.0-rc.30 (2026-12-20)
 
 Umami and Gitea start with their admin protected, and paired apps show their device's name.

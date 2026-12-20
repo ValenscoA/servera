@@ -26,6 +26,10 @@
 #   --node-token TOKEN    node token from the dashboard
 #   --witness             with --join: a server that only votes on automatic takeover (ADR 0033)
 #                         and takes no work; 1 GB of RAM and 10 GB of disk are enough
+#   --no-public-address   with --join: a machine behind a router (at home, an office, a VM on a
+#                         laptop) that nothing on the internet reaches (ADR 0085). It opens no
+#                         ports, runs only what is moved to it, and reaches the other servers
+#                         through their public addresses
 #   --panel-domain HOST   dashboard hostname (DNS A/AAAA record must point to this server)
 #   --apps-domain DOMAIN  base domain for generated service domains (wildcard DNS *.DOMAIN)
 #   --email EMAIL         contact for Let's Encrypt (optional)
@@ -58,6 +62,7 @@ SSH_KEYS_ONLY=1
 ASSUME_YES=0
 JOIN_URL=""
 WITNESS=0
+NO_PUBLIC=0
 NODE_TOKEN=""
 VERSION_TAG=latest
 REGISTRY=ghcr.io/servera-build/servera
@@ -90,6 +95,7 @@ while [ $# -gt 0 ]; do
     --join)         JOIN_URL=${2%/}; shift 2 ;;
     --node-token)   NODE_TOKEN=$2; shift 2 ;;
     --witness)      WITNESS=1; shift ;;
+    --no-public-address) NO_PUBLIC=1; shift ;;
     --yes|-y)       ASSUME_YES=1; shift ;;
     -h|--help)      sed -n '2,40p' "$0"; exit 0 ;;
     *) die "unknown option: $1" ;;
@@ -150,8 +156,12 @@ if [ -n "$JOIN_URL" ]; then
   if [ "$UPGRADE" -eq 1 ] && [ -z "${SERVERA_SERVER_URL:-}" ]; then
     die "this server already runs a full Servera installation"
   fi
+  # A witness exists to vote, and a server without a public address does not (ADR 0085).
+  [ "$WITNESS" -eq 0 ] || [ "$NO_PUBLIC" -eq 0 ] || die "--witness needs a public address: a server behind a router does not vote"
 elif [ "$WITNESS" -eq 1 ]; then
   die "--witness joins an existing installation: use it with --join"
+elif [ "$NO_PUBLIC" -eq 1 ]; then
+  die "--no-public-address joins an existing installation: use it with --join (the first server needs a public address)"
 else
   ask PANEL_DOMAIN "Dashboard hostname (e.g. servera.example.com)"
   ask APPS_DOMAIN "Base domain for apps (e.g. apps.example.com, needs wildcard DNS)"
@@ -169,7 +179,8 @@ else
   [ -z "$EMAIL" ] || [[ $EMAIL =~ ^[^@[:space:]]+@[^@[:space:]]+\.[^@[:space:]]+$ ]] || die "invalid email: $EMAIL"
 fi
 
-if [ "$UPGRADE" -eq 0 ]; then
+# A server behind a router publishes nothing: its edge listens on this machine only (ADR 0085).
+if [ "$UPGRADE" -eq 0 ] && [ "$NO_PUBLIC" -eq 0 ]; then
   for port in 80 443; do
     if [ -n "$(ss -ltnH "sport = :$port")" ]; then
       die "port $port is already in use; Servera's edge proxy needs ports 80 and 443"
@@ -187,7 +198,14 @@ check_dns() {
     warn "$host resolves to $resolved, but this server's public IP is $PUBLIC_IP"
   fi
 }
-[ -n "$PUBLIC_IP" ] || die "could not determine this server's public IPv4 address (needed for the node mesh)"
+if [ "$NO_PUBLIC" -eq 0 ]; then
+  [ -n "$PUBLIC_IP" ] || die "could not determine this server's public IPv4 address (needed for the node mesh)"
+  # Not proof (a cloud server's public address is often not on its interface either), but the
+  # usual sign of a machine behind a router, which the other servers cannot reach.
+  if [ -n "$JOIN_URL" ] && ! ip -4 -o addr show 2>/dev/null | grep -qF " $PUBLIC_IP/"; then
+    warn "$PUBLIC_IP is not on any of this machine's interfaces. If it is behind a router (at home, in an office) and UDP 51820 is not forwarded to it, run the installer again with --no-public-address"
+  fi
+fi
 if [ -z "$JOIN_URL" ]; then
   check_dns "$PANEL_DOMAIN"
   check_dns "servera-dns-check.$APPS_DOMAIN"
@@ -197,7 +215,7 @@ if [ -n "$JOIN_URL" ]; then
   cat <<EOF
 
   Servera node: joining $JOIN_URL
-    mesh endpoint $PUBLIC_IP:51820 (UDP, must be reachable from the other nodes)
+    mesh endpoint $( [ "$NO_PUBLIC" -eq 1 ] && echo "none: no public address, it connects out to the other servers" || echo "$PUBLIC_IP:51820 (UDP, must be reachable from the other nodes)" )
     images        $( [ "$BUILD" -eq 1 ] && echo "built from $REPO @ $REF" || echo "$REGISTRY-*:$VERSION_TAG" )
 
 EOF
@@ -349,7 +367,14 @@ if [ "$SSH_KEYS_ONLY" -eq 1 ]; then
   fi
 fi
 
-if [ "$FIREWALL" -eq 1 ]; then
+if [ "$FIREWALL" -eq 1 ] && [ "$NO_PUBLIC" -eq 1 ]; then
+  # Nothing reaches it from outside: SSH stays open for its owner, the mesh is outgoing.
+  log "Configuring the firewall (SSH)"
+  apt_get install -y -qq ufw >/dev/null
+  SSH_PORT=$(ss -ltnpH 2>/dev/null | awk '/sshd/ {split($4,a,":"); print a[length(a)]; exit}')
+  ufw allow "${SSH_PORT:-22}/tcp" >/dev/null
+  ufw --force enable >/dev/null
+elif [ "$FIREWALL" -eq 1 ]; then
   log "Configuring the firewall (SSH, HTTP, HTTPS)"
   apt_get install -y -qq ufw >/dev/null
   SSH_PORT=$(ss -ltnpH 2>/dev/null | awk '/sshd/ {split($4,a,":"); print a[length(a)]; exit}')
@@ -378,7 +403,16 @@ if [ -n "$JOIN_URL" ]; then
     echo "# Servera worker node. The node token authenticates this server to the control plane."
     echo "SERVERA_SERVER_URL=$WS_URL/api/agent/connect"
     echo "SERVERA_NODE_TOKEN=$NODE_TOKEN"
-    echo "SERVERA_MESH_ENDPOINT=$PUBLIC_IP:51820"
+    if [ "$NO_PUBLIC" -eq 1 ]; then
+      # Behind a router (ADR 0085): no endpoint, and the edge listens on this machine only, on
+      # ports Docker picks, so nothing is published and nothing already on 80/443 is in the way.
+      echo "SERVERA_MESH_ENDPOINT="
+      echo "SERVERA_NO_PUBLIC_ADDRESS=1"
+      echo "SERVERA_EDGE_HTTP=127.0.0.1:"
+      echo "SERVERA_EDGE_HTTPS=127.0.0.1:"
+    else
+      echo "SERVERA_MESH_ENDPOINT=$PUBLIC_IP:51820"
+    fi
     [ "$WITNESS" -eq 1 ] && echo "SERVERA_WITNESS=1"
     echo "SERVERA_AGENT_IMAGE="
   } > "$SERVERA_DIR/.env"

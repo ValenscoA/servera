@@ -14873,10 +14873,19 @@
               "integer"
             ]
           },
+          "meshUnreachable": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
           "name": {
             "type": "string"
           },
           "online": {
+            "type": "boolean"
+          },
+          "public": {
             "type": "boolean"
           },
           "schedulable": {
@@ -14910,6 +14919,7 @@
           "meshIndex",
           "meshEndpoint",
           "schedulable",
+          "public",
           "online",
           "workloads",
           "services",
@@ -15592,6 +15602,9 @@
         "properties": {
           "name": {
             "type": "string"
+          },
+          "noPublicAddress": {
+            "type": "boolean"
           }
         },
         "required": [
@@ -20263,6 +20276,9 @@
           "name": {
             "type": "string"
           },
+          "public": {
+            "type": "boolean"
+          },
           "schedulable": {
             "type": "boolean"
           },
@@ -20284,7 +20300,8 @@
           "createdAt",
           "meshIndex",
           "meshEndpoint",
-          "schedulable"
+          "schedulable",
+          "public"
         ],
         "type": "object"
       },
@@ -20513,6 +20530,9 @@
           "online": {
             "type": "boolean"
           },
+          "public": {
+            "type": "boolean"
+          },
           "schedulable": {
             "type": "boolean"
           },
@@ -20525,7 +20545,8 @@
           "name",
           "status",
           "online",
-          "schedulable"
+          "schedulable",
+          "public"
         ],
         "type": "object"
       },
