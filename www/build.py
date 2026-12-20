@@ -129,7 +129,7 @@ def write(path: str, text: str) -> None:
 
 
 def frame(path: str, title: str, description: str, body: str, *, script: bool = False, ld: list | None = None,
-          markdown: str | None = None) -> str:
+          markdown: str | None = None, og: str = "/og.png") -> str:
     """A whole page: its head (title, description, canonical address, social preview, structured
     data), the navigation, the body and the footer."""
     url = f"{SITE}/{path}" if path else f"{SITE}/"
@@ -150,7 +150,7 @@ def frame(path: str, title: str, description: str, body: str, *, script: bool = 
 <meta property="og:title" content="{html.escape(title)}">
 <meta property="og:description" content="{html.escape(description)}">
 <meta property="og:url" content="{url}">
-<meta property="og:image" content="{SITE}/og.png">
+<meta property="og:image" content="{SITE}{og}">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
@@ -423,6 +423,15 @@ def service_line(s: dict) -> str:
     return f'<li><b>{html.escape(s["name"])}</b><span>{where}{vols} · <code>{html.escape(s["image"])}</code></span></li>'
 
 
+RENDER_OG = "--og" in sys.argv
+
+
+def template_og(key: str) -> str:
+    """The template's own preview when it has one (or is about to be rendered), else the site's."""
+    path = f"/og/templates/{key}.jpg"
+    return path if RENDER_OG or (PUBLIC / path.lstrip("/")).exists() else "/og.png"
+
+
 def template_page(t: dict) -> None:
     key, name = t["key"], t["name"]
     url = f"templates/{key}"
@@ -474,7 +483,7 @@ def template_page(t: dict) -> None:
             "dateModified": t["changed"], "about": about, "isPartOf": {"@id": f"{SITE}/#website"}}
     description = f"Self-host {name} on your own server with Servera: {names}, set up in one step. {t['description']}"
     write(f"{url}/index.html", frame(url, f"Self-host {name} · Servera", description[:300], body, script=True,
-                                     ld=[WEBSITE, page, crumbs], markdown=f"/{url}/index.md"))
+                                     ld=[WEBSITE, page, crumbs], markdown=f"/{url}/index.md", og=template_og(key)))
     plain = lambda s: re.sub(r"<[^>]+>", "", s).replace("&amp;", "&").replace("&#x27;", "'").replace("&quot;", '"')
     write(f"{url}/index.md", f"""# {name} on Servera
 
@@ -593,5 +602,30 @@ p{{margin-top:26px;font-size:28px;color:var(--muted);max-width:40ch;line-height:
                         "--window-size=1200,630", f"--screenshot={PUBLIC / 'og.png'}", f"file://{page}"],
                        check=True, capture_output=True)
     print("rendered", PUBLIC / "og.png")
+
+    # One per template: its mark, its name and what it is, as the home's preview draws them.
+    (PUBLIC / "og/templates").mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory() as work:
+        for t in TEMPLATES:
+            mark_style = f"color:{t['color']}" if t["color"] else "color:var(--fg)"
+            card = f"""<!doctype html><html><head><style>{CSS}
+body{{width:1200px;height:630px;overflow:hidden;display:flex;flex-direction:column;justify-content:center;padding:0 96px;
+background:radial-gradient(60% 70% at 30% 20%,rgb(255 255 255/.09),transparent 70%),#000}}
+.tile{{width:112px;height:112px;border-radius:28px;display:grid;place-items:center;background:var(--surface);border:1px solid var(--border);box-shadow:inset 0 1px 0 var(--hi)}}
+.tile svg{{width:60px;height:60px}}
+h1{{font-size:76px;line-height:1.02;font-weight:600;letter-spacing:-.04em;margin:44px 0 0}}
+p{{margin-top:22px;font-size:27px;color:var(--muted);max-width:44ch;line-height:1.35}}
+.u{{position:absolute;top:84px;right:96px;display:flex;align-items:center;gap:12px;font:500 22px var(--mono);color:var(--subtle)}}
+.u svg{{width:30px;height:30px;color:var(--fg)}}</style></head>
+<body><div class="tile" style="{mark_style}">{t['icon']}</div><h1>Self-host {html.escape(t['name'])}</h1>
+<p>{html.escape(t['description'])}</p><div class="u">{MARK}servera.build</div></body></html>"""
+            page = pathlib.Path(work) / f"{t['key']}.html"
+            page.write_text(card)
+            png = pathlib.Path(work) / f"{t['key']}.png"
+            subprocess.run([chrome, "--headless=new", "--disable-gpu", "--hide-scrollbars", "--force-device-scale-factor=1",
+                            "--window-size=1200,630", f"--screenshot={png}", f"file://{page}"], check=True, capture_output=True)
+            subprocess.run(["sips", "-s", "format", "jpeg", "-s", "formatOptions", "82", str(png), "--out",
+                            str(PUBLIC / "og/templates" / f"{t['key']}.jpg")], check=True, capture_output=True)
+    print("rendered", len(TEMPLATES), "template previews")
 
 print("built", PUBLIC, f"({len(TEMPLATES)} templates, {VERSION})")

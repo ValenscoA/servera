@@ -30,7 +30,8 @@ Edit those, not the HTML, then build and commit `public/`:
 python3 www/build.py
 ```
 
-`--og` also renders the social preview image (`public/og.png`) with headless Chrome.
+`--og` also renders the social preview images with headless Chrome: `public/og.png` for the site and
+one per template in `public/og/templates/`.
 
 The page follows the dashboard's design: its colours, type and surfaces, the product drawn from its
 own parts rather than screenshots, a few words per section, and numbers only where the docs back
