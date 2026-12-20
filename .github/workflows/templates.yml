@@ -55,6 +55,12 @@ jobs:
           if [ "$all" = 1 ]; then
             keys=$(find templates -mindepth 2 -maxdepth 2 -name compose.yaml | awk -F/ '{ print $2 }' | sort | tr '\n' ' ')
           fi
+          # A retired template is no longer offered, so the server refuses to start one: leave it out.
+          live=""
+          for k in $keys; do
+            grep -q '^  retired:' "templates/$k/compose.yaml" || live="$live $k"
+          done
+          keys=$live
           # Six templates to a shard; none when a pull request removed its only template.
           shards=$(python3 -c 'import json,sys; k=sys.argv[1].split(); print(json.dumps([" ".join(k[i:i+6]) for i in range(0,len(k),6)]))' "$keys")
           echo "shards=$shards" >>"$GITHUB_OUTPUT"
