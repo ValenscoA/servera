@@ -121,9 +121,13 @@ export function AccountMenu({
           compact ? 'size-9 justify-center rounded-full hover:bg-surface-2' : 'mt-1 h-10 w-full rounded-control px-2 hover:bg-surface-3/70',
         )}
       >
-        <span className="inline-flex size-7 shrink-0 items-center justify-center rounded-full bg-fg text-micro font-semibold text-bg">
-          {initials}
-        </span>
+        {data?.user.avatar ? (
+          <img src={data.user.avatar} alt="" draggable={false} className="size-7 shrink-0 rounded-full bg-surface-3 object-cover" />
+        ) : (
+          <span className="inline-flex size-7 shrink-0 items-center justify-center rounded-full bg-fg text-micro font-semibold text-bg">
+            {initials}
+          </span>
+        )}
         {!compact && (
           <span className="min-w-0 flex-1">
             <span className="block truncate text-body font-medium">{name}</span>

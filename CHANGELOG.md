@@ -17,6 +17,9 @@ How to write an entry:
 
 ### Added
 
+- **Your own picture.** Upload one under Settings → Profile & security, on the dashboard or in the
+  iPhone and Mac apps; it shows in place of your initials wherever you appear.
+
 - **A service's root directory applies to uploads too.** A deploy from `servera up` or from a
   folder dropped on the Mac app builds from the service's root directory, so an app in a workspace
   builds with the whole workspace around it.

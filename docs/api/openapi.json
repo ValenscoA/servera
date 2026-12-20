@@ -2343,6 +2343,65 @@
         "x-servera-access": "signed-in"
       }
     },
+    "/me/avatar": {
+      "put": {
+        "description": "Uploads the caller's picture: a square PNG or JPEG, 16 to 1024 pixels per side and at most 256 KiB.",
+        "operationId": "setMyAvatar",
+        "requestBody": {
+          "content": {
+            "image/jpeg": {
+              "schema": {
+                "format": "binary",
+                "type": "string"
+              }
+            },
+            "image/png": {
+              "schema": {
+                "format": "binary",
+                "type": "string"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "default": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "No Content"
+          }
+        },
+        "x-servera-access": "signed-in"
+      },
+      "delete": {
+        "description": "Requires a dashboard session or a paired app's token.",
+        "operationId": "deleteMyAvatar",
+        "responses": {
+          "default": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "No Content"
+          }
+        },
+        "x-servera-access": "signed-in"
+      }
+    },
     "/me/confirm": {
       "post": {
         "description": "A paired app confirms the account's password and second step: for ten minutes its token may use the settings that otherwise need the dashboard (ADR 0079). Device tokens only.",
@@ -12286,6 +12345,62 @@
         "x-servera-access": "signed-in"
       }
     },
+    "/users/{userID}/avatar": {
+      "get": {
+        "description": "",
+        "operationId": "userAvatar",
+        "parameters": [
+          {
+            "name": "v",
+            "in": "query",
+            "description": "Version used to cache the picture's URL.",
+            "schema": {
+              "description": "Version used to cache the picture's URL.",
+              "type": "string"
+            }
+          },
+          {
+            "name": "userID",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "default": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "image/jpeg": {
+                "schema": {
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "image/png": {
+                "schema": {
+                  "format": "binary",
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "x-servera-access": "signed-in"
+      }
+    },
     "/webhooks/{webhookID}": {
       "delete": {
         "description": "",
@@ -13521,6 +13636,9 @@
       },
       "AuditActor": {
         "properties": {
+          "avatar": {
+            "type": "string"
+          },
           "email": {
             "type": "string"
           },
@@ -19477,6 +19595,9 @@
       },
       "Member": {
         "properties": {
+          "avatar": {
+            "type": "string"
+          },
           "disabled": {
             "type": "boolean"
           },
@@ -25457,6 +25578,9 @@
         "properties": {
           "admin": {
             "type": "boolean"
+          },
+          "avatar": {
+            "type": "string"
           },
           "createdAt": {
             "format": "date-time",

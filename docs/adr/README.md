@@ -89,6 +89,7 @@ record supersedes an earlier one.
 | [0081](0081-container-user-working-directory-and-shared-memory.md) | A service's user, working directory and shared memory | Accepted |
 | [0082](0082-mac-notifications-through-the-relay.md) | Mac notifications through the relay | Accepted |
 | [0083](0083-deploy-a-dropped-folder-from-the-mac.md) | Deploy a dropped folder from the Mac | Accepted |
+| [0084](0084-a-persons-picture.md) | A person's picture | Accepted |
 
 ## Template
 

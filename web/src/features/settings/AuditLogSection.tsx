@@ -128,7 +128,7 @@ function AuditRow({ entry: e }: { entry: AuditEntry }) {
   const hasDetails = details !== '{}' && details !== 'null'
   const line = (
     <>
-      <Initials name={e.actor.kind === 'system' ? 'Servera' : e.actor.name || e.actor.email || '?'} className="size-7 text-micro" />
+      <Initials name={e.actor.kind === 'system' ? 'Servera' : e.actor.name || e.actor.email || '?'} src={e.actor.avatar} className="size-7 text-micro" />
       <p className="min-w-0 flex-1 text-body">
         <span className="font-medium">{who}</span> {auditSentence(e)}
         {e.project && <span className="text-fg-muted"> in {e.project}</span>}

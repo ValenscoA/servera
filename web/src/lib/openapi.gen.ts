@@ -881,6 +881,24 @@ export interface paths {
         patch: operations["updateMe"];
         trace?: never;
     };
+    "/me/avatar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** @description Uploads the caller's picture: a square PNG or JPEG, 16 to 1024 pixels per side and at most 256 KiB. */
+        put: operations["setMyAvatar"];
+        post?: never;
+        /** @description Requires a dashboard session or a paired app's token. */
+        delete: operations["deleteMyAvatar"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/me/confirm": {
         parameters: {
             query?: never;
@@ -3427,6 +3445,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/users/{userID}/avatar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["userAvatar"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/webhooks/{webhookID}": {
         parameters: {
             query?: never;
@@ -3753,6 +3787,7 @@ export interface components {
             title: string;
         };
         AuditActor: {
+            avatar?: string;
             email?: string;
             /** Format: uuid */
             id?: string;
@@ -5445,6 +5480,7 @@ export interface components {
             workspaces: components["schemas"]["Workspace"][];
         };
         Member: {
+            avatar?: string;
             disabled?: boolean;
             email: string;
             /** Format: date-time */
@@ -7127,6 +7163,7 @@ export interface components {
         };
         User: {
             admin: boolean;
+            avatar?: string;
             /** Format: date-time */
             createdAt: string;
             disabled?: boolean;
@@ -9108,6 +9145,63 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["User"];
                 };
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    setMyAvatar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "image/jpeg": string;
+                "image/png": string;
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    deleteMyAvatar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             default: {
                 headers: {
@@ -15848,6 +15942,40 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    userAvatar: {
+        parameters: {
+            query?: {
+                /** @description Version used to cache the picture's URL. */
+                v?: string;
+            };
+            header?: never;
+            path: {
+                userID: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "image/jpeg": string;
+                    "image/png": string;
+                };
             };
             default: {
                 headers: {

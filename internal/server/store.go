@@ -69,7 +69,9 @@ type User struct {
 	// Disabled accounts (ADR 0073: a provider deactivated them) cannot sign in, and their tokens do
 	// not work.
 	Disabled bool `json:"disabled,omitempty"`
-	hash     string
+	// Avatar is the address of their picture, versioned by its upload; empty without one (ADR 0084).
+	Avatar string `json:"avatar,omitempty"`
+	hash   string
 }
 
 type Workspace struct {
@@ -474,15 +476,23 @@ func (s *Store) CreateOwner(ctx context.Context, email, name, hash string) (*Use
 
 func (s *Store) UserByEmail(ctx context.Context, email string) (*User, error) {
 	u := &User{}
-	err := s.db.QueryRow(ctx, `SELECT id,email,name,created_at,password_hash,totp_enabled_at IS NOT NULL,admin,disabled_at IS NOT NULL FROM users WHERE lower(email)=lower($1)`, email).
-		Scan(&u.ID, &u.Email, &u.Name, &u.CreatedAt, &u.hash, &u.TwoStep, &u.Admin, &u.Disabled)
+	var avatar *time.Time
+	err := s.db.QueryRow(ctx, `SELECT id,email,name,created_at,password_hash,totp_enabled_at IS NOT NULL,admin,disabled_at IS NOT NULL,avatar_updated_at FROM users WHERE lower(email)=lower($1)`, email).
+		Scan(&u.ID, &u.Email, &u.Name, &u.CreatedAt, &u.hash, &u.TwoStep, &u.Admin, &u.Disabled, &avatar)
+	if avatar != nil {
+		u.Avatar = userAvatarURL(u.ID, *avatar)
+	}
 	return u, mapErr(err)
 }
 
 func (s *Store) UserByID(ctx context.Context, id uuid.UUID) (*User, error) {
 	u := &User{}
-	err := s.db.QueryRow(ctx, `SELECT id,email,name,created_at,password_hash,totp_enabled_at IS NOT NULL,admin,disabled_at IS NOT NULL FROM users WHERE id=$1`, id).
-		Scan(&u.ID, &u.Email, &u.Name, &u.CreatedAt, &u.hash, &u.TwoStep, &u.Admin, &u.Disabled)
+	var avatar *time.Time
+	err := s.db.QueryRow(ctx, `SELECT id,email,name,created_at,password_hash,totp_enabled_at IS NOT NULL,admin,disabled_at IS NOT NULL,avatar_updated_at FROM users WHERE id=$1`, id).
+		Scan(&u.ID, &u.Email, &u.Name, &u.CreatedAt, &u.hash, &u.TwoStep, &u.Admin, &u.Disabled, &avatar)
+	if avatar != nil {
+		u.Avatar = userAvatarURL(u.ID, *avatar)
+	}
 	return u, mapErr(err)
 }
 
@@ -682,6 +692,36 @@ func (s *Store) SetProjectLogo(ctx context.Context, id uuid.UUID, data []byte, c
 		_, err = s.db.Exec(ctx, `UPDATE projects SET logo=$2, logo_type=$3, logo_updated_at=now() WHERE id=$1`, id, data, contentType)
 	}
 	return err
+}
+
+// userAvatarURL is a person's picture, versioned by its upload so a copy never goes stale.
+func userAvatarURL(id uuid.UUID, at time.Time) string {
+	return fmt.Sprintf("/api/v1/users/%s/avatar?v=%d", id, at.UnixMilli())
+}
+
+// SetUserAvatar stores a person's picture, or removes it when data is nil (ADR 0084).
+func (s *Store) SetUserAvatar(ctx context.Context, id uuid.UUID, data []byte, contentType string) error {
+	var err error
+	if data == nil {
+		_, err = s.db.Exec(ctx, `UPDATE users SET avatar=NULL, avatar_type=NULL, avatar_updated_at=NULL WHERE id=$1`, id)
+	} else {
+		_, err = s.db.Exec(ctx, `UPDATE users SET avatar=$2, avatar_type=$3, avatar_updated_at=now() WHERE id=$1`, id, data, contentType)
+	}
+	return err
+}
+
+// UserAvatar returns a person's picture and its content type; ErrNotFound without one.
+func (s *Store) UserAvatar(ctx context.Context, id uuid.UUID) ([]byte, string, error) {
+	var data []byte
+	var ct *string
+	err := s.db.QueryRow(ctx, `SELECT avatar,avatar_type FROM users WHERE id=$1`, id).Scan(&data, &ct)
+	if err == nil && (data == nil || ct == nil) {
+		return nil, "", ErrNotFound
+	}
+	if err != nil {
+		return nil, "", mapErr(err)
+	}
+	return data, *ct, nil
 }
 
 // ProjectLogo returns the project's logo and its content type; ErrNotFound without one.

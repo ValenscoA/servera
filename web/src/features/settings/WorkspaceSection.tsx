@@ -147,7 +147,7 @@ function MembersRow({ workspace }: { workspace: Workspace }) {
       <SettingRow title="Members" description={line}>
         <span className="flex -space-x-2">
           {members.slice(0, 4).map((m) => (
-            <Initials key={m.userId} name={m.name || m.email} className="ring-2 ring-bg" />
+            <Initials key={m.userId} name={m.name || m.email} src={m.avatar} className="ring-2 ring-bg" />
           ))}
         </span>
         <ChevronRight className="size-4 text-fg-subtle transition-transform group-hover:translate-x-0.5" />

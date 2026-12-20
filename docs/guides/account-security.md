@@ -9,6 +9,14 @@ it). You sign in
 with your email address, or through an identity provider when the installation has one
 ([Signing in with an identity provider](sign-in.md)).
 
+## Your picture
+
+**Settings → Profile & security**: click the circle beside your name to choose a picture (in the
+iPhone and Mac apps, tap it). Any image is cropped to a square from its centre; it shows in place
+of your initials wherever you appear: the account menu, members, the workspace page and the audit
+log, on the dashboard and in the apps. **Remove** brings the initials back
+([ADR 0084](../adr/0084-a-persons-picture.md)).
+
 ## Two-step sign-in
 
 After the password, a six-digit code from an authenticator app on your phone (1Password, Google

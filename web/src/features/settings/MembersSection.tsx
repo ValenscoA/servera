@@ -205,7 +205,7 @@ function MemberRow({
   const who = m.name || m.email
   return (
     <li className={cn('flex items-center gap-3.5 px-3 py-3 transition-colors hover:bg-surface-2/60', busy && 'opacity-60')}>
-      <Initials name={who} />
+      <Initials name={who} src={m.avatar} />
       <span className="min-w-0 flex-1">
         <span className="flex items-center gap-2 text-body font-medium">
           <span className="truncate">{who}</span>

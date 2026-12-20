@@ -58,6 +58,8 @@ type AuditActor struct {
 	Kind  string     `json:"kind" description:"user, token (a user's API token), agent or system."`
 	Name  string     `json:"name,omitempty"`
 	Email string     `json:"email,omitempty"`
+	// Avatar is the person's picture, for a user or their token; empty without one (ADR 0084).
+	Avatar string `json:"avatar,omitempty"`
 }
 
 const auditPage = 50
@@ -147,7 +149,7 @@ func (s *Store) AuditEntries(ctx context.Context, ws uuid.UUID, installation boo
 	if before != nil {
 		beforeAt, beforeID = &before.at, &before.id
 	}
-	rows, err := s.db.Query(ctx, `SELECT a.id, a.created_at, a.actor_kind, a.actor_id, coalesce(u.name, ''), coalesce(u.email, ''),
+	rows, err := s.db.Query(ctx, `SELECT a.id, a.created_at, a.actor_kind, a.actor_id, coalesce(u.name, ''), coalesce(u.email, ''), u.avatar_updated_at,
 			a.action, a.target_kind, a.target_id, a.data,
 			coalesce(sv.name, dsv.name, p.name, e.name, n.name, w.name, ''),
 			coalesce(sp.id, dp.id, p.id, ep.id), coalesce(sp.name, dp.name, p.name, ep.name, '')
@@ -177,9 +179,13 @@ func (s *Store) AuditEntries(ctx context.Context, ws uuid.UUID, installation boo
 	for rows.Next() {
 		var e AuditEntry
 		var data []byte
-		if err := rows.Scan(&e.ID, &e.At, &e.Actor.Kind, &e.Actor.ID, &e.Actor.Name, &e.Actor.Email, &e.Action, &e.TargetKind, &e.TargetID,
+		var avatar *time.Time
+		if err := rows.Scan(&e.ID, &e.At, &e.Actor.Kind, &e.Actor.ID, &e.Actor.Name, &e.Actor.Email, &avatar, &e.Action, &e.TargetKind, &e.TargetID,
 			&data, &e.TargetName, &e.ProjectID, &e.Project); err != nil {
 			return nil, err
+		}
+		if avatar != nil && e.Actor.ID != nil {
+			e.Actor.Avatar = userAvatarURL(*e.Actor.ID, *avatar)
 		}
 		e.Data = data
 		if e.TargetName == "" {

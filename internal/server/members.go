@@ -31,6 +31,8 @@ type Member struct {
 	Disabled bool `json:"disabled,omitempty"`
 	// Managed: a provider's group gave this membership, and its groups keep it.
 	Managed bool `json:"managed,omitempty"`
+	// Avatar is the address of their picture; empty without one (ADR 0084).
+	Avatar string `json:"avatar,omitempty"`
 }
 
 type Invite struct {
@@ -48,7 +50,7 @@ type Invite struct {
 // ---- store ----------------------------------------------------------------------------------
 
 func (s *Store) ListMembers(ctx context.Context, workspaceID uuid.UUID) ([]Member, error) {
-	rows, err := s.db.Query(ctx, `SELECT u.id,u.name,u.email,m.role,m.created_at,u.disabled_at IS NOT NULL,m.managed_by IS NOT NULL FROM workspace_members m
+	rows, err := s.db.Query(ctx, `SELECT u.id,u.name,u.email,m.role,m.created_at,u.disabled_at IS NOT NULL,m.managed_by IS NOT NULL,u.avatar_updated_at FROM workspace_members m
 		JOIN users u ON u.id=m.user_id WHERE m.workspace_id=$1
 		ORDER BY array_position(ARRAY['owner','admin','member','viewer'], m.role), lower(u.name), lower(u.email)`, workspaceID)
 	if err != nil {
@@ -56,7 +58,12 @@ func (s *Store) ListMembers(ctx context.Context, workspaceID uuid.UUID) ([]Membe
 	}
 	return pgx.CollectRows(rows, func(r pgx.CollectableRow) (Member, error) {
 		var m Member
-		return m, r.Scan(&m.UserID, &m.Name, &m.Email, &m.Role, &m.JoinedAt, &m.Disabled, &m.Managed)
+		var avatar *time.Time
+		err := r.Scan(&m.UserID, &m.Name, &m.Email, &m.Role, &m.JoinedAt, &m.Disabled, &m.Managed, &avatar)
+		if avatar != nil {
+			m.Avatar = userAvatarURL(m.UserID, *avatar)
+		}
+		return m, err
 	})
 }
 

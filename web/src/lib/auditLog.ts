@@ -21,6 +21,8 @@ const SENTENCES: Record<string, string> = {
   'project.import.railway': 'imported {t} from Railway',
   'project.move': 'moved {t} to another workspace',
   'project.logo': 'changed the logo of {t}',
+  'user.avatar': 'changed their picture',
+  'user.avatar.delete': 'removed their picture',
   'project.logo.delete': 'removed the logo of {t}',
   'compose.import': 'imported a Compose file into {t}',
   'stack.create': 'added the template {t}',

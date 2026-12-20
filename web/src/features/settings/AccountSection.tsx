@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Check, Copy, Download, KeyRound, Laptop, Smartphone } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { Check, Copy, Download, ImagePlus, KeyRound, Laptop, Smartphone } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { GitHubMark } from '@/components/ServiceIcon'
 import { Button } from '@/components/ui/Button'
@@ -16,6 +16,7 @@ import { api, errorMessage } from '@/lib/api'
 import { useCopy } from '@/lib/clipboard'
 import { cn } from '@/lib/cn'
 import { relativeTime } from '@/lib/format'
+import { squareLogo } from '@/lib/logo'
 import { signInStartURL } from '@/lib/signIn'
 import { useFlash } from '@/lib/motion'
 import { keys, meQuery } from '@/lib/queries'
@@ -65,7 +66,7 @@ function Profile() {
   return (
     <SettingGroup>
       <SettingRow
-        lead={<Initials name={value || user.email} className="size-12 text-body" />}
+        lead={<AvatarPicker name={value || user.email} avatar={user.avatar} />}
         title="Name"
         description="What the people in your workspaces see, on members and invitations."
       >
@@ -86,6 +87,62 @@ function Profile() {
         <span className="text-body text-fg-muted">{user.email}</span>
       </SettingRow>
     </SettingGroup>
+  )
+}
+
+/**
+ * The account's picture (ADR 0084): a click picks an image, cropped to a square from its centre;
+ * Change on hover, Remove under it. Without one, the initials.
+ */
+function AvatarPicker({ name, avatar }: { name: string; avatar?: string }) {
+  const qc = useQueryClient()
+  const input = useRef<HTMLInputElement>(null)
+  const done = () => {
+    // The account, and every workspace's members and log, where the picture shows too.
+    void qc.invalidateQueries({ queryKey: keys.me })
+    void qc.invalidateQueries({ queryKey: keys.everyWorkspace })
+  }
+  const put = useMutation({
+    mutationFn: async (file: File) => api.setAvatar(await squareLogo(file, 'image/jpeg')),
+    onSuccess: done,
+    onError: (e) => toast.error(errorMessage(e)),
+  })
+  const del = useMutation({ mutationFn: api.deleteAvatar, onSuccess: done })
+  return (
+    <div className="flex shrink-0 flex-col items-center gap-1.5">
+      <button
+        type="button"
+        onClick={() => input.current?.click()}
+        aria-label={avatar ? 'Change your picture' : 'Upload a picture'}
+        className="group relative size-12 overflow-hidden rounded-full"
+      >
+        <Initials name={name} src={avatar} className="size-12 text-body" />
+        <span className="absolute inset-0 flex items-center justify-center bg-black/55 text-micro font-medium text-white opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">
+          {avatar ? 'Change' : <ImagePlus className="size-4" />}
+        </span>
+        {put.isPending && (
+          <span className="absolute inset-0 flex items-center justify-center bg-surface/80">
+            <Spinner className="size-4" />
+          </span>
+        )}
+      </button>
+      {avatar && (
+        <button type="button" className="text-micro text-fg-subtle transition-colors hover:text-fg disabled:opacity-50" disabled={del.isPending} onClick={() => del.mutate()}>
+          Remove
+        </button>
+      )}
+      <input
+        ref={input}
+        type="file"
+        accept="image/png,image/jpeg,image/webp,image/gif,image/avif,image/heic"
+        className="hidden"
+        onChange={(e) => {
+          const f = e.target.files?.[0]
+          e.target.value = ''
+          if (f) put.mutate(f)
+        }}
+      />
+    </div>
   )
 }
 

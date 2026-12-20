@@ -181,7 +181,11 @@ const (
 // checkLogo accepts a square PNG or JPEG image and returns its content type. Never SVG, which can
 // carry script; the type comes from the bytes, not from what the client says. The dashboard crops
 // any image to a 256×256 PNG before uploading it.
-func checkLogo(data []byte) (string, error) {
+func checkLogo(data []byte) (string, error) { return checkSquareImage(data, "logo") }
+
+// checkSquareImage is checkLogo for any square image, `what` naming it in the refusals: a logo, a
+// person's picture.
+func checkSquareImage(data []byte, what string) (string, error) {
 	ct := http.DetectContentType(data)
 	switch ct {
 	case logoPNG, logoJPEG:
@@ -190,14 +194,14 @@ func checkLogo(data []byte) (string, error) {
 			return "", validationError{errors.New("the image could not be read")}
 		}
 		if cfg.Width != cfg.Height || cfg.Width < 16 || cfg.Width > 1024 {
-			return "", validationError{fmt.Errorf("the logo must be square, 16 to 1024 pixels a side (this one is %d×%d)", cfg.Width, cfg.Height)}
+			return "", validationError{fmt.Errorf("the %s must be square, 16 to 1024 pixels a side (this one is %d×%d)", what, cfg.Width, cfg.Height)}
 		}
 		// The whole image, once its size is known to be small: a broken file is refused here.
 		if _, _, err := image.Decode(bytes.NewReader(data)); err != nil {
 			return "", validationError{errors.New("the image could not be read")}
 		}
 	default:
-		return "", validationError{errors.New("the logo must be a PNG or JPEG image")}
+		return "", validationError{fmt.Errorf("the %s must be a PNG or JPEG image", what)}
 	}
 	return ct, nil
 }

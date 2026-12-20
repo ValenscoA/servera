@@ -267,6 +267,8 @@ export const api = {
   deleteWorkspace: (id: UUID) => request<void>('DELETE', `/workspaces/${id}`),
   setWorkspaceLogo: (id: UUID, png: Blob) => request<void>('PUT', `/workspaces/${id}/logo`, { blob: png }),
   deleteWorkspaceLogo: (id: UUID) => request<void>('DELETE', `/workspaces/${id}/logo`),
+  setAvatar: (image: Blob) => request<void>('PUT', '/me/avatar', { blob: image }),
+  deleteAvatar: () => request<void>('DELETE', '/me/avatar'),
   setProjectLogo: (id: UUID, png: Blob) => request<void>('PUT', `/projects/${id}/logo`, { blob: png }),
   deleteProjectLogo: (id: UUID) => request<void>('DELETE', `/projects/${id}/logo`),
   // members and invitations (ADR 0043)

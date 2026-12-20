@@ -99,8 +99,14 @@ export function Dot({ tone, className }: { tone: Tone; className?: string }) {
   return <span aria-hidden className={cn('size-2 shrink-0 rounded-full', dot[tone], className)} />
 }
 
-/** Initials on a quiet circle, for a person without a picture. */
-export function Initials({ name, className }: { name: string; className?: string }) {
+/**
+ * A person: their picture, filling the circle edge to edge (ADR 0084), or their initials on a
+ * quiet circle when they have none. The size comes from the className, the same for both.
+ */
+export function Initials({ name, src, className }: { name: string; src?: string; className?: string }) {
+  if (src) {
+    return <img src={src} alt="" draggable={false} className={cn('size-9 shrink-0 rounded-full bg-surface-3 object-cover', className)} />
+  }
   // An email address gives its first letter only; a name its first two words' initials.
   const parts = name.includes('@') ? [name.trim()] : name.trim().split(/[\s._-]+/).filter(Boolean)
   const text = ((parts[0]?.[0] ?? '?') + (parts.length > 1 ? parts[1][0] : '')).toUpperCase()
