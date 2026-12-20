@@ -172,6 +172,10 @@ section{padding:136px 0 0}
 .tpl.out{display:none}
 .grid.clip{max-height:396px;overflow:hidden;-webkit-mask-image:linear-gradient(180deg,#000 62%,transparent);mask-image:linear-gradient(180deg,#000 62%,transparent)}
 .allbtn{display:flex;justify-content:center;margin-top:8px}
+.tplbody{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:28px;align-items:start;margin-top:36px}
+.tplbody .grid{margin-top:0}
+.tplvid{border-radius:14px;overflow:hidden;border:1px solid var(--border);background:#000;box-shadow:inset 0 1px 0 var(--hi)}
+.tplvid video{display:block;width:100%;height:auto}
 
 /* move from Railway */
 .move{display:grid;grid-template-columns:1fr 1fr;gap:28px;margin-top:48px;align-items:center}
@@ -220,6 +224,7 @@ footer .fl{margin-left:auto;display:flex;gap:22px}
   .term{margin-left:20px;font-size:11.5px}
   .mac{margin:20px 20px 0}
   .search{width:100%}
+  .tplbody{grid-template-columns:1fr;gap:24px}
   .grid{grid-template-columns:repeat(auto-fill,minmax(96px,1fr))}
   .tpl{padding:16px 4px 12px}
 }

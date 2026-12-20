@@ -580,12 +580,14 @@ several servers.
 # --- media and icons ---------------------------------------------------------------------------
 
 (PUBLIC / "media").mkdir(exist_ok=True)
-shutil.copyfile(REPO / "docs/images/mac-folder-drop.mp4", PUBLIC / "media/mac-folder-drop.mp4")
-poster = PUBLIC / "media/mac-folder-drop.jpg"
-if shutil.which("ffmpeg") and not poster.exists():
-    # The frame where the folder is over the dock: the recording's point, before it plays.
-    subprocess.run(["ffmpeg", "-v", "error", "-y", "-ss", "4.2", "-i", str(PUBLIC / "media/mac-folder-drop.mp4"),
-                    "-frames:v", "1", "-q:v", "3", str(poster)], check=True)
+# Each recording's poster is the frame that makes its point before it plays: the folder over the
+# dock, and the template's service live on the canvas.
+for name, at in (("mac-folder-drop", "4.2"), ("deploy-template", "18.5")):
+    shutil.copyfile(REPO / f"docs/images/{name}.mp4", PUBLIC / f"media/{name}.mp4")
+    poster = PUBLIC / f"media/{name}.jpg"
+    if shutil.which("ffmpeg") and not poster.exists():
+        subprocess.run(["ffmpeg", "-v", "error", "-y", "-ss", at, "-i", str(PUBLIC / f"media/{name}.mp4"),
+                        "-frames:v", "1", "-q:v", "3", str(poster)], check=True)
 for name in ("favicon.svg", "apple-touch-icon.png", "icon-512.png"):
     shutil.copyfile(REPO / "web/public" / name, PUBLIC / name)
 

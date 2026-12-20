@@ -66,6 +66,11 @@ database, and builds it on your server ([guide](docs/guides/drop-a-folder.md)). 
 dashboard does is there too, with the Mac's menus and shortcuts, and a notification when a deploy
 finishes or a service fails.
 
+![Excalidraw picked from the templates in Servera for Mac, live five seconds later, and open in a browser](docs/images/deploy-template.gif)
+
+<sub>A template deployed from Servera for Mac 1.2.1 on a local installation, in real time.
+[Video](docs/images/deploy-template.mp4).</sub>
+
 **[Download Servera for Mac](https://github.com/servera-build/ios/releases/latest/download/Servera.dmg)** (macOS 26 or later, notarized by Apple; it updates itself),
 then pair it from your dashboard under **Account → Apps → Connect an App**
 ([guide](docs/guides/phones.md)).

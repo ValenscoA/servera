@@ -110,10 +110,15 @@
     </div>
     <label class="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="q" placeholder="Search templates" autocomplete="off"></label>
   </div>
-  <ul class="grid clip reveal" id="grid">
+  <div class="tplbody">
+    <div class="tplvid reveal"><video id="tplvideo" src="/media/deploy-template.mp4" poster="/media/deploy-template.jpg" muted loop playsinline preload="none" width="1428" height="976" aria-label="Excalidraw picked from the templates in Servera for Mac, live seconds later and open in a browser"></video></div>
+    <div>
+      <ul class="grid clip reveal" id="grid">
 {{GRID}}
-  </ul>
-  <div class="allbtn reveal"><a class="btn btn-quiet" href="/templates/">All {{COUNT}} templates</a></div>
+      </ul>
+      <div class="allbtn reveal"><a class="btn btn-quiet" href="/templates/">All {{COUNT}} templates</a></div>
+    </div>
+  </div>
 </div></section>
 
 <section id="railway"><div class="wrap">

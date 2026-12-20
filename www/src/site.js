@@ -61,8 +61,8 @@ if($('.tabs')){
   once($('.feature'),()=>play(0));
 }
 
-// the Mac recording plays only while it is in view
-{const v=$('#macvideo');if(v&&!still){new IntersectionObserver(es=>{es[0].isIntersecting?v.play().catch(()=>{}):v.pause()},{threshold:.25}).observe(v)}}
+// the recordings play only while they are in view
+for(const v of $$('#macvideo,#tplvideo'))if(!still)new IntersectionObserver(es=>{es[0].isIntersecting?v.play().catch(()=>{}):v.pause()},{threshold:.25}).observe(v);
 
 // the agent's terminal
 once($('#term'),async()=>{for(const d of $$('#term div')){await wait(d.textContent.trim()?520:200);d.classList.add('in')}});
