@@ -79,4 +79,31 @@ function copy(docsRel) {
   writeFileSync(dest, escapeProse(rewrite(readFileSync(src, 'utf8'), docsRel)))
 }
 for (const p of published) copy(p)
-console.log(`content: ${relative(repo, out)} from docs/`)
+
+// For AI assistants and coding agents (llmstxt.org): each guide as plain Markdown beside its page
+// (/guides/installation.md), llms.txt listing them and llms-full.txt with all of them in one file;
+// and robots.txt welcoming every crawler, AI search and training included.
+const site = 'https://docs.servera.build'
+const pub = join(out, 'public')
+const guideFiles = readdirSync(join(docs, 'guides')).filter((f) => f.endsWith('.md')).sort()
+const guides = guideFiles.map((f) => {
+  const md = rewrite(readFileSync(join(docs, 'guides', f), 'utf8'), `guides/${f}`)
+  const heading = md.match(/^# (.+)$/m)?.[1] ?? f
+  const summary = md.replace(/^# .+$/m, '').trim().split(/\n\s*\n/)[0].replace(/\s+/g, ' ').replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
+  return { f, md, heading, summary }
+})
+mkdirSync(join(pub, 'guides'), { recursive: true })
+for (const g of guides) writeFileSync(join(pub, 'guides', g.f), g.md)
+const intro = `> Servera is an open-source platform that deploys your apps, databases and domains on servers you
+> control: push to deploy, previews for pull requests, managed databases with backups and
+> point-in-time recovery, one-click templates, a CLI and an MCP server for AI agents, and a Mac app.
+
+Install it on a server (Ubuntu 24.04 or 26.04, 2 GB of RAM) with
+\`curl -fsSL https://get.servera.build | sudo bash\`. Source: ${github}. Home: https://servera.build.`
+writeFileSync(join(pub, 'llms.txt'), `# Servera documentation\n\n${intro}\n\n## Guides\n\n` +
+  guides.map((g) => `- [${g.heading}](${site}/guides/${g.f}): ${g.summary.slice(0, 180)}${g.summary.length > 180 ? '…' : ''}`).join('\n') +
+  `\n\n## Optional\n\n- [All guides in one file](${site}/llms-full.txt)\n- [Architecture](${site}/architecture/overview)\n- [Decision records](${site}/adr/README)\n`)
+writeFileSync(join(pub, 'llms-full.txt'), `# Servera documentation\n\n${intro}\n\n` + guides.map((g) => g.md.trim()).join('\n\n---\n\n') + '\n')
+writeFileSync(join(pub, 'robots.txt'), 'User-agent: *\nAllow: /\n\nSitemap: https://docs.servera.build/sitemap.xml\n')
+
+console.log(`content: ${relative(repo, out)} from docs/, with ${guides.length} guides for agents`)

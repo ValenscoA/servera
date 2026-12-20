@@ -32,12 +32,20 @@ const adrs = readdirSync(join(content, 'adr'))
 
 export default defineConfig({
   title: 'Servera',
-  description: 'Deploy apps, databases and domains on your own servers, with a Railway-like experience.',
+  description: 'Deploy apps, databases and domains on servers you control: guides for installing and running Servera.',
   srcDir: 'content',
+  // public/ holds the guides' plain Markdown for agents: files to serve, not pages to build.
+  srcExclude: ['public/**'],
   cleanUrls: true,
   lastUpdated: false,
+  sitemap: { hostname: 'https://docs.servera.build' },
   appearance: 'dark',
-  head: [['link', { rel: 'icon', type: 'image/svg+xml', href: '/favicon.svg' }]],
+  head: [
+    ['link', { rel: 'icon', type: 'image/svg+xml', href: '/favicon.svg' }],
+    ['meta', { property: 'og:site_name', content: 'Servera' }],
+    ['meta', { property: 'og:image', content: 'https://servera.build/og.png' }],
+    ['meta', { name: 'twitter:card', content: 'summary_large_image' }],
+  ],
   markdown: {
     // Inline code holds ${{Service.VAR}} references: Vue must not read them as interpolations.
     config(md) {
@@ -54,6 +62,7 @@ export default defineConfig({
       { text: 'Decisions', link: '/adr/README', activeMatch: '/adr/' },
       { text: 'Roadmap', link: '/ROADMAP' },
       { text: 'Changelog', link: 'https://github.com/servera-build/servera/blob/main/CHANGELOG.md' },
+      { text: 'servera.build', link: 'https://servera.build' },
     ],
     sidebar: {
       '/guides/': guides,
