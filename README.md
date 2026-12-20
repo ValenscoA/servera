@@ -4,6 +4,7 @@
 Railway-like experience, on servers you control.**
 
 [Documentation](https://docs.servera.build) · [Install](https://docs.servera.build/guides/installation) ·
+[Download for Mac](https://github.com/servera-build/ios/releases/latest/download/Servera.dmg) ·
 [Roadmap](docs/ROADMAP.md) · [Changelog](CHANGELOG.md) · [Discussions](https://github.com/servera-build/servera/discussions)
 
 > **Status: public preview.** Servera runs real projects, but it is young: expect rough edges,
@@ -45,10 +46,29 @@ automatic TLS, variables, logs, a clean dashboard) and drops the per-minute mete
 - **Several servers**: add nodes over an encrypted mesh; services find each other by name wherever
   they run, replicas spread across servers, and when a server is lost its stateless services run
   again on the others, from a copy of their image.
+- **A native Mac app**: everything the dashboard does in the Mac's own windows, menus and
+  notifications, and a folder dragged onto it deploys ([below](#servera-for-mac)).
 - **Made for AI agents**: a CLI and an MCP server whose tools are named like Railway's, so Claude
   Code, Cursor, Codex and others deploy and operate projects for you. Config as code in `servera.ts`.
 
 ![Starting a new project: a repository, a database, a template, a Docker image, a bucket or an import from Railway](docs/images/new-project.png)
+
+## Servera for Mac
+
+![Dragging a folder onto Servera for Mac: it offers to add it to a project or make a new one, reads the folder as a static site, and the site is running seconds after Deploy](docs/images/mac-folder-drop.gif)
+
+<sub>Servera for Mac 1.2 on a local installation; the build is sped up.
+[Video](docs/images/mac-folder-drop.mp4).</sub>
+
+Drag a folder or a `.zip` onto the app and it deploys: it recognizes what is inside (Node, Python,
+Go, PHP, a static site, a Compose file and more), asks for the values the app needs, offers a
+database, and builds it on your server ([guide](docs/guides/drop-a-folder.md)). Everything else the
+dashboard does is there too, with the Mac's menus and shortcuts, and a notification when a deploy
+finishes or a service fails.
+
+**[Download Servera for Mac](https://github.com/servera-build/ios/releases/latest/download/Servera.dmg)** (macOS 26 or later, notarized by Apple; it updates itself),
+then pair it from your dashboard under **Account → Apps → Connect an App**
+([guide](docs/guides/phones.md)).
 
 ## Quick start
 
