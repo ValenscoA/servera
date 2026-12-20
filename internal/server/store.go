@@ -1661,9 +1661,22 @@ func (s *Store) HostnameTakenByOther(ctx context.Context, host string, serviceID
 	return err != nil || taken // unsure: as taken, so the long name is used
 }
 
+// DomainHostnames are the hostnames of every domain of every service.
+func (s *Store) DomainHostnames(ctx context.Context) ([]string, error) {
+	rows, err := s.db.Query(ctx, `SELECT hostname FROM domains ORDER BY hostname`)
+	if err != nil {
+		return nil, err
+	}
+	return pgx.CollectRows(rows, pgx.RowTo[string])
+}
+
 func (s *Store) DeleteDomain(ctx context.Context, id uuid.UUID) error {
 	_, err := s.db.Exec(ctx, `DELETE FROM domains WHERE id=$1`, id)
 	return err
+}
+
+func (s *Store) DomainByHostname(ctx context.Context, host string) (Domain, error) {
+	return scanDomain(s.db.QueryRow(ctx, `SELECT `+domainCols+` FROM domains WHERE hostname=lower($1)`, host))
 }
 
 func (s *Store) GetDomain(ctx context.Context, id uuid.UUID) (Domain, error) {

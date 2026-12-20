@@ -3972,6 +3972,7 @@ export interface components {
             before?: components["schemas"]["CfRecord"];
         };
         CfRecord: {
+            comment?: string;
             content: string;
             id?: string;
             name: string;
@@ -4144,6 +4145,7 @@ export interface components {
             schedulable: boolean;
             services: number;
             status: string;
+            tunnel?: boolean;
             version: string;
             volumes: number;
             workloads: number;

@@ -88,7 +88,7 @@ export const behindRouter = (n: Pick<ClusterNode, 'public'>) => n.public === fal
 
 /** The address a server is reached at from outside: its own, else the mesh endpoint's host. */
 export function publicAddress(n: ClusterNode): string {
-  if (behindRouter(n)) return ''
+  if (behindRouter(n) || n.tunnel) return ''
   if (n.address) return n.address
   return n.meshEndpoint ? n.meshEndpoint.replace(/:\d+$/, '') : ''
 }
@@ -120,4 +120,5 @@ export function storageSummary(h: StorageHealth | undefined): { text: string; pr
 }
 
 /** Where a server is, in a few words: its public address, or that it is behind a router. */
-export const whereText = (n: ClusterNode) => (behindRouter(n) ? 'Behind a router' : publicAddress(n) || meshAddress(n))
+export const whereText = (n: ClusterNode) =>
+  n.tunnel ? 'Cloudflare Tunnel' : behindRouter(n) ? 'Behind a router' : publicAddress(n) || meshAddress(n)

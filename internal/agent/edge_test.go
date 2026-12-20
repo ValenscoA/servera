@@ -148,3 +148,34 @@ func TestEdgeRendersUnavailable(t *testing.T) {
 		t.Error("an unavailable route proxies")
 	}
 }
+
+// Behind a Cloudflare Tunnel (ADR 0086): the connector's network is believed, a request that reached
+// Cloudflare over HTTP goes on to HTTPS, and the scheme passed on is HTTPS.
+func TestEdgeBehindTunnel(t *testing.T) {
+	e := NewEdge("unix:///run/servera-edge/admin.sock", "", "http://servera-agent:9090/ask")
+	e.TunnelSubnet = "10.200.0.0/24"
+	raw, _ := json.Marshal(e.render([]protocol.Route{
+		{Host: "web-shop.example.com", Upstreams: []string{"srv-web:80"}, TLS: "none", AuthURL: "http://servera-server:8080/api/v1/edge/auth"},
+		{Host: "sleepy.example.com", TLS: "none", Asleep: true, ServiceID: "s", EnvironmentID: "e"},
+	}))
+	s := string(raw)
+	for _, want := range []string{
+		`"10.200.0.0/24"`, `"173.245.48.0/20"`, // believed: the connector and Cloudflare
+		`"status_code":308`, `"Location":["https://{http.request.host}{http.request.uri}"]`,
+		`"X-Forwarded-Proto":["http"]`,
+		`"X-Servera-Proto":["https"]`, `"X-Forwarded-Proto":["https"]`,
+	} {
+		if !strings.Contains(s, want) {
+			t.Errorf("rendered config missing %s", want)
+		}
+	}
+	if strings.Contains(s, "{http.request.scheme}") {
+		t.Error("the request's own scheme (http behind the tunnel) is passed on")
+	}
+	// Without a tunnel nothing of it.
+	e.TunnelSubnet = ""
+	raw, _ = json.Marshal(e.render([]protocol.Route{{Host: "a.example.com", Upstreams: []string{"x:80"}, TLS: "acme"}}))
+	if strings.Contains(string(raw), `"status_code":308`) {
+		t.Error("redirect without a tunnel")
+	}
+}

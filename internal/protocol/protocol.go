@@ -146,6 +146,17 @@ type DesiredState struct {
 	// Takeover is what the node needs to vote on the registers of databases with automatic
 	// takeover and to guard the primaries it runs (ADR 0033); nil when there are none.
 	Takeover *Takeover `json:"takeover,omitempty"`
+	// Tunnel is the Cloudflare Tunnel connector the node runs (ADR 0086); nil: none.
+	Tunnel *Tunnel `json:"tunnel,omitempty"`
+	// BehindTunnel: requests reach the edge through the tunnel's connector, on servera-system. The
+	// edge believes that network's forwarded headers and sends HTTP requests on to HTTPS.
+	BehindTunnel bool `json:"behindTunnel,omitempty"`
+}
+
+// Tunnel is a Cloudflare Tunnel connector (ADR 0086).
+type Tunnel struct {
+	Image string `json:"image"`
+	Token string `json:"token"` // the connector's, not an API token
 }
 
 // Takeover configures a node's agent as a voter (ADR 0033).
@@ -1240,6 +1251,9 @@ const FeatureSleep = "sleep"
 
 // FeatureUnavailable: the edge answers a Route marked Unavailable itself (503).
 const FeatureUnavailable = "unavailable"
+
+// FeatureTunnel: the agent runs a Cloudflare Tunnel connector and its edge serves behind it (ADR 0086).
+const FeatureTunnel = "tunnel"
 
 // FeatureFunctions: the agent prepares and runs functions (ADR 0067).
 const FeatureFunctions = "functions"

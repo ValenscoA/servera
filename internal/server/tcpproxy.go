@@ -301,6 +301,11 @@ func (s *Server) createTCPProxy(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusUnprocessableEntity, "applicationPort must be between 1 and 65535")
 		return
 	}
+	// A Cloudflare tunnel carries HTTP only (ADR 0086).
+	if s.tunnelEnabled() {
+		writeError(w, http.StatusConflict, "this installation is reached through a Cloudflare tunnel, which carries HTTP only: TCP proxies need a server with a public address")
+		return
+	}
 	// A TCP proxy is published on the server its service runs on; one behind a router has no
 	// address the internet reaches (ADR 0085).
 	if inst, err := s.store.GetInstance(r.Context(), sv.ID, env.ID); err == nil && inst.NodeID != nil {

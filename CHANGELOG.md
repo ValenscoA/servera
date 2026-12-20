@@ -22,6 +22,11 @@ How to write an entry:
   Servers → Add Server → Behind a router. It runs only the services you move to it, reached on their
   domains through your public servers; they wait for it while it is off instead of moving.
 
+- **An installation with no public server.** `install.sh --tunnel` installs Servera on one machine
+  at home, behind any router, with nothing opened: a Cloudflare Tunnel carries its traffic. Servera
+  creates the tunnel and keeps a record for the dashboard and every domain in your Cloudflare zone.
+  HTTP only; the apps domain must be a Cloudflare zone.
+
 - **The Servers page shows a broken private network.** A server that has not reached another over
   the encrypted network for five minutes says which, so blocked UDP or a wrong join shows at once.
 

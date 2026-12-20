@@ -790,6 +790,9 @@ func (s *Server) desiredStateWithSnapshot(ctx context.Context, nodeID uuid.UUID,
 		sort.Strings(mesh.PublicTargets)
 		ds.Mesh = mesh
 	}
+	// An installation with no public server (ADR 0086): its server runs the tunnel's connector.
+	ds.Tunnel = s.tunnelDesired(ctx, nodeID)
+	ds.BehindTunnel = s.tunnelEnabled()
 
 	for _, n := range networks {
 		ds.Networks = append(ds.Networks, n)

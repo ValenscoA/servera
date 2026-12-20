@@ -654,6 +654,7 @@ func (h *Hub) pushWithSnapshot(ctx context.Context, nodeID uuid.UUID, snap *clus
 // PushAll sends the desired state to every connected node in parallel (bounded), loading the
 // shared cluster snapshot once.
 func (h *Hub) PushAll(ctx context.Context) {
+	h.srv.kickTunnel() // a domain may have come or gone (ADR 0086)
 	nodes := h.OnlineNodes()
 	if len(nodes) == 0 {
 		return

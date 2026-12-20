@@ -114,7 +114,18 @@ function NodeView({ node: n, onRemoved }: { node: ClusterNode; onRemoved: () => 
 function Facts({ node: n }: { node: ClusterNode }) {
   const c = n.capacity ?? {}
   const facts: [ReactNode, ReactNode, string?][] = [
-    behindRouter(n)
+    n.tunnel
+      ? [
+          <span key="p" className="inline-flex items-center gap-1">
+            Public address
+            <InfoTip>
+              Reached through a Cloudflare Tunnel: Cloudflare serves its domains and sends their requests over a connection this server opened.
+              HTTP only.
+            </InfoTip>
+          </span>,
+          'None',
+        ]
+      : behindRouter(n)
       ? [
           <span key="p" className="inline-flex items-center gap-1">
             Public address

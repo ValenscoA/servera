@@ -40,6 +40,13 @@
 #   --build               build the images from source instead of pulling releases
 #   --images FILE         offline install: load the images from a `docker save` archive
 #                         (servera-server and servera-agent of --version) instead of pulling
+#   --tunnel              a first server with no public address (at home, behind any router),
+#                         reached through a Cloudflare Tunnel (ADR 0086). Needs a Cloudflare API
+#                         token (asked for, or CLOUDFLARE_API_TOKEN) with Account → Cloudflare
+#                         Tunnel → Edit, Zone → Zone → Read and Zone → DNS → Edit; the apps domain
+#                         must be a zone itself (example.com), see --deep-certificates
+#   --deep-certificates   with --tunnel: the apps domain may be below a zone (apps.example.com);
+#                         its zone needs Advanced Certificate Manager or Total TLS
 #   --tls MODE            acme (Let's Encrypt, default), internal (own CA, for servers that are
 #                         not reachable from the internet) or none
 #   --ref REF             with --build: git branch, tag or full commit hash (default: main); with
@@ -63,6 +70,8 @@ ASSUME_YES=0
 JOIN_URL=""
 WITNESS=0
 NO_PUBLIC=0
+TUNNEL=0
+DEEP_CERTS=0
 NODE_TOKEN=""
 VERSION_TAG=latest
 REGISTRY=ghcr.io/servera-build/servera
@@ -96,6 +105,8 @@ while [ $# -gt 0 ]; do
     --node-token)   NODE_TOKEN=$2; shift 2 ;;
     --witness)      WITNESS=1; shift ;;
     --no-public-address) NO_PUBLIC=1; shift ;;
+    --tunnel)       TUNNEL=1; shift ;;
+    --deep-certificates) DEEP_CERTS=1; shift ;;
     --yes|-y)       ASSUME_YES=1; shift ;;
     -h|--help)      sed -n '2,40p' "$0"; exit 0 ;;
     *) die "unknown option: $1" ;;
@@ -161,7 +172,7 @@ if [ -n "$JOIN_URL" ]; then
 elif [ "$WITNESS" -eq 1 ]; then
   die "--witness joins an existing installation: use it with --join"
 elif [ "$NO_PUBLIC" -eq 1 ]; then
-  die "--no-public-address joins an existing installation: use it with --join (the first server needs a public address)"
+  die "--no-public-address joins an existing installation: use it with --join (a first server with no public address installs with --tunnel)"
 else
   ask PANEL_DOMAIN "Dashboard hostname (e.g. servera.example.com)"
   ask APPS_DOMAIN "Base domain for apps (e.g. apps.example.com, needs wildcard DNS)"
@@ -178,9 +189,50 @@ else
   done
   [ -z "$EMAIL" ] || [[ $EMAIL =~ ^[^@[:space:]]+@[^@[:space:]]+\.[^@[:space:]]+$ ]] || die "invalid email: $EMAIL"
 fi
+[ "$TUNNEL" -eq 0 ] || [ -z "$JOIN_URL" ] || die "--tunnel installs a first server; a server joins with --join"
+[ "$DEEP_CERTS" -eq 0 ] || [ "$TUNNEL" -eq 1 ] || die "--deep-certificates goes with --tunnel"
 
-# A server behind a router publishes nothing: its edge listens on this machine only (ADR 0085).
-if [ "$UPGRADE" -eq 0 ] && [ "$NO_PUBLIC" -eq 0 ]; then
+# A first server reached through a Cloudflare Tunnel (ADR 0086): Cloudflare holds the certificates,
+# and the control plane keeps the tunnel and the records with this token. Checked before anything is
+# installed.
+if [ "$TUNNEL" -eq 1 ]; then
+  TLS_MODE=none
+  CF_TOKEN=${CLOUDFLARE_API_TOKEN:-${SERVERA_CLOUDFLARE_TOKEN:-}}
+  if [ -z "$CF_TOKEN" ]; then
+    [ -t 0 ] || die "--tunnel needs a Cloudflare API token: set CLOUDFLARE_API_TOKEN"
+    read -r -s -p "Cloudflare API token (Account → Cloudflare Tunnel → Edit; Zone → Zone → Read, DNS → Edit): " CF_TOKEN
+    echo
+  fi
+  [ -n "$CF_TOKEN" ] || die "no Cloudflare API token"
+  command -v python3 >/dev/null || die "python3 is needed to check the Cloudflare token"
+  cf_get() { curl -fsS --max-time 20 -H "Authorization: Bearer $CF_TOKEN" "https://api.cloudflare.com/client/v4$1" 2>/dev/null; }
+  ZONES_JSON=$(cf_get "/zones?per_page=50") || die "Cloudflare refused the token (it may be wrong, expired or lack Zone → Zone → Read)"
+  CF_ACCOUNT=$(PANEL="$PANEL_DOMAIN" APPS="$APPS_DOMAIN" DEEP="$DEEP_CERTS" python3 -c '
+import json, os, sys
+zones = json.load(sys.stdin).get("result") or []
+def zone(host):
+    best = None
+    for z in zones:
+        n = z["name"].lower()
+        if (host == n or host.endswith("." + n)) and (best is None or len(n) > len(best["name"])):
+            best = z
+    return best
+panel, apps = zone(os.environ["PANEL"]), zone(os.environ["APPS"])
+for host, z in ((os.environ["PANEL"], panel), (os.environ["APPS"], apps)):
+    if z is None:
+        sys.exit("error: " + host + " is not in a zone this Cloudflare token can read")
+if panel["account"]["id"] != apps["account"]["id"]:
+    sys.exit("error: the dashboard and the apps domain are in different Cloudflare accounts")
+if os.environ["DEEP"] != "1" and apps["name"].lower() != os.environ["APPS"]:
+    sys.exit("error: the apps domain must be a zone itself (" + apps["name"] + ", not " + os.environ["APPS"] + "): Cloudflare'"'"'s free certificate covers one level of names below a zone. With Advanced Certificate Manager or Total TLS on that zone, add --deep-certificates")
+print(panel["account"]["id"])
+' <<<"$ZONES_JSON") || die "${CF_ACCOUNT:-the Cloudflare check failed}"
+  cf_get "/accounts/$CF_ACCOUNT/cfd_tunnel?per_page=1" >/dev/null ||
+    die "the Cloudflare token cannot manage tunnels: give it Account → Cloudflare Tunnel → Edit"
+fi
+
+# A server behind a router publishes nothing: its edge listens on this machine only (ADR 0085, 0086).
+if [ "$UPGRADE" -eq 0 ] && [ "$NO_PUBLIC" -eq 0 ] && [ "$TUNNEL" -eq 0 ]; then
   for port in 80 443; do
     if [ -n "$(ss -ltnH "sport = :$port")" ]; then
       die "port $port is already in use; Servera's edge proxy needs ports 80 and 443"
@@ -198,7 +250,7 @@ check_dns() {
     warn "$host resolves to $resolved, but this server's public IP is $PUBLIC_IP"
   fi
 }
-if [ "$NO_PUBLIC" -eq 0 ]; then
+if [ "$NO_PUBLIC" -eq 0 ] && [ "$TUNNEL" -eq 0 ]; then
   [ -n "$PUBLIC_IP" ] || die "could not determine this server's public IPv4 address (needed for the node mesh)"
   # Not proof (a cloud server's public address is often not on its interface either), but the
   # usual sign of a machine behind a router, which the other servers cannot reach.
@@ -206,7 +258,7 @@ if [ "$NO_PUBLIC" -eq 0 ]; then
     warn "$PUBLIC_IP is not on any of this machine's interfaces. If it is behind a router (at home, in an office) and UDP 51820 is not forwarded to it, run the installer again with --no-public-address"
   fi
 fi
-if [ -z "$JOIN_URL" ]; then
+if [ -z "$JOIN_URL" ] && [ "$TUNNEL" -eq 0 ]; then
   check_dns "$PANEL_DOMAIN"
   check_dns "servera-dns-check.$APPS_DOMAIN"
 fi
@@ -224,7 +276,7 @@ else
 
   Servera $( [ "$UPGRADE" -eq 1 ] && echo upgrade || echo installation )
     dashboard     https://$PANEL_DOMAIN
-    app domains   https://<service>-<project>.$APPS_DOMAIN
+    app domains   https://<service>-<project>.$APPS_DOMAIN$( [ "$TUNNEL" -eq 1 ] && printf '\n    reached via   a Cloudflare Tunnel (no public address; HTTP only, under Cloudflare'"'"'s terms)' )
     ACME email    $EMAIL
     images        $( [ "$BUILD" -eq 1 ] && echo "built from $REPO @ $REF" || echo "$REGISTRY-*:$VERSION_TAG" )
     directory     $SERVERA_DIR (config), $DATA_DIR (backups, builds)
@@ -367,7 +419,7 @@ if [ "$SSH_KEYS_ONLY" -eq 1 ]; then
   fi
 fi
 
-if [ "$FIREWALL" -eq 1 ] && [ "$NO_PUBLIC" -eq 1 ]; then
+if [ "$FIREWALL" -eq 1 ] && { [ "$NO_PUBLIC" -eq 1 ] || [ "$TUNNEL" -eq 1 ]; }; then
   # Nothing reaches it from outside: SSH stays open for its owner, the mesh is outgoing.
   log "Configuring the firewall (SSH)"
   apt_get install -y -qq ufw >/dev/null
@@ -434,7 +486,17 @@ elif [ "$UPGRADE" -eq 0 ]; then
     echo "SERVERA_BASE_DOMAIN=$APPS_DOMAIN"
     echo "SERVERA_ACME_EMAIL=$EMAIL"
     echo "SERVERA_TLS_MODE=${TLS_MODE:-acme}"
-    echo "SERVERA_MESH_ENDPOINT=$PUBLIC_IP:51820"
+    if [ "$TUNNEL" -eq 1 ]; then
+      # Reached through a Cloudflare Tunnel (ADR 0086): no endpoint, the edge on this machine
+      # only, and the token the control plane keeps the tunnel and its records with.
+      echo "SERVERA_TUNNEL=cloudflare"
+      echo "SERVERA_CLOUDFLARE_TOKEN=$CF_TOKEN"
+      echo "SERVERA_MESH_ENDPOINT="
+      echo "SERVERA_EDGE_HTTP=127.0.0.1:"
+      echo "SERVERA_EDGE_HTTPS=127.0.0.1:"
+    else
+      echo "SERVERA_MESH_ENDPOINT=$PUBLIC_IP:51820"
+    fi
     echo "SERVERA_GITHUB_TOKEN="
     echo "SERVERA_SERVER_IMAGE="
     echo "SERVERA_AGENT_IMAGE="
@@ -599,6 +661,15 @@ for _ in $(seq 1 90); do
   sleep 2
 done
 curl -fsS http://127.0.0.1:8080/healthz >/dev/null || die "the control plane did not become healthy; see: docker logs servera-server"
+if [ "$TUNNEL" -eq 1 ]; then
+  log "Waiting for the Cloudflare Tunnel to carry https://$PANEL_DOMAIN"
+  for _ in $(seq 1 60); do
+    curl -fsS --max-time 5 -o /dev/null "https://$PANEL_DOMAIN/healthz" 2>/dev/null && break
+    sleep 3
+  done
+  curl -fsS --max-time 5 -o /dev/null "https://$PANEL_DOMAIN/healthz" 2>/dev/null ||
+    warn "https://$PANEL_DOMAIN does not answer through Cloudflare yet; see: docker logs servera-server | grep -i tunnel"
+fi
 
 # The owner account needs the setup token: from .env, or generated by the server (older .env).
 SETUP_STEP="1. Open https://$PANEL_DOMAIN and sign in."

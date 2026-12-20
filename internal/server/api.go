@@ -472,6 +472,7 @@ func (s *Server) listNodes(w http.ResponseWriter, r *http.Request) {
 		st, _ := s.hub.NodeStatus(n.ID)
 		o := clusterNode{Node: n, Online: s.hub.Online(n.ID), Workloads: len(st.Workloads), Volumes: volumes[n.ID], ControlPlane: s.isControlPlaneNode(ctx, n.ID),
 			MeshUnreachable: s.meshUnreachable(n, nodes, time.Now())}
+		o.Tunnel = o.ControlPlane && s.tunnelEnabled()
 		if len(st.Workloads) > 0 {
 			ids := make([]uuid.UUID, 0, len(st.Workloads))
 			for _, wl := range st.Workloads {

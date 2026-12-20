@@ -198,7 +198,7 @@ func (a *Agent) session(ctx context.Context) error {
 		MeshEndpoint:    a.meshEndpoint(),
 		Witness:         a.cfg.Witness,
 		NoPublicAddress: a.cfg.NoPublicAddress,
-		Features:        []string{protocol.FeatureAddresses, protocol.FeatureUpgrader, protocol.FeatureImageCopy, protocol.FeatureImageGC, protocol.FeatureVolumeGC, protocol.FeatureSupervised, protocol.FeatureNetworkPrune, protocol.FeatureTakeover, protocol.FeatureStaticBuild, protocol.FeatureEdgeAuth, protocol.FeaturePooler, protocol.FeatureSleep, protocol.FeatureFunctions, protocol.FeatureGateway, protocol.FeatureUnavailable},
+		Features:        []string{protocol.FeatureAddresses, protocol.FeatureUpgrader, protocol.FeatureImageCopy, protocol.FeatureImageGC, protocol.FeatureVolumeGC, protocol.FeatureSupervised, protocol.FeatureNetworkPrune, protocol.FeatureTakeover, protocol.FeatureStaticBuild, protocol.FeatureEdgeAuth, protocol.FeaturePooler, protocol.FeatureSleep, protocol.FeatureFunctions, protocol.FeatureGateway, protocol.FeatureUnavailable, protocol.FeatureTunnel},
 	}); err != nil {
 		return err
 	}
@@ -330,6 +330,14 @@ func (a *Agent) reconcileLoop(ctx context.Context) {
 		}
 		if terr := a.takeover.Apply(actx, ds.Takeover); terr != nil {
 			err = errors.Join(err, terr)
+		}
+		if terr := a.runtime.applyTunnel(actx, ds.Tunnel); terr != nil {
+			err = errors.Join(err, fmt.Errorf("cloudflare tunnel: %w", terr))
+		}
+		// Behind a tunnel (ADR 0086) the connector on servera-system is a proxy the edge believes.
+		a.edge.TunnelSubnet = ""
+		if ds.BehindTunnel {
+			a.edge.TunnelSubnet = a.runtime.systemSubnet(actx)
 		}
 		a.access.SetRoutes(ds.Routes)
 		certs := tcpCertHosts(ds.Proxies)

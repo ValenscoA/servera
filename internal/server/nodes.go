@@ -66,6 +66,9 @@ type clusterNode struct {
 	Services     int  `json:"services"`
 	Volumes      int  `json:"volumes"`
 	ControlPlane bool `json:"controlPlane"`
+	// Tunnel: the server is reached through a Cloudflare Tunnel, not a public address (ADR 0086);
+	// the installation takes no other server for now.
+	Tunnel bool `json:"tunnel,omitempty"`
 	// MeshUnreachable are the servers this one has had no private network with for a while,
 	// both being online (ADR 0085): a server behind a router joined as public, or blocked UDP.
 	MeshUnreachable []string `json:"meshUnreachable,omitempty"`
@@ -93,6 +96,10 @@ type nodeCapacitySchema struct {
 }
 
 func (s *Server) createNode(w http.ResponseWriter, r *http.Request) {
+	if s.tunnelEnabled() {
+		writeError(w, http.StatusConflict, "an installation reached through a Cloudflare tunnel runs on one server for now")
+		return
+	}
 	var in createNodeRequest
 	if err := decode(r, &in); err != nil {
 		s.fail(w, err)

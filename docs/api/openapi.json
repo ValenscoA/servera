@@ -14280,6 +14280,9 @@
       },
       "CfRecord": {
         "properties": {
+          "comment": {
+            "type": "string"
+          },
           "content": {
             "type": "string"
           },
@@ -14896,6 +14899,9 @@
           },
           "status": {
             "type": "string"
+          },
+          "tunnel": {
+            "type": "boolean"
           },
           "version": {
             "type": "string"
