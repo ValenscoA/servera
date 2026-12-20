@@ -31,7 +31,7 @@ if($('#board')){
     for(let s=1;s<=14;s++){st.textContent=`Building 0:${String(s).padStart(2,'0')}`;await wait(180)}
     st.textContent='Deploying';await wait(1100);
     api.classList.remove('busy');api.classList.add('live');st.textContent='Live';
-  },.4);
+  },.15);
 }
 
 // the platform's tabs, each with a moment that plays the first time it is shown
