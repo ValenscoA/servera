@@ -43,10 +43,11 @@ func (s *Store) InstallationID(ctx context.Context) (uuid.UUID, error) {
 	return v.ID, nil
 }
 
-// Device is a phone paired with the account.
+// Device is an app paired with the account, on an iPhone, an iPad or a Mac.
 type Device struct {
-	ID         uuid.UUID  `json:"id"`
-	Name       string     `json:"name"`
+	ID   uuid.UUID `json:"id"`
+	Name string    `json:"name"`
+	// Model is the device's product name, as "iPhone 17 Pro" or "Mac Studio (2025)".
 	Model      string     `json:"model"`
 	CreatedAt  time.Time  `json:"createdAt"`
 	LastUsedAt *time.Time `json:"lastUsedAt"`
@@ -96,7 +97,9 @@ func (s *Store) ListDevices(ctx context.Context, userID uuid.UUID) ([]Device, er
 	}
 	return pgx.CollectRows(rows, func(r pgx.CollectableRow) (Device, error) {
 		var d Device
-		return d, r.Scan(&d.ID, &d.Name, &d.Model, &d.CreatedAt, &d.LastUsedAt, &d.ExpiresAt, &d.Notifications)
+		err := r.Scan(&d.ID, &d.Name, &d.Model, &d.CreatedAt, &d.LastUsedAt, &d.ExpiresAt, &d.Notifications)
+		d.Model = deviceModelName(d.Model)
+		return d, err
 	})
 }
 
@@ -158,7 +161,7 @@ func (s *Server) createDevicePairing(w http.ResponseWriter, r *http.Request) {
 type pairDeviceRequest struct {
 	Code  string `json:"code"`
 	Name  string `json:"name" description:"The phone's name, e.g. Tayfun's iPhone."`
-	Model string `json:"model,omitempty" description:"The phone's model, e.g. iPhone 17 Pro."`
+	Model string `json:"model,omitempty" description:"The device: its hardware identifier (iPhone18,1), listed by its product name (iPhone 17 Pro), or the product name itself (Mac Studio (2025))."`
 }
 
 type pairDeviceResponse struct {

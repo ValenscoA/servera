@@ -21123,7 +21123,7 @@
             "type": "string"
           },
           "model": {
-            "description": "The phone's model, e.g. iPhone 17 Pro.",
+            "description": "The device: its hardware identifier (iPhone18,1), listed by its product name (iPhone 17 Pro), or the product name itself (Mac Studio (2025)).",
             "type": "string"
           },
           "name": {

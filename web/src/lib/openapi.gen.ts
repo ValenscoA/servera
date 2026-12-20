@@ -5906,7 +5906,7 @@ export interface components {
         };
         PairDeviceRequest: {
             code: string;
-            /** @description The phone's model, e.g. iPhone 17 Pro. */
+            /** @description The device: its hardware identifier (iPhone18,1), listed by its product name (iPhone 17 Pro), or the product name itself (Mac Studio (2025)). */
             model?: string;
             /** @description The phone's name, e.g. Tayfun's iPhone. */
             name: string;

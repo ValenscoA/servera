@@ -15,6 +15,11 @@ How to write an entry:
 
 ## Unreleased
 
+### Fixed
+
+- **Paired apps by their device's name.** Settings → Profile & security lists each paired app's
+  device as "iPhone 17 Pro" or "Mac Studio (2025)" rather than "iPhone18,1" or "Mac15,14".
+
 ## v0.1.0-rc.29 (2026-12-20)
 
 People can show their own picture, a Plane template, and uploads build from the root directory.
