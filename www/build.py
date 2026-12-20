@@ -159,6 +159,7 @@ def frame(path: str, title: str, description: str, body: str, *, script: bool = 
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <style>{CSS}</style>
 <script type="application/ld+json">{graph}</script>{js}
+<script defer src="https://stats.servera.build/script.js" data-website-id="b889ff53-2dc8-44b9-80c3-c29e756568b6" data-domains="servera.build" data-do-not-track="true"></script>
 </head>
 <body>
 {NAV}
@@ -180,8 +181,8 @@ PUBLIC.mkdir(exist_ok=True)
 
 doc("privacy", "Privacy Policy", "What the Servera app, its push relay and this website do with your data.", """
 <p class="lead">Servera is software you run on your own servers. The Servera app talks to the
-installation you connect it to, and to nobody else unless you turn on notifications. We do not
-collect analytics, we do not track you, we show no ads, and we sell nothing.</p>
+installation you connect it to, and to nobody else unless you turn on notifications. The app
+collects no analytics, we do not track you, we show no ads, and we sell nothing.</p>
 
 <p>"We" are the maintainers of the open-source Servera project
 (<a href="https://github.com/servera-build">github.com/servera-build</a>). This policy covers the
@@ -228,10 +229,15 @@ deleted on its own.</li>
 </ul>
 
 <h2>This website and the relay's server</h2>
-<p>This website sets no cookies and has no analytics. Like any web server, the server that runs
-this website and the relay records each request (the time, the IP address, the page, the result and
-the browser's user agent) to keep the service running and to stop abuse. These records are kept for
-at most 30 days and are not shared.</p>
+<p>This website and the documentation set no cookies. We count visits with
+<a href="https://umami.is">Umami</a>, which we run on our own server at
+<code>stats.servera.build</code>: it records the page, the site that linked to it, the country, and
+the kind of browser and device, without cookies and without storing IP addresses or anything else
+that identifies you. Browsers that send Do Not Track are not counted. We look at these counts only
+in total, to see what people read, and share them with no one.</p>
+<p>Like any web server, the server that runs this website and the relay records each request (the
+time, the IP address, the page, the result and the browser's user agent) to keep the service running
+and to stop abuse. These records are kept for at most 30 days and are not shared.</p>
 
 <h2>Servera on your own servers</h2>
 <p>The data on a Servera installation belongs to whoever runs it; Servera does not send it to us.
@@ -253,7 +259,7 @@ below.</p>
 <p>Ask in <a href="https://github.com/servera-build/servera/discussions">GitHub Discussions</a>, or
 report a security problem privately through
 <a href="https://github.com/servera-build/servera/security/advisories/new">a security advisory</a>.</p>
-""", updated="17 December 2026")
+""", updated="20 December 2026")
 
 doc("support", "Support", "Help with Servera and the Servera app.", """
 <p class="lead">Servera is open source and supported in the open. Most answers are in the

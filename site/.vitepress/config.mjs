@@ -45,6 +45,8 @@ export default defineConfig({
     ['meta', { property: 'og:site_name', content: 'Servera' }],
     ['meta', { property: 'og:image', content: 'https://servera.build/og.png' }],
     ['meta', { name: 'twitter:card', content: 'summary_large_image' }],
+    // Visits, counted without cookies by the project's own Umami (servera.build/privacy).
+    ['script', { defer: '', src: 'https://stats.servera.build/script.js', 'data-website-id': '553f1964-76bf-4c2d-be7e-5a5cd93bd6d1', 'data-domains': 'docs.servera.build', 'data-do-not-track': 'true' }],
   ],
   markdown: {
     // Inline code holds ${{Service.VAR}} references: Vue must not read them as interpolations.
