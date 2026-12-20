@@ -15,6 +15,10 @@ How to write an entry:
 
 ## Unreleased
 
+## v0.1.0-rc.29 (2026-12-20)
+
+People can show their own picture, a Plane template, and uploads build from the root directory.
+
 ### Added
 
 - **Your own picture.** Upload one under Settings → Profile & security, on the dashboard or in the
