@@ -1,0 +1,22 @@
+# Servera
+
+> Servera is an open-source platform that deploys your apps, databases and domains on servers you control: push to deploy, previews for pull requests, databases with backups and point-in-time recovery, and a native Mac app.
+
+Servera is installed on your own Linux servers with one command and is free and open source
+(Apache 2.0). It runs apps from a Git repository, a folder or a Docker image, managed databases,
+domains with TLS, previews for pull requests and 72 one-click templates, across one or
+several servers.
+
+## Start here
+
+- [What Servera is, in Markdown](https://servera.build/index.md)
+- [Installation](https://docs.servera.build/guides/installation): one command on Ubuntu 24.04 or 26.04
+- [AI agents](https://docs.servera.build/guides/agents): the CLI and the MCP server
+- [Starting a project](https://docs.servera.build/guides/new-project): repositories, databases, images and templates
+- [Moving from Railway](https://docs.servera.build/guides/import-from-railway)
+
+## Reference
+
+- [Source code](https://github.com/servera-build/servera)
+- [Documentation](https://docs.servera.build)
+- [Changelog](https://github.com/servera-build/servera/blob/main/CHANGELOG.md)
